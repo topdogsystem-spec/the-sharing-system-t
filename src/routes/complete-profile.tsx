@@ -1,12 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import {
-  Share2,
-  Loader2,
-  User,
-  Phone,
-  CheckCircle2,
-} from "lucide-react";
+import { Share2, Loader2, User, Phone, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -233,8 +227,8 @@ function CompleteProfilePage() {
                     className="mt-0.5"
                   />
                   <span>
-                    I consent to receive text messages about future
-                    enhancements and updates.
+                    I consent to receive text messages about future enhancements
+                    and updates.
                   </span>
                 </label>
 

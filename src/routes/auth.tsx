@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
+import { trackSignup } from "@/lib/tracking";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -120,6 +121,14 @@ function AuthPage() {
             return;
           }
         }
+        // Fire-and-forget CRM tracking of the registration.
+        trackSignup({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email,
+          phone: phone.trim(),
+          smsConsent,
+        });
         toast.success("Welcome — your account is ready.");
         navigate({ to: "/" });
       } else {
@@ -243,7 +252,9 @@ function AuthPage() {
                     <div className="space-y-2">
                       <Label htmlFor="phone">
                         Phone{" "}
-                        <span className="text-muted-foreground">(optional)</span>
+                        <span className="text-muted-foreground">
+                          (optional)
+                        </span>
                       </Label>
                       <div className="relative">
                         <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -406,8 +417,8 @@ function AuthPage() {
         </Card>
 
         <p className="mt-6 max-w-sm text-center text-xs text-muted-foreground">
-          Free membership. Your information is used only to manage your access to
-          the library.
+          Free membership. Your information is used only to manage your access
+          to the library.
         </p>
       </div>
     </div>
