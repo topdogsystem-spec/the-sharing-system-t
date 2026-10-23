@@ -1,4 +1,5 @@
-import { useLocation } from "@/lib/router-compat";
+import { useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 const NotFound = () => {
@@ -18,9 +19,9 @@ const NotFound = () => {
         <p className="mb-4 text-xl text-muted-foreground">
           Oops! Page not found
         </p>
-        <a href="/" className="text-primary underline hover:text-primary/90">
+        <Link to="/" className="text-primary underline hover:text-primary/90">
           Return to Home
-        </a>
+        </Link>
       </div>
     </div>
   );

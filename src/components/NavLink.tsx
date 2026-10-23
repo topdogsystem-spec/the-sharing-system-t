@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
 
-import { Link, useLocation } from "@/lib/router-compat";
 import { cn } from "@/lib/utils";
 
 type NavLinkCompatProps = Omit<
@@ -31,10 +31,10 @@ const NavLink = forwardRef<HTMLAnchorElement, NavLinkCompatProps>(
 
     return (
       <Link
-        ref={ref}
-        to={to}
+        ref={ref as never}
+        to={to as never}
         className={cn(className, isActive && activeClassName)}
-        {...props}
+        {...((props ?? {}) as Record<string, unknown>)}
       />
     );
   },
