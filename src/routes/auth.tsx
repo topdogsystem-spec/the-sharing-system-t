@@ -44,7 +44,6 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [confirmationMsg, setConfirmationMsg] = useState<string | null>(null);
 
   // If a session already exists, skip the auth page.
   useEffect(() => {
@@ -57,24 +56,17 @@ function AuthPage() {
     e.preventDefault();
     if (loading) return;
     setLoading(true);
-    setConfirmationMsg(null);
 
     try {
       if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
+        const { error } = await supabase.auth.signUp({
           email,
           password,
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
-        if (data.session) {
-          toast.success("Welcome — your account is ready.");
-          navigate({ to: "/" });
-        } else {
-          setConfirmationMsg(
-            "Check your email for a confirmation link to finish creating your account.",
-          );
-        }
+        toast.success("Welcome — your account is ready.");
+        navigate({ to: "/" });
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -133,106 +125,85 @@ function AuthPage() {
           </CardHeader>
 
           <CardContent>
-            {confirmationMsg ? (
-              <div className="space-y-4">
-                <div className="rounded-lg border border-border bg-secondary/60 p-4 text-sm text-secondary-foreground">
-                  {confirmationMsg}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="pl-9"
+                  />
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => {
-                    setConfirmationMsg(null);
-                    setMode("signin");
-                  }}
-                >
-                  Continue to sign in
-                </Button>
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      id="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="pl-9"
-                    />
-                  </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete={
+                      mode === "signin" ? "current-password" : "new-password"
+                    }
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 6 characters"
+                    className="pl-9"
+                  />
                 </div>
+              </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      id="password"
-                      type="password"
-                      autoComplete={
-                        mode === "signin" ? "current-password" : "new-password"
-                      }
-                      required
-                      minLength={6}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="At least 6 characters"
-                      className="pl-9"
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full font-semibold"
-                >
-                  {loading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : mode === "signin" ? (
-                    <LogIn className="mr-2 h-4 w-4" />
-                  ) : (
-                    <UserPlus className="mr-2 h-4 w-4" />
-                  )}
-                  {mode === "signin" ? "Sign in" : "Create account"}
-                </Button>
-              </form>
-            )}
-
-            {!confirmationMsg && (
-              <div className="mt-6 text-center text-sm text-muted-foreground">
-                {mode === "signin" ? (
-                  <>
-                    Don't have an account?{" "}
-                    <button
-                      type="button"
-                      onClick={() => setMode("signup")}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      Sign up free
-                    </button>
-                  </>
+              <Button
+                type="submit"
+                disabled={loading}
+                className="w-full font-semibold"
+              >
+                {loading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : mode === "signin" ? (
+                  <LogIn className="mr-2 h-4 w-4" />
                 ) : (
-                  <>
-                    Already have an account?{" "}
-                    <button
-                      type="button"
-                      onClick={() => setMode("signin")}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      Sign in
-                    </button>
-                  </>
+                  <UserPlus className="mr-2 h-4 w-4" />
                 )}
-              </div>
-            )}
+                {mode === "signin" ? "Sign in" : "Create account"}
+              </Button>
+            </form>
+
+            <div className="mt-6 text-center text-sm text-muted-foreground">
+              {mode === "signin" ? (
+                <>
+                  Don't have an account?{" "}
+                  <button
+                    type="button"
+                    onClick={() => setMode("signup")}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    Sign up free
+                  </button>
+                </>
+              ) : (
+                <>
+                  Already have an account?{" "}
+                  <button
+                    type="button"
+                    onClick={() => setMode("signin")}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    Sign in
+                  </button>
+                </>
+              )}
+            </div>
           </CardContent>
         </Card>
 
