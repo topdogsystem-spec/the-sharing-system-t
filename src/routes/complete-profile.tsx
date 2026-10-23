@@ -4,6 +4,7 @@ import { Share2, Loader2, User, Phone, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
+import { trackSignup } from "@/lib/tracking";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -109,6 +110,15 @@ function CompleteProfilePage() {
         sms_consent: smsConsent,
       });
       if (error) throw error;
+      // Fire-and-forget CRM tracking so profile completions also
+      // create/update the contact in the CRM.
+      trackSignup({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: user.email ?? "",
+        phone: phone.trim(),
+        smsConsent,
+      });
       toast.success("Profile saved.");
       navigate({ to: "/" });
     } catch (err) {

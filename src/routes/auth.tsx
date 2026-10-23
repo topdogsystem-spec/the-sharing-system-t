@@ -99,6 +99,17 @@ function AuthPage() {
         });
         if (error) throw error;
 
+        // Fire-and-forget CRM tracking of the registration — fire it
+        // immediately after the account is created so it always reaches the
+        // CRM, even if the profile insert below fails and redirects.
+        trackSignup({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email,
+          phone: phone.trim(),
+          smsConsent,
+        });
+
         // Create the profile row for the new user.
         const userId = data.user?.id;
         if (userId) {
@@ -121,14 +132,6 @@ function AuthPage() {
             return;
           }
         }
-        // Fire-and-forget CRM tracking of the registration.
-        trackSignup({
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          email,
-          phone: phone.trim(),
-          smsConsent,
-        });
         toast.success("Welcome — your account is ready.");
         navigate({ to: "/" });
       } else {
