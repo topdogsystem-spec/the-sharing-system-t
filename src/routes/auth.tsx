@@ -11,6 +11,8 @@ import {
   EyeOff,
   KeyRound,
   ArrowLeft,
+  User,
+  Phone,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -18,6 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Card,
   CardContent,
@@ -56,6 +59,10 @@ function AuthPage() {
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [smsConsent, setSmsConsent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
@@ -81,12 +88,38 @@ function AuthPage() {
         setResetSent(true);
         toast.success("Reset link sent — check your email.");
       } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        if (!firstName.trim() || !lastName.trim()) {
+          throw new Error("Please enter your first and last name.");
+        }
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
+
+        // Create the profile row for the new user.
+        const userId = data.user?.id;
+        if (userId) {
+          const { error: profileError } = await supabase
+            .from("profiles")
+            .insert({
+              id: userId,
+              first_name: firstName.trim(),
+              last_name: lastName.trim(),
+              phone: phone.trim() || null,
+              sms_consent: smsConsent,
+            });
+          if (profileError) {
+            // Profile creation failed — surface it so the user knows, but the
+            // account exists. They can complete it on the /complete-profile page.
+            toast.error(
+              "Account created, but we couldn't save your profile. You'll be asked to complete it next.",
+            );
+            navigate({ to: "/complete-profile" });
+            return;
+          }
+        }
         toast.success("Welcome — your account is ready.");
         navigate({ to: "/" });
       } else {
@@ -148,7 +181,7 @@ function AuthPage() {
                 ? "Enter your email and we'll send you a link to set a new password."
                 : mode === "signin"
                   ? "Sign in to access the video library."
-                  : "It's free — just pick an email and password."}
+                  : "It's free — just tell us a bit about yourself."}
             </CardDescription>
           </CardHeader>
 
@@ -174,6 +207,76 @@ function AuthPage() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {mode === "signup" && (
+                  <>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="first-name">First name</Label>
+                        <div className="relative">
+                          <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                          <Input
+                            id="first-name"
+                            type="text"
+                            autoComplete="given-name"
+                            required
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            placeholder="Jane"
+                            className="pl-9"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="last-name">Last name</Label>
+                        <Input
+                          id="last-name"
+                          type="text"
+                          autoComplete="family-name"
+                          required
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          placeholder="Doe"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="phone">
+                        Phone{" "}
+                        <span className="text-muted-foreground">(optional)</span>
+                      </Label>
+                      <div className="relative">
+                        <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="phone"
+                          type="tel"
+                          autoComplete="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="(555) 123-4567"
+                          className="pl-9"
+                        />
+                      </div>
+                    </div>
+
+                    <label
+                      htmlFor="sms-consent"
+                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-3 text-sm text-muted-foreground"
+                    >
+                      <Checkbox
+                        id="sms-consent"
+                        checked={smsConsent}
+                        onCheckedChange={(v) => setSmsConsent(v === true)}
+                        className="mt-0.5"
+                      />
+                      <span>
+                        I consent to receive text messages about future
+                        enhancements and updates.
+                      </span>
+                    </label>
+                  </>
+                )}
+
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
                   <div className="relative">
@@ -303,8 +406,8 @@ function AuthPage() {
         </Card>
 
         <p className="mt-6 max-w-sm text-center text-xs text-muted-foreground">
-          Free membership. Your email and password are used only to sign you in
-          to the library.
+          Free membership. Your information is used only to manage your access to
+          the library.
         </p>
       </div>
     </div>
