@@ -1,48 +1,61 @@
 import { useState, useEffect, useCallback } from "react";
 import type { VideoItem } from "@/components/videoCategories";
-
-const STORAGE_KEY = "sharing-system-favorites";
+import { supabase } from "@/integrations/supabase/client";
 
 // Favorites are keyed by `${categoryBadge}::${videoId}` so the same video
 // in multiple categories is tracked independently.
 const makeKey = (categoryBadge: string, videoId: string) =>
   `${categoryBadge}::${videoId}`;
 
-type StoredFavorite = {
+export type StoredFavorite = {
   key: string;
   categoryBadge: string;
   video: VideoItem;
 };
 
-function loadFavorites(): StoredFavorite[] {
-  if (typeof window === "undefined") return [];
+type DbFavorite = {
+  id: string;
+  video_id: string;
+  video_name: string | null;
+  category_badge: string;
+};
 
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
+const toStored = (row: DbFavorite): StoredFavorite => ({
+  key: makeKey(row.category_badge, row.video_id),
+  categoryBadge: row.category_badge,
+  video: { id: row.video_id, name: row.video_name ?? undefined },
+});
 
 export const useFavorites = () => {
   const [favorites, setFavorites] = useState<StoredFavorite[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
+  // Load the signed-in user's favorites from Cloud on mount.
   useEffect(() => {
-    setFavorites(loadFavorites());
-  }, []);
-
-  const persist = useCallback((next: StoredFavorite[]) => {
-    setFavorites(next);
-    try {
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    let active = true;
+    (async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!active || !user) {
+        setLoaded(true);
+        return;
       }
-    } catch {
-      // ignore storage errors
-    }
+      setUserId(user.id);
+      const { data: rows, error } = await supabase
+        .from("favorites")
+        .select("id, video_id, video_name, category_badge")
+        .order("created_at", { ascending: true });
+      if (!active) return;
+      if (!error && rows) {
+        setFavorites((rows as DbFavorite[]).map(toStored));
+      }
+      setLoaded(true);
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const isFavorite = useCallback(
@@ -52,16 +65,40 @@ export const useFavorites = () => {
   );
 
   const toggleFavorite = useCallback(
-    (categoryBadge: string, video: VideoItem) => {
+    async (categoryBadge: string, video: VideoItem) => {
       const key = makeKey(categoryBadge, video.id);
       const exists = favorites.some((f) => f.key === key);
-      const next = exists
-        ? favorites.filter((f) => f.key !== key)
-        : [...favorites, { key, categoryBadge, video }];
-      persist(next);
+
+      if (exists) {
+        // Optimistically remove, then delete from Cloud.
+        const next = favorites.filter((f) => f.key !== key);
+        setFavorites(next);
+        await supabase
+          .from("favorites")
+          .delete()
+          .match({ category_badge: categoryBadge, video_id: video.id });
+      } else {
+        // Optimistically add, then insert into Cloud.
+        const entry: StoredFavorite = { key, categoryBadge, video };
+        setFavorites((prev) => [...prev, entry]);
+        const { error } = await supabase
+          .from("favorites")
+          .insert({
+            user_id: userId!,
+            category_badge: categoryBadge,
+            video_id: video.id,
+            video_name: video.name ?? null,
+          })
+          .select("id, video_id, video_name, category_badge")
+          .single();
+        if (error) {
+          // Roll back on failure (e.g. duplicate / network).
+          setFavorites((prev) => prev.filter((f) => f.key !== key));
+        }
+      }
     },
-    [favorites, persist],
+    [favorites],
   );
 
-  return { favorites, isFavorite, toggleFavorite };
+  return { favorites, isFavorite, toggleFavorite, loaded };
 };
