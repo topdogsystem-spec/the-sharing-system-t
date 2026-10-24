@@ -199,7 +199,7 @@ const Index = () => {
           <div className="flex items-center gap-2 z-10">
             <Link
               to="/profile"
-              className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
+              className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
             >
               <User className="h-4 w-4" />
               <span className="hidden sm:inline">My Profile</span>
