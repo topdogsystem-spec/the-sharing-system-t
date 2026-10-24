@@ -41,6 +41,7 @@ export const VideoCard = ({
   return (
     <div className="flex flex-col items-center gap-3 md:gap-4 p-1 h-full justify-center">
       <div
+        data-video-thumb
         className={`w-full ${item.isLandscape ? "aspect-video" : "aspect-[9/16]"} rounded-2xl overflow-hidden shadow-lg border border-border/50 bg-muted relative`}
         onMouseLeave={() => setIsInteractive(false)}
       >

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import {
   Carousel,
   CarouselContent,
@@ -47,6 +48,34 @@ export const VideoCarousel = ({
   const showEmptySubCategory =
     !searchActive && !isFavoritesCategory && displayVideos.length === 0;
 
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [arrowTop, setArrowTop] = useState<number | null>(null);
+
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+
+    const measure = () => {
+      const video = wrapper.querySelector<HTMLElement>("[data-video-thumb]");
+      if (!video) return;
+      const wRect = wrapper.getBoundingClientRect();
+      const vRect = video.getBoundingClientRect();
+      setArrowTop(vRect.top - wRect.top + vRect.height / 2);
+    };
+
+    measure();
+
+    const ro = new ResizeObserver(measure);
+    const video = wrapper.querySelector<HTMLElement>("[data-video-thumb]");
+    if (video) ro.observe(video);
+
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [displayVideos]);
+
   if (showEmptySearch) {
     return (
       <div className="text-center py-12 text-muted-foreground">
@@ -81,7 +110,15 @@ export const VideoCarousel = ({
           : activeCategory + (activeSubCategory || "")
       }
     >
-      <div className="relative">
+      <div
+        ref={wrapperRef}
+        className="relative"
+        style={
+          {
+            ["--arrow-top" as any]: arrowTop != null ? `${arrowTop}px` : "50%",
+          } as React.CSSProperties
+        }
+      >
         <CarouselContent>
           {displayVideos.map((item, j) => {
             const searchCategory =
@@ -113,8 +150,14 @@ export const VideoCarousel = ({
           })}
         </CarouselContent>
         <div className="hidden md:block">
-          <CarouselPrevious className="-left-12" variant="default" />
-          <CarouselNext className="-right-12" variant="default" />
+          <CarouselPrevious
+            className="-left-12 top-[var(--arrow-top)]"
+            variant="default"
+          />
+          <CarouselNext
+            className="-right-12 top-[var(--arrow-top)]"
+            variant="default"
+          />
         </div>
       </div>
       <CarouselDots />
