@@ -24,6 +24,7 @@ import {
   QrCode,
   Smartphone,
   Layers,
+  LogOut,
   Share2,
   FileText,
   Search,
@@ -36,6 +37,7 @@ import { categories } from "@/components/videoCategories";
 import type { Category } from "@/components/videoCategories";
 import { ContactForm } from "@/components/ContactForm";
 import { useFavorites } from "@/hooks/useFavorites";
+import { supabase } from "@/integrations/supabase/client";
 
 // Flatten all videos across categories for search, preserving category context
 type FlatVideo = {
@@ -153,6 +155,10 @@ const Index = () => {
     setShowSuggestions(false);
   };
 
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+  };
+
   return (
     <div className="min-h-screen bg-background font-sans selection:bg-primary/20">
       {/* Navigation */}
@@ -204,6 +210,14 @@ const Index = () => {
               <User className="h-4 w-4" />
               <span className="hidden sm:inline">My Profile</span>
             </Link>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Sign out</span>
+            </button>
           </div>
         </div>
       </nav>

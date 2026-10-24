@@ -10,9 +10,10 @@ import {
   MailCheck,
   Pencil,
   ArrowLeft,
+  LogOut,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 
 import { supabase } from "@/integrations/supabase/client";
 import { trackSignup } from "@/lib/tracking";
@@ -63,6 +64,7 @@ function ProfilePage() {
   const [newEmail, setNewEmail] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  const navigate = useNavigate();
 
   // Load the existing profile + auth email so the form is pre-filled.
   useEffect(() => {
@@ -173,6 +175,11 @@ function ProfilePage() {
     } finally {
       setEmailLoading(false);
     }
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/auth" });
   };
 
   return (
@@ -420,6 +427,14 @@ function ProfilePage() {
                   <ArrowLeft className="h-3.5 w-3.5" />
                   Back to video library
                 </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex w-full items-center justify-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign out
+                </button>
               </div>
             )}
           </CardContent>
