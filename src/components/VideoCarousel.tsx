@@ -81,37 +81,41 @@ export const VideoCarousel = ({
           : activeCategory + (activeSubCategory || "")
       }
     >
-      <CarouselContent>
-        {displayVideos.map((item, j) => {
-          const searchCategory =
-            searchActive && "categoryBadge" in item
-              ? categories.find(
-                  (c) => c.badge === (item as FlatVideo).categoryBadge,
-                ) || activeCategoryData
-              : activeCategoryData;
-          const itemCategoryBadge =
-            "categoryBadge" in item
-              ? (item as FlatVideo).categoryBadge
-              : activeCategory;
-          return (
-            <CarouselItem
-              key={j}
-              className="basis-[40%] md:basis-1/3 lg:basis-1/4"
-            >
-              <VideoCard
-                item={item}
-                category={searchCategory}
-                toast={toast}
-                isFavorite={isFavorite(itemCategoryBadge, item.id)}
-                onToggleFavorite={() => toggleFavorite(itemCategoryBadge, item)}
-              />
-            </CarouselItem>
-          );
-        })}
-      </CarouselContent>
-      <div className="hidden md:block">
-        <CarouselPrevious className="-left-12" />
-        <CarouselNext className="-right-12" />
+      <div className="relative">
+        <CarouselContent>
+          {displayVideos.map((item, j) => {
+            const searchCategory =
+              searchActive && "categoryBadge" in item
+                ? categories.find(
+                    (c) => c.badge === (item as FlatVideo).categoryBadge,
+                  ) || activeCategoryData
+                : activeCategoryData;
+            const itemCategoryBadge =
+              "categoryBadge" in item
+                ? (item as FlatVideo).categoryBadge
+                : activeCategory;
+            return (
+              <CarouselItem
+                key={j}
+                className="basis-[40%] md:basis-1/3 lg:basis-1/4"
+              >
+                <VideoCard
+                  item={item}
+                  category={searchCategory}
+                  toast={toast}
+                  isFavorite={isFavorite(itemCategoryBadge, item.id)}
+                  onToggleFavorite={() =>
+                    toggleFavorite(itemCategoryBadge, item)
+                  }
+                />
+              </CarouselItem>
+            );
+          })}
+        </CarouselContent>
+        <div className="hidden md:block">
+          <CarouselPrevious className="-left-12" variant="default" />
+          <CarouselNext className="-right-12" variant="default" />
+        </div>
       </div>
       <CarouselDots />
     </Carousel>
