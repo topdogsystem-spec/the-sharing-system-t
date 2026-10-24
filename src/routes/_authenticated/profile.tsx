@@ -1,0 +1,288 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  Share2,
+  Loader2,
+  User,
+  Phone,
+  CheckCircle2,
+  Mail,
+  ArrowLeft,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Link } from "@tanstack/react-router";
+
+import { supabase } from "@/integrations/supabase/client";
+import { trackSignup } from "@/lib/tracking";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+export const Route = createFileRoute("/_authenticated/profile")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "My Profile — The Sharing System" },
+      {
+        name: "description",
+        content: "Update your account information for The Sharing System.",
+      },
+      { property: "og:title", content: "My Profile — The Sharing System" },
+      {
+        property: "og:description",
+        content: "Update your account information for The Sharing System.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: ProfilePage,
+});
+
+function ProfilePage() {
+  const [ready, setReady] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [smsConsent, setSmsConsent] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  // Load the existing profile + auth email so the form is pre-filled.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!active) return;
+      if (user) {
+        setEmail(user.email ?? "");
+        const { data } = await supabase
+          .from("profiles")
+          .select("first_name, last_name, phone, sms_consent")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (!active) return;
+        if (data) {
+          setFirstName(data.first_name ?? "");
+          setLastName(data.last_name ?? "");
+          setPhone(data.phone ?? "");
+          setSmsConsent(data.sms_consent ?? false);
+        }
+      }
+      setReady(true);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+    if (!firstName.trim() || !lastName.trim()) {
+      toast.error("Please enter your first and last name.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        toast.error("Your session expired — please sign in again.");
+        return;
+      }
+      const { error } = await supabase.from("profiles").upsert({
+        id: user.id,
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        phone: phone.trim() || null,
+        sms_consent: smsConsent,
+      });
+      if (error) throw error;
+
+      // Keep the CRM contact in sync with profile edits.
+      trackSignup({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: user.email ?? "",
+        phone: phone.trim(),
+        smsConsent,
+      });
+
+      toast.success("Profile updated.");
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Something went wrong.";
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-background font-sans">
+      {/* Ambient brand backdrop */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(60% 50% at 50% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%)",
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-32 -right-24 -z-10 h-96 w-96 rounded-full opacity-20 blur-3xl"
+        style={{ background: "var(--primary)" }}
+      />
+
+      <div className="flex min-h-screen flex-col items-center justify-center px-4 py-24">
+        <div className="mb-8 flex items-center gap-2">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
+            <Share2 className="h-6 w-6 text-primary-foreground" />
+          </div>
+          <span className="font-heading text-2xl font-bold tracking-tight">
+            The Sharing System
+          </span>
+        </div>
+
+        <Card className="w-full max-w-md border-border/60 shadow-xl">
+          <CardHeader className="space-y-1 text-center">
+            <CardTitle className="font-heading text-2xl">My profile</CardTitle>
+            <CardDescription>
+              Update your information anytime. Changes apply to your account
+              right away.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent>
+            {!ready ? (
+              <div className="flex items-center justify-center py-8 text-muted-foreground">
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Loading…
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="first-name">First name</Label>
+                    <div className="relative">
+                      <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        id="first-name"
+                        type="text"
+                        autoComplete="given-name"
+                        required
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        placeholder="Jane"
+                        className="pl-9"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="last-name">Last name</Label>
+                    <Input
+                      id="last-name"
+                      type="text"
+                      autoComplete="family-name"
+                      required
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      placeholder="Doe"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="email"
+                      type="email"
+                      value={email}
+                      readOnly
+                      disabled
+                      className="pl-9 cursor-not-allowed opacity-70"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Email is your sign-in address and can't be changed here.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="phone">
+                    Phone{" "}
+                    <span className="text-muted-foreground">(optional)</span>
+                  </Label>
+                  <div className="relative">
+                    <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="(555) 123-4567"
+                      className="pl-9"
+                    />
+                  </div>
+                </div>
+
+                <label
+                  htmlFor="sms-consent"
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-3 text-sm text-muted-foreground"
+                >
+                  <Checkbox
+                    id="sms-consent"
+                    checked={smsConsent}
+                    onCheckedChange={(v) => setSmsConsent(v === true)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I consent to receive text messages about future enhancements
+                    and updates.
+                  </span>
+                </label>
+
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full font-semibold"
+                >
+                  {loading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                  )}
+                  Save changes
+                </Button>
+
+                <Link
+                  to="/"
+                  className="inline-flex w-full items-center justify-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Back to video library
+                </Link>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
