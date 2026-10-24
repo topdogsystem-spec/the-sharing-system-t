@@ -7,6 +7,8 @@ import {
   Phone,
   CheckCircle2,
   Mail,
+  MailCheck,
+  Pencil,
   ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -55,6 +57,12 @@ function ProfilePage() {
   const [phone, setPhone] = useState("");
   const [smsConsent, setSmsConsent] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Email update flow state
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [emailLoading, setEmailLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   // Load the existing profile + auth email so the form is pre-filled.
   useEffect(() => {
@@ -130,6 +138,43 @@ function ProfilePage() {
     }
   };
 
+  const handleSendEmailUpdate = async () => {
+    if (emailLoading) return;
+    const next = newEmail.trim();
+    if (!next) {
+      toast.error("Enter the new email address you'd like to use.");
+      return;
+    }
+    if (next.toLowerCase() === email.toLowerCase()) {
+      toast.error("That's already your email address.");
+      return;
+    }
+    setEmailLoading(true);
+    try {
+      const { data, error } = await supabase.auth.updateUser({ email: next });
+      if (error) throw error;
+      const updatedEmail = data?.user?.email ?? email;
+      if (updatedEmail.toLowerCase() === next.toLowerCase()) {
+        // Email change confirmations are off — the address updated immediately.
+        setEmail(updatedEmail);
+        setNewEmail("");
+        setEditingEmail(false);
+        toast.success("Your sign-in email has been updated.");
+      } else {
+        // A confirmation link was sent to the new address.
+        setEmailSent(true);
+        setEditingEmail(false);
+        toast.success("Confirmation link sent — check your new email.");
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Something went wrong.";
+      toast.error(message);
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
   return (
     <div className="relative min-h-screen overflow-hidden bg-background font-sans">
       {/* Ambient brand backdrop */}
@@ -173,103 +218,200 @@ function ProfilePage() {
                 Loading…
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="first-name">First name</Label>
-                    <div className="relative">
-                      <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <div className="space-y-6">
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="first-name">First name</Label>
+                      <div className="relative">
+                        <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="first-name"
+                          type="text"
+                          autoComplete="given-name"
+                          required
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          placeholder="Jane"
+                          className="pl-9"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="last-name">Last name</Label>
                       <Input
-                        id="first-name"
+                        id="last-name"
                         type="text"
-                        autoComplete="given-name"
+                        autoComplete="family-name"
                         required
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="Jane"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        placeholder="Doe"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">
+                      Phone{" "}
+                      <span className="text-muted-foreground">(optional)</span>
+                    </Label>
+                    <div className="relative">
+                      <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        id="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="(555) 123-4567"
                         className="pl-9"
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="last-name">Last name</Label>
-                    <Input
-                      id="last-name"
-                      type="text"
-                      autoComplete="family-name"
-                      required
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      placeholder="Doe"
+
+                  <label
+                    htmlFor="sms-consent"
+                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-3 text-sm text-muted-foreground"
+                  >
+                    <Checkbox
+                      id="sms-consent"
+                      checked={smsConsent}
+                      onCheckedChange={(v) => setSmsConsent(v === true)}
+                      className="mt-0.5"
                     />
+                    <span>
+                      I consent to receive text messages about future
+                      enhancements and updates.
+                    </span>
+                  </label>
+
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full font-semibold"
+                  >
+                    {loading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="mr-2 h-4 w-4" />
+                    )}
+                    Save changes
+                  </Button>
+                </form>
+
+                {/* Sign-in email — kept separate from the profile form
+                     because changing it goes through a confirmation flow. */}
+                <div className="space-y-3 border-t border-border pt-4">
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium">Sign-in email</p>
+                    <p className="text-xs text-muted-foreground">
+                      Your email is how you sign in. To change it, we'll send a
+                      confirmation link to the new address — your account,
+                      favorites, and profile stay intact.
+                    </p>
                   </div>
-                </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      id="email"
-                      type="email"
-                      value={email}
-                      readOnly
-                      disabled
-                      className="pl-9 cursor-not-allowed opacity-70"
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Email is your sign-in address and can't be changed here.
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="phone">
-                    Phone{" "}
-                    <span className="text-muted-foreground">(optional)</span>
-                  </Label>
-                  <div className="relative">
-                    <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      id="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="(555) 123-4567"
-                      className="pl-9"
-                    />
-                  </div>
-                </div>
-
-                <label
-                  htmlFor="sms-consent"
-                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-3 text-sm text-muted-foreground"
-                >
-                  <Checkbox
-                    id="sms-consent"
-                    checked={smsConsent}
-                    onCheckedChange={(v) => setSmsConsent(v === true)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    I consent to receive text messages about future enhancements
-                    and updates.
-                  </span>
-                </label>
-
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full font-semibold"
-                >
-                  {loading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {emailSent ? (
+                    <div className="rounded-lg border border-border bg-secondary/60 p-3 text-sm text-secondary-foreground">
+                      <div className="flex items-start gap-2">
+                        <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <span>
+                          We sent a confirmation link to{" "}
+                          <span className="font-medium">{newEmail}</span>. Click
+                          the link in that email to confirm your new sign-in
+                          address. Until then, keep signing in with your current
+                          email.
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmailSent(false);
+                          setNewEmail("");
+                        }}
+                        className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      >
+                        Use a different address
+                      </button>
+                    </div>
                   ) : (
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                    <>
+                      <div className="relative">
+                        <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="email"
+                          type="email"
+                          value={email}
+                          readOnly
+                          disabled
+                          className="pl-9 cursor-not-allowed opacity-70"
+                        />
+                      </div>
+
+                      {editingEmail ? (
+                        <div className="space-y-3 rounded-lg border border-border bg-secondary/40 p-3">
+                          <div className="space-y-2">
+                            <Label htmlFor="new-email">New email address</Label>
+                            <div className="relative">
+                              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                              <Input
+                                id="new-email"
+                                type="email"
+                                required
+                                value={newEmail}
+                                onChange={(e) => setNewEmail(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    handleSendEmailUpdate();
+                                  }
+                                }}
+                                placeholder="you@example.com"
+                                className="pl-9"
+                                autoFocus
+                              />
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              onClick={handleSendEmailUpdate}
+                              disabled={emailLoading}
+                              className="flex-1"
+                            >
+                              {emailLoading ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              ) : (
+                                <MailCheck className="mr-2 h-4 w-4" />
+                              )}
+                              Send confirmation link
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                setEditingEmail(false);
+                                setNewEmail("");
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setEditingEmail(true)}
+                          className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Update email
+                        </button>
+                      )}
+                    </>
                   )}
-                  Save changes
-                </Button>
+                </div>
 
                 <Link
                   to="/"
@@ -278,7 +420,7 @@ function ProfilePage() {
                   <ArrowLeft className="h-3.5 w-3.5" />
                   Back to video library
                 </Link>
-              </form>
+              </div>
             )}
           </CardContent>
         </Card>
