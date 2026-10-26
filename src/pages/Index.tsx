@@ -513,26 +513,6 @@ const Index = () => {
               Every testimonial helps educate, inspire, and support others who
               are learning about Life's Abundance.
             </p>
-
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  size="lg"
-                  className="rounded-full px-8 text-base font-semibold"
-                >
-                  Contact Us
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                  <DialogTitle>Share Your Experience</DialogTitle>
-                  <DialogDescription>
-                    Fill out the form below and we'll get in touch with you.
-                  </DialogDescription>
-                </DialogHeader>
-                <ContactForm />
-              </DialogContent>
-            </Dialog>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -636,15 +616,37 @@ const Index = () => {
           <p className="text-primary-foreground/80 text-xl mb-10 max-w-2xl mx-auto">
             You will grow with your efforts.
           </p>
-          <Button
-            size="lg"
-            variant="secondary"
-            className="rounded-full h-14 px-10 text-lg text-primary font-semibold hover:bg-white/90 group"
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          >
-            <ArrowUp className="mr-2 w-5 h-5 group-hover:-translate-y-1 transition-transform" />
-            Back to Top
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  className="rounded-full px-8 text-base font-semibold text-primary hover:bg-white/90"
+                >
+                  Contact Us
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Share Your Experience</DialogTitle>
+                  <DialogDescription>
+                    Fill out the form below and we'll get in touch with you.
+                  </DialogDescription>
+                </DialogHeader>
+                <ContactForm />
+              </DialogContent>
+            </Dialog>
+            <Button
+              size="lg"
+              variant="secondary"
+              className="rounded-full px-8 text-base font-semibold text-primary hover:bg-white/90 group"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            >
+              <ArrowUp className="mr-2 w-5 h-5 group-hover:-translate-y-1 transition-transform" />
+              Back to Top
+            </Button>
+          </div>
         </div>
       </section>
 
