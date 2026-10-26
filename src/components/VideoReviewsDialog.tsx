@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
-import { Loader2, MessageSquare, Star, Trash2, X } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogClose,
-} from "@/components/ui/dialog";
+import { Loader2, MessageSquare, Star, Trash2 } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StarPicker, StarDisplay } from "@/components/StarRating";
@@ -114,7 +109,7 @@ export const VideoReviewsDialog = ({
         className="sm:max-w-md max-h-[85vh] flex flex-col gap-0 p-0 overflow-hidden"
         aria-describedby={undefined}
       >
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4 pr-12">
           <div className="min-w-0">
             <DialogTitle className="font-heading text-lg truncate">
               Reviews
@@ -123,12 +118,6 @@ export const VideoReviewsDialog = ({
               {videoName}
             </p>
           </div>
-          <DialogClose
-            className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Close reviews"
-          >
-            <X className="h-5 w-5" />
-          </DialogClose>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
