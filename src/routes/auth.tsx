@@ -185,14 +185,14 @@ function AuthPage() {
               {mode === "forgot"
                 ? "Reset your password"
                 : mode === "signin"
-                  ? "Welcome back"
+                  ? "Welcome"
                   : "Create your account"}
             </CardTitle>
             <CardDescription>
               {mode === "forgot"
                 ? "Enter your email and we'll send you a link to set a new password."
                 : mode === "signin"
-                  ? "Sign in to access the video library."
+                  ? "Sign in to access the video library"
                   : "It's free — just tell us a bit about yourself."}
             </CardDescription>
           </CardHeader>
