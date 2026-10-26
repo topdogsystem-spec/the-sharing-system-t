@@ -36,6 +36,7 @@ import { categories } from "@/components/videoCategories";
 import type { Category } from "@/components/videoCategories";
 import { ContactForm } from "@/components/ContactForm";
 import { useFavorites } from "@/hooks/useFavorites";
+import { useAllVideoReviews } from "@/hooks/useAllVideoReviews";
 import { supabase } from "@/integrations/supabase/client";
 
 // Flatten all videos across categories for search, preserving category context
@@ -62,6 +63,8 @@ const allHeadingNames = Array.from(
 const Index = () => {
   const { toast } = useToast();
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
+  const { summaryFor: ratingSummaryFor, refetch: refetchReviews } =
+    useAllVideoReviews();
   const [activeCategory, setActiveCategory] = useState("Furry Fans");
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(
     null,
@@ -420,6 +423,8 @@ const Index = () => {
                 toast={toast}
                 isFavorite={isFavorite}
                 toggleFavorite={toggleFavorite}
+                ratingSummaryFor={ratingSummaryFor}
+                onReviewsChanged={refetchReviews}
               />
             </div>
           </div>

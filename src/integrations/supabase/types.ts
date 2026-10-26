@@ -71,6 +71,39 @@ export type Database = {
         }
         Relationships: []
       }
+      video_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          rating: number
+          review: string | null
+          reviewer_name: string
+          updated_at: string
+          user_id: string
+          youtube_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          rating: number
+          review?: string | null
+          reviewer_name?: string
+          updated_at?: string
+          user_id: string
+          youtube_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          rating?: number
+          review?: string | null
+          reviewer_name?: string
+          updated_at?: string
+          user_id?: string
+          youtube_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

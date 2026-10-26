@@ -10,6 +10,7 @@ import {
 import { VideoCard } from "@/components/VideoCard";
 import { categories } from "@/components/videoCategories";
 import type { Category, VideoItem } from "@/components/videoCategories";
+import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
 
 type FlatVideo = VideoItem & { categoryBadge: string };
 
@@ -26,6 +27,8 @@ type Props = {
   toast: any;
   isFavorite: (categoryBadge: string, videoId: string) => boolean;
   toggleFavorite: (categoryBadge: string, video: VideoItem) => void;
+  ratingSummaryFor: (youtubeId: string) => VideoRatingSummary | undefined;
+  onReviewsChanged: () => void;
 };
 
 export const VideoCarousel = ({
@@ -41,6 +44,8 @@ export const VideoCarousel = ({
   toast,
   isFavorite,
   toggleFavorite,
+  ratingSummaryFor,
+  onReviewsChanged,
 }: Props) => {
   const showEmptySearch = searchActive && searchResults.length === 0;
   const showEmptyFavorites =
@@ -144,6 +149,8 @@ export const VideoCarousel = ({
                   onToggleFavorite={() =>
                     toggleFavorite(itemCategoryBadge, item)
                   }
+                  ratingSummary={ratingSummaryFor(item.id)}
+                  onReviewsChanged={onReviewsChanged}
                 />
               </CarouselItem>
             );

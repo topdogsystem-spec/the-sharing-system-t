@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Copy, Heart, Play, X } from "lucide-react";
+import { Copy, Heart, Play, Star, X } from "lucide-react";
 import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
 import {
@@ -20,6 +20,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
+import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
 
 export const VideoCard = ({
   item,
@@ -27,17 +29,23 @@ export const VideoCard = ({
   toast,
   isFavorite,
   onToggleFavorite,
+  ratingSummary,
+  onReviewsChanged,
 }: {
   item: VideoItem;
   category: Category;
   toast: any;
   isFavorite: boolean;
   onToggleFavorite: () => void;
+  ratingSummary?: VideoRatingSummary;
+  onReviewsChanged?: () => void;
 }) => {
   const [isInteractive, setIsInteractive] = useState(false);
   const [showUnsavePrompt, setShowUnsavePrompt] = useState(false);
   const [showFullscreen, setShowFullscreen] = useState(false);
+  const [showReviews, setShowReviews] = useState(false);
   const isMobile = useIsMobile();
+  const hasRating = !!ratingSummary && ratingSummary.count > 0;
 
   // Stable library ID for this placement. Favorited videos are stored without
   // `num`, so fall back to a lookup by category + YouTube id.
@@ -174,6 +182,28 @@ export const VideoCard = ({
         <Copy className="w-3 h-3 mr-2" />
         Copy Link
       </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-full text-xs rounded-full"
+        onClick={() => setShowReviews(true)}
+      >
+        <Star
+          className={`w-3 h-3 mr-2 ${hasRating ? "fill-amber-400 text-amber-400" : ""}`}
+        />
+        {hasRating
+          ? `${ratingSummary!.average.toFixed(1)} · ${ratingSummary!.count} review${ratingSummary!.count !== 1 ? "s" : ""}`
+          : "Review"}
+      </Button>
+      <VideoReviewsDialog
+        youtubeId={item.id}
+        videoName={item.name || `${category.badge} — ${item.id}`}
+        open={showReviews}
+        onOpenChange={(v) => {
+          setShowReviews(v);
+          if (!v) onReviewsChanged?.();
+        }}
+      />
 
       <AlertDialog open={showUnsavePrompt} onOpenChange={setShowUnsavePrompt}>
         <AlertDialogContent>
