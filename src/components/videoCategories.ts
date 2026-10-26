@@ -77,6 +77,7 @@ export const categories: Category[] = [
       { num: 25, id: "nWk40E-5YGE", name: "Bee Clear" },
       { num: 35, id: "6lSB4yDS8-g", name: "Core Body Spray" },
       { num: 36, id: "DEX9nNGH73Q", name: "Key West Body Spray" },
+      { num: 37, id: "zd7woAsYdy4", name: "Companion Supplement" },
     ],
     subCategories: [
       {
@@ -95,6 +96,7 @@ export const categories: Category[] = [
         name: "Pet Supplements",
         videos: [
           { num: 30, id: "CasRQOQ2w2A", name: "New mom has peace of mind" },
+          { num: 37, id: "zd7woAsYdy4", name: "Companion Supplement" },
         ],
       },
       {
