@@ -157,15 +157,15 @@ export const VideoReviewsDialog = ({
             <StarPicker value={draftRating} onChange={setDraftRating} />
             <Textarea
               value={draftComment}
-              onChange={(e) => setDraftComment(e.target.value.slice(0, 500))}
+              onChange={(e) => setDraftComment(e.target.value.slice(0, 250))}
               placeholder="Share your thoughts (optional)"
               rows={3}
-              maxLength={500}
+              maxLength={250}
               className="resize-none text-sm"
             />
             <div className="flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground tabular-nums">
-                {draftComment.length}/500
+                {draftComment.length}/250
               </span>
               <div className="flex items-center gap-2">
                 {myReview && (

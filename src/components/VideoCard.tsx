@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
+import { StarDisplay } from "@/components/StarRating";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
 
 export const VideoCard = ({
@@ -123,6 +124,16 @@ export const VideoCard = ({
       <h3 className="text-primary font-heading font-semibold text-center text-sm">
         {item.name || `${category.badge} — ${item.id}`}
       </h3>
+      {hasRating ? (
+        <div className="flex items-center gap-1.5">
+          <StarDisplay value={ratingSummary!.average} size={14} />
+          <span className="text-[11px] text-muted-foreground tabular-nums">
+            {ratingSummary!.count} review{ratingSummary!.count !== 1 ? "s" : ""}
+          </span>
+        </div>
+      ) : (
+        <div className="h-[14px]" aria-hidden="true" />
+      )}
       <Button
         variant={isFavorite ? "youtube" : "outline"}
         size="sm"
@@ -188,12 +199,8 @@ export const VideoCard = ({
         className="w-full text-xs rounded-full"
         onClick={() => setShowReviews(true)}
       >
-        <Star
-          className={`w-3 h-3 mr-2 ${hasRating ? "fill-amber-400 text-amber-400" : ""}`}
-        />
-        {hasRating
-          ? `${ratingSummary!.average.toFixed(1)} · ${ratingSummary!.count} review${ratingSummary!.count !== 1 ? "s" : ""}`
-          : "Review"}
+        <Star className="w-3 h-3 mr-2" />
+        Review
       </Button>
       <VideoReviewsDialog
         youtubeId={item.id}
