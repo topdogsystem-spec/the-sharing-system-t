@@ -1,4 +1,12 @@
 export type VideoItem = {
+  /**
+   * Unique, stable numeric ID for this placement in the library.
+   * Assigned once and never reused — use it to reference a specific
+   * video when deleting or re-categorizing. This is independent of the
+   * YouTube `id` (the same YouTube clip can appear in more than one
+   * category/sub-category, each with its own `num`).
+   */
+  num?: number;
   id: string;
   name?: string;
   isLandscape?: boolean;
@@ -19,86 +27,109 @@ export const categories: Category[] = [
   {
     badge: "Furry Fans",
     videos: [
-      { id: "44GC9eP1LlU", name: "All Stage Dog Food" },
-      { id: "WcB4PTD4XJY", name: "Turkey Berry Treats" },
-      { id: "IbDtKbvsptk", name: "Bully Stick Treats" },
-      { id: "GlI5MoTnu-Q", name: "Canned Dog Food" },
-      { id: "7sJHEl66uwE", name: "Ugly Bone Treats" },
-      { id: "OWuidW7Bn-M", name: "Bully Stick Treats" },
+      { num: 1, id: "44GC9eP1LlU", name: "All Stage Dog Food" },
+      { num: 2, id: "WcB4PTD4XJY", name: "Turkey Berry Treats" },
+      { num: 3, id: "IbDtKbvsptk", name: "Bully Stick Treats" },
+      { num: 4, id: "GlI5MoTnu-Q", name: "Canned Dog Food" },
+      { num: 5, id: "7sJHEl66uwE", name: "Ugly Bone Treats" },
+      { num: 6, id: "OWuidW7Bn-M", name: "Bully Stick Treats" },
     ],
   },
   {
     badge: "Real Experiences",
     videos: [
-      { id: "885a876PhN0", name: "Dog Food" },
-      { id: "csFw5Yzb_qs", name: "Bully Stick Treats" },
-      { id: "DHfCCfu3tjM", name: "Dog Food" },
-      { id: "fZXYv5Po5RA", name: "Performance Dog Food" },
-      { id: "2p60kroeNHY", name: "Performance Dog Food" },
-      { id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
-      { id: "nWk40E-5YGE", name: "Bee Clear" },
+      { num: 7, id: "885a876PhN0", name: "Dog Food" },
+      { num: 8, id: "csFw5Yzb_qs", name: "Bully Stick Treats" },
+      { num: 9, id: "DHfCCfu3tjM", name: "Dog Food" },
+      { num: 10, id: "fZXYv5Po5RA", name: "Performance Dog Food" },
+      { num: 11, id: "2p60kroeNHY", name: "Performance Dog Food" },
+      { num: 12, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
+      { num: 13, id: "nWk40E-5YGE", name: "Bee Clear" },
     ],
     subCategories: [
       { name: "People", videos: [] },
       {
         name: "Pet Food",
         videos: [
-          { id: "885a876PhN0", name: "Dog Food" },
-          { id: "DHfCCfu3tjM", name: "Dog Food" },
-          { id: "2p60kroeNHY", name: "Performance Dog Food" },
-          { id: "fZXYv5Po5RA", name: "Performance Dog Food" },
-          { id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
+          { num: 14, id: "885a876PhN0", name: "Dog Food" },
+          { num: 15, id: "DHfCCfu3tjM", name: "Dog Food" },
+          { num: 16, id: "2p60kroeNHY", name: "Performance Dog Food" },
+          { num: 17, id: "fZXYv5Po5RA", name: "Performance Dog Food" },
+          { num: 18, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
         ],
       },
       {
         name: "Pet Treats",
-        videos: [{ id: "csFw5Yzb_qs", name: "Bully Stick Treats" }],
+        videos: [{ num: 19, id: "csFw5Yzb_qs", name: "Bully Stick Treats" }],
       },
       { name: "Pet Supplements", videos: [] },
       {
         name: "Pet Care",
-        videos: [{ id: "nWk40E-5YGE", name: "Bee Clear" }],
+        videos: [{ num: 20, id: "nWk40E-5YGE", name: "Bee Clear" }],
       },
     ],
   },
   {
     badge: "Why Switch",
     videos: [
-      { id: "CasRQOQ2w2A", name: "Companion Supplement" },
-      { id: "0w2XrMyneOI", name: "Companion Supplement" },
-      { id: "HZJqHataEiw", name: "Bee Clear" },
-      { id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
-      { id: "nWk40E-5YGE", name: "Bee Clear" },
-      { id: "ef_McA4vbvk", name: "Performance Dog Food" },
-      { id: "8wgVmVqEcSE", name: "Dream Wild Dog Food" },
-      { id: "Tlb6MVsKJZE", name: "Key West Spray" },
+      { num: 21, id: "CasRQOQ2w2A", name: "Companion Supplement" },
+      { num: 22, id: "0w2XrMyneOI", name: "Companion Supplement" },
+      { num: 23, id: "HZJqHataEiw", name: "Bee Clear" },
+      { num: 24, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
+      { num: 25, id: "nWk40E-5YGE", name: "Bee Clear" },
+      { num: 26, id: "ef_McA4vbvk", name: "Performance Dog Food" },
+      { num: 27, id: "8wgVmVqEcSE", name: "Dream Wild Dog Food" },
+      { num: 28, id: "Tlb6MVsKJZE", name: "Key West Spray" },
     ],
     subCategories: [
       { name: "People", videos: [] },
       {
         name: "Pet Food",
-        videos: [{ id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" }],
+        videos: [{ num: 29, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" }],
       },
       { name: "Pet Treats", videos: [] },
       {
         name: "Pet Supplements",
-        videos: [{ id: "CasRQOQ2w2A", name: "New mom has peace of mind" }],
+        videos: [
+          { num: 30, id: "CasRQOQ2w2A", name: "New mom has peace of mind" },
+        ],
       },
       {
         name: "Pet Care",
         videos: [
-          { id: "HZJqHataEiw", name: "Bee Clear" },
-          { id: "nWk40E-5YGE", name: "Bee Clear" },
+          { num: 31, id: "HZJqHataEiw", name: "Bee Clear" },
+          { num: 32, id: "nWk40E-5YGE", name: "Bee Clear" },
         ],
       },
     ],
   },
   {
     badge: "A Genuine Opportunity",
-    videos: [{ id: "sLo2s83Fpc8", name: "Dennis Berardi" }],
+    videos: [{ num: 33, id: "sLo2s83Fpc8", name: "Dennis Berardi" }],
   },
   {
     badge: "Pet Professional Corner",
-    videos: [{ id: "DHfCCfu3tjM", name: "Dog Breeder" }],
+    videos: [{ num: 34, id: "DHfCCfu3tjM", name: "Dog Breeder" }],
   },
 ];
+
+/**
+ * Resolve the stable `num` for a video placement from its category badge and
+ * YouTube id. Used to label favorited videos (which are stored without `num`).
+ * Returns the first matching placement's num, or undefined if not found.
+ */
+export const findVideoNum = (
+  categoryBadge: string,
+  youtubeId: string,
+): number | undefined => {
+  for (const c of categories) {
+    if (c.badge !== categoryBadge) continue;
+    const inMain = c.videos.find((v) => v.id === youtubeId);
+    if (inMain) return inMain.num;
+    for (const sub of c.subCategories ?? []) {
+      const inSub = sub.videos.find((v) => v.id === youtubeId);
+      if (inSub) return inSub.num;
+    }
+  }
+  return undefined;
+};

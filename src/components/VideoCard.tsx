@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Copy, Heart } from "lucide-react";
 import type { VideoItem, Category } from "@/components/videoCategories";
+import { findVideoNum } from "@/components/videoCategories";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +29,10 @@ export const VideoCard = ({
 }) => {
   const [isInteractive, setIsInteractive] = useState(false);
   const [showUnsavePrompt, setShowUnsavePrompt] = useState(false);
+
+  // Stable library ID for this placement. Favorited videos are stored without
+  // `num`, so fall back to a lookup by category + YouTube id.
+  const num = item.num ?? findVideoNum(category.badge, item.id);
 
   const handleFavoriteClick = () => {
     if (isFavorite) {
@@ -60,6 +65,11 @@ export const VideoCard = ({
           allowFullScreen
         ></iframe>
       </div>
+      {num != null && (
+        <span className="text-[11px] font-medium tabular-nums text-muted-foreground/70">
+          #{num}
+        </span>
+      )}
       <h3 className="text-primary font-heading font-semibold text-center text-sm">
         {item.name || `${category.badge} — ${item.id}`}
       </h3>
