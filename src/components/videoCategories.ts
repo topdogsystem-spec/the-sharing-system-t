@@ -84,6 +84,7 @@ export const categories: Category[] = [
       { num: 41, id: "NuuwkCneg7k", name: "Bio Base Cleaners" },
       { num: 42, id: "UcaYBNeGU94", name: "Canned Cat Food" },
       { num: 43, id: "XemtqiAGcOA", name: "Dream Wild Dog Food" },
+      { num: 44, id: "tNqacUy1aX0", name: "Ear Care Formula" },
     ],
     subCategories: [
       {
@@ -118,6 +119,7 @@ export const categories: Category[] = [
           { num: 31, id: "HZJqHataEiw", name: "Bee Clear" },
           { num: 32, id: "nWk40E-5YGE", name: "Bee Clear" },
           { num: 41, id: "NuuwkCneg7k", name: "Bio Base Cleaners" },
+          { num: 44, id: "tNqacUy1aX0", name: "Ear Care Formula" },
         ],
       },
     ],
