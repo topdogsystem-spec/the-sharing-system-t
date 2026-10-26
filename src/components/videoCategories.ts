@@ -81,6 +81,7 @@ export const categories: Category[] = [
       { num: 38, id: "o0xcXMqVnt8", name: "Canned Dog Food" },
       { num: 39, id: "ttjYpDNypVI", name: "Performance Dog Food" },
       { num: 40, id: "r89aGmk7o68", name: "Puppy Dog Food" },
+      { num: 41, id: "NuuwkCneg7k", name: "Bio Base Cleaners" },
     ],
     subCategories: [
       {
@@ -112,6 +113,7 @@ export const categories: Category[] = [
         videos: [
           { num: 31, id: "HZJqHataEiw", name: "Bee Clear" },
           { num: 32, id: "nWk40E-5YGE", name: "Bee Clear" },
+          { num: 41, id: "NuuwkCneg7k", name: "Bio Base Cleaners" },
         ],
       },
     ],
