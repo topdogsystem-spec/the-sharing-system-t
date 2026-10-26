@@ -75,7 +75,7 @@ export const postTrackingEvent = (
 // Reuse the published site's analytics session (set by /__vibe/analytics.js) so the
 // submission joins the visit's page views; fall back to a fresh id when it is absent
 // or unreadable (document.cookie throws in a sandboxed iframe).
-const getTrackingSessionId = () => {
+export const getTrackingSessionId = () => {
   try {
     const sid = document.cookie.match(
       /(?:^|;\s*)__vibe_sid=([0-9a-f-]{36})(?:;|$)/,

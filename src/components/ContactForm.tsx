@@ -1,98 +1,56 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
 import { CheckCircle2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { postTrackingEvent, getTrackingSessionId } from "@/lib/tracking";
 
-type StandardTrackingFieldKey = string;
-type RegisteredCustomFieldId = string;
-type TrackingCustomField = { value?: unknown; label: string };
-type TrackingFileField = { file?: File; label: string };
-type TrackingImageDataField = { dataUrl?: string; label: string };
-
-const postTrackingEvent = (
-  trackingPayload: Record<string, unknown> & {
-    formData: Record<StandardTrackingFieldKey, unknown>;
-    formLabels: Record<StandardTrackingFieldKey, string>;
-  },
-  options: {
-    customFields?: Record<RegisteredCustomFieldId, TrackingCustomField>;
-    fileFields?: Record<RegisteredCustomFieldId, TrackingFileField>;
-    imageDataFields?: Record<RegisteredCustomFieldId, TrackingImageDataField>;
-  } = {},
-) => {
-  const { customFields = {}, fileFields = {}, imageDataFields = {} } = options;
-  const eventPayload = {
-    ...trackingPayload,
-    formData: { ...trackingPayload.formData },
-    formLabels: { ...trackingPayload.formLabels },
-  };
-  const body = new FormData();
-
-  for (const [key, field] of Object.entries(customFields)) {
-    if (field.value === undefined) continue;
-    eventPayload.formData[key] = field.value;
-    eventPayload.formLabels[key] = field.label;
-  }
-
-  for (const [key, field] of Object.entries(imageDataFields)) {
-    const dataUrl = field.dataUrl;
-    if (!dataUrl) continue;
-    if (!dataUrl.startsWith("data:image/")) {
-      throw new Error("Image data field must be a data:image/* base64 string");
-    }
-    eventPayload.formData[key] = dataUrl;
-    eventPayload.formLabels[key] = field.label;
-  }
-
-  for (const [key, field] of Object.entries(fileFields)) {
-    const file = field.file;
-    if (!file) continue;
-    if (file.size > 50 * 1024 * 1024) {
-      throw new Error("File must be 50 MB or smaller");
-    }
-    eventPayload.formData[key] = {
-      filename: file.name,
-      size: file.size,
-      type: file.type || "application/octet-stream",
-    };
-    eventPayload.formLabels[key] = field.label;
-    body.append(key, file, file.name);
-  }
-
-  for (const key of Object.keys(eventPayload.formData)) {
-    eventPayload.formLabels[key] ||= key;
-  }
-
-  body.append("event", JSON.stringify(eventPayload));
-
-  fetch("https://backend.leadconnectorhq.com/external-tracking/events", {
-    method: "POST",
-    headers: {
-      version: "2021-07-28",
-    },
-    body,
-  }).catch(() => {});
-};
+const MAX_COMMENTS = 500;
 
 export const ContactForm = () => {
   const [submitted, setSubmitted] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [comments, setComments] = useState("");
+
+  // Pre-populate the contact fields with the signed-in user's profile.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!active || !user) return;
+      setEmail(user.email ?? "");
+      const { data } = await supabase
+        .from("profiles")
+        .select("first_name, last_name, phone")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!active) return;
+      if (data) {
+        setFirstName(data.first_name ?? "");
+        setLastName(data.last_name ?? "");
+        setPhone(data.phone ?? "");
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const formData = new FormData(e.target as HTMLFormElement);
-    const firstName = formData.get("firstName") as string;
-    const lastName = formData.get("lastName") as string;
-    const email = formData.get("email") as string;
-    const phone = formData.get("phone") as string;
-    const experienceType = formData.get("experienceType") as string;
-    const whichProduct = formData.get("whichProduct") as string;
 
     const trackingPayload = {
       type: "external_form_submission",
       timestamp: Date.now(),
-      formId: "Share Your Experience Form",
+      // Stable slug for workflow Form filter (use formName for display renames)
+      formId: "contact-us",
       formData: {
         first_name: firstName,
         last_name: lastName,
@@ -109,30 +67,26 @@ export const ContactForm = () => {
       title: document.title,
       path: window.location.pathname,
       userAgent: navigator.userAgent,
-      trackingId: "tk_58fb13c567354469b3797cd7e9e0565f",
-      locationId: "bUhW13v4CB000bagip1s",
-      sessionId: crypto.randomUUID(),
+      trackingId: "tk_342b82e676c44b8587fcd8b787130bb0",
+      locationId: "t98o5EUsVoAcuQFdUFRq",
+      projectId: "1792775932784238553",
+      sessionId: getTrackingSessionId(),
       properties: {
         deviceType: /Mobile|Android|iPhone/i.test(navigator.userAgent)
           ? "mobile"
           : "desktop",
+        source: "ai_studio",
+        projectId: "1792775932784238553",
+        formName: "Contact Us",
       },
     };
 
     postTrackingEvent(trackingPayload, {
       customFields: {
-        YxTjkAprC6EclsrbeyjF: {
-          value:
-            experienceType === "product"
-              ? "Product Experience"
-              : "Opportunity Experience",
-          label: "Experience Type",
+        "0APmWv2lgHMtlG6Nb1hj": {
+          value: comments,
+          label: "Comments",
         },
-        sWk92a1YCVw2k3VmNmtQ: {
-          value: whichProduct || "",
-          label: "Which Product?",
-        },
-        xdcjhpuEN6eFhZWW8yCn: { value: "Testimonial", label: "Tag" },
       },
     });
 
@@ -146,9 +100,7 @@ export const ContactForm = () => {
           <CheckCircle2 className="w-8 h-8 text-primary" />
         </div>
         <p className="text-lg font-medium text-foreground leading-relaxed">
-          Thank you for willingness to share your experience. We will contact
-          you right away. Please review the release form and compliance
-          documents before making your video. We can't wait to see it.
+          Thank you for reaching out. We'll get in touch with you soon.
         </p>
       </div>
     );
@@ -163,6 +115,8 @@ export const ContactForm = () => {
             id="firstName"
             name="firstName"
             required
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
             className="border-slate-300"
           />
         </div>
@@ -172,6 +126,8 @@ export const ContactForm = () => {
             id="lastName"
             name="lastName"
             required
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
             className="border-slate-300"
           />
         </div>
@@ -183,53 +139,40 @@ export const ContactForm = () => {
           type="email"
           name="email"
           required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           className="border-slate-300"
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="phone">Phone</Label>
+        <Label htmlFor="phone">
+          Phone{" "}
+          <span className="text-muted-foreground font-normal">(optional)</span>
+        </Label>
         <Input
           id="phone"
           type="tel"
           name="phone"
-          required
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
           className="border-slate-300"
         />
       </div>
-      <div className="space-y-3 pt-2">
-        <Label>What would you like to share?</Label>
-        <RadioGroup defaultValue="product" name="experienceType">
-          <div className="flex items-center space-x-2">
-            <RadioGroupItem
-              value="product"
-              id="product"
-              className="border-slate-300"
-            />
-            <Label htmlFor="product" className="font-normal">
-              Product Experience
-            </Label>
-          </div>
-          <div className="flex items-center space-x-2">
-            <RadioGroupItem
-              value="opportunity"
-              id="opportunity"
-              className="border-slate-300"
-            />
-            <Label htmlFor="opportunity" className="font-normal">
-              Opportunity Experience
-            </Label>
-          </div>
-        </RadioGroup>
-      </div>
       <div className="space-y-2 pt-2">
-        <Label htmlFor="whichProduct">
-          Which Product?{" "}
-          <span className="text-muted-foreground font-normal">(Optional)</span>
-        </Label>
-        <Input
-          id="whichProduct"
-          name="whichProduct"
-          className="border-slate-300"
+        <div className="flex items-center justify-between">
+          <Label htmlFor="comments">Comments</Label>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {comments.length}/{MAX_COMMENTS}
+          </span>
+        </div>
+        <Textarea
+          id="comments"
+          name="comments"
+          maxLength={MAX_COMMENTS}
+          value={comments}
+          onChange={(e) => setComments(e.target.value)}
+          placeholder="Share your questions or comments…"
+          className="border-slate-300 min-h-[100px] resize-y"
         />
       </div>
       <Button type="submit" className="w-full mt-4">

@@ -12,7 +12,6 @@ import { VideoCarousel } from "@/components/VideoCarousel";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -629,10 +628,7 @@ const Index = () => {
               </DialogTrigger>
               <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
-                  <DialogTitle>Share Your Experience</DialogTitle>
-                  <DialogDescription>
-                    Fill out the form below and we'll get in touch with you.
-                  </DialogDescription>
+                  <DialogTitle>Contact Us</DialogTitle>
                 </DialogHeader>
                 <ContactForm />
               </DialogContent>
