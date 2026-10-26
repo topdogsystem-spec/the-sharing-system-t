@@ -121,7 +121,7 @@ export const VideoCard = ({
           #{num}
         </span>
       )}
-      <h3 className="text-primary font-heading font-semibold text-center text-sm">
+      <h3 className="text-primary font-heading font-semibold text-center text-sm leading-5 min-h-[2.5rem] line-clamp-2">
         {item.name || `${category.badge} — ${item.id}`}
       </h3>
       {hasRating ? (
