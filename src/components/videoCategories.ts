@@ -76,11 +76,15 @@ export const categories: Category[] = [
       { num: 24, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
       { num: 25, id: "nWk40E-5YGE", name: "Bee Clear" },
       { num: 35, id: "6lSB4yDS8-g", name: "Core Body Spray" },
+      { num: 36, id: "DEX9nNGH73Q", name: "Key West Body Spray" },
     ],
     subCategories: [
       {
         name: "People",
-        videos: [{ num: 35, id: "6lSB4yDS8-g", name: "Core Body Spray" }],
+        videos: [
+          { num: 35, id: "6lSB4yDS8-g", name: "Core Body Spray" },
+          { num: 36, id: "DEX9nNGH73Q", name: "Key West Body Spray" },
+        ],
       },
       {
         name: "Pet Food",
