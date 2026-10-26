@@ -1,8 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Copy, Heart } from "lucide-react";
+import { Copy, Heart, Play, X } from "lucide-react";
 import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
+import {
+  Dialog,
+  DialogContent,
+  DialogClose,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export const VideoCard = ({
   item,
@@ -29,10 +36,17 @@ export const VideoCard = ({
 }) => {
   const [isInteractive, setIsInteractive] = useState(false);
   const [showUnsavePrompt, setShowUnsavePrompt] = useState(false);
+  const [showFullscreen, setShowFullscreen] = useState(false);
+  const isMobile = useIsMobile();
 
   // Stable library ID for this placement. Favorited videos are stored without
   // `num`, so fall back to a lookup by category + YouTube id.
   const num = item.num ?? findVideoNum(category.badge, item.id);
+
+  // Distinguish a tap (open fullscreen) from a drag (scroll the carousel) on
+  // touch devices so the overlay button doesn't hijack carousel scrolling.
+  const dragMoved = useRef(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   const handleFavoriteClick = () => {
     if (isFavorite) {
@@ -50,11 +64,39 @@ export const VideoCard = ({
         className={`w-full ${item.isLandscape ? "aspect-video" : "aspect-[9/16]"} rounded-2xl overflow-hidden shadow-lg border border-border/50 bg-muted relative`}
         onMouseLeave={() => setIsInteractive(false)}
       >
-        {!isInteractive && (
+        {/* Desktop: click overlay to make the iframe interactive (preserves carousel drag). */}
+        {!isInteractive && !isMobile && (
           <div
             className="absolute inset-0 z-10 cursor-grab active:cursor-grabbing"
             onClick={() => setIsInteractive(true)}
           />
+        )}
+        {/* Mobile: tap overlay opens the full-viewport player. A drag guard
+            keeps carousel scrolling working when the user swipes to browse. */}
+        {isMobile && !showFullscreen && (
+          <div
+            className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
+            onTouchStart={(e) => {
+              dragMoved.current = false;
+              touchStart.current = {
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY,
+              };
+            }}
+            onTouchMove={(e) => {
+              if (!touchStart.current) return;
+              const dx = Math.abs(e.touches[0].clientX - touchStart.current.x);
+              const dy = Math.abs(e.touches[0].clientY - touchStart.current.y);
+              if (dx > 10 || dy > 10) dragMoved.current = true;
+            }}
+            onClick={() => {
+              if (!dragMoved.current) setShowFullscreen(true);
+            }}
+          >
+            <span className="flex items-center justify-center w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm text-white shadow-lg ring-1 ring-white/20">
+              <Play className="w-5 h-5 fill-current ml-0.5" />
+            </span>
+          </div>
         )}
         <iframe
           className="absolute inset-0 w-full h-full"
@@ -155,6 +197,43 @@ export const VideoCard = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Full-viewport video player (mobile). Closes via the X button,
+          Escape, or clicking outside — and the iframe is unmounted on
+          close so playback/audio stops immediately. */}
+      <Dialog open={showFullscreen} onOpenChange={setShowFullscreen}>
+        <DialogContent
+          className="left-0 top-0 translate-x-0 translate-y-0 flex h-screen w-screen max-h-none max-w-none flex-col items-center justify-center gap-0 rounded-none border-0 bg-black p-4 sm:p-6"
+          aria-describedby={undefined}
+        >
+          <DialogTitle className="sr-only">
+            {item.name || `${category.badge} — ${item.id}`}
+          </DialogTitle>
+          <div
+            className={`relative ${
+              item.isLandscape
+                ? "aspect-video w-full max-w-5xl"
+                : "aspect-[9/16] w-full max-w-[calc(100dvh*9/16)] max-h-[100dvh]"
+            }`}
+          >
+            <iframe
+              key={item.id}
+              className="absolute inset-0 h-full w-full overflow-hidden rounded-lg"
+              src={`https://www.youtube.com/embed/${item.id}?rel=0&autoplay=1&playsinline=1&modestbranding=1`}
+              title={item.name || category.badge}
+              frameBorder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            ></iframe>
+          </div>
+          <DialogClose
+            className="absolute right-4 top-4 z-[60] flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/40"
+            aria-label="Close video"
+          >
+            <X className="h-6 w-6" />
+          </DialogClose>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
