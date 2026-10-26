@@ -27,7 +27,6 @@ export const categories: Category[] = [
   {
     badge: "Furry Fans",
     videos: [
-      { num: 1, id: "44GC9eP1LlU", name: "All Stage Dog Food" },
       { num: 2, id: "WcB4PTD4XJY", name: "Turkey Berry Treats" },
       { num: 3, id: "IbDtKbvsptk", name: "Bully Stick Treats" },
       { num: 4, id: "GlI5MoTnu-Q", name: "Canned Dog Food" },
@@ -73,13 +72,9 @@ export const categories: Category[] = [
     badge: "Why Switch",
     videos: [
       { num: 21, id: "CasRQOQ2w2A", name: "Companion Supplement" },
-      { num: 22, id: "0w2XrMyneOI", name: "Companion Supplement" },
       { num: 23, id: "HZJqHataEiw", name: "Bee Clear" },
       { num: 24, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
       { num: 25, id: "nWk40E-5YGE", name: "Bee Clear" },
-      { num: 26, id: "ef_McA4vbvk", name: "Performance Dog Food" },
-      { num: 27, id: "8wgVmVqEcSE", name: "Dream Wild Dog Food" },
-      { num: 28, id: "Tlb6MVsKJZE", name: "Key West Spray" },
     ],
     subCategories: [
       { name: "People", videos: [] },
