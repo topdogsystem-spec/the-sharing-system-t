@@ -79,6 +79,7 @@ export const categories: Category[] = [
       { num: 36, id: "DEX9nNGH73Q", name: "Key West Body Spray" },
       { num: 37, id: "zd7woAsYdy4", name: "Companion Supplement" },
       { num: 38, id: "o0xcXMqVnt8", name: "Canned Dog Food" },
+      { num: 39, id: "ttjYpDNypVI", name: "Performance Dog Food" },
     ],
     subCategories: [
       {
@@ -93,6 +94,7 @@ export const categories: Category[] = [
         videos: [
           { num: 29, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
           { num: 38, id: "o0xcXMqVnt8", name: "Canned Dog Food" },
+          { num: 39, id: "ttjYpDNypVI", name: "Performance Dog Food" },
         ],
       },
       { name: "Pet Treats", videos: [] },
