@@ -75,6 +75,7 @@ export const categories: Category[] = [
       { num: 23, id: "HZJqHataEiw", name: "Bee Clear" },
       { num: 24, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
       { num: 25, id: "nWk40E-5YGE", name: "Bee Clear" },
+      { num: 35, id: "6lSB4yDS8-g", name: "Core Body Spray" },
     ],
     subCategories: [
       {
