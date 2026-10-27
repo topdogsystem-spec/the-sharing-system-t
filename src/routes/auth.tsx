@@ -15,6 +15,7 @@ import {
   Phone,
 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 import { supabase } from "@/integrations/supabase/client";
 import { trackSignup } from "@/lib/tracking";
@@ -180,21 +181,52 @@ function AuthPage() {
         </div>
 
         <Card className="w-full max-w-md border-border/60 shadow-xl">
-          <CardHeader className="space-y-1 text-center">
-            <CardTitle className="font-heading text-2xl">
-              {mode === "forgot"
-                ? "Reset your password"
-                : mode === "signin"
-                  ? "Welcome"
-                  : "Create your account"}
-            </CardTitle>
-            <CardDescription>
-              {mode === "forgot"
-                ? "Enter your email and we'll send you a link to set a new password."
-                : mode === "signin"
-                  ? "Sign in to access the video library"
-                  : "It's free — just tell us a bit about yourself."}
-            </CardDescription>
+          <CardHeader className="space-y-3 text-center">
+            {mode === "forgot" ? (
+              <>
+                <CardTitle className="font-heading text-2xl">
+                  Reset your password
+                </CardTitle>
+                <CardDescription>
+                  Enter your email and we&apos;ll send you a link to set a new
+                  password.
+                </CardDescription>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                  <button
+                    type="button"
+                    onClick={() => setMode("signin")}
+                    className={cn(
+                      "rounded-md py-2 text-sm font-medium transition-colors",
+                      mode === "signin"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode("signup")}
+                    className={cn(
+                      "rounded-md py-2 text-sm font-medium transition-colors",
+                      mode === "signup"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    Sign Up Free
+                  </button>
+                </div>
+                <CardDescription>
+                  {mode === "signin"
+                    ? "Sign in to access the video library"
+                    : "It's free — just tell us a bit about yourself."}
+                </CardDescription>
+              </>
+            )}
           </CardHeader>
 
           <CardContent>
@@ -378,8 +410,8 @@ function AuthPage() {
               </form>
             )}
 
-            <div className="mt-6 space-y-3 text-center text-sm text-muted-foreground">
-              {mode === "forgot" && !resetSent ? (
+            {mode === "forgot" && !resetSent && (
+              <div className="mt-6 text-center text-sm text-muted-foreground">
                 <button
                   type="button"
                   onClick={() => setMode("signin")}
@@ -388,34 +420,8 @@ function AuthPage() {
                   <ArrowLeft className="h-3.5 w-3.5" />
                   Back to sign in
                 </button>
-              ) : (
-                <>
-                  {mode === "signin" ? (
-                    <>
-                      Don't have an account?{" "}
-                      <button
-                        type="button"
-                        onClick={() => setMode("signup")}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        Sign up free
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      Already have an account?{" "}
-                      <button
-                        type="button"
-                        onClick={() => setMode("signin")}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        Sign in
-                      </button>
-                    </>
-                  )}
-                </>
-              )}
-            </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
