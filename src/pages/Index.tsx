@@ -37,6 +37,7 @@ import type { Category } from "@/components/videoCategories";
 import { ContactForm } from "@/components/ContactForm";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAllVideoReviews } from "@/hooks/useAllVideoReviews";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { supabase } from "@/integrations/supabase/client";
 
 // Flatten all videos across categories for search, preserving category context
@@ -65,6 +66,7 @@ const Index = () => {
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
   const { summaryFor: ratingSummaryFor, refetch: refetchReviews } =
     useAllVideoReviews();
+  const { isAdmin } = useIsAdmin();
   const [activeCategory, setActiveCategory] = useState("Furry Fans");
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(
     null,
@@ -205,6 +207,15 @@ const Index = () => {
             </a>
           </div>
           <div className="flex items-center gap-2 z-10">
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Shield className="h-4 w-4" />
+                <span className="hidden sm:inline">Admin</span>
+              </Link>
+            )}
             <Link
               to="/profile"
               className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"

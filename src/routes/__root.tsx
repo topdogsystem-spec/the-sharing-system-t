@@ -14,6 +14,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { reportVibeError } from "@/lib/vibe-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
+import { trackSignIn } from "@/lib/analytics-tracking";
 import NotFound from "../pages/NotFound";
 import appCss from "../styles.css?url";
 
@@ -79,13 +80,17 @@ function RootComponent() {
   useEffect(() => {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (
         event !== "SIGNED_IN" &&
         event !== "SIGNED_OUT" &&
         event !== "USER_UPDATED"
       ) {
         return;
+      }
+      // Record a sign-in event for analytics (returning-member tracking).
+      if (event === "SIGNED_IN" && session?.user?.id) {
+        void trackSignIn(session.user.id);
       }
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();

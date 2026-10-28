@@ -1,0 +1,294 @@
+// Server-only helpers for the admin analytics dashboard. Reads across
+// the analytics tables using the admin client (bypasses RLS) — only ever
+// reached after the calling server function has verified the caller is
+// an admin via requireSupabaseAuth + has_role.
+
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+
+export type AdminDashboardData = {
+  totals: {
+    totalMembers: number;
+    returningMembers: number;
+    churnedMembers: number;
+    totalVideoViews: number;
+    totalFavorites: number;
+    totalReviews: number;
+  };
+  // Most-viewed videos: youtube_id, name, category, play count.
+  topVideos: {
+    youtube_id: string;
+    video_name: string | null;
+    category_badge: string | null;
+    views: number;
+  }[];
+  // Most-viewed categories: badge, total plays.
+  topCategories: { category_badge: string; views: number }[];
+  // Most favorited videos: youtube_id, name, save count.
+  topFavorites: {
+    video_id: string;
+    video_name: string | null;
+    saves: number;
+  }[];
+  // Star ratings per video: youtube_id, average, count, distribution.
+  videoRatings: {
+    youtube_id: string;
+    average: number;
+    count: number;
+    distribution: { 1: number; 2: number; 3: number; 4: number; 5: number };
+  }[];
+  // Recent reviews with sentiment text.
+  recentReviews: {
+    youtube_id: string;
+    reviewer_name: string;
+    rating: number;
+    review: string | null;
+    created_at: string;
+  }[];
+  // Last-active date per member (most recent sign-in or profile update).
+  memberActivity: {
+    email: string;
+    first_name: string | null;
+    last_name: string | null;
+    last_active: string | null;
+    sign_in_count: number;
+  }[];
+};
+
+export async function getAdminDashboardData(): Promise<AdminDashboardData> {
+  const admin = supabaseAdmin;
+
+  // Fetch all rows we need. These are analytics tables; volumes are modest.
+  const [profilesRes, signInRes, viewsRes, favoritesRes, reviewsRes, usersRes] =
+    await Promise.all([
+      admin.from("profiles").select("id, first_name, last_name, updated_at"),
+      admin.from("sign_in_events").select("user_id, occurred_at"),
+      admin
+        .from("video_views")
+        .select("youtube_id, video_name, category_badge"),
+      admin.from("favorites").select("video_id, video_name"),
+      admin
+        .from("video_reviews")
+        .select("youtube_id, reviewer_name, rating, review, created_at"),
+      admin.auth.admin.listUsers(),
+    ]);
+
+  const profiles = (profilesRes.data ?? []) as {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    updated_at: string;
+  }[];
+  const signIns = (signInRes.data ?? []) as {
+    user_id: string;
+    occurred_at: string;
+  }[];
+  const views = (viewsRes.data ?? []) as {
+    youtube_id: string;
+    video_name: string | null;
+    category_badge: string | null;
+  }[];
+  const favorites = (favoritesRes.data ?? []) as {
+    video_id: string;
+    video_name: string | null;
+  }[];
+  const reviews = (reviewsRes.data ?? []) as {
+    youtube_id: string;
+    reviewer_name: string;
+    rating: number;
+    review: string | null;
+    created_at: string;
+  }[];
+
+  // Build an email map from auth.users.
+  const emailById = new Map<string, string>();
+  for (const u of usersRes.data.users ?? []) {
+    emailById.set(u.id, u.email ?? "");
+  }
+
+  // --- Totals ---
+  const totalMembers = profiles.length;
+
+  // Returning members: users with >= 2 sign-in events.
+  const signInCountByUser = new Map<string, number>();
+  for (const s of signIns) {
+    signInCountByUser.set(
+      s.user_id,
+      (signInCountByUser.get(s.user_id) ?? 0) + 1,
+    );
+  }
+  const returningMembers = Array.from(signInCountByUser.values()).filter(
+    (c) => c >= 2,
+  ).length;
+
+  // Churned: members who signed up but never signed in again (0 sign-in
+  // events, or only 1 which was their initial sign-up). We count members
+  // with 0 or 1 sign-in events.
+  const churnedMembers = profiles.filter((p) => {
+    const c = signInCountByUser.get(p.id) ?? 0;
+    return c <= 1;
+  }).length;
+
+  // --- Top videos by views ---
+  const viewCountByVideo = new Map<
+    string,
+    { name: string | null; category: string | null; views: number }
+  >();
+  for (const v of views) {
+    const existing = viewCountByVideo.get(v.youtube_id);
+    if (existing) {
+      existing.views += 1;
+      if (!existing.name && v.video_name) existing.name = v.video_name;
+      if (!existing.category && v.category_badge)
+        existing.category = v.category_badge;
+    } else {
+      viewCountByVideo.set(v.youtube_id, {
+        name: v.video_name,
+        category: v.category_badge,
+        views: 1,
+      });
+    }
+  }
+  const topVideos = Array.from(viewCountByVideo.entries())
+    .map(([youtube_id, v]) => ({
+      youtube_id,
+      video_name: v.name,
+      category_badge: v.category,
+      views: v.views,
+    }))
+    .sort((a, b) => b.views - a.views)
+    .slice(0, 15);
+
+  // --- Top categories by views ---
+  const viewCountByCategory = new Map<string, number>();
+  for (const v of views) {
+    const cat = v.category_badge ?? "Unknown";
+    viewCountByCategory.set(cat, (viewCountByCategory.get(cat) ?? 0) + 1);
+  }
+  const topCategories = Array.from(viewCountByCategory.entries())
+    .map(([category_badge, views]) => ({ category_badge, views }))
+    .sort((a, b) => b.views - a.views);
+
+  // --- Top favorited videos ---
+  const favCountByVideo = new Map<
+    string,
+    { name: string | null; saves: number }
+  >();
+  for (const f of favorites) {
+    const existing = favCountByVideo.get(f.video_id);
+    if (existing) {
+      existing.saves += 1;
+      if (!existing.name && f.video_name) existing.name = f.video_name;
+    } else {
+      favCountByVideo.set(f.video_id, { name: f.video_name, saves: 1 });
+    }
+  }
+  const topFavorites = Array.from(favCountByVideo.entries())
+    .map(([video_id, v]) => ({
+      video_id,
+      video_name: v.name,
+      saves: v.saves,
+    }))
+    .sort((a, b) => b.saves - a.saves)
+    .slice(0, 15);
+
+  // --- Star ratings per video ---
+  const ratingsByVideo = new Map<
+    string,
+    {
+      sum: number;
+      count: number;
+      dist: [number, number, number, number, number];
+    }
+  >();
+  for (const r of reviews) {
+    const existing = ratingsByVideo.get(r.youtube_id);
+    if (existing) {
+      existing.sum += r.rating;
+      existing.count += 1;
+      existing.dist[r.rating - 1] += 1;
+    } else {
+      const dist = [0, 0, 0, 0, 0] as [number, number, number, number, number];
+      dist[r.rating - 1] += 1;
+      ratingsByVideo.set(r.youtube_id, {
+        sum: r.rating,
+        count: 1,
+        dist,
+      });
+    }
+  }
+  const videoRatings = Array.from(ratingsByVideo.entries())
+    .map(([youtube_id, v]) => ({
+      youtube_id,
+      average: v.count > 0 ? Math.round((v.sum / v.count) * 100) / 100 : 0,
+      count: v.count,
+      distribution: {
+        1: v.dist[0],
+        2: v.dist[1],
+        3: v.dist[2],
+        4: v.dist[3],
+        5: v.dist[4],
+      },
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  // --- Recent reviews (sentiment text) ---
+  const recentReviews = [...reviews]
+    .sort((a, b) => (b.created_at > a.created_at ? 1 : -1))
+    .slice(0, 25)
+    .map((r) => ({
+      youtube_id: r.youtube_id,
+      reviewer_name: r.reviewer_name,
+      rating: r.rating,
+      review: r.review,
+      created_at: r.created_at,
+    }));
+
+  // --- Member activity (last-active + sign-in count) ---
+  const profileById = new Map(profiles.map((p) => [p.id, p]));
+  const memberActivity = profiles
+    .map((p) => {
+      const count = signInCountByUser.get(p.id) ?? 0;
+      // Last active = most recent of: last sign-in, profile updated_at.
+      const memberSignIns = signIns
+        .filter((s) => s.user_id === p.id)
+        .map((s) => s.occurred_at)
+        .sort((a, b) => (b > a ? 1 : -1));
+      const lastSignIn = memberSignIns[0] ?? null;
+      const candidates = [lastSignIn, p.updated_at].filter((v): v is string =>
+        Boolean(v),
+      );
+      const lastActive =
+        candidates.length > 0
+          ? candidates.sort((a, b) => (b > a ? 1 : -1))[0]
+          : null;
+      return {
+        email: emailById.get(p.id) ?? "",
+        first_name: p.first_name,
+        last_name: p.last_name,
+        last_active: lastActive,
+        sign_in_count: count,
+      };
+    })
+    .sort((a, b) => {
+      const aT = a.last_active ?? "";
+      const bT = b.last_active ?? "";
+      return bT > aT ? 1 : bT < aT ? -1 : 0;
+    });
+
+  return {
+    totals: {
+      totalMembers,
+      returningMembers,
+      churnedMembers,
+      totalVideoViews: views.length,
+      totalFavorites: favorites.length,
+      totalReviews: reviews.length,
+    },
+    topVideos,
+    topCategories,
+    topFavorites,
+    videoRatings,
+    recentReviews,
+    memberActivity,
+  };
+}

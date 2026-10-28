@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Copy, Heart, Play, Star, X } from "lucide-react";
 import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
+import { supabase } from "@/integrations/supabase/client";
+import { trackVideoView } from "@/lib/analytics-tracking";
 import {
   Dialog,
   DialogContent,
@@ -52,6 +54,21 @@ export const VideoCard = ({
   // `num`, so fall back to a lookup by category + YouTube id.
   const num = item.num ?? findVideoNum(category.badge, item.id);
 
+  // Record a video view (play) for analytics. Fire-and-forget; only records
+  // for a signed-in user. Called once per play interaction.
+  const recordView = () => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        void trackVideoView({
+          userId: data.user.id,
+          youtubeId: item.id,
+          videoName: item.name,
+          categoryBadge: category.badge,
+        });
+      }
+    });
+  };
+
   // Distinguish a tap (open fullscreen) from a drag (scroll the carousel) on
   // touch devices so the overlay button doesn't hijack carousel scrolling.
   const dragMoved = useRef(false);
@@ -77,7 +94,10 @@ export const VideoCard = ({
         {!isInteractive && !isMobile && (
           <div
             className="absolute inset-0 z-10 cursor-grab active:cursor-grabbing"
-            onClick={() => setIsInteractive(true)}
+            onClick={() => {
+              setIsInteractive(true);
+              recordView();
+            }}
           />
         )}
         {/* Mobile: tap overlay opens the full-viewport player. A drag guard
@@ -99,7 +119,10 @@ export const VideoCard = ({
               if (dx > 10 || dy > 10) dragMoved.current = true;
             }}
             onClick={() => {
-              if (!dragMoved.current) setShowFullscreen(true);
+              if (!dragMoved.current) {
+                setShowFullscreen(true);
+                recordView();
+              }
             }}
           >
             <span className="flex items-center justify-center w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm text-white shadow-lg ring-1 ring-white/20">
