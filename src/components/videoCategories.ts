@@ -43,7 +43,7 @@ export const categories: Category[] = [
       { num: 11, id: "2p60kroeNHY", name: "Performance Dog Food" },
       { num: 12, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
       { num: 8, id: "csFw5Yzb_qs", name: "Bully Stick Treats" },
-      { num: 13, id: "nWk40E-5YGE", name: "Bee Clear" },
+      { num: 13, id: "nWk40E-5YGE", name: "Bee Clear Dental" },
     ],
     subCategories: [
       { name: "People", videos: [] },
@@ -64,7 +64,7 @@ export const categories: Category[] = [
       { name: "Pet Supplements", videos: [] },
       {
         name: "Pet Care",
-        videos: [{ num: 20, id: "nWk40E-5YGE", name: "Bee Clear" }],
+        videos: [{ num: 20, id: "nWk40E-5YGE", name: "Bee Clear Dental" }],
       },
     ],
   },
@@ -81,9 +81,10 @@ export const categories: Category[] = [
       { num: 47, id: "lGzSpiS8gRA", name: "All Stage Dog Food" },
       { num: 48, id: "QjfRMxnqOxg", name: "Weight Loss Dog Food" },
       { num: 51, id: "_sQx_94LpNo", name: "Dream Wild Cat Food" },
+      { num: 23, id: "HZJqHataEiw", name: "Bee Clear Dental" },
+      { num: 25, id: "nWk40E-5YGE", name: "Bee Clear Dental" },
+      { num: 50, id: "qlvbfqK5ayA", name: "Bee Clear Dental" },
       { num: 21, id: "CasRQOQ2w2A", name: "Companion Supplement" },
-      { num: 23, id: "HZJqHataEiw", name: "Bee Clear" },
-      { num: 25, id: "nWk40E-5YGE", name: "Bee Clear" },
       { num: 35, id: "6lSB4yDS8-g", name: "Core Body Spray" },
       { num: 36, id: "DEX9nNGH73Q", name: "Key West Body Spray" },
       { num: 37, id: "zd7woAsYdy4", name: "Companion Supplement" },
@@ -91,7 +92,6 @@ export const categories: Category[] = [
       { num: 44, id: "tNqacUy1aX0", name: "Ear Care Formula" },
       { num: 45, id: "Q523e7G6bbs", name: "Wholesome Treats" },
       { num: 46, id: "_rb0E8CFMMk", name: "Firmtastic Digestive Health" },
-      { num: 50, id: "qlvbfqK5ayA", name: "Bee Clear Dental" },
       { num: 52, id: "YFSMfELMaeQ", name: "Bath Fresh Mist" },
     ],
     subCategories: [
