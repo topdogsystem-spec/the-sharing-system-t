@@ -234,6 +234,7 @@ function AdminDashboardPage() {
                           </p>
                         )}
                       </div>
+                      <YouTubeLink id={v.youtube_id} />
                       <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
                         {v.views} {v.views === 1 ? "view" : "views"}
                       </span>
@@ -314,6 +315,7 @@ function AdminDashboardPage() {
                             </p>
                           )}
                       </div>
+                      <YouTubeLink id={f.video_id} />
                       <span className="shrink-0 rounded-full bg-youtube/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-youtube">
                         {f.saves} {f.saves === 1 ? "save" : "saves"}
                       </span>
@@ -363,6 +365,7 @@ function AdminDashboardPage() {
                           </span>
                         </div>
                       </div>
+                      <YouTubeLink id={r.youtube_id} />
                     </li>
                   ))}
                 </ol>
@@ -390,17 +393,20 @@ function AdminDashboardPage() {
                       className="rounded-lg border border-border bg-secondary/40 p-3"
                     >
                       <div className="mb-1 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">
-                            {videoLabel(
-                              r.video_name,
-                              r.youtube_title,
-                              r.youtube_id,
-                            )}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            by {r.reviewer_name}
-                          </p>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">
+                              {videoLabel(
+                                r.video_name,
+                                r.youtube_title,
+                                r.youtube_id,
+                              )}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              by {r.reviewer_name}
+                            </p>
+                          </div>
+                          <YouTubeLink id={r.youtube_id} />
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <StarDisplay value={r.rating} size={12} />
