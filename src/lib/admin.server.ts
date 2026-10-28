@@ -19,6 +19,7 @@ export type AdminDashboardData = {
   topVideos: {
     youtube_id: string;
     video_name: string | null;
+    youtube_title: string | null;
     category_badge: string | null;
     views: number;
   }[];
@@ -28,12 +29,25 @@ export type AdminDashboardData = {
   topFavorites: {
     video_id: string;
     video_name: string | null;
+    youtube_title: string | null;
     saves: number;
+  }[];
+  // Detailed favorites breakdown: each favorite row with the member who
+  // saved it, the category it was saved from, and the saved date.
+  favoriteDetails: {
+    video_id: string;
+    video_name: string | null;
+    youtube_title: string | null;
+    category_badge: string;
+    member_name: string;
+    member_email: string;
+    saved_at: string;
   }[];
   // Star ratings per video: youtube_id, name, average, count, distribution.
   videoRatings: {
     youtube_id: string;
     video_name: string;
+    youtube_title: string | null;
     average: number;
     count: number;
     distribution: { 1: number; 2: number; 3: number; 4: number; 5: number };
@@ -42,6 +56,7 @@ export type AdminDashboardData = {
   recentReviews: {
     youtube_id: string;
     video_name: string;
+    youtube_title: string | null;
     reviewer_name: string;
     rating: number;
     review: string | null;
@@ -57,6 +72,43 @@ export type AdminDashboardData = {
   }[];
 };
 
+// Fetch the actual YouTube video title for a list of YouTube ids using
+// YouTube's public oEmbed endpoint. oEmbed requires no API key and returns
+// the real uploaded title. Requests are batched and fail open (returns
+// null when a video is unavailable/private) so the dashboard never blocks.
+async function fetchYouTubeTitles(
+  youtubeIds: string[],
+): Promise<Record<string, string>> {
+  const unique = Array.from(new Set(youtubeIds.filter(Boolean)));
+  if (unique.length === 0) return {};
+
+  const titles: Record<string, string> = {};
+  const BATCH_SIZE = 8;
+
+  for (let i = 0; i < unique.length; i += BATCH_SIZE) {
+    const batch = unique.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      batch.map(async (id) => {
+        try {
+          const url = `https://www.youtube.com/oembed?url=${encodeURIComponent(
+            `https://www.youtube.com/watch?v=${id}`,
+          )}&format=json`;
+          const res = await fetch(url, {
+            signal: AbortSignal.timeout(5000),
+          });
+          if (!res.ok) return;
+          const data = (await res.json()) as { title?: string };
+          if (data.title) titles[id] = data.title;
+        } catch {
+          // Video unavailable, private, or network error — leave null.
+        }
+      }),
+    );
+  }
+
+  return titles;
+}
+
 export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const admin = supabaseAdmin;
 
@@ -68,7 +120,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       admin
         .from("video_views")
         .select("youtube_id, video_name, category_badge"),
-      admin.from("favorites").select("video_id, video_name"),
+      admin
+        .from("favorites")
+        .select(
+          "id, video_id, video_name, category_badge, user_id, created_at",
+        ),
       admin
         .from("video_reviews")
         .select("youtube_id, reviewer_name, rating, review, created_at"),
@@ -91,8 +147,12 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     category_badge: string | null;
   }[];
   const favorites = (favoritesRes.data ?? []) as {
+    id: string;
     video_id: string;
     video_name: string | null;
+    category_badge: string;
+    user_id: string;
+    created_at: string;
   }[];
   const reviews = (reviewsRes.data ?? []) as {
     youtube_id: string;
@@ -107,6 +167,14 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   for (const u of usersRes.data.users ?? []) {
     emailById.set(u.id, u.email ?? "");
   }
+
+  // Collect every YouTube id we want to resolve the real title for, then
+  // batch-fetch them via oEmbed once.
+  const allIdsForTitles = new Set<string>();
+  for (const v of views) allIdsForTitles.add(v.youtube_id);
+  for (const f of favorites) allIdsForTitles.add(f.video_id);
+  for (const r of reviews) allIdsForTitles.add(r.youtube_id);
+  const ytTitles = await fetchYouTubeTitles(Array.from(allIdsForTitles));
 
   // --- Totals ---
   const totalMembers = profiles.length;
@@ -155,6 +223,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     .map(([youtube_id, v]) => ({
       youtube_id,
       video_name: v.name,
+      youtube_title: ytTitles[youtube_id] ?? null,
       category_badge: v.category,
       views: v.views,
     }))
@@ -189,10 +258,30 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     .map(([video_id, v]) => ({
       video_id,
       video_name: v.name,
+      youtube_title: ytTitles[video_id] ?? null,
       saves: v.saves,
     }))
     .sort((a, b) => b.saves - a.saves)
     .slice(0, 15);
+
+  // --- Detailed favorites breakdown ---
+  const favoriteDetails = favorites
+    .map((f) => {
+      const profile = profiles.find((p) => p.id === f.user_id);
+      const memberName =
+        [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
+        "Unknown member";
+      return {
+        video_id: f.video_id,
+        video_name: f.video_name,
+        youtube_title: ytTitles[f.video_id] ?? null,
+        category_badge: f.category_badge,
+        member_name: memberName,
+        member_email: emailById.get(f.user_id) ?? "",
+        saved_at: f.created_at,
+      };
+    })
+    .sort((a, b) => (b.saved_at > a.saved_at ? 1 : -1));
 
   // --- Star ratings per video ---
   const ratingsByVideo = new Map<
@@ -223,6 +312,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     .map(([youtube_id, v]) => ({
       youtube_id,
       video_name: findVideoName(youtube_id),
+      youtube_title: ytTitles[youtube_id] ?? null,
       average: v.count > 0 ? Math.round((v.sum / v.count) * 100) / 100 : 0,
       count: v.count,
       distribution: {
@@ -242,6 +332,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     .map((r) => ({
       youtube_id: r.youtube_id,
       video_name: findVideoName(r.youtube_id),
+      youtube_title: ytTitles[r.youtube_id] ?? null,
       reviewer_name: r.reviewer_name,
       rating: r.rating,
       review: r.review,
@@ -249,7 +340,6 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     }));
 
   // --- Member activity (last-active + sign-in count) ---
-  const profileById = new Map(profiles.map((p) => [p.id, p]));
   const memberActivity = profiles
     .map((p) => {
       const count = signInCountByUser.get(p.id) ?? 0;
@@ -292,6 +382,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     topVideos,
     topCategories,
     topFavorites,
+    favoriteDetails,
     videoRatings,
     recentReviews,
     memberActivity,

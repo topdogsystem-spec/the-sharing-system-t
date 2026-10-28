@@ -21,6 +21,30 @@ import type { AdminDashboardData } from "@/lib/admin.server";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StarDisplay } from "@/components/StarRating";
+import { ExternalLink } from "lucide-react";
+
+// Resolve a display label for a video: prefer the real YouTube title, then
+// the library name, then fall back to the raw id.
+const videoLabel = (
+  videoName?: string | null,
+  youtubeTitle?: string | null,
+  rawId?: string | null,
+) => youtubeTitle || videoName || rawId || "Unknown video";
+
+// Small inline link to the actual YouTube video for the detailed lists.
+function YouTubeLink({ id }: { id: string }) {
+  return (
+    <a
+      href={`https://www.youtube.com/watch?v=${id}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-muted-foreground/60 transition-colors hover:text-primary"
+      aria-label="Open on YouTube"
+    >
+      <ExternalLink className="h-3.5 w-3.5" />
+    </a>
+  );
+}
 
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
@@ -191,8 +215,19 @@ function AdminDashboardPage() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">
-                          {v.video_name || v.youtube_id}
+                          {videoLabel(
+                            v.video_name,
+                            v.youtube_title,
+                            v.youtube_id,
+                          )}
                         </p>
+                        {v.youtube_title &&
+                          v.video_name &&
+                          v.youtube_title !== v.video_name && (
+                            <p className="truncate text-xs text-muted-foreground">
+                              {v.video_name}
+                            </p>
+                          )}
                         {v.category_badge && (
                           <p className="text-xs text-muted-foreground">
                             {v.category_badge}
@@ -265,8 +300,19 @@ function AdminDashboardPage() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">
-                          {f.video_name || f.video_id}
+                          {videoLabel(
+                            f.video_name,
+                            f.youtube_title,
+                            f.video_id,
+                          )}
                         </p>
+                        {f.youtube_title &&
+                          f.video_name &&
+                          f.youtube_title !== f.video_name && (
+                            <p className="truncate text-xs text-muted-foreground">
+                              {f.video_name}
+                            </p>
+                          )}
                       </div>
                       <span className="shrink-0 rounded-full bg-youtube/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-youtube">
                         {f.saves} {f.saves === 1 ? "save" : "saves"}
@@ -295,7 +341,20 @@ function AdminDashboardPage() {
                       className="flex items-center gap-3 text-sm"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{r.video_name}</p>
+                        <p className="truncate font-medium">
+                          {videoLabel(
+                            r.video_name,
+                            r.youtube_title,
+                            r.youtube_id,
+                          )}
+                        </p>
+                        {r.youtube_title &&
+                          r.video_name &&
+                          r.youtube_title !== r.video_name && (
+                            <p className="truncate text-xs text-muted-foreground">
+                              {r.video_name}
+                            </p>
+                          )}
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <StarDisplay value={r.average} size={12} />
                           <span className="text-xs text-muted-foreground">
@@ -333,9 +392,13 @@ function AdminDashboardPage() {
                       <div className="mb-1 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">
-                            {r.video_name}
+                            {videoLabel(
+                              r.video_name,
+                              r.youtube_title,
+                              r.youtube_id,
+                            )}
                           </p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="truncate text-xs text-muted-foreground">
                             by {r.reviewer_name}
                           </p>
                         </div>
@@ -354,6 +417,76 @@ function AdminDashboardPage() {
                     </li>
                   ))}
                 </ul>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Detailed favorites breakdown */}
+        <section className="mb-10">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-lg">
+                Favorites detail
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.favoriteDetails.length === 0 ? (
+                <EmptyState text="No favorites saved yet." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
+                        <th className="pb-2 pr-4 font-medium">Video</th>
+                        <th className="pb-2 pr-4 font-medium">Category</th>
+                        <th className="pb-2 pr-4 font-medium">Saved by</th>
+                        <th className="pb-2 font-medium">Saved on</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.favoriteDetails.map((f, i) => (
+                        <tr key={i} className="border-b last:border-0">
+                          <td className="py-2 pr-4">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <div className="min-w-0">
+                                <p className="truncate font-medium">
+                                  {videoLabel(
+                                    f.video_name,
+                                    f.youtube_title,
+                                    f.video_id,
+                                  )}
+                                </p>
+                                {f.youtube_title &&
+                                  f.video_name &&
+                                  f.youtube_title !== f.video_name && (
+                                    <p className="truncate text-xs text-muted-foreground">
+                                      {f.video_name}
+                                    </p>
+                                  )}
+                              </div>
+                              <YouTubeLink id={f.video_id} />
+                            </div>
+                          </td>
+                          <td className="py-2 pr-4 text-muted-foreground">
+                            {f.category_badge}
+                          </td>
+                          <td className="py-2 pr-4">
+                            <p className="font-medium">{f.member_name}</p>
+                            {f.member_email && (
+                              <p className="text-xs text-muted-foreground">
+                                {f.member_email}
+                              </p>
+                            )}
+                          </td>
+                          <td className="py-2 text-muted-foreground">
+                            {new Date(f.saved_at).toLocaleDateString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </CardContent>
           </Card>
