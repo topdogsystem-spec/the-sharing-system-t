@@ -71,6 +71,7 @@ export const categories: Category[] = [
   {
     badge: "Why Switch",
     videos: [
+      { num: 49, id: "NBkt_t1TEOg", name: "Why Life's Abundance" },
       { num: 21, id: "CasRQOQ2w2A", name: "Companion Supplement" },
       { num: 23, id: "HZJqHataEiw", name: "Bee Clear" },
       { num: 24, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
@@ -110,6 +111,7 @@ export const categories: Category[] = [
           { num: 46, id: "_rb0E8CFMMk", name: "Firmtastic Digestive Health" },
           { num: 47, id: "lGzSpiS8gRA", name: "All Stage Dog Food" },
           { num: 48, id: "QjfRMxnqOxg", name: "Weight Loss Dog Food" },
+          { num: 49, id: "NBkt_t1TEOg", name: "Why Life's Abundance" },
         ],
       },
       {
@@ -136,7 +138,10 @@ export const categories: Category[] = [
   },
   {
     badge: "A Genuine Opportunity",
-    videos: [{ num: 33, id: "sLo2s83Fpc8", name: "Dennis Berardi" }],
+    videos: [
+      { num: 33, id: "sLo2s83Fpc8", name: "Dennis Berardi" },
+      { num: 49, id: "NBkt_t1TEOg", name: "Why Life's Abundance" },
+    ],
   },
   {
     badge: "Pet Professional Corner",
