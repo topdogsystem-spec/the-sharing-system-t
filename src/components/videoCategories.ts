@@ -91,6 +91,7 @@ export const categories: Category[] = [
       { num: 47, id: "lGzSpiS8gRA", name: "All Stage Dog Food" },
       { num: 48, id: "QjfRMxnqOxg", name: "Weight Loss Dog Food" },
       { num: 50, id: "qlvbfqK5ayA", name: "Bee Clear Dental" },
+      { num: 51, id: "_sQx_94LpNo", name: "Dream Wild Cat Food" },
     ],
     subCategories: [
       {
@@ -113,6 +114,7 @@ export const categories: Category[] = [
           { num: 47, id: "lGzSpiS8gRA", name: "All Stage Dog Food" },
           { num: 48, id: "QjfRMxnqOxg", name: "Weight Loss Dog Food" },
           { num: 49, id: "NBkt_t1TEOg", name: "Why Life's Abundance" },
+          { num: 51, id: "_sQx_94LpNo", name: "Dream Wild Cat Food" },
         ],
       },
       {
