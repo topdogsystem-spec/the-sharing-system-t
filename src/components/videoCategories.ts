@@ -92,6 +92,7 @@ export const categories: Category[] = [
       { num: 48, id: "QjfRMxnqOxg", name: "Weight Loss Dog Food" },
       { num: 50, id: "qlvbfqK5ayA", name: "Bee Clear Dental" },
       { num: 51, id: "_sQx_94LpNo", name: "Dream Wild Cat Food" },
+      { num: 52, id: "YFSMfELMaeQ", name: "Bath Fresh Mist" },
     ],
     subCategories: [
       {
@@ -136,6 +137,7 @@ export const categories: Category[] = [
           { num: 41, id: "NuuwkCneg7k", name: "Bio Base Cleaners" },
           { num: 44, id: "tNqacUy1aX0", name: "Ear Care Formula" },
           { num: 50, id: "qlvbfqK5ayA", name: "Bee Clear Dental" },
+          { num: 52, id: "YFSMfELMaeQ", name: "Bath Fresh Mist" },
         ],
       },
     ],
