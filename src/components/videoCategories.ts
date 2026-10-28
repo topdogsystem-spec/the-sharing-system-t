@@ -87,6 +87,7 @@ export const categories: Category[] = [
       { num: 44, id: "tNqacUy1aX0", name: "Ear Care Formula" },
       { num: 45, id: "Q523e7G6bbs", name: "Wholesome Treats" },
       { num: 46, id: "_rb0E8CFMMk", name: "Firmtastic Digestive Health" },
+      { num: 47, id: "lGzSpiS8gRA", name: "All Stage Dog Food" },
     ],
     subCategories: [
       {
@@ -106,6 +107,7 @@ export const categories: Category[] = [
           { num: 42, id: "UcaYBNeGU94", name: "Canned Cat Food" },
           { num: 43, id: "XemtqiAGcOA", name: "Dream Wild Dog Food" },
           { num: 46, id: "_rb0E8CFMMk", name: "Firmtastic Digestive Health" },
+          { num: 47, id: "lGzSpiS8gRA", name: "All Stage Dog Food" },
         ],
       },
       {
