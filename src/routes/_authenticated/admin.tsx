@@ -295,7 +295,7 @@ function AdminDashboardPage() {
                       className="flex items-center gap-3 text-sm"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{r.youtube_id}</p>
+                        <p className="truncate font-medium">{r.video_name}</p>
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <StarDisplay value={r.average} size={12} />
                           <span className="text-xs text-muted-foreground">
@@ -331,10 +331,15 @@ function AdminDashboardPage() {
                       className="rounded-lg border border-border bg-secondary/40 p-3"
                     >
                       <div className="mb-1 flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium">
-                          {r.reviewer_name}
-                        </span>
-                        <div className="flex items-center gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">
+                            {r.video_name}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            by {r.reviewer_name}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
                           <StarDisplay value={r.rating} size={12} />
                           <span className="text-xs text-muted-foreground">
                             {new Date(r.created_at).toLocaleDateString()}

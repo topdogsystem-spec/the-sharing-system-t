@@ -4,6 +4,7 @@
 // an admin via requireSupabaseAuth + has_role.
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { findVideoName } from "@/components/videoCategories";
 
 export type AdminDashboardData = {
   totals: {
@@ -29,9 +30,10 @@ export type AdminDashboardData = {
     video_name: string | null;
     saves: number;
   }[];
-  // Star ratings per video: youtube_id, average, count, distribution.
+  // Star ratings per video: youtube_id, name, average, count, distribution.
   videoRatings: {
     youtube_id: string;
+    video_name: string;
     average: number;
     count: number;
     distribution: { 1: number; 2: number; 3: number; 4: number; 5: number };
@@ -39,6 +41,7 @@ export type AdminDashboardData = {
   // Recent reviews with sentiment text.
   recentReviews: {
     youtube_id: string;
+    video_name: string;
     reviewer_name: string;
     rating: number;
     review: string | null;
@@ -219,6 +222,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const videoRatings = Array.from(ratingsByVideo.entries())
     .map(([youtube_id, v]) => ({
       youtube_id,
+      video_name: findVideoName(youtube_id),
       average: v.count > 0 ? Math.round((v.sum / v.count) * 100) / 100 : 0,
       count: v.count,
       distribution: {
@@ -237,6 +241,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     .slice(0, 25)
     .map((r) => ({
       youtube_id: r.youtube_id,
+      video_name: findVideoName(r.youtube_id),
       reviewer_name: r.reviewer_name,
       rating: r.rating,
       review: r.review,

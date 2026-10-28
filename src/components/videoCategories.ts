@@ -175,3 +175,22 @@ export const findVideoNum = (
   }
   return undefined;
 };
+
+/**
+ * Resolve the human-readable name for a video from its YouTube id.
+ * Searches every category and subcategory for a matching placement and
+ * returns the first `name` found. Falls back to the `youtubeId` itself
+ * when no placement matches (e.g. a video that was deleted from the
+ * library but still has analytics rows).
+ */
+export const findVideoName = (youtubeId: string): string => {
+  for (const c of categories) {
+    const inMain = c.videos.find((v) => v.id === youtubeId);
+    if (inMain?.name) return inMain.name;
+    for (const sub of c.subCategories ?? []) {
+      const inSub = sub.videos.find((v) => v.id === youtubeId);
+      if (inSub?.name) return inSub.name;
+    }
+  }
+  return youtubeId;
+};
