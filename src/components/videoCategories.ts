@@ -85,6 +85,7 @@ export const categories: Category[] = [
       { num: 42, id: "UcaYBNeGU94", name: "Canned Cat Food" },
       { num: 43, id: "XemtqiAGcOA", name: "Dream Wild Dog Food" },
       { num: 44, id: "tNqacUy1aX0", name: "Ear Care Formula" },
+      { num: 45, id: "Q523e7G6bbs", name: "Wholesome Treats" },
     ],
     subCategories: [
       {
@@ -105,7 +106,10 @@ export const categories: Category[] = [
           { num: 43, id: "XemtqiAGcOA", name: "Dream Wild Dog Food" },
         ],
       },
-      { name: "Pet Treats", videos: [] },
+      {
+        name: "Pet Treats",
+        videos: [{ num: 45, id: "Q523e7G6bbs", name: "Wholesome Treats" }],
+      },
       {
         name: "Pet Supplements",
         videos: [
