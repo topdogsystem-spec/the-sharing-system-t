@@ -88,6 +88,7 @@ export const categories: Category[] = [
       { num: 45, id: "Q523e7G6bbs", name: "Wholesome Treats" },
       { num: 46, id: "_rb0E8CFMMk", name: "Firmtastic Digestive Health" },
       { num: 47, id: "lGzSpiS8gRA", name: "All Stage Dog Food" },
+      { num: 48, id: "QjfRMxnqOxg", name: "Weight Loss Dog Food" },
     ],
     subCategories: [
       {
@@ -108,6 +109,7 @@ export const categories: Category[] = [
           { num: 43, id: "XemtqiAGcOA", name: "Dream Wild Dog Food" },
           { num: 46, id: "_rb0E8CFMMk", name: "Firmtastic Digestive Health" },
           { num: 47, id: "lGzSpiS8gRA", name: "All Stage Dog Food" },
+          { num: 48, id: "QjfRMxnqOxg", name: "Weight Loss Dog Food" },
         ],
       },
       {
