@@ -14,6 +14,7 @@ export type AdminDashboardData = {
     totalVideoViews: number;
     totalFavorites: number;
     totalReviews: number;
+    totalCopyLinkClicks: number;
   };
   // Most-viewed videos: youtube_id, name, category, play count.
   topVideos: {
@@ -31,6 +32,14 @@ export type AdminDashboardData = {
     video_name: string | null;
     youtube_title: string | null;
     saves: number;
+  }[];
+  // Most copy-link-clicked videos: youtube_id, name, click count.
+  topCopyLinkClicks: {
+    youtube_id: string;
+    video_name: string | null;
+    youtube_title: string | null;
+    category_badge: string | null;
+    clicks: number;
   }[];
   // Detailed favorites breakdown: each favorite row with the member who
   // saved it, the category it was saved from, and the saved date.
@@ -67,6 +76,7 @@ export type AdminDashboardData = {
     email: string;
     first_name: string | null;
     last_name: string | null;
+    phone: string | null;
     last_active: string | null;
     sign_in_count: number;
   }[];
@@ -113,28 +123,37 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const admin = supabaseAdmin;
 
   // Fetch all rows we need. These are analytics tables; volumes are modest.
-  const [profilesRes, signInRes, viewsRes, favoritesRes, reviewsRes, usersRes] =
-    await Promise.all([
-      admin.from("profiles").select("id, first_name, last_name, updated_at"),
-      admin.from("sign_in_events").select("user_id, occurred_at"),
-      admin
-        .from("video_views")
-        .select("youtube_id, video_name, category_badge"),
-      admin
-        .from("favorites")
-        .select(
-          "id, video_id, video_name, category_badge, user_id, created_at",
-        ),
-      admin
-        .from("video_reviews")
-        .select("youtube_id, reviewer_name, rating, review, created_at"),
-      admin.auth.admin.listUsers(),
-    ]);
+  const [
+    profilesRes,
+    signInRes,
+    viewsRes,
+    favoritesRes,
+    reviewsRes,
+    copyClicksRes,
+    usersRes,
+  ] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("id, first_name, last_name, phone, updated_at"),
+    admin.from("sign_in_events").select("user_id, occurred_at"),
+    admin.from("video_views").select("youtube_id, video_name, category_badge"),
+    admin
+      .from("favorites")
+      .select("id, video_id, video_name, category_badge, user_id, created_at"),
+    admin
+      .from("video_reviews")
+      .select("youtube_id, reviewer_name, rating, review, created_at"),
+    admin
+      .from("copy_link_clicks")
+      .select("youtube_id, video_name, category_badge"),
+    admin.auth.admin.listUsers(),
+  ]);
 
   const profiles = (profilesRes.data ?? []) as {
     id: string;
     first_name: string | null;
     last_name: string | null;
+    phone: string | null;
     updated_at: string;
   }[];
   const signIns = (signInRes.data ?? []) as {
@@ -161,6 +180,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     review: string | null;
     created_at: string;
   }[];
+  const copyClicks = (copyClicksRes.data ?? []) as {
+    youtube_id: string;
+    video_name: string | null;
+    category_badge: string | null;
+  }[];
 
   // Build an email map from auth.users.
   const emailById = new Map<string, string>();
@@ -174,6 +198,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   for (const v of views) allIdsForTitles.add(v.youtube_id);
   for (const f of favorites) allIdsForTitles.add(f.video_id);
   for (const r of reviews) allIdsForTitles.add(r.youtube_id);
+  for (const c of copyClicks) allIdsForTitles.add(c.youtube_id);
   const ytTitles = await fetchYouTubeTitles(Array.from(allIdsForTitles));
 
   // --- Totals ---
@@ -262,6 +287,37 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       saves: v.saves,
     }))
     .sort((a, b) => b.saves - a.saves)
+    .slice(0, 15);
+
+  // --- Top copy-link-clicked videos ---
+  const copyClickCountByVideo = new Map<
+    string,
+    { name: string | null; category: string | null; clicks: number }
+  >();
+  for (const c of copyClicks) {
+    const existing = copyClickCountByVideo.get(c.youtube_id);
+    if (existing) {
+      existing.clicks += 1;
+      if (!existing.name && c.video_name) existing.name = c.video_name;
+      if (!existing.category && c.category_badge)
+        existing.category = c.category_badge;
+    } else {
+      copyClickCountByVideo.set(c.youtube_id, {
+        name: c.video_name,
+        category: c.category_badge,
+        clicks: 1,
+      });
+    }
+  }
+  const topCopyLinkClicks = Array.from(copyClickCountByVideo.entries())
+    .map(([youtube_id, c]) => ({
+      youtube_id,
+      video_name: c.name,
+      youtube_title: ytTitles[youtube_id] ?? null,
+      category_badge: c.category,
+      clicks: c.clicks,
+    }))
+    .sort((a, b) => b.clicks - a.clicks)
     .slice(0, 15);
 
   // --- Detailed favorites breakdown ---
@@ -360,6 +416,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         email: emailById.get(p.id) ?? "",
         first_name: p.first_name,
         last_name: p.last_name,
+        phone: p.phone,
         last_active: lastActive,
         sign_in_count: count,
       };
@@ -378,10 +435,12 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       totalVideoViews: views.length,
       totalFavorites: favorites.length,
       totalReviews: reviews.length,
+      totalCopyLinkClicks: copyClicks.length,
     },
     topVideos,
     topCategories,
     topFavorites,
+    topCopyLinkClicks,
     favoriteDetails,
     videoRatings,
     recentReviews,

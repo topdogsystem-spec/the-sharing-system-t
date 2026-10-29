@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      copy_link_clicks: {
+        Row: {
+          category_badge: string | null
+          id: string
+          occurred_at: string
+          user_id: string
+          video_name: string | null
+          youtube_id: string
+        }
+        Insert: {
+          category_badge?: string | null
+          id?: string
+          occurred_at?: string
+          user_id: string
+          video_name?: string | null
+          youtube_id: string
+        }
+        Update: {
+          category_badge?: string | null
+          id?: string
+          occurred_at?: string
+          user_id?: string
+          video_name?: string | null
+          youtube_id?: string
+        }
+        Relationships: []
+      }
       favorites: {
         Row: {
           category_badge: string

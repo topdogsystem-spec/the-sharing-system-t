@@ -4,7 +4,7 @@ import { Copy, Heart, Play, Star, X } from "lucide-react";
 import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
 import { supabase } from "@/integrations/supabase/client";
-import { trackVideoView } from "@/lib/analytics-tracking";
+import { trackVideoView, trackCopyLinkClick } from "@/lib/analytics-tracking";
 import {
   Dialog,
   DialogContent,
@@ -60,6 +60,21 @@ export const VideoCard = ({
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         void trackVideoView({
+          userId: data.user.id,
+          youtubeId: item.id,
+          videoName: item.name,
+          categoryBadge: category.badge,
+        });
+      }
+    });
+  };
+
+  // Record a Copy Link click for analytics. Fire-and-forget; only records
+  // for a signed-in user. Called once per copy interaction.
+  const recordCopyLink = () => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        void trackCopyLinkClick({
           userId: data.user.id,
           youtubeId: item.id,
           videoName: item.name,
@@ -171,6 +186,8 @@ export const VideoCard = ({
         size="sm"
         className="w-full text-xs rounded-full"
         onClick={async () => {
+          // Record the copy-link click for admin analytics (fire-and-forget).
+          recordCopyLink();
           const textToCopy = item.isLandscape
             ? `https://youtu.be/${item.id}`
             : `https://youtube.com/shorts/${item.id}`;

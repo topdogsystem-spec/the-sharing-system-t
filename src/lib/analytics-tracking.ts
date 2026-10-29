@@ -28,3 +28,20 @@ export const trackVideoView = async (params: {
     category_badge: params.categoryBadge ?? null,
   });
 };
+
+// Record a Copy Link button click for the currently signed-in user. Called
+// from the video card when a member copies a video link.
+export const trackCopyLinkClick = async (params: {
+  userId: string;
+  youtubeId: string;
+  videoName?: string;
+  categoryBadge?: string;
+}) => {
+  if (!params.userId || !params.youtubeId) return;
+  await supabase.from("copy_link_clicks").insert({
+    user_id: params.userId,
+    youtube_id: params.youtubeId,
+    video_name: params.videoName ?? null,
+    category_badge: params.categoryBadge ?? null,
+  });
+};

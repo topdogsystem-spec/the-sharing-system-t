@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   Loader2,
   Activity,
+  Link2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -157,7 +158,7 @@ function AdminDashboardPage() {
         {/* Totals */}
         <section className="mb-10">
           <h2 className="mb-4 font-heading text-xl font-bold">Overview</h2>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-7">
             <StatCard
               icon={<Users className="h-5 w-5" />}
               label="Total members"
@@ -188,6 +189,11 @@ function AdminDashboardPage() {
               icon={<Star className="h-5 w-5" />}
               label="Total reviews"
               value={data.totals.totalReviews}
+            />
+            <StatCard
+              icon={<Link2 className="h-5 w-5" />}
+              label="Copy link clicks"
+              value={data.totals.totalCopyLinkClicks}
             />
           </div>
         </section>
@@ -374,6 +380,60 @@ function AdminDashboardPage() {
           </Card>
         </div>
 
+        {/* Copy link clicks */}
+        <section className="mb-10">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-lg">
+                Copy link clicks
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.topCopyLinkClicks.length === 0 ? (
+                <EmptyState text="No copy link clicks recorded yet." />
+              ) : (
+                <ol className="space-y-2">
+                  {data.topCopyLinkClicks.map((c, i) => (
+                    <li
+                      key={c.youtube_id}
+                      className="flex items-center gap-3 text-sm"
+                    >
+                      <span className="w-6 shrink-0 text-right font-medium tabular-nums text-muted-foreground">
+                        {i + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">
+                          {videoLabel(
+                            c.video_name,
+                            c.youtube_title,
+                            c.youtube_id,
+                          )}
+                        </p>
+                        {c.youtube_title &&
+                          c.video_name &&
+                          c.youtube_title !== c.video_name && (
+                            <p className="truncate text-xs text-muted-foreground">
+                              {c.video_name}
+                            </p>
+                          )}
+                        {c.category_badge && (
+                          <p className="text-xs text-muted-foreground">
+                            {c.category_badge}
+                          </p>
+                        )}
+                      </div>
+                      <YouTubeLink id={c.youtube_id} />
+                      <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
+                        {c.clicks} {c.clicks === 1 ? "click" : "clicks"}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
         {/* Recent reviews (sentiment) */}
         <section className="mb-10">
           <Card>
@@ -516,6 +576,7 @@ function AdminDashboardPage() {
                       <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
                         <th className="pb-2 pr-4 font-medium">Member</th>
                         <th className="pb-2 pr-4 font-medium">Email</th>
+                        <th className="pb-2 pr-4 font-medium">Phone</th>
                         <th className="pb-2 pr-4 font-medium">Sign-ins</th>
                         <th className="pb-2 font-medium">Last active</th>
                       </tr>
@@ -528,6 +589,9 @@ function AdminDashboardPage() {
                           </td>
                           <td className="py-2 pr-4 text-muted-foreground">
                             {m.email}
+                          </td>
+                          <td className="py-2 pr-4 text-muted-foreground">
+                            {m.phone || "—"}
                           </td>
                           <td className="py-2 pr-4 tabular-nums">
                             {m.sign_in_count}
