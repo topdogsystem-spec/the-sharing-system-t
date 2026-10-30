@@ -511,6 +511,7 @@ function AdminDashboardPage() {
                       <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
                         <th className="pb-2 pr-4 font-medium">Video</th>
                         <th className="pb-2 pr-4 font-medium">Category</th>
+                        <th className="pb-2 pr-4 font-medium">Members</th>
                         <th className="pb-2 font-medium">Saved on</th>
                       </tr>
                     </thead>
@@ -540,6 +541,9 @@ function AdminDashboardPage() {
                           </td>
                           <td className="py-2 pr-4 text-muted-foreground">
                             {f.category_badge}
+                          </td>
+                          <td className="py-2 pr-4 tabular-nums text-muted-foreground">
+                            {f.saves} {f.saves === 1 ? "member" : "members"}
                           </td>
                           <td className="py-2 text-muted-foreground">
                             {new Date(f.saved_at).toLocaleDateString()}

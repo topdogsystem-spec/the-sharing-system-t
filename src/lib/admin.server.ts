@@ -49,8 +49,7 @@ export type AdminDashboardData = {
     video_name: string | null;
     youtube_title: string | null;
     category_badge: string;
-    member_name: string;
-    member_email: string;
+    saves: number;
     saved_at: string;
   }[];
   // Star ratings per video: youtube_id, name, average, count, distribution.
@@ -337,21 +336,16 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   // --- Detailed favorites breakdown ---
   const favoriteDetails = favorites
-    .map((f) => {
-      const profile = profiles.find((p) => p.id === f.user_id);
-      const memberName =
-        [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
-        "Unknown member";
-      return {
-        video_id: f.video_id,
-        video_name: f.video_name,
-        youtube_title: ytTitles[f.video_id] ?? null,
-        category_badge: f.category_badge,
-        member_name: memberName,
-        member_email: emailById.get(f.user_id) ?? "",
-        saved_at: f.created_at,
-      };
-    })
+    .map((f) => ({
+      video_id: f.video_id,
+      video_name: f.video_name,
+      youtube_title: ytTitles[f.video_id] ?? null,
+      category_badge: f.category_badge,
+      // Number of members who have saved this particular video — counted
+      // from the favorites aggregate above, so no names are exposed.
+      saves: favCountByVideo.get(f.video_id)?.saves ?? 1,
+      saved_at: f.created_at,
+    }))
     .sort((a, b) => (b.saved_at > a.saved_at ? 1 : -1));
 
   // --- Star ratings per video ---
