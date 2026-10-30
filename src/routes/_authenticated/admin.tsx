@@ -426,6 +426,11 @@ function AdminDashboardPage() {
                       <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
                         {c.clicks} {c.clicks === 1 ? "click" : "clicks"}
                       </span>
+                      {c.last_click_at && (
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {new Date(c.last_click_at).toLocaleDateString()}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ol>

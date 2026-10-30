@@ -33,13 +33,14 @@ export type AdminDashboardData = {
     youtube_title: string | null;
     saves: number;
   }[];
-  // Most copy-link-clicked videos: youtube_id, name, click count.
+  // Most copy-link-clicked videos: youtube_id, name, click count, last click.
   topCopyLinkClicks: {
     youtube_id: string;
     video_name: string | null;
     youtube_title: string | null;
     category_badge: string | null;
     clicks: number;
+    last_click_at: string | null;
   }[];
   // Detailed favorites breakdown: each favorite row with the member who
   // saved it, the category it was saved from, and the saved date.
@@ -145,7 +146,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .select("youtube_id, reviewer_name, rating, review, created_at"),
     admin
       .from("copy_link_clicks")
-      .select("youtube_id, video_name, category_badge"),
+      .select("youtube_id, video_name, category_badge, occurred_at"),
     admin.auth.admin.listUsers(),
   ]);
 
@@ -184,6 +185,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     youtube_id: string;
     video_name: string | null;
     category_badge: string | null;
+    occurred_at: string;
   }[];
 
   // Build an email map from auth.users.
@@ -292,7 +294,12 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   // --- Top copy-link-clicked videos ---
   const copyClickCountByVideo = new Map<
     string,
-    { name: string | null; category: string | null; clicks: number }
+    {
+      name: string | null;
+      category: string | null;
+      clicks: number;
+      lastClickAt: string | null;
+    }
   >();
   for (const c of copyClicks) {
     const existing = copyClickCountByVideo.get(c.youtube_id);
@@ -301,11 +308,18 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       if (!existing.name && c.video_name) existing.name = c.video_name;
       if (!existing.category && c.category_badge)
         existing.category = c.category_badge;
+      if (
+        !existing.lastClickAt ||
+        (c.occurred_at && c.occurred_at > existing.lastClickAt)
+      ) {
+        existing.lastClickAt = c.occurred_at;
+      }
     } else {
       copyClickCountByVideo.set(c.youtube_id, {
         name: c.video_name,
         category: c.category_badge,
         clicks: 1,
+        lastClickAt: c.occurred_at ?? null,
       });
     }
   }
@@ -316,6 +330,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       youtube_title: ytTitles[youtube_id] ?? null,
       category_badge: c.category,
       clicks: c.clicks,
+      last_click_at: c.lastClickAt,
     }))
     .sort((a, b) => b.clicks - a.clicks)
     .slice(0, 15);
