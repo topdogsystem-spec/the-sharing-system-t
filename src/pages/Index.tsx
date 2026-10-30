@@ -14,7 +14,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   ArrowUp,
@@ -74,6 +73,7 @@ const Index = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchActive, setSearchActive] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const isFavoritesCategory = activeCategory === "Favorites";
@@ -180,32 +180,6 @@ const Index = () => {
               The Sharing System
             </span>
           </Link>
-          <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-6 text-sm font-medium text-muted-foreground">
-            <a
-              href="#features"
-              className="hover:text-foreground transition-colors"
-              onClick={(e) => {
-                e.preventDefault();
-                document
-                  .getElementById("features")
-                  ?.scrollIntoView({ behavior: "smooth" });
-              }}
-            >
-              Videos
-            </a>
-            <a
-              href="#pricing"
-              className="hover:text-foreground transition-colors"
-              onClick={(e) => {
-                e.preventDefault();
-                document
-                  .getElementById("pricing")
-                  ?.scrollIntoView({ behavior: "smooth" });
-              }}
-            >
-              Documents
-            </a>
-          </div>
           <div className="flex items-center gap-2 z-10">
             {isAdmin && (
               <Link
@@ -632,23 +606,14 @@ const Index = () => {
             You will grow with your efforts.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  className="rounded-full px-8 text-base font-semibold text-primary hover:bg-white/90"
-                >
-                  Contact Us
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                  <DialogTitle>Contact Us</DialogTitle>
-                </DialogHeader>
-                <ContactForm />
-              </DialogContent>
-            </Dialog>
+            <Button
+              size="lg"
+              variant="secondary"
+              className="rounded-full px-8 text-base font-semibold text-primary hover:bg-white/90"
+              onClick={() => setContactOpen(true)}
+            >
+              Contact Us
+            </Button>
             <Button
               size="lg"
               variant="secondary"
@@ -678,9 +643,13 @@ const Index = () => {
             <a href="#" className="hover:text-foreground">
               Terms
             </a>
-            <a href="#" className="hover:text-foreground">
+            <button
+              type="button"
+              className="hover:text-foreground transition-colors"
+              onClick={() => setContactOpen(true)}
+            >
               Contact
-            </a>
+            </button>
           </div>
           <p className="text-sm text-muted-foreground">
             © {new Date().getFullYear()} The Sharing System. All rights
@@ -688,6 +657,15 @@ const Index = () => {
           </p>
         </div>
       </footer>
+
+      <Dialog open={contactOpen} onOpenChange={setContactOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Contact Us</DialogTitle>
+          </DialogHeader>
+          <ContactForm />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
