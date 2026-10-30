@@ -511,7 +511,6 @@ function AdminDashboardPage() {
                       <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
                         <th className="pb-2 pr-4 font-medium">Video</th>
                         <th className="pb-2 pr-4 font-medium">Category</th>
-                        <th className="pb-2 pr-4 font-medium">Saved by</th>
                         <th className="pb-2 font-medium">Saved on</th>
                       </tr>
                     </thead>
@@ -541,14 +540,6 @@ function AdminDashboardPage() {
                           </td>
                           <td className="py-2 pr-4 text-muted-foreground">
                             {f.category_badge}
-                          </td>
-                          <td className="py-2 pr-4">
-                            <p className="font-medium">{f.member_name}</p>
-                            {f.member_email && (
-                              <p className="text-xs text-muted-foreground">
-                                {f.member_email}
-                              </p>
-                            )}
                           </td>
                           <td className="py-2 text-muted-foreground">
                             {new Date(f.saved_at).toLocaleDateString()}
