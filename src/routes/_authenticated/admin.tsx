@@ -26,6 +26,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StarDisplay } from "@/components/StarRating";
 import { ExternalLink } from "lucide-react";
 import { MemberActivitySection } from "@/components/admin/MemberActivitySection";
+import {
+  TopVideosSection,
+  TopFavoritesSection,
+  CopyLinkClicksSection,
+} from "@/components/admin/TopSections";
 
 // Resolve a display label for a video: prefer the real YouTube title, then
 // the library name, then fall back to the raw id.
@@ -203,56 +208,7 @@ function AdminDashboardPage() {
 
         {/* Top videos + top categories */}
         <div className="mb-10 grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading text-lg">
-                Most-viewed videos
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.topVideos.length === 0 ? (
-                <EmptyState text="No video views recorded yet." />
-              ) : (
-                <ol className="space-y-2">
-                  {data.topVideos.map((v, i) => (
-                    <li
-                      key={v.youtube_id}
-                      className="flex items-center gap-3 text-sm"
-                    >
-                      <span className="w-6 shrink-0 text-right font-medium tabular-nums text-muted-foreground">
-                        {i + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">
-                          {videoLabel(
-                            v.video_name,
-                            v.youtube_title,
-                            v.youtube_id,
-                          )}
-                        </p>
-                        {v.youtube_title &&
-                          v.video_name &&
-                          v.youtube_title !== v.video_name && (
-                            <p className="truncate text-xs text-muted-foreground">
-                              {v.video_name}
-                            </p>
-                          )}
-                        {v.category_badge && (
-                          <p className="text-xs text-muted-foreground">
-                            {v.category_badge}
-                          </p>
-                        )}
-                      </div>
-                      <YouTubeLink id={v.youtube_id} />
-                      <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
-                        {v.views} {v.views === 1 ? "view" : "views"}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
+          <TopVideosSection data={data} />
 
           <Card>
             <CardHeader>
@@ -289,51 +245,7 @@ function AdminDashboardPage() {
 
         {/* Top favorited + ratings */}
         <div className="mb-10 grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading text-lg">
-                Most favorited videos
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.topFavorites.length === 0 ? (
-                <EmptyState text="No favorites saved yet." />
-              ) : (
-                <ol className="space-y-2">
-                  {data.topFavorites.map((f, i) => (
-                    <li
-                      key={f.video_id}
-                      className="flex items-center gap-3 text-sm"
-                    >
-                      <span className="w-6 shrink-0 text-right font-medium tabular-nums text-muted-foreground">
-                        {i + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">
-                          {videoLabel(
-                            f.video_name,
-                            f.youtube_title,
-                            f.video_id,
-                          )}
-                        </p>
-                        {f.youtube_title &&
-                          f.video_name &&
-                          f.youtube_title !== f.video_name && (
-                            <p className="truncate text-xs text-muted-foreground">
-                              {f.video_name}
-                            </p>
-                          )}
-                      </div>
-                      <YouTubeLink id={f.video_id} />
-                      <span className="shrink-0 rounded-full bg-youtube/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-youtube">
-                        {f.saves} {f.saves === 1 ? "save" : "saves"}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
+          <TopFavoritesSection data={data} />
 
           <Card>
             <CardHeader>
@@ -385,61 +297,7 @@ function AdminDashboardPage() {
 
         {/* Copy link clicks */}
         <section className="mb-10">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading text-lg">
-                Copy link clicks
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.topCopyLinkClicks.length === 0 ? (
-                <EmptyState text="No copy link clicks recorded yet." />
-              ) : (
-                <ol className="space-y-2">
-                  {data.topCopyLinkClicks.map((c, i) => (
-                    <li
-                      key={c.youtube_id}
-                      className="flex items-center gap-3 text-sm"
-                    >
-                      <span className="w-6 shrink-0 text-right font-medium tabular-nums text-muted-foreground">
-                        {i + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">
-                          {videoLabel(
-                            c.video_name,
-                            c.youtube_title,
-                            c.youtube_id,
-                          )}
-                        </p>
-                        {c.youtube_title &&
-                          c.video_name &&
-                          c.youtube_title !== c.video_name && (
-                            <p className="truncate text-xs text-muted-foreground">
-                              {c.video_name}
-                            </p>
-                          )}
-                        {c.category_badge && (
-                          <p className="text-xs text-muted-foreground">
-                            {c.category_badge}
-                          </p>
-                        )}
-                      </div>
-                      <YouTubeLink id={c.youtube_id} />
-                      <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
-                        {c.clicks} {c.clicks === 1 ? "click" : "clicks"}
-                      </span>
-                      {c.last_click_at && (
-                        <span className="shrink-0 text-xs text-muted-foreground">
-                          {new Date(c.last_click_at).toLocaleDateString()}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
+          <CopyLinkClicksSection data={data} />
         </section>
 
         {/* Recent reviews (sentiment) */}
