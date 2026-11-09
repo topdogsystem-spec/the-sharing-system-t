@@ -79,6 +79,8 @@ export type AdminDashboardData = {
     phone: string | null;
     last_active: string | null;
     sign_in_count: number;
+    agreement_accepted_at: string | null;
+    agreement_version: string | null;
   }[];
 };
 
@@ -131,6 +133,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     reviewsRes,
     copyClicksRes,
     usersRes,
+    acceptancesRes,
   ] = await Promise.all([
     admin
       .from("profiles")
@@ -147,6 +150,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .from("copy_link_clicks")
       .select("youtube_id, video_name, category_badge, occurred_at"),
     admin.auth.admin.listUsers(),
+    admin
+      .from("agreement_acceptances")
+      .select("user_id, agreement_version, accepted_at"),
   ]);
 
   const profiles = (profilesRes.data ?? []) as {
@@ -186,11 +192,32 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     category_badge: string | null;
     occurred_at: string;
   }[];
+  const acceptances = (acceptancesRes.data ?? []) as {
+    user_id: string;
+    agreement_version: string;
+    accepted_at: string;
+  }[];
 
   // Build an email map from auth.users.
   const emailById = new Map<string, string>();
   for (const u of usersRes.data.users ?? []) {
     emailById.set(u.id, u.email ?? "");
+  }
+
+  // Build an agreement-acceptance map keyed by user id. If a user has
+  // accepted multiple versions, keep the most recent acceptance.
+  const acceptanceByUser = new Map<
+    string,
+    { accepted_at: string; agreement_version: string }
+  >();
+  for (const a of acceptances) {
+    const existing = acceptanceByUser.get(a.user_id);
+    if (!existing || a.accepted_at > existing.accepted_at) {
+      acceptanceByUser.set(a.user_id, {
+        accepted_at: a.accepted_at,
+        agreement_version: a.agreement_version,
+      });
+    }
   }
 
   // Collect every YouTube id we want to resolve the real title for, then
@@ -421,6 +448,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         candidates.length > 0
           ? candidates.sort((a, b) => (b > a ? 1 : -1))[0]
           : null;
+      const acceptance = acceptanceByUser.get(p.id) ?? null;
       return {
         email: emailById.get(p.id) ?? "",
         first_name: p.first_name,
@@ -428,6 +456,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         phone: p.phone,
         last_active: lastActive,
         sign_in_count: count,
+        agreement_accepted_at: acceptance?.accepted_at ?? null,
+        agreement_version: acceptance?.agreement_version ?? null,
       };
     })
     .sort((a, b) => {

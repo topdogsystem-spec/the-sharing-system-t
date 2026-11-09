@@ -10,6 +10,8 @@ import {
   Star,
   ArrowLeft,
   ShieldAlert,
+  ShieldCheck,
+  ShieldX,
   Loader2,
   Activity,
   Link2,
@@ -578,6 +580,7 @@ function AdminDashboardPage() {
                         <th className="pb-2 pr-4 font-medium">Email</th>
                         <th className="pb-2 pr-4 font-medium">Phone</th>
                         <th className="pb-2 pr-4 font-medium">Sign-ins</th>
+                        <th className="pb-2 pr-4 font-medium">Agreement</th>
                         <th className="pb-2 font-medium">Last active</th>
                       </tr>
                     </thead>
@@ -595,6 +598,19 @@ function AdminDashboardPage() {
                           </td>
                           <td className="py-2 pr-4 tabular-nums">
                             {m.sign_in_count}
+                          </td>
+                          <td className="py-2 pr-4">
+                            {m.agreement_accepted_at ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                                <ShieldCheck className="h-3 w-3" />v
+                                {m.agreement_version}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                <ShieldX className="h-3 w-3" />
+                                Not accepted
+                              </span>
+                            )}
                           </td>
                           <td className="py-2 text-muted-foreground">
                             {m.last_active
