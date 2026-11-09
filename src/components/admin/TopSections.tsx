@@ -157,7 +157,7 @@ export function TopFavoritesSection({ data }: { data: AdminDashboardData }) {
                       )}
                   </div>
                   <YouTubeLink id={f.video_id} />
-                  <span className="shrink-0 rounded-full bg-youtube/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-youtube">
+                  <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
                     {f.saves} {f.saves === 1 ? "save" : "saves"}
                   </span>
                 </li>
