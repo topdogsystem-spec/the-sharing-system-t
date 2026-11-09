@@ -462,11 +462,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         agreement_version: acceptance?.agreement_version ?? null,
       };
     })
-    .sort((a, b) => {
-      const aT = a.last_active ?? "";
-      const bT = b.last_active ?? "";
-      return bT > aT ? 1 : bT < aT ? -1 : 0;
-    });
+    .sort((a, b) => b.sign_in_count - a.sign_in_count);
 
   return {
     totals: {
