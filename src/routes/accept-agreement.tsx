@@ -35,7 +35,7 @@ export const Route = createFileRoute("/accept-agreement")({
   component: AcceptAgreementPage,
 });
 
-const AGREEMENT_VERSION = "1";
+const AGREEMENT_VERSION = "2";
 
 const AGREEMENT_POINTS: { title: string; body: string }[] = [
   {
