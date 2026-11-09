@@ -4,6 +4,7 @@ import { Share2, Loader2, ShieldCheck, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
+import { trackAgreementAcceptance } from "@/lib/tracking";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -132,6 +133,24 @@ function AcceptAgreementPage() {
         agreement_version: AGREEMENT_VERSION,
       });
       if (error) throw error;
+
+      // Fire-and-forget CRM tracking of the acceptance so a workflow can
+      // tag the contact. We need the member's name/email for the contact
+      // match — read it from their profile.
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("first_name, last_name")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (profile?.first_name && profile?.last_name) {
+        trackAgreementAcceptance({
+          email: user.email ?? "",
+          firstName: profile.first_name,
+          lastName: profile.last_name,
+          agreementVersion: AGREEMENT_VERSION,
+        });
+      }
+
       toast.success("Thank you — welcome to The Sharing System.");
       navigate({ to: "/" });
     } catch (err) {

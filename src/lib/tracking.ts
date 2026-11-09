@@ -141,3 +141,54 @@ export const trackSignup = (input: SignupTrackingInput) => {
     },
   });
 };
+
+// Fires a CRM tracking event when a member accepts the Responsible Sharing
+// Agreement. The custom field "Responsible Sharing Agreement" is set to the
+// accepted version so a workflow can tag the contact. Fire-and-forget.
+export const trackAgreementAcceptance = (input: {
+  email: string;
+  firstName: string;
+  lastName: string;
+  agreementVersion: string;
+}) => {
+  const trackingPayload = {
+    type: "external_form_submission",
+    timestamp: Date.now(),
+    formId: "agreement-acceptance",
+    formData: {
+      email: input.email,
+      first_name: input.firstName,
+      last_name: input.lastName,
+    },
+    formLabels: {
+      email: "Email",
+      first_name: "First name",
+      last_name: "Last name",
+    },
+    url: window.location.href,
+    title: document.title,
+    path: window.location.pathname,
+    userAgent: navigator.userAgent,
+    trackingId: "tk_342b82e676c44b8587fcd8b787130bb0",
+    locationId: "t98o5EUsVoAcuQFdUFRq",
+    projectId: "1792775932784238553",
+    sessionId: getTrackingSessionId(),
+    properties: {
+      deviceType: /Mobile|Android|iPhone/i.test(navigator.userAgent)
+        ? "mobile"
+        : "desktop",
+      source: "ai_studio",
+      projectId: "1792775932784238553",
+      formName: "Responsible Sharing Agreement",
+    },
+  };
+
+  postTrackingEvent(trackingPayload, {
+    customFields: {
+      K6Pq9RayerNFGXqW9kHG: {
+        value: `Accepted v${input.agreementVersion}`,
+        label: "Responsible Sharing Agreement",
+      },
+    },
+  });
+};
