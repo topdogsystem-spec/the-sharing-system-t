@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      agreement_acceptances: {
+        Row: {
+          accepted_at: string
+          agreement_version: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          accepted_at?: string
+          agreement_version?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          agreement_version?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       copy_link_clicks: {
         Row: {
           category_badge: string | null

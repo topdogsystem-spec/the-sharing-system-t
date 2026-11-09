@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AcceptAgreementRouteImport } from './routes/accept-agreement'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -19,6 +20,11 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcceptAgreementRoute = AcceptAgreementRouteImport.update({
+  id: '/accept-agreement',
+  path: '/accept-agreement',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -54,6 +60,7 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
+  '/accept-agreement': typeof AcceptAgreementRoute
   '/auth': typeof AuthRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -61,6 +68,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
 }
 export interface FileRoutesByTo {
+  '/accept-agreement': typeof AcceptAgreementRoute
   '/auth': typeof AuthRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -71,6 +79,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/accept-agreement': typeof AcceptAgreementRoute
   '/auth': typeof AuthRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -82,6 +91,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/accept-agreement'
     | '/auth'
     | '/complete-profile'
     | '/reset-password'
@@ -89,6 +99,7 @@ export interface FileRouteTypes {
     | '/profile'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/accept-agreement'
     | '/auth'
     | '/complete-profile'
     | '/reset-password'
@@ -98,6 +109,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authenticated'
+    | '/accept-agreement'
     | '/auth'
     | '/complete-profile'
     | '/reset-password'
@@ -108,6 +120,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AcceptAgreementRoute: typeof AcceptAgreementRoute
   AuthRoute: typeof AuthRoute
   CompleteProfileRoute: typeof CompleteProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -120,6 +133,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accept-agreement': {
+      id: '/accept-agreement'
+      path: '/accept-agreement'
+      fullPath: '/accept-agreement'
+      preLoaderRoute: typeof AcceptAgreementRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -184,6 +204,7 @@ const AuthenticatedRouteRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AcceptAgreementRoute: AcceptAgreementRoute,
   AuthRoute: AuthRoute,
   CompleteProfileRoute: CompleteProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
