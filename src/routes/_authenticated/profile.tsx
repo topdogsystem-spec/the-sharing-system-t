@@ -11,6 +11,7 @@ import {
   Pencil,
   ArrowLeft,
   LogOut,
+  Link2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -57,6 +58,7 @@ function ProfilePage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [smsConsent, setSmsConsent] = useState(false);
+  const [affiliateId, setAffiliateId] = useState("");
   const [loading, setLoading] = useState(false);
 
   // Email update flow state
@@ -78,7 +80,7 @@ function ProfilePage() {
         setEmail(user.email ?? "");
         const { data } = await supabase
           .from("profiles")
-          .select("first_name, last_name, phone, sms_consent")
+          .select("first_name, last_name, phone, sms_consent, affiliate_id")
           .eq("id", user.id)
           .maybeSingle();
         if (!active) return;
@@ -87,6 +89,7 @@ function ProfilePage() {
           setLastName(data.last_name ?? "");
           setPhone(data.phone ?? "");
           setSmsConsent(data.sms_consent ?? false);
+          setAffiliateId(data.affiliate_id ?? "");
         }
       }
       setReady(true);
@@ -118,6 +121,7 @@ function ProfilePage() {
         last_name: lastName.trim(),
         phone: phone.trim() || null,
         sms_consent: smsConsent,
+        affiliate_id: affiliateId.trim() || null,
       });
       if (error) throw error;
 
@@ -292,6 +296,33 @@ function ProfilePage() {
                       enhancements and updates.
                     </span>
                   </label>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="affiliate-id">
+                      Life's Abundance rep ID{" "}
+                      <span className="text-muted-foreground">(optional)</span>
+                    </Label>
+                    <div className="relative">
+                      <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        id="affiliate-id"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        value={affiliateId}
+                        onChange={(e) =>
+                          setAffiliateId(e.target.value.replace(/\s/g, ""))
+                        }
+                        placeholder="10037947"
+                        className="pl-9"
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Your realname ID from Life's Abundance. It's added to the
+                      Buy Now links on your shared video pages so you're
+                      credited for purchases.
+                    </p>
+                  </div>
 
                   <Button
                     type="submit"

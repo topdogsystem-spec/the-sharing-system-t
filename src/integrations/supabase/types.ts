@@ -91,6 +91,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          affiliate_id: string | null
           created_at: string
           first_name: string
           id: string
@@ -100,6 +101,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          affiliate_id?: string | null
           created_at?: string
           first_name: string
           id: string
@@ -109,6 +111,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          affiliate_id?: string | null
           created_at?: string
           first_name?: string
           id?: string

@@ -5,6 +5,7 @@ import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
 import { supabase } from "@/integrations/supabase/client";
 import { trackVideoView, trackCopyLinkClick } from "@/lib/analytics-tracking";
+import { buildShareUrl } from "@/lib/productLinks";
 import {
   Dialog,
   DialogContent,
@@ -188,9 +189,33 @@ export const VideoCard = ({
         onClick={async () => {
           // Record the copy-link click for admin analytics (fire-and-forget).
           recordCopyLink();
-          const textToCopy = item.isLandscape
-            ? `https://youtu.be/${item.id}`
-            : `https://youtube.com/shorts/${item.id}`;
+          // Build a credit-bearing share link to the public video page,
+          // carrying the signed-in rep's affiliate id as ?ref=.
+          let textToCopy = "";
+          try {
+            const {
+              data: { user },
+            } = await supabase.auth.getUser();
+            let affiliateId: string | null = null;
+            if (user) {
+              const { data } = await supabase
+                .from("profiles")
+                .select("affiliate_id")
+                .eq("id", user.id)
+                .maybeSingle();
+              affiliateId = data?.affiliate_id ?? null;
+            }
+            textToCopy = buildShareUrl(
+              item.id,
+              window.location.origin,
+              affiliateId,
+            );
+          } catch {
+            // Fallback to a bare YouTube link if profile lookup fails.
+            textToCopy = item.isLandscape
+              ? `https://youtu.be/${item.id}`
+              : `https://youtube.com/shorts/${item.id}`;
+          }
           let success = false;
           try {
             if (navigator?.clipboard?.writeText) {
@@ -219,7 +244,8 @@ export const VideoCard = ({
           if (success) {
             toast({
               title: "Link copied!",
-              description: "The video link has been copied to your clipboard.",
+              description:
+                "Your share link to the video page has been copied — it carries your rep ID so you're credited for purchases.",
             });
           } else {
             toast({

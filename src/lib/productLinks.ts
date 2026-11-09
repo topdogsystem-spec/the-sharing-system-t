@@ -1,0 +1,67 @@
+/**
+ * Life's Abundance product links for individual video pages.
+ *
+ * Each video represents a different LA product, so the Buy Now button needs a
+ * different product URL per video. The rep's affiliate (realname) ID is always
+ * appended as `?realname=<id>` so the rep is credited for the purchase.
+ *
+ * Until a per-video product URL is provided, Buy Now falls back to the LA home
+ * page (still credit-bearing via the rep's ID). Add entries here as product
+ * URLs are supplied — keyed by YouTube video id.
+ */
+
+/** Default LA home page (credit-bearing once the rep ID is appended). */
+export const LA_HOME_URL = "https://lifesabundance.com/Home.aspx";
+
+/**
+ * Per-video product URLs. Keyed by YouTube video id.
+ * Add a row here for each video once you have its LA product page URL.
+ * Example:
+ *   "o0xcXMqVnt8": "https://lifesabundance.com/products/CannedDogFood.aspx",
+ */
+export const PRODUCT_URLS: Record<string, string> = {
+  // Populated as product URLs are provided.
+};
+
+/**
+ * Resolve the product URL for a given YouTube video id, falling back to the
+ * LA home page when no specific product URL is configured yet.
+ */
+export function getProductUrl(youtubeId: string): string {
+  return PRODUCT_URLS[youtubeId] ?? LA_HOME_URL;
+}
+
+/**
+ * Build a credit-bearing Buy Now URL for a video + rep affiliate id.
+ *
+ * The rep's `realname` id (e.g. "10037947") is appended as a query param so
+ * Life's Abundance credits the sale to that rep. If the rep has not entered an
+ * affiliate id yet, the link is returned without one (uncerdited) — the video
+ * page shows a notice prompting them to add their ID on their profile.
+ */
+export function buildBuyNowUrl(
+  youtubeId: string,
+  affiliateId?: string | null,
+): string {
+  const base = getProductUrl(youtubeId);
+  if (!affiliateId) return base;
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}realname=${encodeURIComponent(affiliateId)}`;
+}
+
+/**
+ * Build the public share link for a video, carrying the rep's affiliate id as
+ * `?ref=<id>` so credit follows the link rather than the prospect's login.
+ *
+ * The share origin is the current site (so the prospect lands on our branded,
+ * mobile-optimized video page). On the client, pass `window.location.origin`.
+ */
+export function buildShareUrl(
+  youtubeId: string,
+  origin: string,
+  affiliateId?: string | null,
+): string {
+  const path = `/v/${youtubeId}`;
+  if (!affiliateId) return `${origin}${path}`;
+  return `${origin}${path}?ref=${encodeURIComponent(affiliateId)}`;
+}
