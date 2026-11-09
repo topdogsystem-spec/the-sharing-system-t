@@ -147,8 +147,8 @@ export const trackSignup = (input: SignupTrackingInput) => {
 // accepted version so a workflow can tag the contact. Fire-and-forget.
 export const trackAgreementAcceptance = (input: {
   email: string;
-  firstName: string;
-  lastName: string;
+  firstName?: string | null;
+  lastName?: string | null;
   agreementVersion: string;
 }) => {
   const trackingPayload = {
@@ -157,13 +157,13 @@ export const trackAgreementAcceptance = (input: {
     formId: "agreement-acceptance",
     formData: {
       email: input.email,
-      first_name: input.firstName,
-      last_name: input.lastName,
+      ...(input.firstName ? { first_name: input.firstName } : {}),
+      ...(input.lastName ? { last_name: input.lastName } : {}),
     },
     formLabels: {
       email: "Email",
-      first_name: "First name",
-      last_name: "Last name",
+      ...(input.firstName ? { first_name: "First name" } : {}),
+      ...(input.lastName ? { last_name: "Last name" } : {}),
     },
     url: window.location.href,
     title: document.title,

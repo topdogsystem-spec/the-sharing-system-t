@@ -135,18 +135,19 @@ function AcceptAgreementPage() {
       if (error) throw error;
 
       // Fire-and-forget CRM tracking of the acceptance so a workflow can
-      // tag the contact. We need the member's name/email for the contact
-      // match — read it from their profile.
+      // tag the contact. Email alone is enough to match the CRM contact;
+      // names are included when available. This must fire on every
+      // acceptance so the form registers in the workflow builder.
       const { data: profile } = await supabase
         .from("profiles")
         .select("first_name, last_name")
         .eq("id", user.id)
         .maybeSingle();
-      if (profile?.first_name && profile?.last_name) {
+      if (user.email) {
         trackAgreementAcceptance({
-          email: user.email ?? "",
-          firstName: profile.first_name,
-          lastName: profile.last_name,
+          email: user.email,
+          firstName: profile?.first_name ?? null,
+          lastName: profile?.last_name ?? null,
           agreementVersion: AGREEMENT_VERSION,
         });
       }
