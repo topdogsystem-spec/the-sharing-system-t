@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 // Bump this when the Responsible Sharing Agreement is updated; existing
 // members will be asked to re-accept the new version.
-const CURRENT_AGREEMENT_VERSION = "1";
+const CURRENT_AGREEMENT_VERSION = "2";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
