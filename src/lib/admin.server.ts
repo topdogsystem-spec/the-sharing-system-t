@@ -362,6 +362,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     .slice(0, 15);
 
   // --- Detailed favorites breakdown ---
+  // Deduplicate by video_id so each video appears once with its total save
+  // count, then sort by most members (saves) descending.
   const favoriteDetails = favorites
     .map((f) => ({
       video_id: f.video_id,
@@ -373,7 +375,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       saves: favCountByVideo.get(f.video_id)?.saves ?? 1,
       saved_at: f.created_at,
     }))
-    .sort((a, b) => (b.saved_at > a.saved_at ? 1 : -1));
+    .sort((a, b) => b.saves - a.saves);
 
   // --- Star ratings per video ---
   const ratingsByVideo = new Map<
