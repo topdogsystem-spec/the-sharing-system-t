@@ -193,6 +193,16 @@ function VideoPage() {
                 </CarouselItem>
               ))}
             </CarouselContent>
+            <div className="flex items-center justify-between gap-4 mt-4 md:hidden">
+              <CarouselPrevious
+                variant="default"
+                className="relative left-0 top-0 -translate-y-0"
+              />
+              <CarouselNext
+                variant="default"
+                className="relative right-0 top-0 -translate-y-0"
+              />
+            </div>
             <div className="hidden md:block">
               <CarouselPrevious variant="default" />
               <CarouselNext variant="default" />

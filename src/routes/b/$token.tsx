@@ -1,9 +1,11 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { ShoppingBag, ExternalLink, Info } from "lucide-react";
+import { useRef, useState } from "react";
+import { ShoppingBag, ExternalLink, Info, Play } from "lucide-react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
 import { resolveShareBundle } from "@/lib/share-bundles.functions";
+import { getYouTubeVideoMetas } from "@/lib/youtube-meta.functions";
 import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
 import { Button } from "@/components/ui/button";
@@ -17,6 +19,11 @@ import {
 } from "@/components/ui/carousel";
 
 type BundleData = { affiliateId: string | null; videoIds: string[] };
+type VideoMeta = {
+  youtubeId: string;
+  title: string | null;
+  authorName: string | null;
+};
 
 const bundleOptions = (token: string) =>
   queryOptions<BundleData>({
@@ -28,6 +35,22 @@ const bundleOptions = (token: string) =>
     },
   });
 
+const bundleMetasOptions = (videoIds: string[]) =>
+  queryOptions<VideoMeta[]>({
+    queryKey: ["youtube-metas", videoIds.join(",")],
+    queryFn: async () => {
+      try {
+        return await getYouTubeVideoMetas({ data: { youtubeIds: videoIds } });
+      } catch {
+        return videoIds.map((youtubeId) => ({
+          youtubeId,
+          title: null,
+          authorName: null,
+        }));
+      }
+    },
+  });
+
 export const Route = createFileRoute("/b/$token")({
   head: ({ loaderData }) => {
     const data = loaderData as BundleData | undefined;
@@ -35,7 +58,7 @@ export const Route = createFileRoute("/b/$token")({
     const image = firstId
       ? `https://img.youtube.com/vi/${firstId}/hqdefault.jpg`
       : undefined;
-    const title = "Videos from The Sharing System";
+    const title = "The Sharing System";
     const description = "Watch and learn about Life's Abundance.";
     const meta: Array<Record<string, string>> = [
       { title },
@@ -51,8 +74,17 @@ export const Route = createFileRoute("/b/$token")({
     }
     return { meta };
   },
-  loader: ({ params, context }) =>
-    context.queryClient.ensureQueryData(bundleOptions(params.token)),
+  loader: async ({ params, context }) => {
+    const data = await context.queryClient.ensureQueryData(
+      bundleOptions(params.token),
+    );
+    if (data?.videoIds?.length) {
+      await context.queryClient.ensureQueryData(
+        bundleMetasOptions(data.videoIds),
+      );
+    }
+    return data;
+  },
   component: BundlePage,
   notFoundComponent: () => (
     <div className="flex min-h-screen items-center justify-center p-6 text-center">
@@ -73,11 +105,112 @@ export const Route = createFileRoute("/b/$token")({
   ),
 });
 
+function BundleVideoSlide({
+  youtubeId,
+  displayTitle,
+  buyNowUrl,
+}: {
+  youtubeId: string;
+  displayTitle: string;
+  buyNowUrl: string;
+}) {
+  const item = findVideoItem(youtubeId);
+  const isLandscape = item?.isLandscape ?? false;
+  const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";
+
+  // The YouTube iframe eats touch events, which breaks carousel swiping on
+  // mobile Safari. So we render the YouTube thumbnail with a play overlay
+  // until the user taps it; only then does the live iframe mount. A drag
+  // guard keeps a swipe from triggering play.
+  const [active, setActive] = useState(false);
+  const dragMoved = useRef(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  return (
+    <div className="space-y-4">
+      <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
+        <div className={`${aspectClass} w-full`}>
+          {active ? (
+            <iframe
+              className="absolute inset-0 h-full w-full"
+              src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=1&playsinline=1&modestbranding=1`}
+              title={displayTitle}
+              frameBorder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          ) : (
+            <button
+              type="button"
+              aria-label={`Play ${displayTitle}`}
+              className="absolute inset-0 h-full w-full cursor-pointer"
+              onTouchStart={(e) => {
+                dragMoved.current = false;
+                touchStart.current = {
+                  x: e.touches[0].clientX,
+                  y: e.touches[0].clientY,
+                };
+              }}
+              onTouchMove={(e) => {
+                if (!touchStart.current) return;
+                const dx = Math.abs(
+                  e.touches[0].clientX - touchStart.current.x,
+                );
+                const dy = Math.abs(
+                  e.touches[0].clientY - touchStart.current.y,
+                );
+                if (dx > 10 || dy > 10) dragMoved.current = true;
+              }}
+              onClick={() => {
+                if (!dragMoved.current) setActive(true);
+              }}
+            >
+              <img
+                src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
+                alt={displayTitle}
+                className="absolute inset-0 h-full w-full object-cover"
+                loading="lazy"
+              />
+              <span className="absolute inset-0 flex items-center justify-center bg-black/30">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white shadow-lg ring-1 ring-white/20 backdrop-blur-sm">
+                  <Play className="h-6 w-6 fill-current ml-0.5" />
+                </span>
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+      <h2 className="font-heading text-lg font-bold text-primary">
+        {displayTitle}
+      </h2>
+      <Button asChild size="lg" className="w-full font-semibold text-base">
+        <a
+          href={buyNowUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Buy ${displayTitle} on Life's Abundance`}
+        >
+          <ShoppingBag className="mr-2 h-5 w-5" />
+          Buy Now
+          <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+        </a>
+      </Button>
+    </div>
+  );
+}
+
 function BundlePage() {
   const { token } = Route.useParams();
   const { data } = useSuspenseQuery(bundleOptions(token));
   const affiliateId = data.affiliateId;
   const videoIds = data.videoIds;
+  const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
+
+  const titleFor = (youtubeId: string) => {
+    const meta = metas.find((m) => m.youtubeId === youtubeId);
+    const libName = findVideoName(youtubeId);
+    return meta?.title ?? (libName !== youtubeId ? libName : "Video");
+  };
 
   return (
     <div className="min-h-screen bg-background font-sans">
@@ -90,60 +223,28 @@ function BundlePage() {
         }}
       />
       <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
-        <h1 className="font-heading text-xl font-bold text-primary sm:text-2xl mb-4">
-          Videos from The Sharing System
-        </h1>
-
         <Carousel opts={{ align: "start", loop: false }} className="w-full">
           <CarouselContent>
-            {videoIds.map((youtubeId) => {
-              const item = findVideoItem(youtubeId);
-              const isLandscape = item?.isLandscape ?? false;
-              const name = findVideoName(youtubeId);
-              const displayTitle = name !== youtubeId ? name : "Video";
-              const buyNowUrl = buildBuyNowUrl(youtubeId, affiliateId);
-              const aspectClass = isLandscape
-                ? "aspect-video"
-                : "aspect-[9/16]";
-              return (
-                <CarouselItem key={youtubeId} className="basis-full">
-                  <div className="space-y-4">
-                    <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
-                      <div className={`${aspectClass} w-full`}>
-                        <iframe
-                          className="absolute inset-0 h-full w-full"
-                          src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1`}
-                          title={displayTitle}
-                          frameBorder="0"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          allowFullScreen
-                        />
-                      </div>
-                    </div>
-                    <h2 className="font-heading text-lg font-bold text-primary">
-                      {displayTitle}
-                    </h2>
-                    <Button
-                      asChild
-                      size="lg"
-                      className="w-full font-semibold text-base"
-                    >
-                      <a
-                        href={buyNowUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Buy ${displayTitle} on Life's Abundance`}
-                      >
-                        <ShoppingBag className="mr-2 h-5 w-5" />
-                        Buy Now
-                        <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
-                      </a>
-                    </Button>
-                  </div>
-                </CarouselItem>
-              );
-            })}
+            {videoIds.map((youtubeId) => (
+              <CarouselItem key={youtubeId} className="basis-full">
+                <BundleVideoSlide
+                  youtubeId={youtubeId}
+                  displayTitle={titleFor(youtubeId)}
+                  buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
+                />
+              </CarouselItem>
+            ))}
           </CarouselContent>
+          <div className="flex items-center justify-between gap-4 mt-4 md:hidden">
+            <CarouselPrevious
+              variant="default"
+              className="relative left-0 top-0 -translate-y-0"
+            />
+            <CarouselNext
+              variant="default"
+              className="relative right-0 top-0 -translate-y-0"
+            />
+          </div>
           <div className="hidden md:block">
             <CarouselPrevious variant="default" />
             <CarouselNext variant="default" />
