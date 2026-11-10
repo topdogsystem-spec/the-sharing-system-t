@@ -348,12 +348,7 @@ export const VideoCard = ({
               }
             }
             if (success) {
-              toast({
-                title: "Page link copied!",
-                description:
-                  "Your branded video page link has been copied. Purchases are credited to you.",
-              });
-              // Offer to build a multi-video bundle from this starting video.
+              // The footer BundleSelectionBar prompt replaces the old toast.
               onStartBundleFromVideo?.();
             } else {
               toast({
