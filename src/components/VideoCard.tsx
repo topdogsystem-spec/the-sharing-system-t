@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
 import { StarDisplay } from "@/components/StarRating";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
@@ -49,6 +50,7 @@ export const VideoCard = ({
   const [showFullscreen, setShowFullscreen] = useState(false);
   const [showReviews, setShowReviews] = useState(false);
   const isMobile = useIsMobile();
+  const { isAdmin } = useIsAdmin();
   const hasRating = !!ratingSummary && ratingSummary.count > 0;
 
   // Stable library ID for this placement. Favorited videos are stored without
@@ -189,33 +191,9 @@ export const VideoCard = ({
         onClick={async () => {
           // Record the copy-link click for admin analytics (fire-and-forget).
           recordCopyLink();
-          // Build a credit-bearing share link to the public video page,
-          // carrying the signed-in rep's affiliate id as ?ref=.
-          let textToCopy = "";
-          try {
-            const {
-              data: { user },
-            } = await supabase.auth.getUser();
-            let affiliateId: string | null = null;
-            if (user) {
-              const { data } = await supabase
-                .from("profiles")
-                .select("affiliate_id")
-                .eq("id", user.id)
-                .maybeSingle();
-              affiliateId = data?.affiliate_id ?? null;
-            }
-            textToCopy = buildShareUrl(
-              item.id,
-              window.location.origin,
-              affiliateId,
-            );
-          } catch {
-            // Fallback to a bare YouTube link if profile lookup fails.
-            textToCopy = item.isLandscape
-              ? `https://youtu.be/${item.id}`
-              : `https://youtube.com/shorts/${item.id}`;
-          }
+          const textToCopy = item.isLandscape
+            ? `https://youtu.be/${item.id}`
+            : `https://youtube.com/shorts/${item.id}`;
           let success = false;
           try {
             if (navigator?.clipboard?.writeText) {
@@ -244,8 +222,7 @@ export const VideoCard = ({
           if (success) {
             toast({
               title: "Link copied!",
-              description:
-                "Your share link to the video page has been copied — it carries your rep ID so you're credited for purchases.",
+              description: "The video link has been copied to your clipboard.",
             });
           } else {
             toast({
@@ -259,6 +236,82 @@ export const VideoCard = ({
         <Copy className="w-3 h-3 mr-2" />
         Copy Link
       </Button>
+      {isAdmin && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full text-xs rounded-full border-primary/40 text-primary"
+          onClick={async () => {
+            recordCopyLink();
+            let textToCopy = `${window.location.origin}/v/${item.id}`;
+            let hasId = false;
+            try {
+              const {
+                data: { user },
+              } = await supabase.auth.getUser();
+              if (user) {
+                const { data } = await supabase
+                  .from("profiles")
+                  .select("affiliate_id")
+                  .eq("id", user.id)
+                  .maybeSingle();
+                const id = data?.affiliate_id ?? null;
+                if (id) {
+                  hasId = true;
+                  textToCopy = buildShareUrl(
+                    item.id,
+                    window.location.origin,
+                    id,
+                  );
+                }
+              }
+            } catch {
+              // keep default share link without id
+            }
+            let success = false;
+            try {
+              if (navigator?.clipboard?.writeText) {
+                await navigator.clipboard.writeText(textToCopy);
+                success = true;
+              } else {
+                throw new Error("Clipboard API not available");
+              }
+            } catch {
+              try {
+                const textArea = document.createElement("textarea");
+                textArea.value = textToCopy;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-999999px";
+                textArea.style.top = "-999999px";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                success = document.execCommand("copy");
+                textArea.remove();
+              } catch (fallbackErr) {
+                console.error("Fallback copy failed", fallbackErr);
+              }
+            }
+            if (success) {
+              toast({
+                title: "Page link copied!",
+                description: hasId
+                  ? "Your branded video page link (with your rep ID) has been copied."
+                  : "Your branded video page link has been copied. Add your rep ID on My Profile to credit purchases.",
+              });
+            } else {
+              toast({
+                title: "Copy failed",
+                description: "Please copy the link manually.",
+                variant: "destructive",
+              });
+            }
+          }}
+        >
+          <Copy className="w-3 h-3 mr-2" />
+          Copy Page
+        </Button>
+      )}
       <Button
         variant="outline"
         size="sm"
