@@ -69,3 +69,13 @@ export function buildShareUrl(
   if (!token) return `${origin}${path}`;
   return `${origin}${path}?t=${encodeURIComponent(token)}`;
 }
+
+/**
+ * Build the public share link for a multi-video bundle, carrying an opaque
+ * share-bundle token as `/b/<token>` (never the raw affiliate id). The bundle
+ * page resolves the token server-side to the sharing rep's affiliate id, so
+ * credit follows the link without exposing a guessable id.
+ */
+export function buildBundleShareUrl(token: string, origin: string): string {
+  return `${origin}/b/${encodeURIComponent(token)}`;
+}

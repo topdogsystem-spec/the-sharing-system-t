@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Copy, Heart, Play, Star, X } from "lucide-react";
+import { Check, Copy, Heart, Play, Star, X } from "lucide-react";
 import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +38,9 @@ export const VideoCard = ({
   onToggleFavorite,
   ratingSummary,
   onReviewsChanged,
+  selectMode = false,
+  selected = false,
+  onToggleSelect,
 }: {
   item: VideoItem;
   category: Category;
@@ -46,6 +49,9 @@ export const VideoCard = ({
   onToggleFavorite: () => void;
   ratingSummary?: VideoRatingSummary;
   onReviewsChanged?: () => void;
+  selectMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }) => {
   const [isInteractive, setIsInteractive] = useState(false);
   const [showUnsavePrompt, setShowUnsavePrompt] = useState(false);
@@ -166,6 +172,35 @@ export const VideoCard = ({
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen
         ></iframe>
+        {/* Admin select-mode overlay: tap to add/remove this video from the
+            current bundle selection (max 4). Shown only when select mode is on. */}
+        {selectMode && (
+          <button
+            type="button"
+            aria-label={selected ? "Remove from bundle" : "Add to bundle"}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSelect?.();
+            }}
+            className={`absolute inset-0 z-20 flex items-center justify-center transition-colors ${
+              selected ? "bg-primary/30" : "bg-black/40 hover:bg-black/30"
+            }`}
+          >
+            <span
+              className={`flex h-10 w-10 items-center justify-center rounded-full border-2 shadow-lg transition-colors ${
+                selected
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-white/80 bg-white/20 text-white"
+              }`}
+            >
+              {selected ? (
+                <Check className="h-5 w-5" />
+              ) : (
+                <span className="text-lg font-bold leading-none">+</span>
+              )}
+            </span>
+          </button>
+        )}
       </div>
       {num != null && (
         <span className="text-[11px] font-medium tabular-nums text-muted-foreground/70">

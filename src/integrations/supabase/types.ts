@@ -122,6 +122,30 @@ export type Database = {
         }
         Relationships: []
       }
+      share_bundles: {
+        Row: {
+          created_at: string
+          id: string
+          token: string
+          user_id: string
+          video_ids: string[]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          token: string
+          user_id: string
+          video_ids: string[]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          token?: string
+          user_id?: string
+          video_ids?: string[]
+        }
+        Relationships: []
+      }
       share_tokens: {
         Row: {
           created_at: string
@@ -257,6 +281,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      resolve_share_bundle: { Args: { _token: string }; Returns: Json }
       resolve_share_token: { Args: { _token: string }; Returns: string }
     }
     Enums: {

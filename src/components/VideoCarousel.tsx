@@ -29,6 +29,9 @@ type Props = {
   toggleFavorite: (categoryBadge: string, video: VideoItem) => void;
   ratingSummaryFor: (youtubeId: string) => VideoRatingSummary | undefined;
   onReviewsChanged: () => void;
+  selectMode?: boolean;
+  selectedIds?: string[];
+  onToggleSelect?: (videoId: string) => void;
 };
 
 export const VideoCarousel = ({
@@ -46,6 +49,9 @@ export const VideoCarousel = ({
   toggleFavorite,
   ratingSummaryFor,
   onReviewsChanged,
+  selectMode = false,
+  selectedIds = [],
+  onToggleSelect,
 }: Props) => {
   const showEmptySearch = searchActive && searchResults.length === 0;
   const showEmptyFavorites =
@@ -151,6 +157,11 @@ export const VideoCarousel = ({
                   }
                   ratingSummary={ratingSummaryFor(item.id)}
                   onReviewsChanged={onReviewsChanged}
+                  selectMode={selectMode}
+                  selected={selectedIds.includes(item.id)}
+                  onToggleSelect={
+                    onToggleSelect ? () => onToggleSelect(item.id) : undefined
+                  }
                 />
               </CarouselItem>
             );
