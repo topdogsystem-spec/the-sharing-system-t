@@ -41,6 +41,8 @@ export const VideoCard = ({
   selectMode = false,
   selected = false,
   onToggleSelect,
+  bundlePhase = "idle",
+  onStartBundleFromVideo,
 }: {
   item: VideoItem;
   category: Category;
@@ -52,6 +54,8 @@ export const VideoCard = ({
   selectMode?: boolean;
   selected?: boolean;
   onToggleSelect?: () => void;
+  bundlePhase?: "idle" | "prompt" | "build";
+  onStartBundleFromVideo?: () => void;
 }) => {
   const [isInteractive, setIsInteractive] = useState(false);
   const [showUnsavePrompt, setShowUnsavePrompt] = useState(false);
@@ -283,11 +287,19 @@ export const VideoCard = ({
       </Button>
       {isAdmin && (
         <Button
-          variant="outline"
+          variant={selected ? "default" : "outline"}
           size="sm"
-          className="w-full text-xs rounded-full border-primary/40 text-primary"
+          className={`w-full text-xs rounded-full ${
+            selected ? "" : "border-primary/40 text-primary"
+          }`}
           disabled={copyingPage}
           onClick={async () => {
+            // Build mode: Copy Page adds/removes this video from the bundle
+            // instead of copying a single link.
+            if (bundlePhase === "build") {
+              onToggleSelect?.();
+              return;
+            }
             recordCopyLink();
             let token = shareToken;
             if (!token) {
@@ -341,6 +353,8 @@ export const VideoCard = ({
                 description:
                   "Your branded video page link has been copied. Purchases are credited to you.",
               });
+              // Offer to build a multi-video bundle from this starting video.
+              onStartBundleFromVideo?.();
             } else {
               toast({
                 title: "Copy failed",
@@ -351,7 +365,13 @@ export const VideoCard = ({
           }}
         >
           <Copy className="w-3 h-3 mr-2" />
-          {copyingPage ? "Creating link…" : "Copy Page"}
+          {copyingPage
+            ? "Creating link…"
+            : bundlePhase === "build"
+              ? selected
+                ? "Remove from bundle"
+                : "Add to bundle"
+              : "Copy Page"}
         </Button>
       )}
       <Button

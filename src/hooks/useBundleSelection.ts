@@ -3,17 +3,47 @@ import { useServerFn } from "@tanstack/react-start";
 import { mintShareBundle } from "@/lib/share-bundles.functions";
 import { buildBundleShareUrl } from "@/lib/productLinks";
 
-// Admin-only multi-video bundle selection. A rep picks up to 4 videos across
-// the library, then copies a single share link that opens a carousel page
-// where each slide has its own Buy Now button credited to them.
+// Admin-only multi-video bundle selection, reworked around the Copy Page
+// button. Instead of a dedicated "Select Videos" toggle, the flow is:
+//
+//  1. Admin clicks Copy Page on a video → a footer prompt appears asking
+//     "Would you like to choose more videos for your shareable page?".
+//  2. "No" → the prompt dismisses and the single-video link is copied as-is.
+//  3. "Yes" → enters "build" mode. The first video is already in the bundle;
+//     clicking Copy Page on additional cards adds them (up to 4). The footer
+//     then shows a Copy Bundle Link button to finalize a /b/<token> page.
+//
+// The hook exposes a small state machine: `idle` → `prompt` → `build`.
 export const MAX_BUNDLE_VIDEOS = 4;
 
+export type BundlePhase = "idle" | "prompt" | "build";
+
 export const useBundleSelection = (toast: any) => {
-  const [selectMode, setSelectMode] = useState(false);
+  const [phase, setPhase] = useState<BundlePhase>("idle");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copyingBundle, setCopyingBundle] = useState(false);
   const mintBundle = useServerFn(mintShareBundle);
 
+  // Called when the admin clicks Copy Page on a video while idle. Seeds the
+  // bundle with that video and shows the "choose more?" prompt.
+  const startFromVideo = useCallback((videoId: string) => {
+    setSelectedIds([videoId]);
+    setPhase("prompt");
+  }, []);
+
+  // "No" on the prompt: dismiss it. The caller is responsible for copying the
+  // single-video link (the original Copy Page behavior).
+  const declinePrompt = useCallback(() => {
+    setPhase("idle");
+    setSelectedIds([]);
+  }, []);
+
+  // "Yes" on the prompt: enter build mode. The seeded video stays selected.
+  const acceptPrompt = useCallback(() => {
+    setPhase("build");
+  }, []);
+
+  // In build mode, add/remove a video from the bundle (max 4).
   const toggleSelect = useCallback((videoId: string) => {
     setSelectedIds((prev) => {
       if (prev.includes(videoId)) return prev.filter((id) => id !== videoId);
@@ -22,9 +52,8 @@ export const useBundleSelection = (toast: any) => {
     });
   }, []);
 
-  const enterSelectMode = useCallback(() => setSelectMode(true), []);
-  const exitSelectMode = useCallback(() => {
-    setSelectMode(false);
+  const exitBundle = useCallback(() => {
+    setPhase("idle");
     setSelectedIds([]);
   }, []);
 
@@ -43,6 +72,7 @@ export const useBundleSelection = (toast: any) => {
         textArea.value = url;
         textArea.style.position = "fixed";
         textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
         document.body.appendChild(textArea);
         textArea.focus();
         textArea.select();
@@ -54,7 +84,7 @@ export const useBundleSelection = (toast: any) => {
           title: "Bundle link copied!",
           description: `Your ${selectedIds.length}-video share link has been copied.`,
         });
-        exitSelectMode();
+        exitBundle();
       } else {
         toast({
           title: "Copy failed",
@@ -71,15 +101,17 @@ export const useBundleSelection = (toast: any) => {
     } finally {
       setCopyingBundle(false);
     }
-  }, [selectedIds, mintBundle, toast, exitSelectMode]);
+  }, [selectedIds, mintBundle, toast, exitBundle]);
 
   return {
-    selectMode,
+    phase,
     selectedIds,
     copyingBundle,
+    startFromVideo,
+    declinePrompt,
+    acceptPrompt,
     toggleSelect,
-    enterSelectMode,
-    exitSelectMode,
+    exitBundle,
     handleCopyBundle,
   };
 };

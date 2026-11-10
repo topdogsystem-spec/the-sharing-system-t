@@ -28,7 +28,6 @@ import {
   Heart,
   User,
   Shield,
-  Layers3,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { categories } from "@/components/videoCategories";
@@ -68,12 +67,14 @@ const Index = () => {
     useAllVideoReviews();
   const { isAdmin } = useIsAdmin();
   const {
-    selectMode,
+    phase,
     selectedIds,
     copyingBundle,
+    startFromVideo,
+    declinePrompt,
+    acceptPrompt,
     toggleSelect,
-    enterSelectMode,
-    exitSelectMode,
+    exitBundle,
     handleCopyBundle,
   } = useBundleSelection(toast);
   const [activeCategory, setActiveCategory] = useState("Furry Fans");
@@ -360,19 +361,6 @@ const Index = () => {
                   </span>
                 )}
               </button>
-              {isAdmin && (
-                <button
-                  onClick={selectMode ? exitSelectMode : enterSelectMode}
-                  className={`px-4 py-2 text-sm font-medium rounded-full transition-colors flex items-center gap-1.5 ${
-                    selectMode
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-primary/10 text-primary hover:bg-primary/20"
-                  }`}
-                >
-                  <Layers3 className="w-3.5 h-3.5" />
-                  {selectMode ? "Done Selecting" : "Select Videos"}
-                </button>
-              )}
             </div>
 
             {/* Sub-category buttons */}
@@ -427,9 +415,11 @@ const Index = () => {
                 toggleFavorite={toggleFavorite}
                 ratingSummaryFor={ratingSummaryFor}
                 onReviewsChanged={refetchReviews}
-                selectMode={selectMode}
+                selectMode={phase === "build"}
                 selectedIds={selectedIds}
                 onToggleSelect={toggleSelect}
+                bundlePhase={phase}
+                onStartBundleFromVideo={startFromVideo}
               />
             </div>
           </div>
@@ -492,12 +482,16 @@ const Index = () => {
 
       <HomeLowerSections onContactOpen={() => setContactOpen(true)} />
 
-      {/* Admin bundle selection bar — shown only in select mode */}
-      {selectMode && (
+      {/* Admin bundle footer — prompt (Yes/No) after first Copy Page, then
+          build mode with the Copy Bundle Link button. */}
+      {phase !== "idle" && (
         <BundleSelectionBar
+          phase={phase}
           selectedCount={selectedIds.length}
           copying={copyingBundle}
-          onClear={exitSelectMode}
+          onAccept={acceptPrompt}
+          onDecline={declinePrompt}
+          onExit={exitBundle}
           onCopy={handleCopyBundle}
         />
       )}
