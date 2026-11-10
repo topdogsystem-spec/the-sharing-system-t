@@ -91,7 +91,11 @@ function VideoPage() {
     };
   }, []);
 
-  const creditId = affiliateId || refId;
+  // Credit follows the share link: the URL `?ref=` always wins, so the rep
+  // who shared the page is credited — even when the viewer is a signed-in
+  // rep with their own affiliate ID. The profile ID is only a fallback when
+  // a rep views their own page directly (no ref in the URL).
+  const creditId = refId || affiliateId;
   const buyNowUrl = buildBuyNowUrl(youtubeId, creditId);
 
   const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";
