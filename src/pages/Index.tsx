@@ -70,6 +70,7 @@ const Index = () => {
     phase,
     selectedIds,
     copyingBundle,
+    ackMessage,
     startFromVideo,
     declinePrompt,
     acceptPrompt,
@@ -489,6 +490,7 @@ const Index = () => {
           phase={phase}
           selectedCount={selectedIds.length}
           copying={copyingBundle}
+          ackMessage={ackMessage}
           onAccept={acceptPrompt}
           onDecline={declinePrompt}
           onExit={exitBundle}

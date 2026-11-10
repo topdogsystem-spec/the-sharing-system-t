@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, Copy, Heart, Play, Star, X } from "lucide-react";
 import type { VideoItem, Category } from "@/components/videoCategories";
@@ -54,7 +54,7 @@ export const VideoCard = ({
   selectMode?: boolean;
   selected?: boolean;
   onToggleSelect?: () => void;
-  bundlePhase?: "idle" | "prompt" | "build";
+  bundlePhase?: "idle" | "prompt" | "build" | "acknowledged";
   onStartBundleFromVideo?: () => void;
 }) => {
   const [isInteractive, setIsInteractive] = useState(false);
@@ -72,6 +72,24 @@ export const VideoCard = ({
   const mintToken = useServerFn(mintShareToken);
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [copyingPage, setCopyingPage] = useState(false);
+
+  // Pre-mint the share token when the admin focuses/hovers the Copy Page
+  // button so the eventual click can write to the clipboard synchronously
+  // within the user gesture. Clipboard writes fail when an awaited network
+  // call (the mint) precedes them and expires the browser's transient
+  // activation — this avoids that race by minting ahead of the click.
+  const ensureShareToken = useCallback(async () => {
+    if (shareToken || copyingPage) return;
+    setCopyingPage(true);
+    try {
+      const token = await mintToken({ data: { youtubeId: item.id } });
+      setShareToken(token);
+    } catch {
+      // Ignore; the click handler will retry and surface a real error.
+    } finally {
+      setCopyingPage(false);
+    }
+  }, [shareToken, copyingPage, mintToken, item.id]);
 
   // Stable library ID for this placement. Favorited videos are stored without
   // `num`, so fall back to a lookup by category + YouTube id.
@@ -293,6 +311,8 @@ export const VideoCard = ({
             selected ? "" : "border-primary/40 text-primary"
           }`}
           disabled={copyingPage}
+          onMouseEnter={ensureShareToken}
+          onFocus={ensureShareToken}
           onClick={async () => {
             // Build mode: Copy Page adds/removes this video from the bundle
             // instead of copying a single link.

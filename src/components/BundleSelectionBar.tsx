@@ -1,16 +1,18 @@
 import { Button } from "@/components/ui/button";
-import { Copy, X } from "lucide-react";
+import { Check, Copy, X } from "lucide-react";
 import { MAX_BUNDLE_VIDEOS } from "@/hooks/useBundleSelection";
 
-// Floating footer bar shown while an admin is in the bundle flow. It has two
+// Floating footer bar shown while an admin is in the bundle flow. It has three
 // phases:
 //
 //  - "prompt": after the first Copy Page click. Asks "Would you like to choose
-//    more videos?" with Yes / No. No → dismiss (single link already copied).
-//    Yes → enter build mode.
+//    more videos?" with Yes / No. No → acknowledge the single link, then
+//    auto-dismiss. Yes → enter build mode.
 //  - "build": shows the current selection count and a Copy Bundle Link button
 //    to finalize a /b/<token> multi-video page. Tapping Copy Page on more cards
 //    adds them here (up to MAX_BUNDLE_VIDEOS).
+//  - "acknowledged": a brief confirmation (single link or bundle link copied)
+//    shown for 3 seconds before the bar dismisses itself.
 //
 // The bar is taller than the old version and solid blue (bg-primary) with
 // light-grey/white text for high visibility.
@@ -18,14 +20,16 @@ export const BundleSelectionBar = ({
   phase,
   selectedCount,
   copying,
+  ackMessage,
   onAccept,
   onDecline,
   onExit,
   onCopy,
 }: {
-  phase: "prompt" | "build";
+  phase: "prompt" | "build" | "acknowledged";
   selectedCount: number;
   copying: boolean;
+  ackMessage?: string | null;
   onAccept: () => void;
   onDecline: () => void;
   onExit: () => void;
@@ -57,6 +61,15 @@ export const BundleSelectionBar = ({
                 No
               </Button>
             </div>
+          </div>
+        ) : phase === "acknowledged" ? (
+          <div className="flex items-center justify-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground">
+              <Check className="h-5 w-5" />
+            </span>
+            <p className="text-center text-lg font-semibold leading-snug text-primary-foreground">
+              {ackMessage || "Link copied."}
+            </p>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-4">

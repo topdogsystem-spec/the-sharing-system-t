@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { mintShareBundle } from "@/lib/share-bundles.functions";
 import { buildBundleShareUrl } from "@/lib/productLinks";
@@ -8,39 +8,95 @@ import { buildBundleShareUrl } from "@/lib/productLinks";
 //
 //  1. Admin clicks Copy Page on a video → a footer prompt appears asking
 //     "Would you like to choose more videos for your shareable page?".
-//  2. "No" → the prompt dismisses and the single-video link is copied as-is.
+//  2. "No" → the prompt switches to a brief acknowledgment ("Your single
+//     video link has been copied.") that auto-dismisses after 3 seconds.
 //  3. "Yes" → enters "build" mode. The first video is already in the bundle;
 //     clicking Copy Page on additional cards adds them (up to 4). The footer
 //     then shows a Copy Bundle Link button to finalize a /b/<token> page.
 //
-// The hook exposes a small state machine: `idle` → `prompt` → `build`.
+// The hook exposes a small state machine: `idle` → `prompt` → `build` →
+// `acknowledged` → `idle`.
+//
+// Clipboard reliability: browsers only permit navigator.clipboard.writeText()
+// within a short "transient activation" window after a user gesture. Awaiting
+// the bundle-mint server function before writing would expire that window and
+// the copy silently fails. So we pre-mint the bundle token whenever the
+// selection changes (fire-and-forget) and cache the resulting URL; the final
+// Copy Bundle Link click then writes the cached URL synchronously inside the
+// gesture.
 export const MAX_BUNDLE_VIDEOS = 4;
 
-export type BundlePhase = "idle" | "prompt" | "build";
+export type BundlePhase = "idle" | "prompt" | "build" | "acknowledged";
+
+const arraysEqual = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((v, i) => v === b[i]);
 
 export const useBundleSelection = (toast: any) => {
   const [phase, setPhase] = useState<BundlePhase>("idle");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copyingBundle, setCopyingBundle] = useState(false);
+  const [ackMessage, setAckMessage] = useState<string | null>(null);
   const mintBundle = useServerFn(mintShareBundle);
+
+  // Pre-minted bundle URL for the current selection, plus the in-flight mint
+  // promise so a fast click can await the right mint instead of starting a
+  // duplicate.
+  const [cachedBundle, setCachedBundle] = useState<{
+    url: string;
+    ids: string[];
+  } | null>(null);
+  const mintIdsRef = useRef<string[]>([]);
+  const mintPromiseRef = useRef<Promise<string | null> | null>(null);
+
+  useEffect(() => {
+    if (phase !== "build" || selectedIds.length === 0) {
+      setCachedBundle(null);
+      mintPromiseRef.current = null;
+      return;
+    }
+    const ids = selectedIds;
+    mintIdsRef.current = ids;
+    const p = mintBundle({ data: { videoIds: ids } })
+      .then((token) => {
+        if (mintIdsRef.current === ids && token) {
+          setCachedBundle({
+            url: buildBundleShareUrl(token, window.location.origin),
+            ids,
+          });
+        }
+        return token;
+      })
+      .catch(() => null);
+    mintPromiseRef.current = p;
+  }, [selectedIds, phase, mintBundle]);
+
+  const dismissAfterAck = useCallback((ms = 3000) => {
+    window.setTimeout(() => {
+      setPhase("idle");
+      setAckMessage(null);
+    }, ms);
+  }, []);
 
   // Called when the admin clicks Copy Page on a video while idle. Seeds the
   // bundle with that video and shows the "choose more?" prompt.
   const startFromVideo = useCallback((videoId: string) => {
     setSelectedIds([videoId]);
     setPhase("prompt");
+    setAckMessage(null);
   }, []);
 
-  // "No" on the prompt: dismiss it. The caller is responsible for copying the
-  // single-video link (the original Copy Page behavior).
+  // "No" on the prompt: acknowledge the single copied link, then auto-dismiss.
   const declinePrompt = useCallback(() => {
-    setPhase("idle");
+    setPhase("acknowledged");
+    setAckMessage("Your single video link has been copied.");
     setSelectedIds([]);
-  }, []);
+    dismissAfterAck();
+  }, [dismissAfterAck]);
 
   // "Yes" on the prompt: enter build mode. The seeded video stays selected.
   const acceptPrompt = useCallback(() => {
     setPhase("build");
+    setAckMessage(null);
   }, []);
 
   // In build mode, add/remove a video from the bundle (max 4).
@@ -55,58 +111,87 @@ export const useBundleSelection = (toast: any) => {
   const exitBundle = useCallback(() => {
     setPhase("idle");
     setSelectedIds([]);
+    setAckMessage(null);
+    setCachedBundle(null);
   }, []);
 
   const handleCopyBundle = useCallback(async () => {
     if (selectedIds.length === 0) return;
-    setCopyingBundle(true);
-    try {
-      const token = await mintBundle({ data: { videoIds: selectedIds } });
-      const url = buildBundleShareUrl(token, window.location.origin);
-      let success = false;
+    let url: string | null = null;
+
+    // Prefer the pre-minted URL for the current selection — synchronous, so
+    // the clipboard write stays inside the user gesture.
+    if (cachedBundle && arraysEqual(cachedBundle.ids, selectedIds)) {
+      url = cachedBundle.url;
+    } else {
+      // Race: the selection changed faster than the pre-mint resolved. Await
+      // the in-flight mint (or mint fresh) before copying.
+      setCopyingBundle(true);
       try {
-        await navigator.clipboard.writeText(url);
-        success = true;
+        let token: string | null = null;
+        if (
+          mintPromiseRef.current &&
+          arraysEqual(mintIdsRef.current, selectedIds)
+        ) {
+          token = await mintPromiseRef.current;
+        }
+        if (!token)
+          token = await mintBundle({ data: { videoIds: selectedIds } });
+        if (token) url = buildBundleShareUrl(token, window.location.origin);
       } catch {
-        const textArea = document.createElement("textarea");
-        textArea.value = url;
-        textArea.style.position = "fixed";
-        textArea.style.left = "-999999px";
-        textArea.style.top = "-999999px";
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        success = document.execCommand("copy");
-        textArea.remove();
-      }
-      if (success) {
         toast({
-          title: "Bundle link copied!",
-          description: `Your ${selectedIds.length}-video share link has been copied.`,
-        });
-        exitBundle();
-      } else {
-        toast({
-          title: "Copy failed",
-          description: "Please copy the link manually.",
+          title: "Could not create link",
+          description: "Something went wrong creating your bundle link.",
           variant: "destructive",
         });
+        setCopyingBundle(false);
+        return;
+      } finally {
+        setCopyingBundle(false);
       }
+    }
+
+    if (!url) return;
+
+    let success = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      success = true;
     } catch {
+      const textArea = document.createElement("textarea");
+      textArea.value = url;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-999999px";
+      textArea.style.top = "-999999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      success = document.execCommand("copy");
+      textArea.remove();
+    }
+
+    if (success) {
+      setPhase("acknowledged");
+      setAckMessage(
+        `Your ${selectedIds.length}-video bundle link has been copied.`,
+      );
+      setSelectedIds([]);
+      setCachedBundle(null);
+      dismissAfterAck();
+    } else {
       toast({
-        title: "Could not create link",
-        description: "Something went wrong creating your bundle link.",
+        title: "Copy failed",
+        description: "Please copy the link manually.",
         variant: "destructive",
       });
-    } finally {
-      setCopyingBundle(false);
     }
-  }, [selectedIds, mintBundle, toast, exitBundle]);
+  }, [selectedIds, cachedBundle, mintBundle, toast, dismissAfterAck]);
 
   return {
     phase,
     selectedIds,
     copyingBundle,
+    ackMessage,
     startFromVideo,
     declinePrompt,
     acceptPrompt,

@@ -32,7 +32,7 @@ type Props = {
   selectMode?: boolean;
   selectedIds?: string[];
   onToggleSelect?: (videoId: string) => void;
-  bundlePhase?: "idle" | "prompt" | "build";
+  bundlePhase?: "idle" | "prompt" | "build" | "acknowledged";
   onStartBundleFromVideo?: (videoId: string) => void;
 };
 
@@ -54,7 +54,7 @@ export const VideoCarousel = ({
   selectMode = false,
   selectedIds = [],
   onToggleSelect,
-  bundlePhase = "idle",
+  bundlePhase = "idle" as "idle" | "prompt" | "build" | "acknowledged",
   onStartBundleFromVideo,
 }: Props) => {
   const showEmptySearch = searchActive && searchResults.length === 0;
