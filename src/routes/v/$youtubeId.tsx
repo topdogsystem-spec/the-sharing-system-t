@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ShoppingBag, ExternalLink, Info, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
 import { useServerFn } from "@tanstack/react-start";
 import { resolveShareToken } from "@/lib/share-tokens.functions";
+import { getYouTubeVideoMeta } from "@/lib/youtube-meta.functions";
 import { getVideoPageConfig } from "@/lib/videoPageConfig";
 import {
   Accordion,
@@ -25,14 +26,33 @@ import {
   CarouselDots,
 } from "@/components/ui/carousel";
 
+type YouTubeMeta = { title: string | null; authorName: string | null };
+
+const youtubeMetaOptions = (youtubeId: string) =>
+  queryOptions<YouTubeMeta>({
+    queryKey: ["youtube-meta", youtubeId],
+    queryFn: async (): Promise<YouTubeMeta> => {
+      try {
+        return await getYouTubeVideoMeta({ data: { youtubeId } });
+      } catch {
+        return { title: null, authorName: null };
+      }
+    },
+  });
+
 export const Route = createFileRoute("/v/$youtubeId")({
-  head: ({ params }) => {
-    const name = findVideoName(params.youtubeId);
-    const title =
-      name === params.youtubeId
+  head: ({ params, loaderData }) => {
+    const descriptiveName = findVideoName(params.youtubeId);
+    const actualTitle =
+      (loaderData as { title?: string | null } | undefined)?.title ?? null;
+    const title = actualTitle
+      ? `${actualTitle} — The Sharing System`
+      : descriptiveName === params.youtubeId
         ? "The Sharing System — Video"
-        : `${name} — The Sharing System`;
-    const description = `Watch "${name}" and learn about Life's Abundance.`;
+        : `${descriptiveName} — The Sharing System`;
+    const description = actualTitle
+      ? `Watch "${actualTitle}" and learn about Life's Abundance.`
+      : `Watch "${descriptiveName}" and learn about Life's Abundance.`;
     // hqdefault.jpg always exists for Shorts (maxresdefault often does not),
     // so every share link reliably gets a preview thumbnail in texts & social.
     const image = `https://img.youtube.com/vi/${params.youtubeId}/hqdefault.jpg`;
@@ -49,12 +69,15 @@ export const Route = createFileRoute("/v/$youtubeId")({
       ],
     };
   },
+  loader: ({ params, context }) =>
+    context.queryClient.ensureQueryData(youtubeMetaOptions(params.youtubeId)),
   component: VideoPage,
 });
 
 function VideoPage() {
   const { youtubeId } = Route.useParams();
   const navigate = useNavigate();
+  const { data: meta } = useSuspenseQuery(youtubeMetaOptions(youtubeId));
 
   const resolveToken = useServerFn(resolveShareToken);
   const [tokenAffiliateId, setTokenAffiliateId] = useState<string | null>(null);
@@ -67,6 +90,10 @@ function VideoPage() {
   const videoName = findVideoName(youtubeId);
   const hasVideo = videoName !== youtubeId;
   const isLandscape = videoItem?.isLandscape ?? false;
+  const actualTitle = meta.title;
+  // Prefer the real YouTube title; fall back to the descriptive title when
+  // the oEmbed lookup fails or is unavailable.
+  const displayTitle = actualTitle ?? (hasVideo ? videoName : "Video");
 
   const pageConfig = getVideoPageConfig(youtubeId);
   const hasCarousel = (pageConfig.productImages?.length ?? 0) > 0;
@@ -124,7 +151,7 @@ function VideoPage() {
         <iframe
           className="absolute inset-0 h-full w-full"
           src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1`}
-          title={videoName}
+          title={displayTitle}
           frameBorder="0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen
@@ -157,7 +184,7 @@ function VideoPage() {
                     <div className={`${aspectClass} w-full`}>
                       <img
                         src={src}
-                        alt={`${videoName} — product image ${i + 1}`}
+                        alt={`${displayTitle} — product image ${i + 1}`}
                         className="absolute inset-0 h-full w-full object-contain"
                         loading="lazy"
                       />
@@ -176,9 +203,9 @@ function VideoPage() {
           videoSlide
         )}
 
-        {/* Title */}
+        {/* Title — uses the real YouTube video title */}
         <h1 className="mt-5 font-heading text-xl font-bold text-primary sm:text-2xl">
-          {hasVideo ? videoName : "Video"}
+          {displayTitle}
         </h1>
 
         {/* Buy Now */}
@@ -193,7 +220,7 @@ function VideoPage() {
                 href={buyNowUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Buy ${videoName} on Life's Abundance`}
+                aria-label={`Buy ${displayTitle} on Life's Abundance`}
               >
                 <ShoppingBag className="mr-2 h-5 w-5" />
                 Buy Now
@@ -249,11 +276,6 @@ function VideoPage() {
             ))}
           </Accordion>
         )}
-
-        {/* Footer */}
-        <p className="mt-auto pt-8 text-center text-xs text-muted-foreground">
-          The Sharing System — share to inform, not to intrude.
-        </p>
       </div>
     </div>
   );
