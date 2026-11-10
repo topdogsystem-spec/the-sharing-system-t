@@ -20,7 +20,9 @@ export const LA_HOME_URL = "https://lifesabundance.com/Home.aspx";
  *   "o0xcXMqVnt8": "https://lifesabundance.com/products/CannedDogFood.aspx",
  */
 export const PRODUCT_URLS: Record<string, string> = {
-  // Populated as product URLs are provided.
+  // Video #2 — Turkey Berry Treats (Grain-Free Treats)
+  WcB4PTD4XJY:
+    "https://lifesabundance.com/Category/Products/Dogs/Treats/GrainFreeTreat.aspx",
 };
 
 /**
