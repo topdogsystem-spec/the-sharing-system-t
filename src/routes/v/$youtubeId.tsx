@@ -33,6 +33,9 @@ export const Route = createFileRoute("/v/$youtubeId")({
         ? "The Sharing System — Video"
         : `${name} — The Sharing System`;
     const description = `Watch "${name}" and learn about Life's Abundance.`;
+    // hqdefault.jpg always exists for Shorts (maxresdefault often does not),
+    // so every share link reliably gets a preview thumbnail in texts & social.
+    const image = `https://img.youtube.com/vi/${params.youtubeId}/hqdefault.jpg`;
     return {
       meta: [
         { title },
@@ -40,7 +43,9 @@ export const Route = createFileRoute("/v/$youtubeId")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
+        { property: "og:image", content: image },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: image },
       ],
     };
   },
