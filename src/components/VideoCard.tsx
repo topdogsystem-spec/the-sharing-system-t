@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Copy, Heart, Play, Star, X } from "lucide-react";
 import type { VideoItem, Category } from "@/components/videoCategories";
@@ -52,6 +52,36 @@ export const VideoCard = ({
   const isMobile = useIsMobile();
   const { isAdmin } = useIsAdmin();
   const hasRating = !!ratingSummary && ratingSummary.count > 0;
+
+  // Pre-fetch the signed-in admin's affiliate ID so the Copy Page button can
+  // call navigator.clipboard.writeText() synchronously on click. The
+  // Clipboard API requires a fresh user-gesture context; awaiting network
+  // calls (getUser / profile select) before the clipboard write lets the
+  // gesture expire, causing the browser to reject with NotAllowedError.
+  const [affiliateId, setAffiliateId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    (async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!active || !user) return;
+        const { data } = await supabase
+          .from("profiles")
+          .select("affiliate_id")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (active) setAffiliateId(data?.affiliate_id ?? null);
+      } catch {
+        // keep null (no id)
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [isAdmin]);
 
   // Stable library ID for this placement. Favorited videos are stored without
   // `num`, so fall back to a lookup by category + YouTube id.
@@ -243,31 +273,12 @@ export const VideoCard = ({
           className="w-full text-xs rounded-full border-primary/40 text-primary"
           onClick={async () => {
             recordCopyLink();
-            let textToCopy = `${window.location.origin}/v/${item.id}`;
-            let hasId = false;
-            try {
-              const {
-                data: { user },
-              } = await supabase.auth.getUser();
-              if (user) {
-                const { data } = await supabase
-                  .from("profiles")
-                  .select("affiliate_id")
-                  .eq("id", user.id)
-                  .maybeSingle();
-                const id = data?.affiliate_id ?? null;
-                if (id) {
-                  hasId = true;
-                  textToCopy = buildShareUrl(
-                    item.id,
-                    window.location.origin,
-                    id,
-                  );
-                }
-              }
-            } catch {
-              // keep default share link without id
-            }
+            const textToCopy = buildShareUrl(
+              item.id,
+              window.location.origin,
+              affiliateId,
+            );
+            const hasId = !!affiliateId;
             let success = false;
             try {
               if (navigator?.clipboard?.writeText) {
