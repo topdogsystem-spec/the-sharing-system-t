@@ -177,6 +177,24 @@ export const findVideoNum = (
 };
 
 /**
+ * Resolve the full `VideoItem` for a YouTube id — the first matching
+ * placement across all categories/subcategories. Useful for reading
+ * per-video flags like `isLandscape` on the public video page.
+ * Returns undefined when no placement matches.
+ */
+export const findVideoItem = (youtubeId: string): VideoItem | undefined => {
+  for (const c of categories) {
+    const inMain = c.videos.find((v) => v.id === youtubeId);
+    if (inMain) return inMain;
+    for (const sub of c.subCategories ?? []) {
+      const inSub = sub.videos.find((v) => v.id === youtubeId);
+      if (inSub) return inSub;
+    }
+  }
+  return undefined;
+};
+
+/**
  * Resolve the human-readable name for a video from its YouTube id.
  * Searches every category and subcategory for a matching placement and
  * returns the first `name` found. Falls back to the `youtubeId` itself

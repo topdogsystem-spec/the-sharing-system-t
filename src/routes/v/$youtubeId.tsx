@@ -1,19 +1,33 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  Share2,
   ShoppingBag,
-  ArrowLeft,
   ExternalLink,
   Info,
   Loader2,
+  ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { findVideoName } from "@/components/videoCategories";
+import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
+import { getVideoPageConfig } from "@/lib/videoPageConfig";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from "@/components/ui/accordion";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+  CarouselDots,
+} from "@/components/ui/carousel";
 
 export const Route = createFileRoute("/v/$youtubeId")({
   head: ({ params }) => {
@@ -45,21 +59,24 @@ function VideoPage() {
   const [refId, setRefId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
+  const videoItem = findVideoItem(youtubeId);
   const videoName = findVideoName(youtubeId);
   const hasVideo = videoName !== youtubeId;
+  const isLandscape = videoItem?.isLandscape ?? false;
+
+  const pageConfig = getVideoPageConfig(youtubeId);
+  const hasCarousel = (pageConfig.productImages?.length ?? 0) > 0;
+  const hasAccordions = (pageConfig.accordions?.length ?? 0) > 0;
 
   // Read the `?ref=` affiliate id from the share link (credit follows the link,
   // not the prospect's login). Also try the signed-in rep's own profile id.
   useEffect(() => {
     let active = true;
     (async () => {
-      // ref param from the share link (the rep who shared this video).
       const url = new URL(window.location.href);
       const ref = url.searchParams.get("ref");
       if (ref) setRefId(ref);
 
-      // If the visitor happens to be signed in, prefer their own affiliate id
-      // for the Buy Now button (they're a rep viewing their own page).
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -80,10 +97,25 @@ function VideoPage() {
     };
   }, []);
 
-  // The id used to credit the sale: the signed-in rep's own id if present,
-  // otherwise the ref from the share link.
   const creditId = affiliateId || refId;
   const buyNowUrl = buildBuyNowUrl(youtubeId, creditId);
+
+  const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";
+
+  const videoSlide = (
+    <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
+      <div className={`${aspectClass} w-full`}>
+        <iframe
+          className="absolute inset-0 h-full w-full"
+          src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1`}
+          title={videoName}
+          frameBorder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+        />
+      </div>
+    </div>
+  );
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background font-sans">
@@ -98,43 +130,45 @@ function VideoPage() {
       />
 
       <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-4 py-6 sm:py-10">
-        {/* Brand header */}
-        <div className="mb-6 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => navigate({ to: "/" })}
-            className="flex items-center gap-2"
-          >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary">
-              <Share2 className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="font-heading text-lg font-bold tracking-tight">
-              The Sharing System
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate({ to: "/" })}
-            className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Back to library</span>
-          </button>
-        </div>
+        {/* Minimal back link — no header bar */}
+        <button
+          type="button"
+          onClick={() => navigate({ to: "/" })}
+          className="mb-4 inline-flex items-center gap-1 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back</span>
+        </button>
 
-        {/* Video player — mobile-first, full width */}
-        <div className="relative w-full overflow-hidden rounded-2xl border border-border/50 bg-black shadow-lg">
-          <div className="aspect-[9/16] w-full sm:aspect-video">
-            <iframe
-              className="absolute inset-0 h-full w-full"
-              src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1`}
-              title={videoName}
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
-          </div>
-        </div>
+        {/* Video — the centerpiece, loads first */}
+        {hasCarousel ? (
+          <Carousel opts={{ align: "start", loop: false }} className="w-full">
+            <CarouselContent>
+              <CarouselItem>{videoSlide}</CarouselItem>
+              {pageConfig.productImages!.map((src, i) => (
+                <CarouselItem key={i}>
+                  <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
+                    <div className={`${aspectClass} w-full`}>
+                      <img
+                        src={src}
+                        alt={`${videoName} — product image ${i + 1}`}
+                        className="absolute inset-0 h-full w-full object-contain"
+                        loading="lazy"
+                      />
+                    </div>
+                  </div>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <div className="hidden md:block">
+              <CarouselPrevious variant="default" />
+              <CarouselNext variant="default" />
+            </div>
+            <CarouselDots />
+          </Carousel>
+        ) : (
+          videoSlide
+        )}
 
         {/* Title */}
         <h1 className="mt-5 font-heading text-xl font-bold text-primary sm:text-2xl">
@@ -143,10 +177,6 @@ function VideoPage() {
 
         {/* Buy Now */}
         <div className="mt-4 space-y-3">
-          {/* The Buy Now link must carry the rep's `realname` id so the sale is
-              credited. That id is resolved client-side from the signed-in
-              session (or the ?ref= share param), so the button is disabled
-              until that resolves — preventing an uncredited click. */}
           {ready ? (
             <Button
               asChild
@@ -193,6 +223,26 @@ function VideoPage() {
             </div>
           )}
         </div>
+
+        {/* Optional accordions — product description, ingredients, etc. */}
+        {hasAccordions && (
+          <Accordion type="single" collapsible className="mt-6 w-full">
+            {pageConfig.accordions!.map((section, i) => (
+              <AccordionItem
+                key={i}
+                value={`section-${i}`}
+                className="border-border"
+              >
+                <AccordionTrigger className="text-left text-base font-medium text-foreground hover:no-underline">
+                  {section.title}
+                </AccordionTrigger>
+                <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+                  {section.content}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        )}
 
         {/* Footer */}
         <p className="mt-auto pt-8 text-center text-xs text-muted-foreground">
