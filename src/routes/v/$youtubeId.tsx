@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ExternalLink,
   Info,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -142,18 +143,37 @@ function VideoPage() {
 
         {/* Buy Now */}
         <div className="mt-4 space-y-3">
-          <Button asChild size="lg" className="w-full font-semibold text-base">
-            <a
-              href={buyNowUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Buy ${videoName} on Life's Abundance`}
+          {/* The Buy Now link must carry the rep's `realname` id so the sale is
+              credited. That id is resolved client-side from the signed-in
+              session (or the ?ref= share param), so the button is disabled
+              until that resolves — preventing an uncredited click. */}
+          {ready ? (
+            <Button
+              asChild
+              size="lg"
+              className="w-full font-semibold text-base"
             >
-              <ShoppingBag className="mr-2 h-5 w-5" />
-              Buy Now
-              <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
-            </a>
-          </Button>
+              <a
+                href={buyNowUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Buy ${videoName} on Life's Abundance`}
+              >
+                <ShoppingBag className="mr-2 h-5 w-5" />
+                Buy Now
+                <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+              </a>
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              disabled
+              className="w-full font-semibold text-base"
+            >
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              Loading…
+            </Button>
+          )}
 
           {!creditId && ready && (
             <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
