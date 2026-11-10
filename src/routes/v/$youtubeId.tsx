@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
+import { useServerFn } from "@tanstack/react-start";
+import { resolveShareToken } from "@/lib/share-tokens.functions";
 import { getVideoPageConfig } from "@/lib/videoPageConfig";
 import {
   Accordion,
@@ -49,8 +51,11 @@ function VideoPage() {
   const { youtubeId } = Route.useParams();
   const navigate = useNavigate();
 
-  const [affiliateId, setAffiliateId] = useState<string | null>(null);
-  const [refId, setRefId] = useState<string | null>(null);
+  const resolveToken = useServerFn(resolveShareToken);
+  const [tokenAffiliateId, setTokenAffiliateId] = useState<string | null>(null);
+  const [profileAffiliateId, setProfileAffiliateId] = useState<string | null>(
+    null,
+  );
   const [ready, setReady] = useState(false);
 
   const videoItem = findVideoItem(youtubeId);
@@ -62,14 +67,24 @@ function VideoPage() {
   const hasCarousel = (pageConfig.productImages?.length ?? 0) > 0;
   const hasAccordions = (pageConfig.accordions?.length ?? 0) > 0;
 
-  // Read the `?ref=` affiliate id from the share link (credit follows the link,
-  // not the prospect's login). Also try the signed-in rep's own profile id.
+  // Credit comes from the opaque share token in the URL (?t=...), resolved
+  // server-side to the sharing rep's affiliate id. The raw affiliate id never
+  // appears in the share link, so a non-entitled rep can't self-credit by
+  // editing it. A signed-in rep viewing their own page (no token) falls back
+  // to their own profile affiliate id.
   useEffect(() => {
     let active = true;
     (async () => {
       const url = new URL(window.location.href);
-      const ref = url.searchParams.get("ref");
-      if (ref) setRefId(ref);
+      const t = url.searchParams.get("t");
+      if (t) {
+        try {
+          const aff = await resolveToken({ data: { token: t } });
+          if (active && aff) setTokenAffiliateId(aff);
+        } catch {
+          // invalid / unknown tokens resolve to no credit
+        }
+      }
 
       const {
         data: { user },
@@ -81,7 +96,7 @@ function VideoPage() {
           .eq("id", user.id)
           .maybeSingle();
         if (active && data?.affiliate_id) {
-          setAffiliateId(data.affiliate_id);
+          setProfileAffiliateId(data.affiliate_id);
         }
       }
       if (active) setReady(true);
@@ -91,11 +106,9 @@ function VideoPage() {
     };
   }, []);
 
-  // Credit follows the share link: the URL `?ref=` always wins, so the rep
-  // who shared the page is credited — even when the viewer is a signed-in
-  // rep with their own affiliate ID. The profile ID is only a fallback when
-  // a rep views their own page directly (no ref in the URL).
-  const creditId = refId || affiliateId;
+  // Token credit always wins; the profile id is only a fallback for a rep
+  // viewing their own page directly (no share token in the URL).
+  const creditId = tokenAffiliateId || profileAffiliateId;
   const buyNowUrl = buildBuyNowUrl(youtubeId, creditId);
 
   const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";

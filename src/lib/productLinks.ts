@@ -52,8 +52,10 @@ export function buildBuyNowUrl(
 }
 
 /**
- * Build the public share link for a video, carrying the rep's affiliate id as
- * `?ref=<id>` so credit follows the link rather than the prospect's login.
+ * Build the public share link for a video, carrying an opaque share token as
+ * `?t=<token>` (never the raw affiliate id). The video page resolves the token
+ * server-side to the sharing rep's affiliate id, so credit follows the link
+ * without exposing a guessable id that a non-entitled rep could swap in.
  *
  * The share origin is the current site (so the prospect lands on our branded,
  * mobile-optimized video page). On the client, pass `window.location.origin`.
@@ -61,9 +63,9 @@ export function buildBuyNowUrl(
 export function buildShareUrl(
   youtubeId: string,
   origin: string,
-  affiliateId?: string | null,
+  token?: string | null,
 ): string {
   const path = `/v/${youtubeId}`;
-  if (!affiliateId) return `${origin}${path}`;
-  return `${origin}${path}?ref=${encodeURIComponent(affiliateId)}`;
+  if (!token) return `${origin}${path}`;
+  return `${origin}${path}?t=${encodeURIComponent(token)}`;
 }

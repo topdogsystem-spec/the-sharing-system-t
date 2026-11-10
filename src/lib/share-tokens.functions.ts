@@ -1,0 +1,103 @@
+// Opaque share tokens for premium video-page sharing.
+//
+// A rep mints a short token tied to their account + a video. The public video
+// page resolves the token server-side to the rep's affiliate id — the raw
+// affiliate id never appears in the share URL, so a non-entitled rep cannot
+// self-credit by editing the link.
+//
+// mintShareToken is protected (requireSupabaseAuth + admin check).
+// resolveShareToken is public (the video page is public) and returns only the
+// affiliate id — no PII.
+
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+// Mint (or reuse) an opaque share token for the signed-in rep + a video.
+// Only entitled reps (admin today; premium once payments are wired) can mint.
+export const mintShareToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z.object({ youtubeId: z.string().min(1).max(64) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+
+    // Verify entitlement. Today only admins can mint (the Copy Page button is
+    // admin-only). When the paid tier ships, add a 'premium' role check here
+    // and to the share_tokens INSERT policy.
+    const { data: isAdmin, error: adminErr } = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (adminErr || !isAdmin) {
+      throw new Error("Forbidden: share pages are a premium feature");
+    }
+
+    // Reuse an existing token for this (rep, video) pair so links stay stable.
+    const { data: existing } = await admin
+      .from("share_tokens")
+      .select("token")
+      .eq("user_id", context.userId)
+      .eq("youtube_id", data.youtubeId)
+      .maybeSingle();
+    if (existing?.token) return existing.token as string;
+
+    // Mint a new opaque token (16 hex chars ≈ 64 bits — unguessable). Retry on
+    // the astronomically unlikely unique collision.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+      const { error } = await admin.from("share_tokens").insert({
+        token,
+        user_id: context.userId,
+        youtube_id: data.youtubeId,
+      });
+      if (!error) return token;
+    }
+    throw new Error("Could not create share token");
+  });
+
+// Public: resolve an opaque share token to the sharing rep's affiliate id.
+// Returns null for unknown/invalid tokens. No PII is exposed — the affiliate
+// id is already public in Buy Now URLs.
+export const resolveShareToken = createServerFn({ method: "GET" })
+  .validator((data) =>
+    z.object({ token: z.string().min(1).max(64) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return null;
+
+    // Publishable (anon) server client for the public read-only RPC. Handles
+    // both legacy JWT keys and the new opaque sb_publishable_* keys: the key
+    // always goes in the `apikey` header, and a self-referential Authorization
+    // bearer is stripped so PostgREST doesn't choke on a non-JWT key.
+    const { createClient } = await import("@supabase/supabase-js");
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        fetch: (input, init) => {
+          const headers = new Headers(
+            init?.headers ? (init.headers as HeadersInit) : undefined,
+          );
+          if (
+            headers.get("Authorization") ===
+            `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+          ) {
+            headers.delete("Authorization");
+          }
+          headers.set("apikey", SUPABASE_PUBLISHABLE_KEY);
+          return fetch(input, { ...init, headers });
+        },
+      },
+    });
+
+    const { data: result, error } = await supabase.rpc("resolve_share_token", {
+      _token: data.token,
+    });
+    if (error || !result) return null;
+    return result as string;
+  });

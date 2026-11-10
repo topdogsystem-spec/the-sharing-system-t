@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Copy, Heart, Play, Star, X } from "lucide-react";
 import type { VideoItem, Category } from "@/components/videoCategories";
@@ -6,6 +6,8 @@ import { findVideoNum } from "@/components/videoCategories";
 import { supabase } from "@/integrations/supabase/client";
 import { trackVideoView, trackCopyLinkClick } from "@/lib/analytics-tracking";
 import { buildShareUrl } from "@/lib/productLinks";
+import { useServerFn } from "@tanstack/react-start";
+import { mintShareToken } from "@/lib/share-tokens.functions";
 import {
   Dialog,
   DialogContent,
@@ -53,35 +55,13 @@ export const VideoCard = ({
   const { isAdmin } = useIsAdmin();
   const hasRating = !!ratingSummary && ratingSummary.count > 0;
 
-  // Pre-fetch the signed-in admin's affiliate ID so the Copy Page button can
-  // call navigator.clipboard.writeText() synchronously on click. The
-  // Clipboard API requires a fresh user-gesture context; awaiting network
-  // calls (getUser / profile select) before the clipboard write lets the
-  // gesture expire, causing the browser to reject with NotAllowedError.
-  const [affiliateId, setAffiliateId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!isAdmin) return;
-    let active = true;
-    (async () => {
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!active || !user) return;
-        const { data } = await supabase
-          .from("profiles")
-          .select("affiliate_id")
-          .eq("id", user.id)
-          .maybeSingle();
-        if (active) setAffiliateId(data?.affiliate_id ?? null);
-      } catch {
-        // keep null (no id)
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [isAdmin]);
+  // Mint (or reuse) an opaque share token for this video so the Copy Page
+  // button can produce a credit-bearing share link. The token — not the raw
+  // affiliate id — goes in the URL, so non-entitled reps can't self-credit by
+  // editing the link. Minted lazily on first click and cached per card.
+  const mintToken = useServerFn(mintShareToken);
+  const [shareToken, setShareToken] = useState<string | null>(null);
+  const [copyingPage, setCopyingPage] = useState(false);
 
   // Stable library ID for this placement. Favorited videos are stored without
   // `num`, so fall back to a lookup by category + YouTube id.
@@ -271,14 +251,31 @@ export const VideoCard = ({
           variant="outline"
           size="sm"
           className="w-full text-xs rounded-full border-primary/40 text-primary"
+          disabled={copyingPage}
           onClick={async () => {
             recordCopyLink();
+            let token = shareToken;
+            if (!token) {
+              setCopyingPage(true);
+              try {
+                token = await mintToken({ data: { youtubeId: item.id } });
+                setShareToken(token);
+              } catch {
+                toast({
+                  title: "Copy failed",
+                  description: "Could not create your share link.",
+                  variant: "destructive",
+                });
+                setCopyingPage(false);
+                return;
+              }
+              setCopyingPage(false);
+            }
             const textToCopy = buildShareUrl(
               item.id,
               window.location.origin,
-              affiliateId,
+              token,
             );
-            const hasId = !!affiliateId;
             let success = false;
             try {
               if (navigator?.clipboard?.writeText) {
@@ -306,9 +303,8 @@ export const VideoCard = ({
             if (success) {
               toast({
                 title: "Page link copied!",
-                description: hasId
-                  ? "Your branded video page link (with your rep ID) has been copied."
-                  : "Your branded video page link has been copied. Add your rep ID on My Profile to credit purchases.",
+                description:
+                  "Your branded video page link has been copied. Purchases are credited to you.",
               });
             } else {
               toast({
@@ -320,7 +316,7 @@ export const VideoCard = ({
           }}
         >
           <Copy className="w-3 h-3 mr-2" />
-          Copy Page
+          {copyingPage ? "Creating link…" : "Copy Page"}
         </Button>
       )}
       <Button

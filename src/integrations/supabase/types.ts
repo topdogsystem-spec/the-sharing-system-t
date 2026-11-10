@@ -122,6 +122,30 @@ export type Database = {
         }
         Relationships: []
       }
+      share_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          token: string
+          user_id: string
+          youtube_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          token: string
+          user_id: string
+          youtube_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          token?: string
+          user_id?: string
+          youtube_id?: string
+        }
+        Relationships: []
+      }
       sign_in_events: {
         Row: {
           id: string
@@ -233,6 +257,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      resolve_share_token: { Args: { _token: string }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
