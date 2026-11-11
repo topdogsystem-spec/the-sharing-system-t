@@ -132,6 +132,7 @@ function CompleteProfilePage() {
         email: user.email ?? "",
         phone: phone.trim(),
         smsConsent,
+        affiliateId: affiliateId.trim(),
       });
       toast.success("Profile saved.");
       navigate({ to: "/" });

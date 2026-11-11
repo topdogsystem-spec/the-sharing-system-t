@@ -91,6 +91,7 @@ export type SignupTrackingInput = {
   email: string;
   phone: string;
   smsConsent: boolean;
+  affiliateId?: string;
 };
 
 // Fires the CRM tracking event for a member sign-up. Fire-and-forget.
@@ -137,6 +138,10 @@ export const trackSignup = (input: SignupTrackingInput) => {
           ? "Yes, I consent to receive text messages about future enhancements and updates."
           : "",
         label: "SMS Consent",
+      },
+      zKwFpnUQBfwJsHIcQENZ: {
+        value: input.affiliateId || undefined,
+        label: "Life's Abundance Rep ID",
       },
     },
   });

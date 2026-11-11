@@ -114,6 +114,7 @@ function AuthPage() {
           email,
           phone: phone.trim(),
           smsConsent,
+          affiliateId: affiliateId.trim(),
         });
 
         // Create the profile row for the new user.
