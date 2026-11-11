@@ -1,17 +1,16 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ShoppingBag, ExternalLink, Info, Play, X } from "lucide-react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 
 import { resolveShareBundle } from "@/lib/share-bundles.functions";
 import { getYouTubeVideoMetas } from "@/lib/youtube-meta.functions";
 import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
 import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Carousel,
-  type CarouselApi,
   CarouselContent,
   CarouselItem,
   CarouselPrevious,
@@ -112,50 +111,36 @@ export const Route = createFileRoute("/b/$token")({
   ),
 });
 
-// A single carousel slide: shows the YouTube thumbnail with a play overlay.
-// Tapping play opens the video in a full-viewport player (Dialog) instead of
-// mounting the iframe inline. This keeps the carousel full of lightweight
-// thumbnails so Embla swipe gestures always work on mobile — the YouTube
-// iframe would otherwise capture touch events and block swiping. A drag
-// guard keeps a swipe from triggering the fullscreen open.
-function BundleVideoSlide({
+// A single video block: title above, video below, Buy Now under the video.
+// On mobile the videos are stacked (no carousel) so the user scrolls down to
+// the next one. Tapping the video opens a full-viewport player (Dialog) —
+// the iframe never mounts inline, so page scrolling stays smooth.
+function BundleVideoBlock({
   youtubeId,
   displayTitle,
+  buyNowUrl,
 }: {
   youtubeId: string;
   displayTitle: string;
+  buyNowUrl: string;
 }) {
   const item = findVideoItem(youtubeId);
   const isLandscape = item?.isLandscape ?? false;
   const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";
   const [showFullscreen, setShowFullscreen] = useState(false);
-  const dragMoved = useRef(false);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   return (
-    <>
+    <div className="space-y-4">
+      <h2 className="font-heading text-lg font-bold text-primary">
+        {displayTitle}
+      </h2>
       <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
         <div className={`${aspectClass} w-full`}>
           <button
             type="button"
             aria-label={`Play ${displayTitle}`}
             className="absolute inset-0 h-full w-full cursor-pointer"
-            onTouchStart={(e) => {
-              dragMoved.current = false;
-              touchStart.current = {
-                x: e.touches[0].clientX,
-                y: e.touches[0].clientY,
-              };
-            }}
-            onTouchMove={(e) => {
-              if (!touchStart.current) return;
-              const dx = Math.abs(e.touches[0].clientX - touchStart.current.x);
-              const dy = Math.abs(e.touches[0].clientY - touchStart.current.y);
-              if (dx > 10 || dy > 10) dragMoved.current = true;
-            }}
-            onClick={() => {
-              if (!dragMoved.current) setShowFullscreen(true);
-            }}
+            onClick={() => setShowFullscreen(true)}
           >
             <img
               src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
@@ -171,6 +156,18 @@ function BundleVideoSlide({
           </button>
         </div>
       </div>
+      <Button asChild size="lg" className="w-full font-semibold text-base">
+        <a
+          href={buyNowUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Buy ${displayTitle} on Life's Abundance`}
+        >
+          <ShoppingBag className="mr-2 h-5 w-5" />
+          Buy Now
+          <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+        </a>
+      </Button>
 
       {/* Full-viewport video player. Closes via the X button, Escape, or
           clicking outside. The iframe is unmounted on close so playback and
@@ -206,7 +203,7 @@ function BundleVideoSlide({
           </DialogClose>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }
 
@@ -216,34 +213,13 @@ function BundlePage() {
   const affiliateId = data.affiliateId;
   const videoIds = data.videoIds;
   const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
-
-  // Track the current slide so the title and Buy Now button below the
-  // carousel update to match the video the visitor is viewing.
-  const [api, setApi] = useState<CarouselApi | null>(null);
-  const [currentSlide, setCurrentSlide] = useState(0);
-
-  useEffect(() => {
-    if (!api) return;
-    const onSelect = () => setCurrentSlide(api.selectedScrollSnap());
-    api.on("select", onSelect);
-    api.on("reInit", onSelect);
-    onSelect();
-    return () => {
-      api.off("select", onSelect);
-      api.off("reInit", onSelect);
-    };
-  }, [api]);
+  const isMobile = useIsMobile();
 
   const titleFor = (youtubeId: string) => {
     const meta = metas.find((m) => m.youtubeId === youtubeId);
     const libName = findVideoName(youtubeId);
     return meta?.title ?? (libName !== youtubeId ? libName : "Video");
   };
-
-  const safeSlide = Math.min(currentSlide, videoIds.length - 1);
-  const currentVideoId = videoIds[safeSlide] ?? videoIds[0];
-  const currentTitle = titleFor(currentVideoId);
-  const currentBuyUrl = buildBuyNowUrl(currentVideoId, affiliateId);
 
   return (
     <div className="min-h-screen bg-background font-sans">
@@ -256,61 +232,38 @@ function BundlePage() {
         }}
       />
       <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
-        <Carousel
-          opts={{ align: "start", loop: false }}
-          setApi={setApi}
-          className="w-full"
-        >
-          <CarouselContent>
+        {isMobile ? (
+          /* Mobile: videos stacked vertically — the user scrolls down to the
+             next one. Each block has its title above and Buy Now below. */
+          <div className="flex flex-col gap-10">
             {videoIds.map((youtubeId) => (
-              <CarouselItem key={youtubeId} className="basis-full">
-                <BundleVideoSlide
-                  youtubeId={youtubeId}
-                  displayTitle={titleFor(youtubeId)}
-                />
-              </CarouselItem>
+              <BundleVideoBlock
+                key={youtubeId}
+                youtubeId={youtubeId}
+                displayTitle={titleFor(youtubeId)}
+                buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
+              />
             ))}
-          </CarouselContent>
-          {/* Mobile: navigation arrows directly below the video */}
-          <div className="flex items-center justify-between gap-4 mt-4 md:hidden">
-            <CarouselPrevious
-              variant="default"
-              className="relative left-0 top-0 -translate-y-0"
-            />
-            <CarouselNext
-              variant="default"
-              className="relative right-0 top-0 -translate-y-0"
-            />
           </div>
-          {/* Desktop: arrows on the sides */}
-          <div className="hidden md:block">
+        ) : (
+          /* Desktop: keep the carousel with side arrows. */
+          <Carousel opts={{ align: "start", loop: false }} className="w-full">
+            <CarouselContent>
+              {videoIds.map((youtubeId) => (
+                <CarouselItem key={youtubeId} className="basis-full">
+                  <BundleVideoBlock
+                    youtubeId={youtubeId}
+                    displayTitle={titleFor(youtubeId)}
+                    buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
+                  />
+                </CarouselItem>
+              ))}
+            </CarouselContent>
             <CarouselPrevious variant="default" />
             <CarouselNext variant="default" />
-          </div>
-          <CarouselDots />
-        </Carousel>
-
-        {/* Title and Buy Now live outside the carousel so the arrows can sit
-            directly below the video. They update to match the current slide. */}
-        <h2 className="mt-5 font-heading text-lg font-bold text-primary">
-          {currentTitle}
-        </h2>
-        <Button
-          asChild
-          size="lg"
-          className="mt-4 w-full font-semibold text-base"
-        >
-          <a
-            href={currentBuyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Buy ${currentTitle} on Life's Abundance`}
-          >
-            <ShoppingBag className="mr-2 h-5 w-5" />
-            Buy Now
-            <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
-          </a>
-        </Button>
+            <CarouselDots />
+          </Carousel>
+        )}
 
         {!affiliateId && (
           <div className="mt-6 flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">

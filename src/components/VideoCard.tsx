@@ -386,7 +386,7 @@ export const VideoCard = ({
               ? selected
                 ? "Remove from bundle"
                 : "Add to bundle"
-              : "Copy Page"}
+              : "Copy to Page"}
         </Button>
       )}
       <Button
