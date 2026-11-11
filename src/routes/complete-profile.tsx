@@ -1,6 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { Share2, Loader2, User, Phone, CheckCircle2 } from "lucide-react";
+import {
+  Share2,
+  Loader2,
+  User,
+  Phone,
+  CheckCircle2,
+  Link2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -50,6 +57,7 @@ function CompleteProfilePage() {
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [smsConsent, setSmsConsent] = useState(false);
+  const [affiliateId, setAffiliateId] = useState("");
   const [loading, setLoading] = useState(false);
 
   // Load any existing profile so the form is pre-filled for edits.
@@ -69,7 +77,7 @@ function CompleteProfilePage() {
       }
       const { data } = await supabase
         .from("profiles")
-        .select("first_name, last_name, phone, sms_consent")
+        .select("first_name, last_name, phone, sms_consent, affiliate_id")
         .eq("id", user.id)
         .maybeSingle();
       if (!active) return;
@@ -78,6 +86,7 @@ function CompleteProfilePage() {
         setLastName(data.last_name ?? "");
         setPhone(data.phone ?? "");
         setSmsConsent(data.sms_consent ?? false);
+        setAffiliateId(data.affiliate_id ?? "");
       }
       setReady(true);
     })();
@@ -91,6 +100,10 @@ function CompleteProfilePage() {
     if (loading) return;
     if (!firstName.trim() || !lastName.trim()) {
       toast.error("Please enter your first and last name.");
+      return;
+    }
+    if (!affiliateId.trim()) {
+      toast.error("Please enter your Life's Abundance rep ID.");
       return;
     }
     setLoading(true);
@@ -108,6 +121,7 @@ function CompleteProfilePage() {
         last_name: lastName.trim(),
         phone: phone.trim() || null,
         sms_consent: smsConsent,
+        affiliate_id: affiliateId.trim(),
       });
       if (error) throw error;
       // Fire-and-forget CRM tracking so profile completions also
@@ -241,6 +255,32 @@ function CompleteProfilePage() {
                     and updates.
                   </span>
                 </label>
+
+                <div className="space-y-2">
+                  <Label htmlFor="affiliate-id">
+                    Life's Abundance rep ID{" "}
+                    <span className="text-destructive">*</span>
+                  </Label>
+                  <div className="relative">
+                    <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="affiliate-id"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      required
+                      value={affiliateId}
+                      onChange={(e) =>
+                        setAffiliateId(e.target.value.replace(/\s/g, ""))
+                      }
+                      placeholder="10037947"
+                      className="pl-9"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Your realname ID from Life's Abundance.
+                  </p>
+                </div>
 
                 <Button
                   type="submit"

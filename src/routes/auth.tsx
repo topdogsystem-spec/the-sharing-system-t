@@ -13,6 +13,7 @@ import {
   ArrowLeft,
   User,
   Phone,
+  Link2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -65,6 +66,7 @@ function AuthPage() {
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [smsConsent, setSmsConsent] = useState(false);
+  const [affiliateId, setAffiliateId] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
@@ -92,6 +94,9 @@ function AuthPage() {
       } else if (mode === "signup") {
         if (!firstName.trim() || !lastName.trim()) {
           throw new Error("Please enter your first and last name.");
+        }
+        if (!affiliateId.trim()) {
+          throw new Error("Please enter your Life's Abundance rep ID.");
         }
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -122,6 +127,7 @@ function AuthPage() {
               last_name: lastName.trim(),
               phone: phone.trim() || null,
               sms_consent: smsConsent,
+              affiliate_id: affiliateId.trim(),
             });
           if (profileError) {
             // Profile creation failed — surface it so the user knows, but the
@@ -320,6 +326,34 @@ function AuthPage() {
                         enhancements and updates.
                       </span>
                     </label>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="affiliate-id">
+                        Life's Abundance rep ID{" "}
+                        <span className="text-destructive">*</span>
+                      </Label>
+                      <div className="relative">
+                        <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="affiliate-id"
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          required
+                          value={affiliateId}
+                          onChange={(e) =>
+                            setAffiliateId(e.target.value.replace(/\s/g, ""))
+                          }
+                          placeholder="10037947"
+                          className="pl-9"
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Your realname ID from Life's Abundance. It's added to
+                        the Buy Now links on your shared video pages so you're
+                        credited for purchases.
+                      </p>
+                    </div>
                   </>
                 )}
 
