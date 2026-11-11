@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  Share2,
   Loader2,
   User,
   Phone,
@@ -29,6 +28,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SiteHeader } from "@/components/SiteHeader";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   ssr: false,
@@ -188,6 +188,7 @@ function ProfilePage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background font-sans">
+      <SiteHeader />
       {/* Ambient brand backdrop */}
       <div
         aria-hidden
@@ -203,16 +204,7 @@ function ProfilePage() {
         style={{ background: "var(--primary)" }}
       />
 
-      <div className="flex min-h-screen flex-col items-center justify-center px-4 py-24">
-        <div className="mb-8 flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
-            <Share2 className="h-6 w-6 text-primary-foreground" />
-          </div>
-          <span className="font-heading text-2xl font-bold tracking-tight">
-            The Sharing System
-          </span>
-        </div>
-
+      <div className="flex min-h-screen flex-col items-center justify-center px-4 pt-28 pb-16">
         <Card className="w-full max-w-md border-border/60 shadow-xl">
           <CardHeader className="space-y-1 text-center">
             <CardTitle className="font-heading text-2xl">My profile</CardTitle>
