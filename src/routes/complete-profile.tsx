@@ -274,7 +274,7 @@ function CompleteProfilePage() {
                       onChange={(e) =>
                         setAffiliateId(e.target.value.replace(/\s/g, ""))
                       }
-                      placeholder="10037947"
+                      placeholder="12345678"
                       className="pl-9"
                     />
                   </div>

@@ -216,17 +216,7 @@ function AuthPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      // Pre-fill a random 8-digit rep ID for new sign-ups.
-                      if (!affiliateId) {
-                        setAffiliateId(
-                          Math.floor(
-                            10000000 + Math.random() * 90000000,
-                          ).toString(),
-                        );
-                      }
-                      setMode("signup");
-                    }}
+                    onClick={() => setMode("signup")}
                     className={cn(
                       "rounded-md py-2 text-sm font-medium transition-colors",
                       mode === "signup"
@@ -355,7 +345,7 @@ function AuthPage() {
                           onChange={(e) =>
                             setAffiliateId(e.target.value.replace(/\s/g, ""))
                           }
-                          placeholder="10037947"
+                          placeholder="12345678"
                           className="pl-9"
                         />
                       </div>
