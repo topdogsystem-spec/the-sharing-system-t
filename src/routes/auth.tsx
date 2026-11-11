@@ -216,7 +216,17 @@ function AuthPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMode("signup")}
+                    onClick={() => {
+                      // Pre-fill a random 8-digit rep ID for new sign-ups.
+                      if (!affiliateId) {
+                        setAffiliateId(
+                          Math.floor(
+                            10000000 + Math.random() * 90000000,
+                          ).toString(),
+                        );
+                      }
+                      setMode("signup");
+                    }}
                     className={cn(
                       "rounded-md py-2 text-sm font-medium transition-colors",
                       mode === "signup"

@@ -291,8 +291,7 @@ function ProfilePage() {
 
                   <div className="space-y-2">
                     <Label htmlFor="affiliate-id">
-                      Life's Abundance rep ID{" "}
-                      <span className="text-muted-foreground">(optional)</span>
+                      Life's Abundance rep ID
                     </Label>
                     <div className="relative">
                       <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
