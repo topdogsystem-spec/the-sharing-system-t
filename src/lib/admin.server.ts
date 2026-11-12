@@ -4,7 +4,10 @@
 // an admin via requireSupabaseAuth + has_role.
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { findVideoName } from "@/components/videoCategories";
+import {
+  findVideoName,
+  getAllDistinctVideoIds,
+} from "@/components/videoCategories";
 
 export type AdminDashboardData = {
   totals: {
@@ -93,6 +96,7 @@ export type AdminDashboardData = {
     sign_in_count: number;
     agreement_accepted_at: string | null;
     agreement_version: string | null;
+    watched_all: boolean;
   }[];
 };
 
@@ -147,6 +151,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     completionsRes,
     usersRes,
     acceptancesRes,
+    watchedRes,
   ] = await Promise.all([
     admin
       .from("profiles")
@@ -169,6 +174,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     admin
       .from("agreement_acceptances")
       .select("user_id, agreement_version, accepted_at"),
+    admin.from("watched_videos").select("user_id, video_id"),
   ]);
 
   const profiles = (profilesRes.data ?? []) as {
@@ -218,6 +224,25 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     agreement_version: string;
     accepted_at: string;
   }[];
+  const watchedRows = (watchedRes.data ?? []) as {
+    user_id: string;
+    video_id: string;
+  }[];
+
+  // The full set of distinct YouTube ids that make up the library. A member
+  // has "watched all" when their watched set covers every one of these.
+  const allLibraryIds = new Set(getAllDistinctVideoIds());
+
+  // Map each user_id to the set of video_ids they have marked watched.
+  const watchedByUser = new Map<string, Set<string>>();
+  for (const w of watchedRows) {
+    let set = watchedByUser.get(w.user_id);
+    if (!set) {
+      set = new Set();
+      watchedByUser.set(w.user_id, set);
+    }
+    set.add(w.video_id);
+  }
 
   // Build an email map from auth.users.
   const emailById = new Map<string, string>();
@@ -510,6 +535,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
           ? candidates.sort((a, b) => (b > a ? 1 : -1))[0]
           : null;
       const acceptance = acceptanceByUser.get(p.id) ?? null;
+      const userWatched = watchedByUser.get(p.id) ?? new Set<string>();
+      const watchedAll =
+        allLibraryIds.size > 0 &&
+        Array.from(allLibraryIds).every((id) => userWatched.has(id));
       return {
         email: emailById.get(p.id) ?? "",
         first_name: p.first_name,
@@ -519,6 +548,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         sign_in_count: count,
         agreement_accepted_at: acceptance?.accepted_at ?? null,
         agreement_version: acceptance?.agreement_version ?? null,
+        watched_all: watchedAll,
       };
     })
     .sort((a, b) => b.sign_in_count - a.sign_in_count);

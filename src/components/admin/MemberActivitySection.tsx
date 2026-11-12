@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck, ShieldX } from "lucide-react";
+import { ShieldCheck, ShieldX, Check } from "lucide-react";
 
 import type { AdminDashboardData } from "@/lib/admin.server";
 import { Button } from "@/components/ui/button";
@@ -43,6 +43,7 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                       <th className="pb-2 pr-4 font-medium">Phone</th>
                       <th className="pb-2 pr-4 font-medium">Sign-ins</th>
                       <th className="pb-2 pr-4 font-medium">Agreement</th>
+                      <th className="pb-2 pr-4 font-medium">Watched all</th>
                       <th className="pb-2 font-medium">Last active</th>
                     </tr>
                   </thead>
@@ -74,9 +75,18 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                             </span>
                           )}
                         </td>
+                        <td className="py-2 pr-4">
+                          {m.watched_all ? (
+                            <span className="inline-flex items-center justify-center">
+                              <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground/40">—</span>
+                          )}
+                        </td>
                         <td className="py-2 text-muted-foreground">
                           {m.last_active
-                            ? new Date(m.last_active).toLocaleString()
+                            ? new Date(m.last_active).toLocaleDateString()
                             : "Never"}
                         </td>
                       </tr>

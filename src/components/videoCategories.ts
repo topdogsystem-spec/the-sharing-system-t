@@ -195,6 +195,22 @@ export const findVideoItem = (youtubeId: string): VideoItem | undefined => {
 };
 
 /**
+ * Every distinct YouTube id that appears anywhere in the library (across all
+ * categories and subcategories). Used to determine whether a member has
+ * watched the entire library.
+ */
+export const getAllDistinctVideoIds = (): string[] => {
+  const ids = new Set<string>();
+  for (const c of categories) {
+    for (const v of c.videos) ids.add(v.id);
+    for (const sub of c.subCategories ?? []) {
+      for (const v of sub.videos) ids.add(v.id);
+    }
+  }
+  return Array.from(ids);
+};
+
+/**
  * Resolve the human-readable name for a video from its YouTube id.
  * Searches every category and subcategory for a matching placement and
  * returns the first `name` found. Falls back to the `youtubeId` itself
