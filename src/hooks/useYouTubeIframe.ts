@@ -47,21 +47,28 @@ function loadYouTubeAPI(): Promise<any> {
  * @param videoId     YouTube video id (re-attaches when it changes)
  * @param onComplete  Fires once when the video reaches the end (state 0)
  * @param enabled     Only attach when true (e.g. when interactive / dialog open)
+ * @param onPlaying   Fires once when the video actually starts playing (state 1).
+ *                    Used to gate the "Watched" checkbox on real playback rather
+ *                    than a mere click, so members can't pre-check without watching.
  */
 export function useYouTubeCompletion(
   iframeRef: React.RefObject<HTMLIFrameElement | null>,
   videoId: string,
   onComplete: () => void,
   enabled = true,
+  onPlaying?: () => void,
 ) {
-  // Keep the latest callback without re-triggering the effect.
+  // Keep the latest callbacks without re-triggering the effect.
   const callbackRef = useRef(onComplete);
   callbackRef.current = onComplete;
+  const playingRef = useRef(onPlaying);
+  playingRef.current = onPlaying;
 
   useEffect(() => {
     if (!enabled) return;
     let destroyed = false;
     let fired = false;
+    let playingFired = false;
     let player: any = null;
 
     loadYouTubeAPI()
@@ -71,6 +78,11 @@ export function useYouTubeCompletion(
           player = new YT.Player(iframeRef.current, {
             events: {
               onStateChange: (e: { data: number }) => {
+                // YT.PlayerState.PLAYING === 1
+                if (e.data === 1 && !playingFired) {
+                  playingFired = true;
+                  playingRef.current?.();
+                }
                 // YT.PlayerState.ENDED === 0
                 if (e.data === 0 && !fired) {
                   fired = true;

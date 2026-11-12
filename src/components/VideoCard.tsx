@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, Copy, Heart, Play, Star, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -86,6 +86,12 @@ export const VideoCard = ({
   const [hasViewed, setHasViewed] = useState(
     () => sessionViewed.has(item.id) || isWatched,
   );
+  // If the watched-videos list loads from the DB after this card mounts and
+  // reveals this video was already watched, mark it viewed too — so the
+  // checkbox stays enabled for unchecking without re-playing the video.
+  useEffect(() => {
+    if (isWatched) setHasViewed(true);
+  }, [isWatched]);
   const isMobile = useIsMobile();
   const { isAdmin } = useIsAdmin();
   const hasRating = !!ratingSummary && ratingSummary.count > 0;
@@ -172,6 +178,8 @@ export const VideoCard = ({
   // YouTube IFrame API refs for completion tracking. The inline iframe is
   // tracked only when interactive (desktop) to avoid attaching to every
   // carousel card at once. The fullscreen iframe is tracked while open.
+  // The PLAYING event (not the click) marks the video as viewed so the
+  // Watched checkbox only enables after real playback.
   const inlineIframeRef = useRef<HTMLIFrameElement | null>(null);
   const fullscreenIframeRef = useRef<HTMLIFrameElement | null>(null);
   useYouTubeCompletion(
@@ -179,12 +187,14 @@ export const VideoCard = ({
     item.id,
     recordCompletion,
     isInteractive && !isMobile,
+    recordView,
   );
   useYouTubeCompletion(
     fullscreenIframeRef,
     item.id,
     recordCompletion,
     showFullscreen,
+    recordView,
   );
 
   // Distinguish a tap (open fullscreen) from a drag (scroll the carousel) on
@@ -214,7 +224,6 @@ export const VideoCard = ({
             className="absolute inset-0 z-10 cursor-grab active:cursor-grabbing"
             onClick={() => {
               setIsInteractive(true);
-              recordView();
             }}
           />
         )}
@@ -239,7 +248,6 @@ export const VideoCard = ({
             onClick={() => {
               if (!dragMoved.current) {
                 setShowFullscreen(true);
-                recordView();
               }
             }}
           >
