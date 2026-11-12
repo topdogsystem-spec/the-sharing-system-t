@@ -8,6 +8,8 @@
 // mintShareToken is protected (requireSupabaseAuth + admin check).
 // resolveShareToken is public (the video page is public) and returns only the
 // affiliate id — no PII.
+// updateShareRecipientName is protected (requireSupabaseAuth + admin check) and
+// tags a minted token with the name of the person the rep is sharing with.
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -100,4 +102,41 @@ export const resolveShareToken = createServerFn({ method: "GET" })
     });
     if (error || !result) return null;
     return result as string;
+  });
+
+// Protected: tag a minted share token (or bundle) with the name of the person
+// the rep is sharing with. Called after the link is copied, as an optional last
+// step. The name is stored on the token row and surfaced on the rep's My Share
+// Stats dashboard so they can see which contacts are engaging.
+export const updateShareRecipientName = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        token: z.string().min(1).max(64),
+        pageType: z.enum(["video", "bundle"]),
+        recipientName: z.string().max(100).optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+
+    // Verify entitlement — same gate as minting.
+    const { data: isAdmin, error: adminErr } = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (adminErr || !isAdmin) {
+      throw new Error("Forbidden: share pages are a premium feature");
+    }
+
+    const table = data.pageType === "video" ? "share_tokens" : "share_bundles";
+    await admin
+      .from(table)
+      .update({ recipient_name: data.recipientName?.trim() || null })
+      .eq("token", data.token)
+      .eq("user_id", context.userId);
   });

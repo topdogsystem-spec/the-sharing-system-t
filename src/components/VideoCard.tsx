@@ -54,8 +54,8 @@ export const VideoCard = ({
   selectMode?: boolean;
   selected?: boolean;
   onToggleSelect?: () => void;
-  bundlePhase?: "idle" | "prompt" | "build" | "acknowledged";
-  onStartBundleFromVideo?: () => void;
+  bundlePhase?: "idle" | "prompt" | "build" | "naming" | "acknowledged";
+  onStartBundleFromVideo?: (videoId: string, token?: string) => void;
 }) => {
   const [isInteractive, setIsInteractive] = useState(false);
   const [showUnsavePrompt, setShowUnsavePrompt] = useState(false);
@@ -369,7 +369,8 @@ export const VideoCard = ({
             }
             if (success) {
               // The footer BundleSelectionBar prompt replaces the old toast.
-              onStartBundleFromVideo?.();
+              // Pass the minted token so the naming phase can tag it.
+              onStartBundleFromVideo?.(item.id, token ?? undefined);
             } else {
               toast({
                 title: "Copy failed",

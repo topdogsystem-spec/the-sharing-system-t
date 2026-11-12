@@ -12,6 +12,7 @@ export type RepPageRow = {
   pageType: "video" | "bundle";
   youtubeId: string | null;
   videoName: string | null;
+  recipientName: string | null;
   views: number;
   buyClicks: number;
   uniqueVisitors: number;
@@ -41,11 +42,17 @@ type EventRow = {
   occurred_at: string;
 };
 
-type TokenRow = { token: string; youtube_id: string; created_at: string };
+type TokenRow = {
+  token: string;
+  youtube_id: string;
+  created_at: string;
+  recipient_name?: string | null;
+};
 type BundleRow = {
   token: string;
   video_ids: string[];
   created_at: string;
+  recipient_name?: string | null;
 };
 
 // Loosely-typed query helper. share_page_events is not yet reflected in the
@@ -75,8 +82,16 @@ export async function getRepDashboardData(
       "page_type, share_token, event_type, youtube_id, visitor_id, occurred_at",
       userId,
     ),
-    looseFrom("share_tokens", "token, youtube_id, created_at", userId),
-    looseFrom("share_bundles", "token, video_ids, created_at", userId),
+    looseFrom(
+      "share_tokens",
+      "token, youtube_id, created_at, recipient_name",
+      userId,
+    ),
+    looseFrom(
+      "share_bundles",
+      "token, video_ids, created_at, recipient_name",
+      userId,
+    ),
   ]);
 
   const events = (eventsRes.data ?? []) as unknown as EventRow[];
@@ -88,6 +103,7 @@ export async function getRepDashboardData(
     pageType: "video" | "bundle";
     youtubeId: string | null;
     videoName: string | null;
+    recipientName: string | null;
     createdAt: string;
   };
   const linkByToken = new Map<string, LinkMeta>();
@@ -96,6 +112,7 @@ export async function getRepDashboardData(
       pageType: "video",
       youtubeId: t.youtube_id,
       videoName: findVideoName(t.youtube_id) ?? null,
+      recipientName: t.recipient_name ?? null,
       createdAt: t.created_at,
     });
   }
@@ -105,6 +122,7 @@ export async function getRepDashboardData(
       pageType: "bundle",
       youtubeId: firstId,
       videoName: firstId ? (findVideoName(firstId) ?? null) : null,
+      recipientName: b.recipient_name ?? null,
       createdAt: b.created_at,
     });
   }
@@ -146,6 +164,7 @@ export async function getRepDashboardData(
       pageType: meta?.pageType ?? "video",
       youtubeId: meta?.youtubeId ?? null,
       videoName: meta?.videoName ?? null,
+      recipientName: meta?.recipientName ?? null,
       views,
       buyClicks,
       uniqueVisitors,

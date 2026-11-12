@@ -247,6 +247,7 @@ function RepStatsPage() {
                       <thead>
                         <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
                           <th className="pb-2 pr-4 font-medium">Video</th>
+                          <th className="pb-2 pr-4 font-medium">Shared with</th>
                           <th className="pb-2 pr-4 font-medium">Views</th>
                           <th className="pb-2 pr-4 font-medium">Buy clicks</th>
                           <th className="pb-2 pr-4 font-medium">Visitors</th>
@@ -285,6 +286,17 @@ function RepStatsPage() {
                                   </a>
                                 )}
                               </div>
+                            </td>
+                            <td className="py-2 pr-4">
+                              {p.recipientName ? (
+                                <span className="text-muted-foreground">
+                                  {p.recipientName}
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground/50">
+                                  —
+                                </span>
+                              )}
                             </td>
                             <td className="py-2 pr-4 tabular-nums">
                               {p.views}

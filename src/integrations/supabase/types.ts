@@ -126,6 +126,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          recipient_name: string | null
           token: string
           user_id: string
           video_ids: string[]
@@ -133,6 +134,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          recipient_name?: string | null
           token: string
           user_id: string
           video_ids: string[]
@@ -140,9 +142,43 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          recipient_name?: string | null
           token?: string
           user_id?: string
           video_ids?: string[]
+        }
+        Relationships: []
+      }
+      share_page_events: {
+        Row: {
+          event_type: string
+          id: string
+          occurred_at: string
+          page_type: string
+          share_token: string | null
+          user_id: string
+          visitor_id: string | null
+          youtube_id: string | null
+        }
+        Insert: {
+          event_type: string
+          id?: string
+          occurred_at?: string
+          page_type: string
+          share_token?: string | null
+          user_id: string
+          visitor_id?: string | null
+          youtube_id?: string | null
+        }
+        Update: {
+          event_type?: string
+          id?: string
+          occurred_at?: string
+          page_type?: string
+          share_token?: string | null
+          user_id?: string
+          visitor_id?: string | null
+          youtube_id?: string | null
         }
         Relationships: []
       }
@@ -150,6 +186,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          recipient_name: string | null
           token: string
           user_id: string
           youtube_id: string
@@ -157,6 +194,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          recipient_name?: string | null
           token: string
           user_id: string
           youtube_id: string
@@ -164,6 +202,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          recipient_name?: string | null
           token?: string
           user_id?: string
           youtube_id?: string

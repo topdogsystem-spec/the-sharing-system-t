@@ -2,17 +2,20 @@ import { Button } from "@/components/ui/button";
 import { Check, Copy, X } from "lucide-react";
 import { MAX_BUNDLE_VIDEOS } from "@/hooks/useBundleSelection";
 
-// Floating footer bar shown while an admin is in the bundle flow. It has three
+// Floating footer bar shown while an admin is in the bundle flow. It has four
 // phases:
 //
 //  - "prompt": after the first Copy Page click. Asks "Would you like to choose
-//    more videos?" with Yes / No. No → acknowledge the single link, then
-//    auto-dismiss. Yes → enter build mode.
+//    more videos?" with Yes / No. No → enter naming. Yes → enter build mode.
 //  - "build": shows the current selection count and a Copy Bundle Link button
 //    to finalize a /b/<token> multi-video page. Tapping Copy Page on more cards
-//    adds them here (up to MAX_BUNDLE_VIDEOS).
-//  - "acknowledged": a brief confirmation (single link or bundle link copied)
-//    shown for 3 seconds before the bar dismisses itself.
+//    adds them here (up to MAX_BUNDLE_VIDEOS). After copy → naming.
+//  - "naming": after the link is copied. Asks "Who are you sharing this with?"
+//    with an optional name input + Save / Skip. Save tags the token with the
+//    name (so the rep dashboard shows per-contact engagement). Skip just
+//    acknowledges.
+//  - "acknowledged": a brief confirmation shown for 3 seconds before the bar
+//    dismisses itself.
 //
 // The bar is taller than the old version and solid blue (bg-primary) with
 // light-grey/white text for high visibility.
@@ -21,19 +24,27 @@ export const BundleSelectionBar = ({
   selectedCount,
   copying,
   ackMessage,
+  recipientName,
+  onRecipientNameChange,
   onAccept,
   onDecline,
   onExit,
   onCopy,
+  onSubmitName,
+  onSkipName,
 }: {
-  phase: "prompt" | "build" | "acknowledged";
+  phase: "prompt" | "build" | "naming" | "acknowledged";
   selectedCount: number;
   copying: boolean;
   ackMessage?: string | null;
+  recipientName: string;
+  onRecipientNameChange: (v: string) => void;
   onAccept: () => void;
   onDecline: () => void;
   onExit: () => void;
   onCopy: () => void;
+  onSubmitName: () => void;
+  onSkipName: () => void;
 }) => {
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 bg-primary text-primary-foreground shadow-2xl">
@@ -70,6 +81,48 @@ export const BundleSelectionBar = ({
             <p className="text-center text-lg font-semibold leading-snug text-primary-foreground">
               {ackMessage || "Link copied."}
             </p>
+          </div>
+        ) : phase === "naming" ? (
+          <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-center text-lg font-semibold leading-snug text-primary-foreground sm:text-left">
+              Who are you sharing this with?{" "}
+              <span className="font-normal text-primary-foreground/70">
+                (optional)
+              </span>
+            </p>
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              <input
+                type="text"
+                value={recipientName}
+                onChange={(e) => onRecipientNameChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    onSubmitName();
+                  }
+                }}
+                placeholder="Enter a name…"
+                maxLength={100}
+                autoFocus
+                className="min-w-0 flex-1 rounded-full border-0 bg-white px-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary-foreground/40 sm:w-56"
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0 rounded-full px-5 text-primary hover:bg-white/90"
+                onClick={onSubmitName}
+              >
+                Save
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="shrink-0 rounded-full px-4 text-primary-foreground hover:bg-primary-foreground/15"
+                onClick={onSkipName}
+              >
+                Skip
+              </Button>
+            </div>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-4">

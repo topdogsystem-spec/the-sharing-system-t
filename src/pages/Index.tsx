@@ -58,12 +58,16 @@ const Index = () => {
     selectedIds,
     copyingBundle,
     ackMessage,
+    recipientName,
+    setRecipientName,
     startFromVideo,
     declinePrompt,
     acceptPrompt,
     toggleSelect,
     exitBundle,
     handleCopyBundle,
+    submitName,
+    skipName,
   } = useBundleSelection(toast);
   const [activeCategory, setActiveCategory] = useState("Furry Fans");
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(
@@ -433,10 +437,14 @@ const Index = () => {
           selectedCount={selectedIds.length}
           copying={copyingBundle}
           ackMessage={ackMessage}
+          recipientName={recipientName}
+          onRecipientNameChange={setRecipientName}
           onAccept={acceptPrompt}
           onDecline={declinePrompt}
           onExit={exitBundle}
           onCopy={handleCopyBundle}
+          onSubmitName={submitName}
+          onSkipName={skipName}
         />
       )}
 
