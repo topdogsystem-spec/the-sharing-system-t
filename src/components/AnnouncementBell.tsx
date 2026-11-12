@@ -21,6 +21,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { RichTextContent } from "@/components/RichTextEditor";
 
 function formatDate(iso: string): string {
   try {
@@ -143,9 +144,7 @@ export function AnnouncementModal({
           </DialogDescription>
         </DialogHeader>
         <div className="max-h-[60vh] overflow-y-auto">
-          <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
-            {announcement?.body ?? ""}
-          </p>
+          <RichTextContent html={announcement?.body ?? ""} />
         </div>
         <div className="flex justify-end pt-2">
           <Button type="button" onClick={onClose}>
@@ -184,9 +183,7 @@ export function AnnouncementAutoPopup() {
           </DialogDescription>
         </DialogHeader>
         <div className="max-h-[60vh] overflow-y-auto">
-          <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
-            {current.body}
-          </p>
+          <RichTextContent html={current.body} />
         </div>
         <div className="flex justify-end pt-2">
           <Button

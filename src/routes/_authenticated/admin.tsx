@@ -32,6 +32,7 @@ import {
   TopFavoritesSection,
   CopyLinkClicksSection,
 } from "@/components/admin/TopSections";
+import { AnnouncementComposer } from "@/components/AnnouncementComposer";
 
 // Resolve a display label for a video: prefer the real YouTube title, then
 // the library name, then fall back to the raw id.
@@ -164,6 +165,9 @@ function AdminDashboardPage() {
       </header>
 
       <main className="container mx-auto max-w-6xl px-4 py-8">
+        {/* Announcement composer */}
+        <AnnouncementComposer />
+
         {/* Totals */}
         <section className="mb-10">
           <h2 className="mb-4 font-heading text-xl font-bold">Overview</h2>
