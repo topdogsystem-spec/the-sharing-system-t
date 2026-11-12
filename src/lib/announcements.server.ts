@@ -74,3 +74,75 @@ export async function createAnnouncementAdmin(
   if (error) throw error;
   return data as Announcement;
 }
+
+// Extract storage object paths for images hosted in the "announcements"
+// bucket from an announcement body's HTML. Returns paths suitable for
+// supabase.storage.from("announcements").remove([...]).
+export function extractAnnouncementImagePaths(html: string): string[] {
+  const paths: string[] = [];
+  try {
+    const matches = Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/gi));
+    for (const m of matches) {
+      const url = m[1];
+      // Only handle objects in our announcements bucket.
+      const marker = "/storage/v1/object/public/announcements/";
+      const idx = url.indexOf(marker);
+      if (idx === -1) continue;
+      const path = decodeURIComponent(url.slice(idx + marker.length));
+      if (path) paths.push(path);
+    }
+  } catch {
+    // ignore parse errors
+  }
+  return paths;
+}
+
+// Admin: delete an announcement and any graphics it references from storage.
+// Caller must already be verified as admin.
+export async function deleteAnnouncementAdmin(
+  admin: SupabaseClient<Database>,
+  announcementId: string,
+): Promise<void> {
+  // Fetch the body first so we can clean up its uploaded images.
+  const { data: row, error: fetchErr } = await admin
+    .from("announcements")
+    .select("body")
+    .eq("id", announcementId)
+    .maybeSingle();
+
+  if (fetchErr) throw fetchErr;
+  if (!row) return; // already gone — treat as success
+
+  // Delete referenced storage objects (best-effort).
+  const imagePaths = extractAnnouncementImagePaths(row.body as string);
+  if (imagePaths.length > 0) {
+    const { error: storageErr } = await admin.storage
+      .from("announcements")
+      .remove(imagePaths);
+    if (storageErr) {
+      // Don't block the row delete if a storage file is already gone.
+      // eslint-disable-next-line no-console
+      console.warn("Failed to delete announcement images:", storageErr.message);
+    }
+  }
+
+  // Delete the announcement row (cascades to announcement_reads).
+  const { error: delErr } = await admin
+    .from("announcements")
+    .delete()
+    .eq("id", announcementId);
+  if (delErr) throw delErr;
+}
+
+// Admin: list all announcements (newest first) for the management table.
+// Caller must already be verified as admin.
+export async function listAllAnnouncementsAdmin(
+  admin: SupabaseClient<Database>,
+): Promise<Announcement[]> {
+  const { data, error } = await admin
+    .from("announcements")
+    .select("id, title, body, created_at")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Announcement[];
+}
