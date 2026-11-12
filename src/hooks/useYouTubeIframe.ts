@@ -70,6 +70,17 @@ export function useYouTubeCompletion(
     let fired = false;
     let playingFired = false;
     let player: any = null;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+    const fireCompletion = () => {
+      if (fired) return;
+      fired = true;
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      callbackRef.current();
+    };
 
     loadYouTubeAPI()
       .then((YT) => {
@@ -84,13 +95,41 @@ export function useYouTubeCompletion(
                   playingRef.current?.();
                 }
                 // YT.PlayerState.ENDED === 0
-                if (e.data === 0 && !fired) {
-                  fired = true;
-                  callbackRef.current();
+                if (e.data === 0) {
+                  fireCompletion();
                 }
               },
             },
           });
+
+          // Polling fallback for YouTube Shorts, which auto-loop in the
+          // embedded player and restart seamlessly at the end WITHOUT
+          // firing the ENDED event (state 0). Poll getCurrentTime() vs
+          // getDuration() and fire completion when playback reaches the
+          // end (within 0.5s) so looping Shorts are still detected.
+          pollTimer = setInterval(() => {
+            if (
+              fired ||
+              !player ||
+              typeof player.getCurrentTime !== "function"
+            ) {
+              return;
+            }
+            try {
+              const current = player.getCurrentTime();
+              const duration = player.getDuration();
+              if (
+                typeof current === "number" &&
+                typeof duration === "number" &&
+                duration > 0 &&
+                current >= duration - 0.5
+              ) {
+                fireCompletion();
+              }
+            } catch {
+              // Player not ready or detached — ignore this tick.
+            }
+          }, 500);
         } catch {
           // If the API can't attach (e.g. iframe already gone), ignore.
         }
@@ -101,6 +140,10 @@ export function useYouTubeCompletion(
 
     return () => {
       destroyed = true;
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
       // Do NOT call player.destroy() — it would remove the iframe that
       // React owns. Just drop the reference; React unmounts the iframe.
       player = null;
