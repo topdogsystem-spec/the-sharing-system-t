@@ -397,7 +397,7 @@ export const VideoCard = ({
         onClick={() => setShowReviews(true)}
       >
         <Star className="w-3 h-3 mr-2" />
-        Review
+        Share Feedback
       </Button>
       <VideoReviewsDialog
         youtubeId={item.id}
