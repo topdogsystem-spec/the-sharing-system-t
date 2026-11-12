@@ -290,78 +290,76 @@ const Index = () => {
             </div>
 
             {/* Main category buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-2 md:gap-4">
+            <div className="flex flex-wrap items-start justify-center gap-2 md:gap-4">
               {categories.map((category, i) => {
                 const ids = categoryVideoIds(category);
                 const total = ids.size;
                 const done = [...ids].filter((id) => watched.has(id)).length;
+                const isActive =
+                  !searchActive && activeCategory === category.badge;
                 return (
-                  <button
-                    key={i}
-                    onClick={() => handleCategoryChange(category.badge)}
-                    className={`relative px-4 py-2 text-sm font-medium rounded-full transition-colors ${
-                      !searchActive && activeCategory === category.badge
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-primary/10 text-primary hover:bg-primary/20"
-                    }`}
-                  >
-                    {category.badge}
-                    <span
-                      className={`ml-1.5 text-xs tabular-nums ${
-                        !searchActive && activeCategory === category.badge
-                          ? "text-primary-foreground/70"
-                          : "text-primary/60"
+                  <div key={i} className="flex flex-col items-center gap-0.5">
+                    <button
+                      onClick={() => handleCategoryChange(category.badge)}
+                      className={`relative px-4 py-2 text-sm font-medium rounded-full transition-colors ${
+                        isActive
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-primary/10 text-primary hover:bg-primary/20"
                       }`}
                     >
-                      {total}
-                    </span>
-                    {done === total && total > 0 && (
-                      <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
-                        ✓
+                      {category.badge}
+                      <span
+                        className={`ml-1.5 text-xs tabular-nums ${
+                          isActive
+                            ? "text-primary-foreground/70"
+                            : "text-primary/60"
+                        }`}
+                      >
+                        {total}
+                      </span>
+                      {done === total && total > 0 && (
+                        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                    {isActive && (
+                      <span className="text-[11px] leading-tight text-muted-foreground">
+                        {done === total ? (
+                          <span className="font-medium text-primary">
+                            All {total} watched ✓
+                          </span>
+                        ) : (
+                          <>
+                            {done} of {total} watched
+                          </>
+                        )}
                       </span>
                     )}
-                  </button>
+                  </div>
                 );
               })}
-              <button
-                onClick={() => handleCategoryChange("Favorites")}
-                className={`px-4 py-2 text-sm font-medium rounded-full transition-colors flex items-center gap-1.5 ${
-                  !searchActive && isFavoritesCategory
-                    ? "bg-youtube text-youtube-foreground"
-                    : "bg-youtube/10 text-youtube hover:bg-youtube/20"
-                }`}
-              >
-                <Heart
-                  className={`w-3.5 h-3.5 ${isFavoritesCategory ? "fill-current" : ""}`}
-                />
-                Favorites
-                {favorites.length > 0 && (
-                  <span className="ml-1 text-xs opacity-80">
-                    ({favorites.length})
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* Watched progress for the active category */}
-            {!searchActive && !isFavoritesCategory && (
-              <div className="text-center text-sm text-muted-foreground">
-                {(() => {
-                  const ids = categoryVideoIds(activeCategoryData);
-                  const total = ids.size;
-                  const done = [...ids].filter((id) => watched.has(id)).length;
-                  return done === total ? (
-                    <span className="font-medium text-primary">
-                      All {total} watched ✓
+              <div className="flex flex-col items-center gap-0.5">
+                <button
+                  onClick={() => handleCategoryChange("Favorites")}
+                  className={`px-4 py-2 text-sm font-medium rounded-full transition-colors flex items-center gap-1.5 ${
+                    !searchActive && isFavoritesCategory
+                      ? "bg-youtube text-youtube-foreground"
+                      : "bg-youtube/10 text-youtube hover:bg-youtube/20"
+                  }`}
+                >
+                  <Heart
+                    className={`w-3.5 h-3.5 ${isFavoritesCategory ? "fill-current" : ""}`}
+                  />
+                  Favorites
+                  {favorites.length > 0 && (
+                    <span className="ml-1 text-xs opacity-80">
+                      ({favorites.length})
                     </span>
-                  ) : (
-                    <>
-                      {done} of {total} watched
-                    </>
-                  );
-                })()}
+                  )}
+                </button>
               </div>
-            )}
+            </div>
 
             {/* Sub-category buttons */}
             {!searchActive && activeCategoryData.subCategories && (
