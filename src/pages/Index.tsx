@@ -29,6 +29,16 @@ import { useWatchedVideos } from "@/hooks/useWatchedVideos";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AnnouncementAutoPopup } from "@/components/AnnouncementBell";
 
+/** Distinct YouTube ids shown for a category (main list + all subcategories). */
+const categoryVideoIds = (c: Category): Set<string> => {
+  const ids = new Set<string>();
+  for (const v of c.videos) ids.add(v.id);
+  for (const sub of c.subCategories ?? []) {
+    for (const v of sub.videos) ids.add(v.id);
+  }
+  return ids;
+};
+
 // Flatten all videos across categories for search, preserving category context
 type FlatVideo = {
   id: string;
@@ -53,7 +63,7 @@ const allHeadingNames = Array.from(
 const Index = () => {
   const { toast } = useToast();
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
-  const { isWatched, toggleWatched } = useWatchedVideos();
+  const { isWatched, toggleWatched, watched } = useWatchedVideos();
   const { summaryFor: ratingSummaryFor, refetch: refetchReviews } =
     useAllVideoReviews();
   const {
@@ -281,19 +291,36 @@ const Index = () => {
 
             {/* Main category buttons */}
             <div className="flex flex-wrap items-center justify-center gap-2 md:gap-4">
-              {categories.map((category, i) => (
-                <button
-                  key={i}
-                  onClick={() => handleCategoryChange(category.badge)}
-                  className={`px-4 py-2 text-sm font-medium rounded-full transition-colors ${
-                    !searchActive && activeCategory === category.badge
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-primary/10 text-primary hover:bg-primary/20"
-                  }`}
-                >
-                  {category.badge}
-                </button>
-              ))}
+              {categories.map((category, i) => {
+                const ids = categoryVideoIds(category);
+                const total = ids.size;
+                const done = [...ids].filter((id) => watched.has(id)).length;
+                return (
+                  <button
+                    key={i}
+                    onClick={() => handleCategoryChange(category.badge)}
+                    className={`px-4 py-2 text-sm font-medium rounded-full transition-colors ${
+                      !searchActive && activeCategory === category.badge
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-primary/10 text-primary hover:bg-primary/20"
+                    }`}
+                  >
+                    {category.badge}
+                    <span
+                      className={`ml-1.5 text-xs tabular-nums ${
+                        !searchActive && activeCategory === category.badge
+                          ? "text-primary-foreground/70"
+                          : "text-primary/60"
+                      }`}
+                    >
+                      {total}
+                    </span>
+                    {done === total && total > 0 && (
+                      <span className="ml-1 text-xs">✓</span>
+                    )}
+                  </button>
+                );
+              })}
               <button
                 onClick={() => handleCategoryChange("Favorites")}
                 className={`px-4 py-2 text-sm font-medium rounded-full transition-colors flex items-center gap-1.5 ${
@@ -351,6 +378,27 @@ const Index = () => {
                     : `No videos found for "${searchQuery}"`}
                 </div>
               )}
+              {!searchActive &&
+                !isFavoritesCategory &&
+                displayVideos.length > 0 &&
+                (() => {
+                  const ids = new Set(displayVideos.map((v) => v.id));
+                  const total = ids.size;
+                  const done = [...ids].filter((id) => watched.has(id)).length;
+                  return (
+                    <div className="text-center text-sm text-muted-foreground">
+                      {done === total ? (
+                        <span className="font-medium text-primary">
+                          All {total} watched ✓
+                        </span>
+                      ) : (
+                        <>
+                          {done} of {total} watched
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
               <VideoCarousel
                 displayVideos={displayVideos}
                 searchActive={searchActive}

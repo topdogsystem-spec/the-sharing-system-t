@@ -80,5 +80,5 @@ export const useWatchedVideos = () => {
     [watched, userId],
   );
 
-  return { isWatched, toggleWatched, loaded };
+  return { isWatched, toggleWatched, loaded, watched };
 };
