@@ -8,7 +8,6 @@ import { getYouTubeVideoMetas } from "@/lib/youtube-meta.functions";
 import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
 import { Button } from "@/components/ui/button";
-import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Carousel,
   CarouselContent,
@@ -234,7 +233,6 @@ function BundlePage() {
   const affiliateId = data.affiliateId;
   const videoIds = data.videoIds;
   const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
-  const isMobile = useIsMobile();
   const { trackView, trackBuyClick, trackCompletion } = useShareTracking();
 
   // Record a page view attributed to the sharing rep on mount. Fire-and-forget.
@@ -260,52 +258,34 @@ function BundlePage() {
         }}
       />
       <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
-        {isMobile ? (
-          /* Mobile: videos stacked vertically — the user scrolls down to the
-             next one. Each block has its title above and Buy Now below. */
-          <div className="flex flex-col gap-10">
+        <Carousel opts={{ align: "start" }} className="w-full">
+          <CarouselContent>
             {videoIds.map((youtubeId) => (
-              <BundleVideoBlock
+              <CarouselItem
                 key={youtubeId}
-                youtubeId={youtubeId}
-                displayTitle={titleFor(youtubeId)}
-                buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
-                shareToken={token}
-                onComplete={() =>
-                  trackCompletion({ token, pageType: "bundle", youtubeId })
-                }
-                onBuyClick={() =>
-                  trackBuyClick({ token, pageType: "bundle", youtubeId })
-                }
-              />
+                className="basis-[85%] md:basis-full"
+              >
+                <BundleVideoBlock
+                  youtubeId={youtubeId}
+                  displayTitle={titleFor(youtubeId)}
+                  buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
+                  shareToken={token}
+                  onComplete={() =>
+                    trackCompletion({ token, pageType: "bundle", youtubeId })
+                  }
+                  onBuyClick={() =>
+                    trackBuyClick({ token, pageType: "bundle", youtubeId })
+                  }
+                />
+              </CarouselItem>
             ))}
-          </div>
-        ) : (
-          /* Desktop: keep the carousel with side arrows. */
-          <Carousel opts={{ align: "start", loop: false }} className="w-full">
-            <CarouselContent>
-              {videoIds.map((youtubeId) => (
-                <CarouselItem key={youtubeId} className="basis-full">
-                  <BundleVideoBlock
-                    youtubeId={youtubeId}
-                    displayTitle={titleFor(youtubeId)}
-                    buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
-                    shareToken={token}
-                    onComplete={() =>
-                      trackCompletion({ token, pageType: "bundle", youtubeId })
-                    }
-                    onBuyClick={() =>
-                      trackBuyClick({ token, pageType: "bundle", youtubeId })
-                    }
-                  />
-                </CarouselItem>
-              ))}
-            </CarouselContent>
+          </CarouselContent>
+          <div className="hidden md:block">
             <CarouselPrevious variant="default" />
             <CarouselNext variant="default" />
-            <CarouselDots />
-          </Carousel>
-        )}
+          </div>
+          <CarouselDots />
+        </Carousel>
 
         {!affiliateId && (
           <div className="mt-6 flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
