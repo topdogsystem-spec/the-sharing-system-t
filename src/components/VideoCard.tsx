@@ -36,6 +36,13 @@ import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
 import { StarDisplay } from "@/components/StarRating";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
 
+// Videos the signed-in member has opened/played at least once during this
+// browser session. Kept at module scope (not component state) so it survives
+// card remounts — the carousel unmounts/remounts cards as you scroll, which
+// would otherwise reset the per-card "hasViewed" flag and re-disable the
+// Watched checkbox on a video the member already watched.
+const sessionViewed = new Set<string>();
+
 export const VideoCard = ({
   item,
   category,
@@ -71,10 +78,14 @@ export const VideoCard = ({
   const [showUnsavePrompt, setShowUnsavePrompt] = useState(false);
   const [showFullscreen, setShowFullscreen] = useState(false);
   const [showReviews, setShowReviews] = useState(false);
-  // Tracks whether this video has been opened/viewed in THIS card instance.
-  // The Watched checkbox stays disabled until the video has been viewed at
-  // least once, so members can't pre-check it without watching.
-  const [hasViewed, setHasViewed] = useState(false);
+  // Tracks whether this video has been opened/viewed. Kept in a module-level
+  // Set so it survives card remounts (carousel scroll / re-render) within the
+  // session — otherwise a watched-and-checked video would show a disabled
+  // checkbox again after the card unmounts. A video already marked watched
+  // (isWatched) is also treated as viewed so it can be unchecked.
+  const [hasViewed, setHasViewed] = useState(
+    () => sessionViewed.has(item.id) || isWatched,
+  );
   const isMobile = useIsMobile();
   const { isAdmin } = useIsAdmin();
   const hasRating = !!ratingSummary && ratingSummary.count > 0;
@@ -113,6 +124,7 @@ export const VideoCard = ({
   // for a signed-in user. Called once per play interaction. Also marks this
   // card instance as viewed so the Watched checkbox becomes enabled.
   const recordView = () => {
+    sessionViewed.add(item.id);
     setHasViewed(true);
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
