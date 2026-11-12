@@ -147,20 +147,21 @@ function BundleVideoBlock({
     showFullscreen,
   );
 
+  // Wrap the title, video, and Buy Now button in a single width-constrained,
+  // centered container so all three share the same width on every screen.
+  // On mobile the video fills the carousel slide (peeking the next video);
+  // on desktop portrait videos are capped by viewport height so the button
+  // stays visible.
+  const wrapperClass = isLandscape
+    ? "w-full"
+    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-320px)*9/16))]";
+
   return (
-    <div className="space-y-4">
-      <h2 className="font-heading text-lg font-bold text-primary">
+    <div className={wrapperClass}>
+      <h2 className="mb-3 text-center font-heading text-lg font-bold text-primary">
         {displayTitle}
       </h2>
-      <div
-        className={`relative w-full overflow-hidden rounded-2xl bg-black shadow-lg ${
-          isLandscape
-            ? ""
-            : // Portrait (9:16): cap the height so the video plus the Buy
-              // Now button below always fit within the desktop viewport.
-              "mx-auto max-w-[min(100%,calc((100dvh-320px)*9/16))]"
-        }`}
-      >
+      <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
         <div className={`${aspectClass} w-full`}>
           <button
             type="button"
@@ -182,7 +183,7 @@ function BundleVideoBlock({
           </button>
         </div>
       </div>
-      <Button asChild size="lg" className="w-full font-semibold text-base">
+      <Button asChild size="lg" className="mt-4 w-full font-semibold text-base">
         <a
           href={buyNowUrl}
           target="_blank"
@@ -271,7 +272,7 @@ function BundlePage() {
             {videoIds.map((youtubeId) => (
               <CarouselItem
                 key={youtubeId}
-                className="basis-[85%] md:basis-full"
+                className="basis-[92%] md:basis-full"
               >
                 <BundleVideoBlock
                   youtubeId={youtubeId}
