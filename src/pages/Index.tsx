@@ -299,7 +299,7 @@ const Index = () => {
                   <button
                     key={i}
                     onClick={() => handleCategoryChange(category.badge)}
-                    className={`px-4 py-2 text-sm font-medium rounded-full transition-colors ${
+                    className={`relative px-4 py-2 text-sm font-medium rounded-full transition-colors ${
                       !searchActive && activeCategory === category.badge
                         ? "bg-primary text-primary-foreground"
                         : "bg-primary/10 text-primary hover:bg-primary/20"
@@ -316,13 +316,7 @@ const Index = () => {
                       {total}
                     </span>
                     {done === total && total > 0 && (
-                      <span
-                        className={`ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-bold ${
-                          !searchActive && activeCategory === category.badge
-                            ? "bg-primary-foreground/25 text-primary-foreground"
-                            : "bg-primary/20 text-primary"
-                        }`}
-                      >
+                      <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
                         ✓
                       </span>
                     )}
