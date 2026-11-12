@@ -25,6 +25,7 @@ import { ContactForm } from "@/components/ContactForm";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAllVideoReviews } from "@/hooks/useAllVideoReviews";
 import { useBundleSelection } from "@/hooks/useBundleSelection";
+import { useWatchedVideos } from "@/hooks/useWatchedVideos";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AnnouncementAutoPopup } from "@/components/AnnouncementBell";
 
@@ -52,6 +53,7 @@ const allHeadingNames = Array.from(
 const Index = () => {
   const { toast } = useToast();
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
+  const { isWatched, toggleWatched } = useWatchedVideos();
   const { summaryFor: ratingSummaryFor, refetch: refetchReviews } =
     useAllVideoReviews();
   const {
@@ -369,6 +371,8 @@ const Index = () => {
                 onToggleSelect={toggleSelect}
                 bundlePhase={phase}
                 onStartBundleFromVideo={startFromVideo}
+                isWatched={isWatched}
+                onToggleWatched={toggleWatched}
               />
             </div>
           </div>

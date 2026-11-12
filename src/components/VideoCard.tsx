@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, Copy, Heart, Play, Star, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
 import { supabase } from "@/integrations/supabase/client";
@@ -48,6 +49,8 @@ export const VideoCard = ({
   onToggleSelect,
   bundlePhase = "idle",
   onStartBundleFromVideo,
+  isWatched = false,
+  onToggleWatched,
 }: {
   item: VideoItem;
   category: Category;
@@ -61,11 +64,17 @@ export const VideoCard = ({
   onToggleSelect?: () => void;
   bundlePhase?: "idle" | "prompt" | "build" | "naming" | "acknowledged";
   onStartBundleFromVideo?: (videoId: string, token?: string) => void;
+  isWatched?: boolean;
+  onToggleWatched?: (videoId: string, videoName?: string) => void;
 }) => {
   const [isInteractive, setIsInteractive] = useState(false);
   const [showUnsavePrompt, setShowUnsavePrompt] = useState(false);
   const [showFullscreen, setShowFullscreen] = useState(false);
   const [showReviews, setShowReviews] = useState(false);
+  // Tracks whether this video has been opened/viewed in THIS card instance.
+  // The Watched checkbox stays disabled until the video has been viewed at
+  // least once, so members can't pre-check it without watching.
+  const [hasViewed, setHasViewed] = useState(false);
   const isMobile = useIsMobile();
   const { isAdmin } = useIsAdmin();
   const hasRating = !!ratingSummary && ratingSummary.count > 0;
@@ -101,8 +110,10 @@ export const VideoCard = ({
   const num = item.num ?? findVideoNum(category.badge, item.id);
 
   // Record a video view (play) for analytics. Fire-and-forget; only records
-  // for a signed-in user. Called once per play interaction.
+  // for a signed-in user. Called once per play interaction. Also marks this
+  // card instance as viewed so the Watched checkbox becomes enabled.
   const recordView = () => {
+    setHasViewed(true);
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         void trackVideoView({
@@ -282,6 +293,31 @@ export const VideoCard = ({
       ) : (
         <div className="h-[14px]" aria-hidden="true" />
       )}
+      <label
+        className={`flex items-center justify-center gap-2 text-xs select-none ${
+          hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
+        }`}
+        title={
+          hasViewed
+            ? "Mark this video as watched"
+            : "Watch the video first to enable this checkbox"
+        }
+      >
+        <Checkbox
+          checked={isWatched}
+          disabled={!hasViewed}
+          onCheckedChange={(checked) => {
+            if (!hasViewed) return;
+            if (checked) {
+              onToggleWatched?.(item.id, item.name);
+            } else {
+              onToggleWatched?.(item.id, item.name);
+            }
+          }}
+          aria-label="Watched"
+        />
+        <span className="text-muted-foreground">Watched</span>
+      </label>
       <Button
         variant={isFavorite ? "youtube" : "outline"}
         size="sm"

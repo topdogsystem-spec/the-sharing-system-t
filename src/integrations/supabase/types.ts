@@ -391,6 +391,30 @@ export type Database = {
         }
         Relationships: []
       }
+      watched_videos: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+          video_id: string
+          video_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+          video_id: string
+          video_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+          video_id?: string
+          video_name?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

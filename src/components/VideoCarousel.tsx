@@ -34,6 +34,8 @@ type Props = {
   onToggleSelect?: (videoId: string) => void;
   bundlePhase?: "idle" | "prompt" | "build" | "naming" | "acknowledged";
   onStartBundleFromVideo?: (videoId: string, token?: string) => void;
+  isWatched?: (videoId: string) => boolean;
+  onToggleWatched?: (videoId: string, videoName?: string) => void;
 };
 
 export const VideoCarousel = ({
@@ -57,6 +59,8 @@ export const VideoCarousel = ({
   bundlePhase = "idle" as
     "idle" | "prompt" | "build" | "naming" | "acknowledged",
   onStartBundleFromVideo,
+  isWatched,
+  onToggleWatched,
 }: Props) => {
   const showEmptySearch = searchActive && searchResults.length === 0;
   const showEmptyFavorites =
@@ -174,6 +178,8 @@ export const VideoCarousel = ({
                           onStartBundleFromVideo(videoId, token)
                       : undefined
                   }
+                  isWatched={isWatched ? isWatched(item.id) : false}
+                  onToggleWatched={onToggleWatched}
                 />
               </CarouselItem>
             );
