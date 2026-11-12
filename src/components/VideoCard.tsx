@@ -294,7 +294,7 @@ export const VideoCard = ({
         <div className="h-[14px]" aria-hidden="true" />
       )}
       <label
-        className={`flex items-center justify-center gap-2 text-xs select-none ${
+        className={`-mt-1 flex items-center justify-center gap-2 text-xs select-none ${
           hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
         }`}
         title={
@@ -316,7 +316,13 @@ export const VideoCard = ({
           }}
           aria-label="Watched"
         />
-        <span className="text-muted-foreground">Watched</span>
+        <span
+          className={
+            hasViewed ? "text-foreground font-medium" : "text-muted-foreground"
+          }
+        >
+          Watched
+        </span>
       </label>
       <Button
         variant={isFavorite ? "youtube" : "outline"}
