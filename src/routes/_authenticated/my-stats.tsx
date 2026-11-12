@@ -50,6 +50,7 @@ function RepStatsPage() {
   const [data, setData] = useState<RepDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAllTop, setShowAllTop] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -228,118 +229,93 @@ function RepStatsPage() {
           </Card>
         </section>
 
-        {/* Top performing pages */}
+        {/* Top performing videos */}
         <section className="mb-8">
           <Card>
             <CardHeader>
               <CardTitle className="font-heading text-lg">
-                Top performing pages
+                Top performing videos
               </CardTitle>
             </CardHeader>
             <CardContent>
               {data.topPages.length === 0 ? (
                 <EmptyState text="You haven't shared any pages yet. Use Copy Page on a video to create your first shareable link." />
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                        <th className="pb-2 pr-4 font-medium">Page</th>
-                        <th className="pb-2 pr-4 font-medium">Views</th>
-                        <th className="pb-2 pr-4 font-medium">Buy clicks</th>
-                        <th className="pb-2 pr-4 font-medium">Visitors</th>
-                        <th className="pb-2 font-medium">CTR</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.topPages.map((p) => (
-                        <tr key={p.token} className="border-b last:border-0">
-                          <td className="py-2 pr-4">
-                            <div className="flex items-center gap-2">
-                              <span
-                                className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                                  p.pageType === "bundle"
-                                    ? "bg-primary/10 text-primary"
-                                    : "bg-secondary text-muted-foreground"
-                                }`}
-                              >
-                                {p.pageType === "bundle" ? "Bundle" : "Video"}
-                              </span>
-                              <span className="truncate font-medium">
-                                {p.videoName ?? "Video"}
-                              </span>
-                              {p.youtubeId && (
-                                <a
-                                  href={`https://www.youtube.com/watch?v=${p.youtubeId}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-muted-foreground/60 hover:text-primary"
-                                  aria-label="Open on YouTube"
-                                >
-                                  <ExternalLink className="h-3.5 w-3.5" />
-                                </a>
-                              )}
-                            </div>
-                          </td>
-                          <td className="py-2 pr-4 tabular-nums">{p.views}</td>
-                          <td className="py-2 pr-4 tabular-nums">
-                            {p.buyClicks}
-                          </td>
-                          <td className="py-2 pr-4 tabular-nums">
-                            {p.uniqueVisitors}
-                          </td>
-                          <td className="py-2 tabular-nums font-medium text-primary">
-                            {p.ctr}%
-                          </td>
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
+                          <th className="pb-2 pr-4 font-medium">Video</th>
+                          <th className="pb-2 pr-4 font-medium">Views</th>
+                          <th className="pb-2 pr-4 font-medium">Buy clicks</th>
+                          <th className="pb-2 pr-4 font-medium">Visitors</th>
+                          <th className="pb-2 font-medium">CTR</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Recently created links */}
-        <section className="mb-8">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading text-lg">
-                Recently created links
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.recentLinks.length === 0 ? (
-                <EmptyState text="No share links created yet." />
-              ) : (
-                <ul className="space-y-2">
-                  {data.recentLinks.map((p) => (
-                    <li
-                      key={p.token}
-                      className="flex items-center justify-between gap-3 text-sm"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                            p.pageType === "bundle"
-                              ? "bg-primary/10 text-primary"
-                              : "bg-secondary text-muted-foreground"
-                          }`}
-                        >
-                          {p.pageType === "bundle" ? "Bundle" : "Video"}
-                        </span>
-                        <span className="truncate font-medium">
-                          {p.videoName ?? "Video"}
-                        </span>
-                      </div>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {new Date(p.createdAt).toLocaleDateString()} · {p.views}{" "}
-                        views
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                      </thead>
+                      <tbody>
+                        {(showAllTop
+                          ? data.topPages
+                          : data.topPages.slice(0, 10)
+                        ).map((p) => (
+                          <tr key={p.token} className="border-b last:border-0">
+                            <td className="py-2 pr-4">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                                    p.pageType === "bundle"
+                                      ? "bg-primary/10 text-primary"
+                                      : "bg-secondary text-muted-foreground"
+                                  }`}
+                                >
+                                  {p.pageType === "bundle" ? "Bundle" : "Video"}
+                                </span>
+                                <span className="truncate font-medium">
+                                  {p.videoName ?? "Video"}
+                                </span>
+                                {p.youtubeId && (
+                                  <a
+                                    href={`https://www.youtube.com/watch?v=${p.youtubeId}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-muted-foreground/60 hover:text-primary"
+                                    aria-label="Open on YouTube"
+                                  >
+                                    <ExternalLink className="h-3.5 w-3.5" />
+                                  </a>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-2 pr-4 tabular-nums">
+                              {p.views}
+                            </td>
+                            <td className="py-2 pr-4 tabular-nums">
+                              {p.buyClicks}
+                            </td>
+                            <td className="py-2 pr-4 tabular-nums">
+                              {p.uniqueVisitors}
+                            </td>
+                            <td className="py-2 tabular-nums font-medium text-primary">
+                              {p.ctr}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {data.topPages.length > 10 && (
+                    <div className="mt-4 flex justify-center">
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowAllTop((s) => !s)}
+                      >
+                        {showAllTop
+                          ? "Show top 10"
+                          : `View all (${data.topPages.length})`}
+                      </Button>
+                    </div>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>

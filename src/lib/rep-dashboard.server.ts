@@ -30,7 +30,6 @@ export type RepDashboardData = {
   };
   topPages: RepPageRow[];
   viewsOverTime: { date: string; views: number; buyClicks: number }[];
-  recentLinks: RepPageRow[];
 };
 
 type EventRow = {
@@ -161,13 +160,9 @@ export async function getRepDashboardData(
     ...bundles.map((b) => buildRow(b.token)),
   ];
 
-  const topPages = [...allRows]
-    .sort((a, b) => b.views - a.views || b.buyClicks - a.buyClicks)
-    .slice(0, 10);
-
-  const recentLinks = [...allRows]
-    .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1))
-    .slice(0, 10);
+  const topPages = [...allRows].sort(
+    (a, b) => b.views - a.views || b.buyClicks - a.buyClicks,
+  );
 
   // Views + buy clicks over the last 14 days (by calendar day).
   const dayMap = new Map<string, { views: number; buyClicks: number }>();
@@ -208,6 +203,5 @@ export async function getRepDashboardData(
     },
     topPages,
     viewsOverTime,
-    recentLinks,
   };
 }
