@@ -68,9 +68,10 @@ export function AnnouncementComposer() {
           </CardHeader>
           <CardContent>
             <p className="mb-4 text-sm text-muted-foreground">
-              Compose a rich-text update with headings, bold, bullets,
-              alignment, font sizes, and images. Members see it in the bell
-              notification and as an auto-popup on their next visit.
+              Compose a rich-text update with headings, bold, text colors,
+              bullets, alignment, font sizes, graphics, and video embeds.
+              Members see it in the bell notification and as an auto-popup on
+              their next visit.
             </p>
             <Button onClick={() => setOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />

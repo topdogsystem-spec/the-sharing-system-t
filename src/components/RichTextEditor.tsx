@@ -1,16 +1,16 @@
 // Rich-text WYSIWYG editor built on TipTap for composing announcements.
 // Supports headings, bold, bullet/numbered lists, text alignment, font size,
-// and image insertion (upload to Cloud storage OR paste a URL).
-//
-// Browser-only: TipTap touches the DOM, so this component must only render
-// after hydration. Callers should gate it behind <ClientOnly> or useHydrated.
+// text color, image insertion, and video embedding (YouTube URLs & iframe embed codes).
 
-import { useEditor, EditorContent, type Editor } from "@tiptap/react";
+import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import FontSize from "@tiptap/extension-font-size";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
+import { TextStyle } from "@tiptap/extension-text-style";
+import Color from "@tiptap/extension-color";
+import Youtube from "@tiptap/extension-youtube";
 import { useCallback, useRef, useState } from "react";
 import {
   Bold,
@@ -28,10 +28,11 @@ import {
   Loader2,
   Undo2,
   Redo2,
+  Palette,
+  Video,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -39,6 +40,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 const FONT_SIZES = [
   { label: "Small", value: "12px" },
@@ -46,6 +52,19 @@ const FONT_SIZES = [
   { label: "Medium", value: "20px" },
   { label: "Large", value: "26px" },
   { label: "X-Large", value: "32px" },
+];
+
+const PRESET_COLORS = [
+  { label: "Default", value: "" },
+  { label: "Primary Blue", value: "#0ea5e9" },
+  { label: "Navy Blue", value: "#1e3a8a" },
+  { label: "Emerald Green", value: "#10b981" },
+  { label: "Dark Green", value: "#14532d" },
+  { label: "Ruby Red", value: "#ef4444" },
+  { label: "Dark Red", value: "#7f1d1d" },
+  { label: "Amber Gold", value: "#f59e0b" },
+  { label: "Purple", value: "#8b5cf6" },
+  { label: "Dark Gray", value: "#4b5563" },
 ];
 
 function ToolbarButton({
@@ -99,6 +118,15 @@ export function RichTextEditor({
         types: ["heading", "paragraph"],
       }),
       FontSize,
+      TextStyle,
+      Color,
+      Youtube.configure({
+        controls: true,
+        nocookie: true,
+        allowFullscreen: true,
+        width: 640,
+        height: 360,
+      }),
       Image.configure({ inline: false, allowBase64: false }),
       Link.configure({
         openOnClick: false,
@@ -110,7 +138,7 @@ export function RichTextEditor({
     editorProps: {
       attributes: {
         class:
-          "prose prose-sm max-w-none min-h-[180px] focus:outline-none px-4 py-3 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold",
+          "prose prose-sm max-w-none min-h-[220px] focus:outline-none px-4 py-3 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg",
       },
     },
     onUpdate: ({ editor }) => {
@@ -165,6 +193,36 @@ export function RichTextEditor({
     editor.chain().focus().setImage({ src: url }).run();
   }, [editor]);
 
+  const handleAddVideo = useCallback(() => {
+    if (!editor) return;
+    const input = window.prompt(
+      "Paste YouTube video URL, Short link, or iframe embed code:",
+    );
+    if (!input) return;
+
+    let videoUrl = input.trim();
+
+    // If user pasted full <iframe ... src="..." ...> embed code, extract the src URL
+    if (videoUrl.includes("<iframe")) {
+      const match = videoUrl.match(/src=["']([^"']+)["']/i);
+      if (match && match[1]) {
+        videoUrl = match[1];
+      }
+    }
+
+    // Try setting Youtube embed
+    try {
+      editor.commands.setYoutubeVideo({
+        src: videoUrl,
+        width: 640,
+        height: 360,
+      });
+      toast.success("Video embedded.");
+    } catch {
+      toast.error("Could not parse YouTube video URL/embed.");
+    }
+  }, [editor]);
+
   if (!editor) {
     return (
       <div className="flex h-40 items-center justify-center rounded-md border border-border bg-card">
@@ -172,6 +230,8 @@ export function RichTextEditor({
       </div>
     );
   }
+
+  const currentColor = editor.getAttributes("textStyle").color || "";
 
   return (
     <div className="overflow-hidden rounded-md border border-border bg-card">
@@ -221,6 +281,60 @@ export function RichTextEditor({
         >
           <Italic className="h-4 w-4" />
         </ToolbarButton>
+
+        <span className="mx-1 h-6 w-px bg-border" />
+
+        {/* Text Color Picker Popover */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              title="Text color"
+              className="flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <Palette className="h-4 w-4 text-foreground" />
+              <span
+                className="h-3 w-3 rounded-full border border-border"
+                style={{ backgroundColor: currentColor || "currentColor" }}
+              />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-56 p-3">
+            <p className="mb-2 text-xs font-semibold text-foreground">
+              Text color
+            </p>
+            <div className="grid grid-cols-5 gap-1.5 mb-3">
+              {PRESET_COLORS.filter((c) => c.value).map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  title={c.label}
+                  onClick={() => editor.chain().focus().setColor(c.value).run()}
+                  className="h-7 w-7 rounded-md border border-border transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary"
+                  style={{ backgroundColor: c.value }}
+                />
+              ))}
+            </div>
+            <div className="flex items-center gap-2 pt-2 border-t border-border">
+              <input
+                type="color"
+                value={currentColor || "#000000"}
+                onChange={(e) =>
+                  editor.chain().focus().setColor(e.target.value).run()
+                }
+                className="h-7 w-8 cursor-pointer rounded border border-border p-0 bg-transparent"
+                title="Custom color picker"
+              />
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().unsetColor().run()}
+                className="text-xs text-muted-foreground underline hover:text-foreground"
+              >
+                Reset color
+              </button>
+            </div>
+          </PopoverContent>
+        </Popover>
 
         <span className="mx-1 h-6 w-px bg-border" />
 
@@ -309,6 +423,15 @@ export function RichTextEditor({
         <span className="mx-1 h-6 w-px bg-border" />
 
         <ToolbarButton
+          title="Embed Video (YouTube URL or iframe embed code)"
+          onClick={handleAddVideo}
+        >
+          <Video className="h-4 w-4" />
+        </ToolbarButton>
+
+        <span className="mx-1 h-6 w-px bg-border" />
+
+        <ToolbarButton
           title="Undo"
           onClick={() => editor.chain().focus().undo().run()}
           disabled={!editor.can().undo()}
@@ -348,7 +471,7 @@ export function RichTextEditor({
 export function RichTextContent({ html }: { html: string }) {
   return (
     <div
-      className="prose prose-sm max-w-none [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold [&_a]:text-primary [&_a]:underline [&_ul]:list-disc [&_ol]:list-decimal"
+      className="prose prose-sm max-w-none [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold [&_a]:text-primary [&_a]:underline [&_ul]:list-disc [&_ol]:list-decimal [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg [&_div[data-youtube-video]]:my-4"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
