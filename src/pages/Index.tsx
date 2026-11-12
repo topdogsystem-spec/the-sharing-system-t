@@ -26,6 +26,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { useAllVideoReviews } from "@/hooks/useAllVideoReviews";
 import { useBundleSelection } from "@/hooks/useBundleSelection";
 import { SiteHeader } from "@/components/SiteHeader";
+import { AnnouncementAutoPopup } from "@/components/AnnouncementBell";
 
 // Flatten all videos across categories for search, preserving category context
 type FlatVideo = {
@@ -160,6 +161,7 @@ const Index = () => {
     <div className="min-h-screen bg-background font-sans selection:bg-primary/20">
       {/* Navigation */}
       <SiteHeader />
+      <AnnouncementAutoPopup />
 
       {/* Hero Section */}
       <section className="pt-32 pb-20 md:pt-48 md:pb-32 px-4">
