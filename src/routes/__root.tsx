@@ -89,8 +89,20 @@ function RootComponent() {
         return;
       }
       // Record a sign-in event for analytics (returning-member tracking).
+      // Supabase fires SIGNED_IN on every page load and background token
+      // refresh, not just genuine credential sign-ins, so we guard with a
+      // per-browser-session flag: only the first SIGNED_IN of a session is
+      // recorded. Closing the tab/browser or signing out clears the flag,
+      // so a genuine return visit is still counted.
       if (event === "SIGNED_IN" && session?.user?.id) {
-        void trackSignIn(session.user.id);
+        const flagKey = `tss:signed-in:${session.user.id}`;
+        if (!sessionStorage.getItem(flagKey)) {
+          sessionStorage.setItem(flagKey, "1");
+          void trackSignIn(session.user.id);
+        }
+      }
+      if (event === "SIGNED_OUT" && session?.user?.id) {
+        sessionStorage.removeItem(`tss:signed-in:${session.user.id}`);
       }
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
