@@ -13,6 +13,7 @@ import {
   Layers,
   Percent,
   ExternalLink,
+  CircleCheck,
 } from "lucide-react";
 
 import { useServerFn } from "@tanstack/react-start";
@@ -144,7 +145,7 @@ function RepStatsPage() {
         </div>
 
         {/* Overview cards */}
-        <section className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+        <section className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           <StatCard
             icon={<Link2 className="h-5 w-5" />}
             label="Single-video pages"
@@ -164,6 +165,11 @@ function RepStatsPage() {
             icon={<MousePointerClick className="h-5 w-5" />}
             label="Buy Now clicks"
             value={data.totals.buyClicks}
+          />
+          <StatCard
+            icon={<CircleCheck className="h-5 w-5" />}
+            label="Video completions"
+            value={data.totals.completions}
           />
           <StatCard
             icon={<Users className="h-5 w-5" />}
@@ -251,6 +257,7 @@ function RepStatsPage() {
                           <th className="pb-2 pr-4 font-medium">Shared with</th>
                           <th className="pb-2 pr-4 font-medium">Views</th>
                           <th className="pb-2 pr-4 font-medium">Buy clicks</th>
+                          <th className="pb-2 pr-4 font-medium">Completions</th>
                           <th className="pb-2 pr-4 font-medium">Visitors</th>
                           <th className="pb-2 font-medium">CTR</th>
                         </tr>
@@ -304,6 +311,9 @@ function RepStatsPage() {
                             </td>
                             <td className="py-2 pr-4 tabular-nums">
                               {p.buyClicks}
+                            </td>
+                            <td className="py-2 pr-4 tabular-nums">
+                              {p.completions}
                             </td>
                             <td className="py-2 pr-4 tabular-nums">
                               {p.uniqueVisitors}

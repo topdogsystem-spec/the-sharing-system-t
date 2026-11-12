@@ -15,6 +15,7 @@ export type RepPageRow = {
   recipientName: string | null;
   views: number;
   buyClicks: number;
+  completions: number;
   uniqueVisitors: number;
   ctr: number; // 0-100
   createdAt: string;
@@ -26,6 +27,7 @@ export type RepDashboardData = {
     bundleShares: number;
     pageViews: number;
     buyClicks: number;
+    completions: number;
     uniqueVisitors: number;
     ctr: number; // 0-100
   };
@@ -36,7 +38,7 @@ export type RepDashboardData = {
 type EventRow = {
   page_type: "video" | "bundle";
   share_token: string | null;
-  event_type: "view" | "buy_click";
+  event_type: "view" | "buy_click" | "completion";
   youtube_id: string | null;
   visitor_id: string | null;
   occurred_at: string;
@@ -133,6 +135,7 @@ export async function getRepDashboardData(
     {
       views: number;
       buyClicks: number;
+      completions: number;
       visitors: Set<string>;
     }
   >();
@@ -142,11 +145,14 @@ export async function getRepDashboardData(
     const a = aggByToken.get(tk) ?? {
       views: 0,
       buyClicks: 0,
+      completions: 0,
       visitors: new Set<string>(),
     };
     if (e.event_type === "view") {
       a.views += 1;
       if (e.visitor_id) a.visitors.add(e.visitor_id);
+    } else if (e.event_type === "completion") {
+      a.completions += 1;
     } else {
       a.buyClicks += 1;
     }
@@ -158,6 +164,7 @@ export async function getRepDashboardData(
     const a = aggByToken.get(token);
     const views = a?.views ?? 0;
     const buyClicks = a?.buyClicks ?? 0;
+    const completions = a?.completions ?? 0;
     const uniqueVisitors = a?.visitors.size ?? 0;
     return {
       token,
@@ -167,6 +174,7 @@ export async function getRepDashboardData(
       recipientName: meta?.recipientName ?? null,
       views,
       buyClicks,
+      completions,
       uniqueVisitors,
       ctr: views > 0 ? Math.round((buyClicks / views) * 100) : 0,
       createdAt: meta?.createdAt ?? new Date().toISOString(),
@@ -207,6 +215,9 @@ export async function getRepDashboardData(
 
   const pageViews = events.filter((e) => e.event_type === "view").length;
   const buyClicks = events.filter((e) => e.event_type === "buy_click").length;
+  const completions = events.filter(
+    (e) => e.event_type === "completion",
+  ).length;
   const uniqueVisitors = new Set(
     events.filter((e) => e.visitor_id).map((e) => e.visitor_id),
   ).size;
@@ -217,6 +228,7 @@ export async function getRepDashboardData(
       bundleShares: bundles.length,
       pageViews,
       buyClicks,
+      completions,
       uniqueVisitors,
       ctr: pageViews > 0 ? Math.round((buyClicks / pageViews) * 100) : 0,
     },

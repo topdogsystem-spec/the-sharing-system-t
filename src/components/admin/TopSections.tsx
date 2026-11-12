@@ -243,3 +243,72 @@ export function CopyLinkClicksSection({ data }: { data: AdminDashboardData }) {
     </Card>
   );
 }
+
+export function TopCompletionsSection({ data }: { data: AdminDashboardData }) {
+  const [showAll, setShowAll] = useState(false);
+  const TOP_N = 10;
+  const rows = showAll
+    ? data.topCompletions
+    : data.topCompletions.slice(0, TOP_N);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-heading text-lg">
+          Video completion rate
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {data.topCompletions.length === 0 ? (
+          <EmptyState text="No video completions recorded yet." />
+        ) : (
+          <>
+            <ol className="space-y-2">
+              {rows.map((c, i) => (
+                <li
+                  key={c.youtube_id}
+                  className="flex items-center gap-3 text-sm"
+                >
+                  <span className="w-6 shrink-0 text-right font-medium tabular-nums text-muted-foreground">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">
+                      {videoLabel(c.video_name, c.youtube_title, c.youtube_id)}
+                    </p>
+                    {c.youtube_title &&
+                      c.video_name &&
+                      c.youtube_title !== c.video_name && (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {c.video_name}
+                        </p>
+                      )}
+                    {c.category_badge && (
+                      <p className="text-xs text-muted-foreground">
+                        {c.category_badge}
+                      </p>
+                    )}
+                  </div>
+                  <YouTubeLink id={c.youtube_id} />
+                  <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
+                    {c.completions}{" "}
+                    {c.completions === 1 ? "completion" : "completions"}
+                  </span>
+                  <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
+                    {c.completion_rate}%
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <ViewAllToggle
+              showAll={showAll}
+              setShowAll={setShowAll}
+              total={data.topCompletions.length}
+              topN={TOP_N}
+            />
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

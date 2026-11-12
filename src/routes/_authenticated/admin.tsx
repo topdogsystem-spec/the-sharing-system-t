@@ -16,6 +16,7 @@ import {
   Loader2,
   Activity,
   Link2,
+  CircleCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -31,6 +32,7 @@ import {
   TopVideosSection,
   TopFavoritesSection,
   CopyLinkClicksSection,
+  TopCompletionsSection,
 } from "@/components/admin/TopSections";
 import { AnnouncementComposer } from "@/components/AnnouncementComposer";
 import { AnnouncementManager } from "@/components/AnnouncementManager";
@@ -175,7 +177,7 @@ function AdminDashboardPage() {
         {/* Totals */}
         <section className="mb-10">
           <h2 className="mb-4 font-heading text-xl font-bold">Overview</h2>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-7">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             <StatCard
               icon={<Users className="h-5 w-5" />}
               label="Total members"
@@ -211,6 +213,12 @@ function AdminDashboardPage() {
               icon={<Link2 className="h-5 w-5" />}
               label="Copy link clicks"
               value={data.totals.totalCopyLinkClicks}
+            />
+            <StatCard
+              icon={<CircleCheck className="h-5 w-5" />}
+              label="Video completions"
+              value={data.totals.totalVideoCompletions}
+              hint="Watched to the end"
             />
           </div>
         </section>
@@ -307,6 +315,11 @@ function AdminDashboardPage() {
         {/* Copy link clicks */}
         <section className="mb-10">
           <CopyLinkClicksSection data={data} />
+        </section>
+
+        {/* Video completion rate */}
+        <section className="mb-10">
+          <TopCompletionsSection data={data} />
         </section>
 
         {/* Recent reviews (sentiment) */}

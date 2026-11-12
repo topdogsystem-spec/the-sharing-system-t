@@ -22,9 +22,8 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin;
 
     // Resolve the opaque token to the owning rep's user_id. The table differs

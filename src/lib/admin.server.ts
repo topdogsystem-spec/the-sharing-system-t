@@ -15,6 +15,7 @@ export type AdminDashboardData = {
     totalFavorites: number;
     totalReviews: number;
     totalCopyLinkClicks: number;
+    totalVideoCompletions: number;
   };
   // Most-viewed videos: youtube_id, name, category, play count.
   topVideos: {
@@ -41,6 +42,17 @@ export type AdminDashboardData = {
     category_badge: string | null;
     clicks: number;
     last_click_at: string | null;
+  }[];
+  // Most-completed videos: youtube_id, name, completion count, and completion
+  // rate (completions / views) where views are known.
+  topCompletions: {
+    youtube_id: string;
+    video_name: string | null;
+    youtube_title: string | null;
+    category_badge: string | null;
+    completions: number;
+    views: number;
+    completion_rate: number; // 0-100
   }[];
   // Detailed favorites breakdown: each favorite row with the member who
   // saved it, the category it was saved from, and the saved date.
@@ -132,6 +144,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     favoritesRes,
     reviewsRes,
     copyClicksRes,
+    completionsRes,
     usersRes,
     acceptancesRes,
   ] = await Promise.all([
@@ -149,6 +162,9 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     admin
       .from("copy_link_clicks")
       .select("youtube_id, video_name, category_badge, occurred_at"),
+    admin
+      .from("video_completions")
+      .select("youtube_id, video_name, category_badge"),
     admin.auth.admin.listUsers(),
     admin
       .from("agreement_acceptances")
@@ -192,6 +208,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     category_badge: string | null;
     occurred_at: string;
   }[];
+  const completions = (completionsRes.data ?? []) as {
+    youtube_id: string;
+    video_name: string | null;
+    category_badge: string | null;
+  }[];
   const acceptances = (acceptancesRes.data ?? []) as {
     user_id: string;
     agreement_version: string;
@@ -227,6 +248,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   for (const f of favorites) allIdsForTitles.add(f.video_id);
   for (const r of reviews) allIdsForTitles.add(r.youtube_id);
   for (const c of copyClicks) allIdsForTitles.add(c.youtube_id);
+  for (const c of completions) allIdsForTitles.add(c.youtube_id);
   const ytTitles = await fetchYouTubeTitles(Array.from(allIdsForTitles));
 
   // --- Totals ---
@@ -361,6 +383,43 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     .sort((a, b) => b.clicks - a.clicks)
     .slice(0, 15);
 
+  // --- Top completed videos (watched to the end) ---
+  const completionCountByVideo = new Map<
+    string,
+    { name: string | null; category: string | null; completions: number }
+  >();
+  for (const c of completions) {
+    const existing = completionCountByVideo.get(c.youtube_id);
+    if (existing) {
+      existing.completions += 1;
+      if (!existing.name && c.video_name) existing.name = c.video_name;
+      if (!existing.category && c.category_badge)
+        existing.category = c.category_badge;
+    } else {
+      completionCountByVideo.set(c.youtube_id, {
+        name: c.video_name,
+        category: c.category_badge,
+        completions: 1,
+      });
+    }
+  }
+  const topCompletions = Array.from(completionCountByVideo.entries())
+    .map(([youtube_id, c]) => {
+      const views = viewCountByVideo.get(youtube_id)?.views ?? 0;
+      return {
+        youtube_id,
+        video_name: c.name,
+        youtube_title: ytTitles[youtube_id] ?? null,
+        category_badge: c.category,
+        completions: c.completions,
+        views,
+        completion_rate:
+          views > 0 ? Math.round((c.completions / views) * 100) : 0,
+      };
+    })
+    .sort((a, b) => b.completions - a.completions)
+    .slice(0, 15);
+
   // --- Detailed favorites breakdown ---
   // Deduplicate by video_id so each video appears once with its total save
   // count, then sort by most members (saves) descending.
@@ -473,11 +532,13 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       totalFavorites: favorites.length,
       totalReviews: reviews.length,
       totalCopyLinkClicks: copyClicks.length,
+      totalVideoCompletions: completions.length,
     },
     topVideos,
     topCategories,
     topFavorites,
     topCopyLinkClicks,
+    topCompletions,
     favoriteDetails,
     videoRatings,
     recentReviews,

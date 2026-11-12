@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShoppingBag, ExternalLink, Info, Play, X } from "lucide-react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
+import { useShareTracking } from "@/lib/share-tracking";
 
 type BundleData = { affiliateId: string | null; videoIds: string[] };
 type VideoMeta = {
@@ -120,15 +121,32 @@ function BundleVideoBlock({
   youtubeId,
   displayTitle,
   buyNowUrl,
+  shareToken,
+  onComplete,
+  onBuyClick,
 }: {
   youtubeId: string;
   displayTitle: string;
   buyNowUrl: string;
+  shareToken: string;
+  onComplete: () => void;
+  onBuyClick: () => void;
 }) {
   const item = findVideoItem(youtubeId);
   const isLandscape = item?.isLandscape ?? false;
   const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";
   const [showFullscreen, setShowFullscreen] = useState(false);
+
+  // Track completion (watched to the end) via the YouTube IFrame API. Only
+  // attaches while the fullscreen player is open — never interferes with
+  // playback. Best-effort: a failed track never blocks the video.
+  const fullscreenIframeRef = useRef<HTMLIFrameElement | null>(null);
+  useYouTubeCompletion(
+    fullscreenIframeRef,
+    youtubeId,
+    onComplete,
+    showFullscreen,
+  );
 
   return (
     <div className="space-y-4">
@@ -163,6 +181,7 @@ function BundleVideoBlock({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Buy ${displayTitle} on Life's Abundance`}
+          onClick={onBuyClick}
         >
           <ShoppingBag className="mr-2 h-5 w-5" />
           Buy Now
@@ -188,8 +207,9 @@ function BundleVideoBlock({
           >
             <iframe
               key={youtubeId}
+              ref={fullscreenIframeRef}
               className="absolute inset-0 h-full w-full overflow-hidden rounded-lg"
-              src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=1&playsinline=1&modestbranding=1`}
+              src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=1&playsinline=1&modestbranding=1&enablejsapi=1`}
               title={displayTitle}
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -215,6 +235,13 @@ function BundlePage() {
   const videoIds = data.videoIds;
   const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
   const isMobile = useIsMobile();
+  const { trackView, trackBuyClick, trackCompletion } = useShareTracking();
+
+  // Record a page view attributed to the sharing rep on mount. Fire-and-forget.
+  useEffect(() => {
+    trackView({ token, pageType: "bundle", youtubeId: videoIds[0] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   const titleFor = (youtubeId: string) => {
     const meta = metas.find((m) => m.youtubeId === youtubeId);
@@ -243,6 +270,13 @@ function BundlePage() {
                 youtubeId={youtubeId}
                 displayTitle={titleFor(youtubeId)}
                 buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
+                shareToken={token}
+                onComplete={() =>
+                  trackCompletion({ token, pageType: "bundle", youtubeId })
+                }
+                onBuyClick={() =>
+                  trackBuyClick({ token, pageType: "bundle", youtubeId })
+                }
               />
             ))}
           </div>
@@ -256,6 +290,13 @@ function BundlePage() {
                     youtubeId={youtubeId}
                     displayTitle={titleFor(youtubeId)}
                     buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
+                    shareToken={token}
+                    onComplete={() =>
+                      trackCompletion({ token, pageType: "bundle", youtubeId })
+                    }
+                    onBuyClick={() =>
+                      trackBuyClick({ token, pageType: "bundle", youtubeId })
+                    }
                   />
                 </CarouselItem>
               ))}

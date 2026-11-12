@@ -31,11 +31,7 @@ function loadYouTubeAPI(): Promise<any> {
   apiPromise = new Promise((resolve) => {
     // The API calls this global when it finishes loading.
     window.onYouTubeIframeAPIReady = () => resolve(window.YT);
-    if (
-      !document.querySelector(
-        'script[src*="youtube.com/iframe_api"]',
-      )
-    ) {
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
       const tag = document.createElement("script");
       tag.src = "https://www.youtube.com/iframe_api";
       document.head.appendChild(tag);
