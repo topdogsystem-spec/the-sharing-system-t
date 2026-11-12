@@ -1,0 +1,213 @@
+// Server-only data layer for the rep-facing analytics dashboard. Reads the
+// calling rep's own share_page_events + their minted share_tokens /
+// share_bundles, using the admin client (bypasses RLS) — only ever reached
+// after the calling server function has verified the caller's identity via
+// requireSupabaseAuth, and all queries are scoped to that caller's user_id.
+
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { findVideoName } from "@/components/videoCategories";
+
+export type RepPageRow = {
+  token: string;
+  pageType: "video" | "bundle";
+  youtubeId: string | null;
+  videoName: string | null;
+  views: number;
+  buyClicks: number;
+  uniqueVisitors: number;
+  ctr: number; // 0-100
+  createdAt: string;
+};
+
+export type RepDashboardData = {
+  totals: {
+    singleShares: number;
+    bundleShares: number;
+    pageViews: number;
+    buyClicks: number;
+    uniqueVisitors: number;
+    ctr: number; // 0-100
+  };
+  topPages: RepPageRow[];
+  viewsOverTime: { date: string; views: number; buyClicks: number }[];
+  recentLinks: RepPageRow[];
+};
+
+type EventRow = {
+  page_type: "video" | "bundle";
+  share_token: string | null;
+  event_type: "view" | "buy_click";
+  youtube_id: string | null;
+  visitor_id: string | null;
+  occurred_at: string;
+};
+
+type TokenRow = { token: string; youtube_id: string; created_at: string };
+type BundleRow = {
+  token: string;
+  video_ids: string[];
+  created_at: string;
+};
+
+// Loosely-typed query helper. share_page_events is not yet reflected in the
+// generated Supabase types, so we query by table name and cast the rows to
+// our explicit shapes below.
+type LooseResult = { data: unknown[] | null; error: unknown };
+const looseFrom = (table: string, columns: string, userId: string) =>
+  (
+    supabaseAdmin as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (col: string, val: string) => PromiseLike<LooseResult>;
+        };
+      };
+    }
+  )
+    .from(table)
+    .select(columns)
+    .eq("user_id", userId);
+
+export async function getRepDashboardData(
+  userId: string,
+): Promise<RepDashboardData> {
+  const [eventsRes, tokensRes, bundlesRes] = await Promise.all([
+    looseFrom(
+      "share_page_events",
+      "page_type, share_token, event_type, youtube_id, visitor_id, occurred_at",
+      userId,
+    ),
+    looseFrom("share_tokens", "token, youtube_id, created_at", userId),
+    looseFrom("share_bundles", "token, video_ids, created_at", userId),
+  ]);
+
+  const events = (eventsRes.data ?? []) as unknown as EventRow[];
+  const tokens = (tokensRes.data ?? []) as unknown as TokenRow[];
+  const bundles = (bundlesRes.data ?? []) as unknown as BundleRow[];
+
+  // Build a lookup from token -> { pageType, youtubeId, videoName, createdAt }.
+  type LinkMeta = {
+    pageType: "video" | "bundle";
+    youtubeId: string | null;
+    videoName: string | null;
+    createdAt: string;
+  };
+  const linkByToken = new Map<string, LinkMeta>();
+  for (const t of tokens) {
+    linkByToken.set(t.token, {
+      pageType: "video",
+      youtubeId: t.youtube_id,
+      videoName: findVideoName(t.youtube_id) ?? null,
+      createdAt: t.created_at,
+    });
+  }
+  for (const b of bundles) {
+    const firstId = b.video_ids?.[0] ?? null;
+    linkByToken.set(b.token, {
+      pageType: "bundle",
+      youtubeId: firstId,
+      videoName: firstId ? (findVideoName(firstId) ?? null) : null,
+      createdAt: b.created_at,
+    });
+  }
+
+  // Aggregate events per share token.
+  const aggByToken = new Map<
+    string,
+    {
+      views: number;
+      buyClicks: number;
+      visitors: Set<string>;
+    }
+  >();
+  for (const e of events) {
+    const tk = e.share_token;
+    if (!tk) continue;
+    const a = aggByToken.get(tk) ?? {
+      views: 0,
+      buyClicks: 0,
+      visitors: new Set<string>(),
+    };
+    if (e.event_type === "view") {
+      a.views += 1;
+      if (e.visitor_id) a.visitors.add(e.visitor_id);
+    } else {
+      a.buyClicks += 1;
+    }
+    aggByToken.set(tk, a);
+  }
+
+  const buildRow = (token: string): RepPageRow => {
+    const meta = linkByToken.get(token);
+    const a = aggByToken.get(token);
+    const views = a?.views ?? 0;
+    const buyClicks = a?.buyClicks ?? 0;
+    const uniqueVisitors = a?.visitors.size ?? 0;
+    return {
+      token,
+      pageType: meta?.pageType ?? "video",
+      youtubeId: meta?.youtubeId ?? null,
+      videoName: meta?.videoName ?? null,
+      views,
+      buyClicks,
+      uniqueVisitors,
+      ctr: views > 0 ? Math.round((buyClicks / views) * 100) : 0,
+      createdAt: meta?.createdAt ?? new Date().toISOString(),
+    };
+  };
+
+  // Every link the rep has minted, with its stats (zero views included).
+  const allRows = [
+    ...tokens.map((t) => buildRow(t.token)),
+    ...bundles.map((b) => buildRow(b.token)),
+  ];
+
+  const topPages = [...allRows]
+    .sort((a, b) => b.views - a.views || b.buyClicks - a.buyClicks)
+    .slice(0, 10);
+
+  const recentLinks = [...allRows]
+    .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1))
+    .slice(0, 10);
+
+  // Views + buy clicks over the last 14 days (by calendar day).
+  const dayMap = new Map<string, { views: number; buyClicks: number }>();
+  const today = new Date();
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    dayMap.set(key, { views: 0, buyClicks: 0 });
+  }
+  for (const e of events) {
+    const key = e.occurred_at.slice(0, 10);
+    const entry = dayMap.get(key);
+    if (!entry) continue; // older than 14 days
+    if (e.event_type === "view") entry.views += 1;
+    else entry.buyClicks += 1;
+  }
+  const viewsOverTime = Array.from(dayMap.entries()).map(([date, v]) => ({
+    date,
+    views: v.views,
+    buyClicks: v.buyClicks,
+  }));
+
+  const pageViews = events.filter((e) => e.event_type === "view").length;
+  const buyClicks = events.filter((e) => e.event_type === "buy_click").length;
+  const uniqueVisitors = new Set(
+    events.filter((e) => e.visitor_id).map((e) => e.visitor_id),
+  ).size;
+
+  return {
+    totals: {
+      singleShares: tokens.length,
+      bundleShares: bundles.length,
+      pageViews,
+      buyClicks,
+      uniqueVisitors,
+      ctr: pageViews > 0 ? Math.round((buyClicks / pageViews) * 100) : 0,
+    },
+    topPages,
+    viewsOverTime,
+    recentLinks,
+  };
+}

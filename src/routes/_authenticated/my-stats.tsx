@@ -1,0 +1,395 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useEffect } from "react";
+import {
+  Share2,
+  Eye,
+  MousePointerClick,
+  Users,
+  TrendingUp,
+  ArrowLeft,
+  Loader2,
+  Link2,
+  Layers,
+  Percent,
+  ExternalLink,
+} from "lucide-react";
+
+import { useServerFn } from "@tanstack/react-start";
+import { getRepDashboard } from "@/lib/rep-dashboard.functions";
+import type { RepDashboardData } from "@/lib/rep-dashboard.server";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+export const Route = createFileRoute("/_authenticated/my-stats")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "My Share Stats — The Sharing System" },
+      {
+        name: "description",
+        content: "Your share page analytics: views, Buy Now clicks, and more.",
+      },
+      {
+        property: "og:title",
+        content: "My Share Stats — The Sharing System",
+      },
+      {
+        property: "og:description",
+        content: "Your share page analytics: views, Buy Now clicks, and more.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: RepStatsPage,
+});
+
+function RepStatsPage() {
+  const fetchStats = useServerFn(getRepDashboard);
+  const [data, setData] = useState<RepDashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const result = await fetchStats();
+        if (active) setData(result);
+      } catch (err) {
+        if (active)
+          setError(
+            err instanceof Error ? err.message : "Failed to load your stats.",
+          );
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 text-center pt-16">
+        <h1 className="font-heading text-2xl font-bold">Couldn't load stats</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">{error}</p>
+        <Button asChild variant="outline">
+          <Link to="/">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to library
+          </Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
+  const maxDaily = Math.max(1, ...data.viewsOverTime.map((d) => d.views));
+
+  return (
+    <div className="min-h-screen bg-background font-sans">
+      <SiteHeader />
+      <main className="container mx-auto max-w-5xl px-4 pb-12 pt-24">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <TrendingUp className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="font-heading text-2xl font-bold">My Share Stats</h1>
+            <p className="text-sm text-muted-foreground">
+              How your shared video pages are performing.
+            </p>
+          </div>
+        </div>
+
+        {/* Premium upgrade banner — enticement for non-paying reps.
+            The gate isn't active yet, so everyone sees their real data;
+            this plants the seed that this is a premium feature. */}
+        <div className="mb-8 overflow-hidden rounded-xl border border-primary/30 bg-gradient-to-r from-primary/10 to-primary/5 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                <TrendingUp className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  You&apos;re previewing a premium feature
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Share Stats is part of the upcoming paid upgrade. Enjoy full
+                  access now — a subscription will be required to keep these
+                  analytics once the paid plan launches.
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-primary-foreground">
+              Premium
+            </span>
+          </div>
+        </div>
+
+        {/* Overview cards */}
+        <section className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+          <StatCard
+            icon={<Link2 className="h-5 w-5" />}
+            label="Single-video pages"
+            value={data.totals.singleShares}
+          />
+          <StatCard
+            icon={<Layers className="h-5 w-5" />}
+            label="Multi-video bundles"
+            value={data.totals.bundleShares}
+          />
+          <StatCard
+            icon={<Eye className="h-5 w-5" />}
+            label="Total page views"
+            value={data.totals.pageViews}
+          />
+          <StatCard
+            icon={<MousePointerClick className="h-5 w-5" />}
+            label="Buy Now clicks"
+            value={data.totals.buyClicks}
+          />
+          <StatCard
+            icon={<Users className="h-5 w-5" />}
+            label="Unique visitors"
+            value={data.totals.uniqueVisitors}
+          />
+          <StatCard
+            icon={<Percent className="h-5 w-5" />}
+            label="Click-through rate"
+            value={data.totals.ctr}
+            suffix="%"
+          />
+        </section>
+
+        {/* Views over time */}
+        <section className="mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-lg">
+                Views &amp; Buy Now clicks (last 14 days)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex h-40 items-end gap-1.5">
+                {data.viewsOverTime.map((d) => {
+                  const viewH = Math.round((d.views / maxDaily) * 100);
+                  const clickMax = Math.max(
+                    1,
+                    ...data.viewsOverTime.map((x) => x.buyClicks),
+                  );
+                  const clickH = Math.round((d.buyClicks / clickMax) * 100);
+                  return (
+                    <div
+                      key={d.date}
+                      className="group relative flex flex-1 flex-col items-center justify-end gap-0.5"
+                      title={`${d.date}: ${d.views} views, ${d.buyClicks} clicks`}
+                    >
+                      <div
+                        className="w-full rounded-t bg-primary/30"
+                        style={{ height: `${clickH}%` }}
+                      />
+                      <div
+                        className="w-full rounded-t bg-primary"
+                        style={{ height: `${viewH}%` }}
+                      />
+                      <span className="mt-1 hidden text-[10px] text-muted-foreground sm:block">
+                        {d.date.slice(5)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-3 flex items-center gap-4 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm bg-primary" />
+                  Views
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm bg-primary/30" />
+                  Buy Now clicks
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Top performing pages */}
+        <section className="mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-lg">
+                Top performing pages
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.topPages.length === 0 ? (
+                <EmptyState text="You haven't shared any pages yet. Use Copy Page on a video to create your first shareable link." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
+                        <th className="pb-2 pr-4 font-medium">Page</th>
+                        <th className="pb-2 pr-4 font-medium">Views</th>
+                        <th className="pb-2 pr-4 font-medium">Buy clicks</th>
+                        <th className="pb-2 pr-4 font-medium">Visitors</th>
+                        <th className="pb-2 font-medium">CTR</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.topPages.map((p) => (
+                        <tr key={p.token} className="border-b last:border-0">
+                          <td className="py-2 pr-4">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                                  p.pageType === "bundle"
+                                    ? "bg-primary/10 text-primary"
+                                    : "bg-secondary text-muted-foreground"
+                                }`}
+                              >
+                                {p.pageType === "bundle" ? "Bundle" : "Video"}
+                              </span>
+                              <span className="truncate font-medium">
+                                {p.videoName ?? "Video"}
+                              </span>
+                              {p.youtubeId && (
+                                <a
+                                  href={`https://www.youtube.com/watch?v=${p.youtubeId}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-muted-foreground/60 hover:text-primary"
+                                  aria-label="Open on YouTube"
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </a>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-2 pr-4 tabular-nums">{p.views}</td>
+                          <td className="py-2 pr-4 tabular-nums">
+                            {p.buyClicks}
+                          </td>
+                          <td className="py-2 pr-4 tabular-nums">
+                            {p.uniqueVisitors}
+                          </td>
+                          <td className="py-2 tabular-nums font-medium text-primary">
+                            {p.ctr}%
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Recently created links */}
+        <section className="mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading text-lg">
+                Recently created links
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.recentLinks.length === 0 ? (
+                <EmptyState text="No share links created yet." />
+              ) : (
+                <ul className="space-y-2">
+                  {data.recentLinks.map((p) => (
+                    <li
+                      key={p.token}
+                      className="flex items-center justify-between gap-3 text-sm"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            p.pageType === "bundle"
+                              ? "bg-primary/10 text-primary"
+                              : "bg-secondary text-muted-foreground"
+                          }`}
+                        >
+                          {p.pageType === "bundle" ? "Bundle" : "Video"}
+                        </span>
+                        <span className="truncate font-medium">
+                          {p.videoName ?? "Video"}
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {new Date(p.createdAt).toLocaleDateString()} · {p.views}{" "}
+                        views
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
+        <div className="flex justify-center">
+          <Button asChild variant="outline">
+            <Link to="/">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to library
+            </Link>
+          </Button>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function StatCard({
+  icon,
+  label,
+  value,
+  suffix,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: number;
+  suffix?: string;
+}) {
+  return (
+    <Card className="border-border/60">
+      <CardContent className="p-4">
+        <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          {icon}
+        </div>
+        <p className="text-2xl font-bold tabular-nums">
+          {value}
+          {suffix}
+        </p>
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function EmptyState({ text }: { text: string }) {
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+      <Share2 className="h-4 w-4" />
+      {text}
+    </div>
+  );
+}
