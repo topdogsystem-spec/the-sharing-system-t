@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShoppingBag, ExternalLink, Info, Loader2 } from "lucide-react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
@@ -11,6 +11,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { resolveShareToken } from "@/lib/share-tokens.functions";
 import { getYouTubeVideoMeta } from "@/lib/youtube-meta.functions";
 import { getVideoPageConfig } from "@/lib/videoPageConfig";
+import { useShareTracking } from "@/lib/share-tracking";
+import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 import {
   Accordion,
   AccordionItem,
@@ -80,11 +82,21 @@ function VideoPage() {
   const { data: meta } = useSuspenseQuery(youtubeMetaOptions(youtubeId));
 
   const resolveToken = useServerFn(resolveShareToken);
+  const { trackView, trackBuyClick, trackCompletion } = useShareTracking();
   const [tokenAffiliateId, setTokenAffiliateId] = useState<string | null>(null);
+  const [shareToken, setShareToken] = useState<string | null>(null);
   const [profileAffiliateId, setProfileAffiliateId] = useState<string | null>(
     null,
   );
   const [ready, setReady] = useState(false);
+
+  // IFrame API ref for completion tracking on the share page.
+  const videoIframeRef = useRef<HTMLIFrameElement | null>(null);
+  useYouTubeCompletion(videoIframeRef, youtubeId, () => {
+    if (shareToken) {
+      trackCompletion({ token: shareToken, pageType: "video", youtubeId });
+    }
+  });
 
   const videoItem = findVideoItem(youtubeId);
   const videoName = findVideoName(youtubeId);
@@ -110,12 +122,16 @@ function VideoPage() {
       const url = new URL(window.location.href);
       const t = url.searchParams.get("t");
       if (t) {
+        setShareToken(t);
         try {
           const aff = await resolveToken({ data: { token: t } });
           if (active && aff) setTokenAffiliateId(aff);
         } catch {
           // invalid / unknown tokens resolve to no credit
         }
+        // Record a page view attributed to the sharing rep via their token.
+        // Fire-and-forget — never blocks the page.
+        trackView({ token: t, pageType: "video", youtubeId });
       }
 
       const {
@@ -149,8 +165,9 @@ function VideoPage() {
     <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
       <div className={`${aspectClass} w-full`}>
         <iframe
+          ref={videoIframeRef}
           className="absolute inset-0 h-full w-full"
-          src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1`}
+          src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1&enablejsapi=1`}
           title={displayTitle}
           frameBorder="0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -231,6 +248,15 @@ function VideoPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Buy ${displayTitle} on Life's Abundance`}
+                onClick={() => {
+                  if (shareToken) {
+                    trackBuyClick({
+                      token: shareToken,
+                      pageType: "video",
+                      youtubeId,
+                    });
+                  }
+                }}
               >
                 <ShoppingBag className="mr-2 h-5 w-5" />
                 Buy Now

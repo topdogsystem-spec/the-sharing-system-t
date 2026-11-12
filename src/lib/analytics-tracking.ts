@@ -45,3 +45,23 @@ export const trackCopyLinkClick = async (params: {
     category_badge: params.categoryBadge ?? null,
   });
 };
+
+// Record a video completion (watched to the end) for the currently signed-in
+// user. Called from the video card via the YouTube IFrame API onStateChange
+// ENDED event. watchPct is 1.0 for a fully watched video.
+export const trackVideoCompletion = async (params: {
+  userId: string;
+  youtubeId: string;
+  videoName?: string;
+  categoryBadge?: string;
+  watchPct?: number;
+}) => {
+  if (!params.userId || !params.youtubeId) return;
+  await supabase.from("video_completions").insert({
+    user_id: params.userId,
+    youtube_id: params.youtubeId,
+    video_name: params.videoName ?? null,
+    category_badge: params.categoryBadge ?? null,
+    watch_pct: params.watchPct ?? 1.0,
+  });
+};

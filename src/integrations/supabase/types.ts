@@ -208,6 +208,7 @@ export type Database = {
           share_token: string | null
           user_id: string
           visitor_id: string | null
+          watch_pct: number | null
           youtube_id: string | null
         }
         Insert: {
@@ -218,6 +219,7 @@ export type Database = {
           share_token?: string | null
           user_id: string
           visitor_id?: string | null
+          watch_pct?: number | null
           youtube_id?: string | null
         }
         Update: {
@@ -228,6 +230,7 @@ export type Database = {
           share_token?: string | null
           user_id?: string
           visitor_id?: string | null
+          watch_pct?: number | null
           youtube_id?: string | null
         }
         Relationships: []
@@ -295,6 +298,36 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      video_completions: {
+        Row: {
+          category_badge: string | null
+          id: string
+          occurred_at: string
+          user_id: string
+          video_name: string | null
+          watch_pct: number
+          youtube_id: string
+        }
+        Insert: {
+          category_badge?: string | null
+          id?: string
+          occurred_at?: string
+          user_id: string
+          video_name?: string | null
+          watch_pct?: number
+          youtube_id: string
+        }
+        Update: {
+          category_badge?: string | null
+          id?: string
+          occurred_at?: string
+          user_id?: string
+          video_name?: string | null
+          watch_pct?: number
+          youtube_id?: string
         }
         Relationships: []
       }

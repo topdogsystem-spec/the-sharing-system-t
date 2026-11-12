@@ -1,0 +1,102 @@
+// YouTube IFrame Player API hook for non-invasive completion tracking.
+//
+// The API attaches to an EXISTING <iframe> (the iframe's src must include
+// enablejsapi=1) and listens for player state changes. It does NOT replace
+// or reload the iframe, so there is zero visual change to the viewing
+// experience — we only gain the ability to detect when a video ends.
+//
+// On the ENDED state (the viewer reached the end of the video) the
+// `onComplete` callback fires once per mount.
+
+import { useEffect, useRef } from "react";
+
+// Minimal typing for the YouTube IFrame API global.
+declare global {
+  interface Window {
+    YT?: any;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+// Singleton promise so the IFrame API script is loaded exactly once.
+let apiPromise: Promise<any> | null = null;
+
+function loadYouTubeAPI(): Promise<any> {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("no window"));
+  }
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  if (apiPromise) return apiPromise;
+
+  apiPromise = new Promise((resolve) => {
+    // The API calls this global when it finishes loading.
+    window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+    if (
+      !document.querySelector(
+        'script[src*="youtube.com/iframe_api"]',
+      )
+    ) {
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    }
+  });
+  return apiPromise;
+}
+
+/**
+ * Attach YouTube IFrame API state-change tracking to an existing iframe.
+ *
+ * @param iframeRef   Ref to the <iframe> element (must have enablejsapi=1 in src)
+ * @param videoId     YouTube video id (re-attaches when it changes)
+ * @param onComplete  Fires once when the video reaches the end (state 0)
+ * @param enabled     Only attach when true (e.g. when interactive / dialog open)
+ */
+export function useYouTubeCompletion(
+  iframeRef: React.RefObject<HTMLIFrameElement | null>,
+  videoId: string,
+  onComplete: () => void,
+  enabled = true,
+) {
+  // Keep the latest callback without re-triggering the effect.
+  const callbackRef = useRef(onComplete);
+  callbackRef.current = onComplete;
+
+  useEffect(() => {
+    if (!enabled) return;
+    let destroyed = false;
+    let fired = false;
+    let player: any = null;
+
+    loadYouTubeAPI()
+      .then((YT) => {
+        if (destroyed || !iframeRef.current) return;
+        try {
+          player = new YT.Player(iframeRef.current, {
+            events: {
+              onStateChange: (e: { data: number }) => {
+                // YT.PlayerState.ENDED === 0
+                if (e.data === 0 && !fired) {
+                  fired = true;
+                  callbackRef.current();
+                }
+              },
+            },
+          });
+        } catch {
+          // If the API can't attach (e.g. iframe already gone), ignore.
+        }
+      })
+      .catch(() => {
+        // API failed to load — tracking is best-effort, never block playback.
+      });
+
+    return () => {
+      destroyed = true;
+      // Do NOT call player.destroy() — it would remove the iframe that
+      // React owns. Just drop the reference; React unmounts the iframe.
+      player = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videoId, enabled]);
+}

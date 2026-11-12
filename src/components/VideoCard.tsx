@@ -4,10 +4,15 @@ import { Check, Copy, Heart, Play, Star, X } from "lucide-react";
 import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
 import { supabase } from "@/integrations/supabase/client";
-import { trackVideoView, trackCopyLinkClick } from "@/lib/analytics-tracking";
+import {
+  trackVideoView,
+  trackCopyLinkClick,
+  trackVideoCompletion,
+} from "@/lib/analytics-tracking";
 import { buildShareUrl } from "@/lib/productLinks";
 import { useServerFn } from "@tanstack/react-start";
 import { mintShareToken } from "@/lib/share-tokens.functions";
+import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 import {
   Dialog,
   DialogContent,
@@ -110,6 +115,22 @@ export const VideoCard = ({
     });
   };
 
+  // Record a video completion (watched to the end) for analytics.
+  // Fire-and-forget; only records for a signed-in user. Called once per
+  // completed playback via the YouTube IFrame API ENDED event.
+  const recordCompletion = () => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        void trackVideoCompletion({
+          userId: data.user.id,
+          youtubeId: item.id,
+          videoName: item.name,
+          categoryBadge: category.badge,
+        });
+      }
+    });
+  };
+
   // Record a Copy Link click for analytics. Fire-and-forget; only records
   // for a signed-in user. Called once per copy interaction.
   const recordCopyLink = () => {
@@ -124,6 +145,24 @@ export const VideoCard = ({
       }
     });
   };
+
+  // YouTube IFrame API refs for completion tracking. The inline iframe is
+  // tracked only when interactive (desktop) to avoid attaching to every
+  // carousel card at once. The fullscreen iframe is tracked while open.
+  const inlineIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const fullscreenIframeRef = useRef<HTMLIFrameElement | null>(null);
+  useYouTubeCompletion(
+    inlineIframeRef,
+    item.id,
+    recordCompletion,
+    isInteractive && !isMobile,
+  );
+  useYouTubeCompletion(
+    fullscreenIframeRef,
+    item.id,
+    recordCompletion,
+    showFullscreen,
+  );
 
   // Distinguish a tap (open fullscreen) from a drag (scroll the carousel) on
   // touch devices so the overlay button doesn't hijack carousel scrolling.
@@ -187,8 +226,9 @@ export const VideoCard = ({
           </div>
         )}
         <iframe
+          ref={inlineIframeRef}
           className="absolute inset-0 w-full h-full"
-          src={`https://www.youtube.com/embed/${item.id}?rel=0`}
+          src={`https://www.youtube.com/embed/${item.id}?rel=0&enablejsapi=1`}
           title={category.badge}
           frameBorder="0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -452,8 +492,9 @@ export const VideoCard = ({
           >
             <iframe
               key={item.id}
+              ref={fullscreenIframeRef}
               className="absolute inset-0 h-full w-full overflow-hidden rounded-lg"
-              src={`https://www.youtube.com/embed/${item.id}?rel=0&autoplay=1&playsinline=1&modestbranding=1`}
+              src={`https://www.youtube.com/embed/${item.id}?rel=0&autoplay=1&playsinline=1&modestbranding=1&enablejsapi=1`}
               title={item.name || category.badge}
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ShoppingBag, ExternalLink, Info, Play, X } from "lucide-react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
@@ -23,6 +23,7 @@ import {
   DialogClose,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 
 type BundleData = { affiliateId: string | null; videoIds: string[] };
 type VideoMeta = {
