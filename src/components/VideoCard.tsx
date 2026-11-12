@@ -294,7 +294,7 @@ export const VideoCard = ({
         <div className="h-[14px]" aria-hidden="true" />
       )}
       <label
-        className={`-mt-1 flex items-center justify-center gap-2 text-xs select-none ${
+        className={`-mt-3 flex items-center justify-center gap-2 text-xs select-none ${
           hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
         }`}
         title={
