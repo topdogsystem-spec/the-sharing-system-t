@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Carousel,
   CarouselContent,
@@ -132,7 +132,7 @@ export const VideoCarousel = ({
         style={
           {
             ["--arrow-top" as any]: arrowTop != null ? `${arrowTop}px` : "50%",
-          } as React.CSSProperties
+          } as CSSProperties
         }
       >
         <CarouselContent>

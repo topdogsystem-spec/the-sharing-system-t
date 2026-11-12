@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
+import type { ReactNode } from "react";
 import {
   Share2,
   Users,
@@ -370,7 +371,7 @@ function StatCard({
   value,
   hint,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   label: string;
   value: number;
   hint?: string;
