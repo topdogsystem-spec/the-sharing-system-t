@@ -127,11 +127,9 @@ export const VideoCard = ({
   const num = item.num ?? findVideoNum(category.badge, item.id);
 
   // Record a video view (play) for analytics. Fire-and-forget; only records
-  // for a signed-in user. Called once per play interaction. Also marks this
-  // card instance as viewed so the Watched checkbox becomes enabled.
+  // for a signed-in user. Called once per play interaction. This does NOT
+  // enable the Watched checkbox — that only happens on full completion.
   const recordView = () => {
-    sessionViewed.add(item.id);
-    setHasViewed(true);
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         void trackVideoView({
@@ -144,10 +142,14 @@ export const VideoCard = ({
     });
   };
 
-  // Record a video completion (watched to the end) for analytics.
-  // Fire-and-forget; only records for a signed-in user. Called once per
-  // completed playback via the YouTube IFrame API ENDED event.
+  // Record a video completion (watched to the end) for analytics AND enable
+  // the Watched checkbox. Fire-and-forget for analytics; only records for a
+  // signed-in user. Called once per completed playback via the YouTube IFrame
+  // API ENDED event. The checkbox stays disabled until the video is fully
+  // watched, so members can't pre-check without finishing the video.
   const recordCompletion = () => {
+    sessionViewed.add(item.id);
+    setHasViewed(true);
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         void trackVideoCompletion({
