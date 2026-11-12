@@ -152,7 +152,15 @@ function BundleVideoBlock({
       <h2 className="font-heading text-lg font-bold text-primary">
         {displayTitle}
       </h2>
-      <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
+      <div
+        className={`relative w-full overflow-hidden rounded-2xl bg-black shadow-lg ${
+          isLandscape
+            ? ""
+            : // Portrait (9:16): cap the height so the video plus the Buy
+              // Now button below always fit within the desktop viewport.
+              "mx-auto max-w-[min(100%,calc((100dvh-320px)*9/16))]"
+        }`}
+      >
         <div className={`${aspectClass} w-full`}>
           <button
             type="button"
