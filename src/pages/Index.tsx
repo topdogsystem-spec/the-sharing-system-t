@@ -316,7 +316,15 @@ const Index = () => {
                       {total}
                     </span>
                     {done === total && total > 0 && (
-                      <span className="ml-1 text-xs">✓</span>
+                      <span
+                        className={`ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-bold ${
+                          !searchActive && activeCategory === category.badge
+                            ? "bg-primary-foreground/25 text-primary-foreground"
+                            : "bg-primary/20 text-primary"
+                        }`}
+                      >
+                        ✓
+                      </span>
                     )}
                   </button>
                 );
@@ -340,6 +348,26 @@ const Index = () => {
                 )}
               </button>
             </div>
+
+            {/* Watched progress for the active category */}
+            {!searchActive && !isFavoritesCategory && (
+              <div className="text-center text-sm text-muted-foreground">
+                {(() => {
+                  const ids = categoryVideoIds(activeCategoryData);
+                  const total = ids.size;
+                  const done = [...ids].filter((id) => watched.has(id)).length;
+                  return done === total ? (
+                    <span className="font-medium text-primary">
+                      All {total} watched ✓
+                    </span>
+                  ) : (
+                    <>
+                      {done} of {total} watched
+                    </>
+                  );
+                })()}
+              </div>
+            )}
 
             {/* Sub-category buttons */}
             {!searchActive && activeCategoryData.subCategories && (
@@ -378,27 +406,6 @@ const Index = () => {
                     : `No videos found for "${searchQuery}"`}
                 </div>
               )}
-              {!searchActive &&
-                !isFavoritesCategory &&
-                displayVideos.length > 0 &&
-                (() => {
-                  const ids = new Set(displayVideos.map((v) => v.id));
-                  const total = ids.size;
-                  const done = [...ids].filter((id) => watched.has(id)).length;
-                  return (
-                    <div className="text-center text-sm text-muted-foreground">
-                      {done === total ? (
-                        <span className="font-medium text-primary">
-                          All {total} watched ✓
-                        </span>
-                      ) : (
-                        <>
-                          {done} of {total} watched
-                        </>
-                      )}
-                    </div>
-                  );
-                })()}
               <VideoCarousel
                 displayVideos={displayVideos}
                 searchActive={searchActive}
