@@ -154,7 +154,7 @@ export const VideoCarousel = ({
             return (
               <CarouselItem
                 key={j}
-                className="basis-[40%] md:basis-1/3 lg:basis-1/4"
+                className="basis-[85%] md:basis-1/3 lg:basis-1/4"
               >
                 <VideoCard
                   item={item}
