@@ -21,6 +21,9 @@ import type { RepDashboardData } from "@/lib/rep-dashboard.server";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "sonner";
+import { updateShareRecipientName } from "@/lib/share-tokens.functions";
+import { format } from "date-fns";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
   ssr: false,
@@ -52,6 +55,38 @@ function RepStatsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAllTop, setShowAllTop] = useState(false);
+  const [editingToken, setEditingToken] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const updateRecipient = useServerFn(updateShareRecipientName);
+
+  async function saveRecipientName(
+    token: string,
+    pageType: "video" | "bundle",
+  ) {
+    const name = editValue.trim();
+    setSavingName(true);
+    try {
+      await updateRecipient({
+        data: { token, pageType, recipientName: name || undefined },
+      });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              topPages: prev.topPages.map((p) =>
+                p.token === token ? { ...p, recipientName: name || null } : p,
+              ),
+            }
+          : prev,
+      );
+      setEditingToken(null);
+    } catch {
+      toast.error("Could not save the name.");
+    } finally {
+      setSavingName(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -235,7 +270,7 @@ function RepStatsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="font-heading text-lg">
-                Top performing videos
+                Videos Sent
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -252,7 +287,7 @@ function RepStatsPage() {
                           <th className="pb-2 pr-4 font-medium">Views</th>
                           <th className="pb-2 pr-4 font-medium">Buy clicks</th>
                           <th className="pb-2 pr-4 font-medium">Completions</th>
-                          <th className="pb-2 font-medium">CTR</th>
+                          <th className="pb-2 font-medium">Created</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -280,14 +315,46 @@ function RepStatsPage() {
                                 >
                                   {isBundle ? "Bundle" : "Video"}
                                 </span>
-                                {p.recipientName ? (
-                                  <span className="block font-medium text-foreground">
-                                    {p.recipientName}
-                                  </span>
+                                {editingToken === p.token ? (
+                                  <input
+                                    autoFocus
+                                    value={editValue}
+                                    onChange={(e) =>
+                                      setEditValue(e.target.value)
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter")
+                                        void saveRecipientName(
+                                          p.token,
+                                          p.pageType,
+                                        );
+                                      if (e.key === "Escape")
+                                        setEditingToken(null);
+                                    }}
+                                    onBlur={() =>
+                                      void saveRecipientName(
+                                        p.token,
+                                        p.pageType,
+                                      )
+                                    }
+                                    disabled={savingName}
+                                    placeholder="Enter name…"
+                                    className="w-32 rounded border border-input bg-background px-1.5 py-0.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                                  />
                                 ) : (
-                                  <span className="block text-muted-foreground/50">
-                                    —
-                                  </span>
+                                  <button
+                                    onClick={() => {
+                                      setEditingToken(p.token);
+                                      setEditValue(p.recipientName ?? "");
+                                    }}
+                                    className={`block text-left hover:underline ${
+                                      p.recipientName
+                                        ? "font-medium text-foreground"
+                                        : "italic text-muted-foreground/60"
+                                    }`}
+                                  >
+                                    {p.recipientName ?? "No Name"}
+                                  </button>
                                 )}
                               </td>
 
@@ -396,9 +463,9 @@ function RepStatsPage() {
                                 )}
                               </td>
 
-                              {/* CTR (page-level) */}
-                              <td className="py-2 tabular-nums align-top font-medium text-primary">
-                                {p.ctr}%
+                              {/* Created date */}
+                              <td className="py-2 align-top text-xs whitespace-nowrap text-muted-foreground">
+                                {format(new Date(p.createdAt), "MMM d, yyyy")}
                               </td>
                             </tr>
                           );
