@@ -361,16 +361,38 @@ function RepStatsPage() {
                                 )}
                               </td>
 
-                              {/* Completions */}
+                              {/* Completions (with completion rate %) */}
                               <td className="py-2 pr-4 tabular-nums align-top">
                                 {showBreakdown ? (
                                   <ul className="space-y-1.5">
                                     {breakdown.map((v) => (
-                                      <li key={v.youtubeId}>{v.completions}</li>
+                                      <li key={v.youtubeId}>
+                                        <span>{v.completions}</span>
+                                        <span className="ml-1 text-xs text-muted-foreground">
+                                          (
+                                          {v.views > 0
+                                            ? Math.round(
+                                                (v.completions / v.views) * 100,
+                                              )
+                                            : 0}
+                                          %)
+                                        </span>
+                                      </li>
                                     ))}
                                   </ul>
                                 ) : (
-                                  p.completions
+                                  <span>
+                                    {p.completions}
+                                    <span className="ml-1 text-xs text-muted-foreground">
+                                      (
+                                      {p.views > 0
+                                        ? Math.round(
+                                            (p.completions / p.views) * 100,
+                                          )
+                                        : 0}
+                                      %)
+                                    </span>
+                                  </span>
                                 )}
                               </td>
 
