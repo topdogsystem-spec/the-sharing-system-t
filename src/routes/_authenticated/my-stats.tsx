@@ -14,11 +14,12 @@ import {
   ExternalLink,
   CircleCheck,
   Trash2,
+  Copy,
 } from "lucide-react";
 
 import { useServerFn } from "@tanstack/react-start";
 import { getRepDashboard } from "@/lib/rep-dashboard.functions";
-import type { RepDashboardData } from "@/lib/rep-dashboard.server";
+import type { RepDashboardData, RepPageRow } from "@/lib/rep-dashboard.server";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +28,7 @@ import {
   updateShareRecipientName,
   deleteShareToken,
 } from "@/lib/share-tokens.functions";
+import { buildShareUrl, buildBundleShareUrl } from "@/lib/productLinks";
 import { format } from "date-fns";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
@@ -65,6 +67,46 @@ function RepStatsPage() {
   const updateRecipient = useServerFn(updateShareRecipientName);
   const [deletingToken, setDeletingToken] = useState<string | null>(null);
   const deleteToken = useServerFn(deleteShareToken);
+  const [copyingToken, setCopyingToken] = useState<string | null>(null);
+
+  async function copyShareLink(p: RepPageRow) {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const url =
+      p.pageType === "bundle"
+        ? buildBundleShareUrl(p.token, origin)
+        : buildShareUrl(p.youtubeId ?? "", origin, p.token);
+    setCopyingToken(p.token);
+    let success = false;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        success = true;
+      } else {
+        throw new Error("Clipboard API not available");
+      }
+    } catch {
+      try {
+        const textArea = document.createElement("textarea");
+        textArea.value = url;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        success = document.execCommand("copy");
+        textArea.remove();
+      } catch {
+        /* ignore */
+      }
+    }
+    if (success) {
+      toast.success("Share link copied to clipboard");
+    } else {
+      toast.error("Could not copy the link.");
+    }
+    setCopyingToken(null);
+  }
 
   async function saveRecipientName(
     token: string,
@@ -495,30 +537,46 @@ function RepStatsPage() {
                                 {format(new Date(p.createdAt), "MMM d, yyyy")}
                               </td>
 
-                              {/* Delete */}
+                              {/* Copy link + Delete */}
                               <td className="py-2 pl-2 pr-0 align-top">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (
-                                      window.confirm(
-                                        "Delete this share link and its stats? This cannot be undone.",
-                                      )
-                                    ) {
-                                      void deleteRow(p.token, p.pageType);
-                                    }
-                                  }}
-                                  disabled={deletingToken === p.token}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                                  aria-label="Delete share link"
-                                  title="Delete share link"
-                                >
-                                  {deletingToken === p.token ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <Trash2 className="h-4 w-4" />
-                                  )}
-                                </button>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => void copyShareLink(p)}
+                                    disabled={copyingToken === p.token}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary disabled:opacity-50"
+                                    aria-label="Copy share link"
+                                    title="Copy share link"
+                                  >
+                                    {copyingToken === p.token ? (
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <Copy className="h-4 w-4" />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (
+                                        window.confirm(
+                                          "Delete this share link and its stats? This cannot be undone.",
+                                        )
+                                      ) {
+                                        void deleteRow(p.token, p.pageType);
+                                      }
+                                    }}
+                                    disabled={deletingToken === p.token}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                                    aria-label="Delete share link"
+                                    title="Delete share link"
+                                  >
+                                    {deletingToken === p.token ? (
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <Trash2 className="h-4 w-4" />
+                                    )}
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           );
