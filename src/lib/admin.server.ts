@@ -97,6 +97,8 @@ export type AdminDashboardData = {
     agreement_accepted_at: string | null;
     agreement_version: string | null;
     watched_all: boolean;
+    watched_count: number;
+    watched_total: number;
   }[];
 };
 
@@ -536,9 +538,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
           : null;
       const acceptance = acceptanceByUser.get(p.id) ?? null;
       const userWatched = watchedByUser.get(p.id) ?? new Set<string>();
-      const watchedAll =
-        allLibraryIds.size > 0 &&
-        Array.from(allLibraryIds).every((id) => userWatched.has(id));
+      const watchedCount = Array.from(allLibraryIds).filter((id) =>
+        userWatched.has(id),
+      ).length;
+      const watchedTotal = allLibraryIds.size;
+      const watchedAll = watchedTotal > 0 && watchedCount === watchedTotal;
       return {
         email: emailById.get(p.id) ?? "",
         first_name: p.first_name,
@@ -549,6 +553,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         agreement_accepted_at: acceptance?.accepted_at ?? null,
         agreement_version: acceptance?.agreement_version ?? null,
         watched_all: watchedAll,
+        watched_count: watchedCount,
+        watched_total: watchedTotal,
       };
     })
     .sort((a, b) => b.sign_in_count - a.sign_in_count);

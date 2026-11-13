@@ -81,7 +81,17 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                               <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/40">—</span>
+                            <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                              {Math.round(
+                                m.watched_total > 0
+                                  ? (m.watched_count / m.watched_total) * 100
+                                  : 0,
+                              )}
+                              %
+                              <span className="ml-1 text-muted-foreground/60">
+                                ({m.watched_count}/{m.watched_total})
+                              </span>
+                            </span>
                           )}
                         </td>
                         <td className="py-2 text-muted-foreground">
