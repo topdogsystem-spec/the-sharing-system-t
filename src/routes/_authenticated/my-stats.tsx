@@ -222,7 +222,7 @@ function RepStatsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex h-40 items-end gap-1.5">
+              <div className="flex h-40 items-stretch gap-1.5">
                 {data.viewsOverTime.map((d) => {
                   const viewH = Math.round((d.views / maxDaily) * 100);
                   const clickMax = Math.max(
