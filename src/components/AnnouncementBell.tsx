@@ -4,7 +4,7 @@
 // announcement on visit.
 
 import { useState } from "react";
-import { Bell } from "lucide-react";
+import { Bell, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
 import { useAnnouncements, type Announcement } from "@/hooks/useAnnouncements";
@@ -36,7 +36,8 @@ function formatDate(iso: string): string {
 }
 
 export function AnnouncementBell() {
-  const { announcements, readIds, unreadCount, markRead } = useAnnouncements();
+  const { announcements, readIds, unreadCount, markRead, dismiss } =
+    useAnnouncements();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<Announcement | null>(null);
 
@@ -46,6 +47,12 @@ export function AnnouncementBell() {
     if (!readIds.has(a.id)) {
       markRead(a);
     }
+  };
+
+  const handleDismiss = (e: React.MouseEvent, a: Announcement) => {
+    // Prevent the row's onClick (which opens the modal) from firing.
+    e.stopPropagation();
+    dismiss(a);
   };
 
   return (
@@ -86,30 +93,42 @@ export function AnnouncementBell() {
               announcements.map((a) => {
                 const isUnread = !readIds.has(a.id);
                 return (
-                  <button
+                  <div
                     key={a.id}
-                    type="button"
-                    onClick={() => handleOpen(a)}
-                    className="flex w-full flex-col gap-1 border-b px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/60"
+                    className="group flex items-center gap-1 border-b px-4 py-3 last:border-b-0"
                   >
-                    <span className="flex items-center gap-2">
-                      {isUnread && (
-                        <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
-                      )}
-                      <span
-                        className={
-                          isUnread
-                            ? "text-sm font-semibold text-foreground"
-                            : "text-sm font-medium text-muted-foreground"
-                        }
-                      >
-                        {a.title}
+                    <button
+                      type="button"
+                      onClick={() => handleOpen(a)}
+                      className="flex flex-1 flex-col gap-1 text-left transition-colors hover:bg-muted/60"
+                    >
+                      <span className="flex items-center gap-2">
+                        {isUnread && (
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+                        )}
+                        <span
+                          className={
+                            isUnread
+                              ? "text-sm font-semibold text-foreground"
+                              : "text-sm font-medium text-muted-foreground"
+                          }
+                        >
+                          {a.title}
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDate(a.created_at)}
-                    </span>
-                  </button>
+                      <span className="text-xs text-muted-foreground">
+                        {formatDate(a.created_at)}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDismiss(e, a)}
+                      aria-label={`Dismiss ${a.title}`}
+                      className="shrink-0 rounded-md p-1 text-muted-foreground/40 opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 );
               })
             )}

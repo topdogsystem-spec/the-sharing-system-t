@@ -1,6 +1,6 @@
 // Client hook for the announcements notification system. Loads
 // announcements + the user's read ids, derives unread state, and exposes
-// mark-as-read. Runs only for authenticated users.
+// mark-as-read and dismiss. Runs only for authenticated users.
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import {
   getAnnouncements,
   markAnnouncementRead,
+  dismissAnnouncement,
 } from "@/lib/announcements.functions";
 import type { AnnouncementsResult } from "@/lib/announcements.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,6 +52,7 @@ export function useAnnouncements() {
   const queryClient = useQueryClient();
   const fetchAnnouncements = useServerFn(getAnnouncements);
   const markReadFn = useServerFn(markAnnouncementRead);
+  const dismissFn = useServerFn(dismissAnnouncement);
 
   const { data, isLoading } = useQuery<AnnouncementsResult>({
     queryKey: QUERY_KEY,
@@ -108,6 +110,19 @@ export function useAnnouncements() {
     setAutoPopup(null);
   };
 
+  const dismissMutation = useMutation({
+    mutationFn: (announcementId: string) =>
+      dismissFn({ data: { announcementId } }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+  });
+
+  // Dismiss (hide) an announcement from the member's notification center.
+  const dismiss = (announcement: Announcement) => {
+    void dismissMutation.mutate(announcement.id);
+  };
+
   const dismissAutoPopup = (announcement: Announcement) => {
     const next = new Set(shownIds);
     next.add(announcement.id);
@@ -123,6 +138,7 @@ export function useAnnouncements() {
     isLoading,
     autoPopup,
     markRead,
+    dismiss,
     dismissAutoPopup,
     refetch: () => void queryClient.invalidateQueries({ queryKey: QUERY_KEY }),
   };

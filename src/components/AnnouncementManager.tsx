@@ -1,20 +1,23 @@
-// Admin announcement management — list all announcements with delete.
+// Admin announcement management — list all announcements with delete + edit.
 // Admin-only — server functions re-verify has_role('admin').
 
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { Megaphone, Loader2, Trash2, X } from "lucide-react";
+import { Megaphone, Loader2, Trash2, X, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import {
   listAllAnnouncements,
   deleteAnnouncement,
+  updateAnnouncement,
 } from "@/lib/announcements.functions";
 import type { Announcement } from "@/lib/announcements.server";
-import { RichTextContent } from "@/components/RichTextEditor";
+import { RichTextContent, RichTextEditor } from "@/components/RichTextEditor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +45,7 @@ function formatDate(iso: string): string {
 export function AnnouncementManager() {
   const listFn = useServerFn(listAllAnnouncements);
   const deleteFn = useServerFn(deleteAnnouncement);
+  const updateFn = useServerFn(updateAnnouncement);
   const queryClient = useQueryClient();
 
   const [items, setItems] = useState<Announcement[]>([]);
@@ -49,6 +53,10 @@ export function AnnouncementManager() {
   const [pendingDelete, setPendingDelete] = useState<Announcement | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [preview, setPreview] = useState<Announcement | null>(null);
+  const [editing, setEditing] = useState<Announcement | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editBody, setEditBody] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const refresh = async () => {
     setLoading(true);
@@ -82,6 +90,44 @@ export function AnnouncementManager() {
       toast.error(msg);
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const startEdit = (a: Announcement) => {
+    setEditTitle(a.title);
+    setEditBody(a.body);
+    setEditing(a);
+  };
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    if (!editTitle.trim()) {
+      toast.error("Please enter a title.");
+      return;
+    }
+    const stripped = editBody.replace(/<[^>]*>/g, "").trim();
+    if (!stripped) {
+      toast.error("Please write the announcement body.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateFn({
+        data: {
+          announcementId: editing.id,
+          title: editTitle.trim(),
+          body: editBody,
+        },
+      });
+      toast.success("Announcement updated.");
+      setEditing(null);
+      void queryClient.invalidateQueries({ queryKey: ["announcements"] });
+      await refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Update failed.";
+      toast.error(msg);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -121,15 +167,26 @@ export function AnnouncementManager() {
                       </p>
                     </button>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="shrink-0 text-muted-foreground hover:text-destructive"
-                    onClick={() => setPendingDelete(a)}
-                    aria-label={`Delete ${a.title}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex shrink-0 gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-muted-foreground hover:text-primary"
+                      onClick={() => startEdit(a)}
+                      aria-label={`Edit ${a.title}`}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() => setPendingDelete(a)}
+                      aria-label={`Delete ${a.title}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -169,6 +226,56 @@ export function AnnouncementManager() {
             >
               <Trash2 className="mr-2 h-4 w-4" />
               Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit dialog */}
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg flex items-center gap-2">
+              <Pencil className="h-5 w-5 text-primary" />
+              Edit announcement
+            </DialogTitle>
+            <DialogDescription>
+              Update the title or message below.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-title">Title</Label>
+              <Input
+                id="edit-title"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="Announcement title"
+                maxLength={200}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Message</Label>
+              <RichTextEditor
+                value={editBody}
+                onChange={setEditBody}
+                placeholder="Write your announcement…"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={saving}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="button" onClick={saveEdit} disabled={saving}>
+              {saving ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Pencil className="mr-2 h-4 w-4" />
+              )}
+              Save changes
             </Button>
           </DialogFooter>
         </DialogContent>

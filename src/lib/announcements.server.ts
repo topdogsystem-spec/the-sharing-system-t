@@ -16,29 +16,45 @@ export type Announcement = {
 
 // Fetch all announcements for the signed-in member, newest first, with the
 // ids the member has already read so the client can derive unread state.
+// Excludes announcements the member has dismissed. Capped at 20 most-recent.
 export async function getAnnouncementsForUser(
   supabase: SupabaseClient<Database>,
-): Promise<{ announcements: Announcement[]; readIds: string[] }> {
+): Promise<{
+  announcements: Announcement[];
+  readIds: string[];
+}> {
+  // Fetch the 20 most recent announcements and the user's read + dismissed
+  // ids in parallel, then filter out dismissed ones in memory.
   const [
     { data: announcements, error: annErr },
     { data: reads, error: readErr },
+    { data: dismissals, error: disErr },
   ] = await Promise.all([
     supabase
       .from("announcements")
       .select("id, title, body, created_at")
       .order("created_at", { ascending: false })
-      .limit(50),
+      .limit(20),
     supabase
       .from("announcement_reads")
       .select("announcement_id")
       .order("read_at", { ascending: false }),
+    supabase.from("announcement_dismissals").select("announcement_id"),
   ]);
 
   if (annErr) throw annErr;
   if (readErr) throw readErr;
+  if (disErr) throw disErr;
+
+  const dismissedIds = new Set(
+    (dismissals ?? []).map((d) => d.announcement_id as string),
+  );
+  const visible = (announcements ?? []).filter(
+    (a) => !dismissedIds.has(a.id as string),
+  );
 
   return {
-    announcements: (announcements ?? []) as Announcement[],
+    announcements: visible as Announcement[],
     readIds: (reads ?? []).map((r) => r.announcement_id as string),
   };
 }
@@ -60,6 +76,22 @@ export async function markReadForUser(
   }
 }
 
+// Dismiss (hide) a single announcement for the signed-in member. RLS scopes
+// the insert to the caller (auth.uid() = user_id). This removes it from the
+// member's notification center without deleting it for other users.
+export async function dismissAnnouncementForUser(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  announcementId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("announcement_dismissals")
+    .insert({ announcement_id: announcementId, user_id: userId });
+  if (error) {
+    if ((error as { code?: string }).code !== "23505") throw error;
+  }
+}
+
 // Admin: create a new announcement. Caller must already be verified as admin.
 export async function createAnnouncementAdmin(
   admin: SupabaseClient<Database>,
@@ -69,6 +101,28 @@ export async function createAnnouncementAdmin(
   const { data, error } = await admin
     .from("announcements")
     .insert({ title: title.trim(), body: body.trim() })
+    .select("id, title, body, created_at")
+    .single();
+  if (error) throw error;
+  return data as Announcement;
+}
+
+// Admin: update an existing announcement. Caller must already be verified as
+// admin. Only title and body are editable.
+export async function updateAnnouncementAdmin(
+  admin: SupabaseClient<Database>,
+  announcementId: string,
+  title: string,
+  body: string,
+): Promise<Announcement> {
+  const { data, error } = await admin
+    .from("announcements")
+    .update({
+      title: title.trim(),
+      body: body.trim(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", announcementId)
     .select("id, title, body, created_at")
     .single();
   if (error) throw error;
