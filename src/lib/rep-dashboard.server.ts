@@ -7,6 +7,15 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { findVideoName } from "@/components/videoCategories";
 
+// Per-video breakdown for a bundle (or the single video for a video page).
+export type BundleVideoStat = {
+  youtubeId: string;
+  videoName: string | null;
+  views: number;
+  buyClicks: number;
+  completions: number;
+};
+
 export type RepPageRow = {
   token: string;
   pageType: "video" | "bundle";
@@ -19,6 +28,8 @@ export type RepPageRow = {
   uniqueVisitors: number;
   ctr: number; // 0-100
   createdAt: string;
+  // For bundles: per-video stats. For single videos: a one-element array.
+  videoBreakdown?: BundleVideoStat[];
 };
 
 export type RepDashboardData = {
@@ -107,6 +118,7 @@ export async function getRepDashboardData(
     videoName: string | null;
     recipientName: string | null;
     createdAt: string;
+    videoIds: string[]; // all videos on the page (1 for single, N for bundle)
   };
   const linkByToken = new Map<string, LinkMeta>();
   for (const t of tokens) {
@@ -116,20 +128,26 @@ export async function getRepDashboardData(
       videoName: findVideoName(t.youtube_id) ?? null,
       recipientName: t.recipient_name ?? null,
       createdAt: t.created_at,
+      videoIds: [t.youtube_id],
     });
   }
   for (const b of bundles) {
-    const firstId = b.video_ids?.[0] ?? null;
+    const ids = b.video_ids ?? [];
+    const firstId = ids[0] ?? null;
     linkByToken.set(b.token, {
       pageType: "bundle",
       youtubeId: firstId,
       videoName: firstId ? (findVideoName(firstId) ?? null) : null,
       recipientName: b.recipient_name ?? null,
       createdAt: b.created_at,
+      videoIds: ids,
     });
   }
 
-  // Aggregate events per share token.
+  // Aggregate events per share token, and per (token, youtube_id) for the
+  // per-video breakdown. Views are recorded at the page level (one view per
+  // page load), so each video in a bundle inherits the bundle's view count.
+  // Buy clicks and completions are recorded per video with a youtube_id.
   const aggByToken = new Map<
     string,
     {
@@ -138,6 +156,10 @@ export async function getRepDashboardData(
       completions: number;
       visitors: Set<string>;
     }
+  >();
+  const aggByTokenVideo = new Map<
+    string,
+    Map<string, { buyClicks: number; completions: number }>
   >();
   for (const e of events) {
     const tk = e.share_token;
@@ -157,6 +179,16 @@ export async function getRepDashboardData(
       a.buyClicks += 1;
     }
     aggByToken.set(tk, a);
+
+    // Per-video breakdown (buy clicks + completions only; views are page-level).
+    if (e.youtube_id && e.event_type !== "view") {
+      const byVid = aggByTokenVideo.get(tk) ?? new Map();
+      const v = byVid.get(e.youtube_id) ?? { buyClicks: 0, completions: 0 };
+      if (e.event_type === "completion") v.completions += 1;
+      else v.buyClicks += 1;
+      byVid.set(e.youtube_id, v);
+      aggByTokenVideo.set(tk, byVid);
+    }
   }
 
   const buildRow = (token: string): RepPageRow => {
@@ -166,6 +198,24 @@ export async function getRepDashboardData(
     const buyClicks = a?.buyClicks ?? 0;
     const completions = a?.completions ?? 0;
     const uniqueVisitors = a?.visitors.size ?? 0;
+
+    // Per-video breakdown. For bundles, each video inherits the bundle's
+    // page-level view count; buy clicks + completions come from per-video
+    // events. For single-video pages, the breakdown mirrors the row totals.
+    const byVid = aggByTokenVideo.get(token);
+    const videoIds =
+      meta?.videoIds ?? (meta?.youtubeId ? [meta.youtubeId] : []);
+    const videoBreakdown: BundleVideoStat[] = videoIds.map((id) => {
+      const v = byVid?.get(id);
+      return {
+        youtubeId: id,
+        videoName: findVideoName(id) ?? null,
+        views,
+        buyClicks: v?.buyClicks ?? 0,
+        completions: v?.completions ?? 0,
+      };
+    });
+
     return {
       token,
       pageType: meta?.pageType ?? "video",
@@ -178,6 +228,7 @@ export async function getRepDashboardData(
       uniqueVisitors,
       ctr: views > 0 ? Math.round((buyClicks / views) * 100) : 0,
       createdAt: meta?.createdAt ?? new Date().toISOString(),
+      videoBreakdown,
     };
   };
 

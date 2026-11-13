@@ -5,9 +5,8 @@ import {
   Share2,
   Eye,
   MousePointerClick,
-  Users,
-  TrendingUp,
   ArrowLeft,
+  TrendingUp,
   Loader2,
   Link2,
   Layers,
@@ -172,11 +171,6 @@ function RepStatsPage() {
             value={data.totals.completions}
           />
           <StatCard
-            icon={<Users className="h-5 w-5" />}
-            label="Unique visitors"
-            value={data.totals.uniqueVisitors}
-          />
-          <StatCard
             icon={<Percent className="h-5 w-5" />}
             label="Click-through rate"
             value={data.totals.ctr}
@@ -253,12 +247,11 @@ function RepStatsPage() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                          <th className="pb-2 pr-4 font-medium">Video</th>
                           <th className="pb-2 pr-4 font-medium">Shared with</th>
+                          <th className="pb-2 pr-4 font-medium">Video</th>
                           <th className="pb-2 pr-4 font-medium">Views</th>
                           <th className="pb-2 pr-4 font-medium">Buy clicks</th>
                           <th className="pb-2 pr-4 font-medium">Completions</th>
-                          <th className="pb-2 pr-4 font-medium">Visitors</th>
                           <th className="pb-2 font-medium">CTR</th>
                         </tr>
                       </thead>
@@ -266,63 +259,128 @@ function RepStatsPage() {
                         {(showAllTop
                           ? data.topPages
                           : data.topPages.slice(0, 10)
-                        ).map((p) => (
-                          <tr key={p.token} className="border-b last:border-0">
-                            <td className="py-2 pr-4">
-                              <div className="flex items-center gap-2">
+                        ).map((p) => {
+                          const isBundle = p.pageType === "bundle";
+                          const breakdown = p.videoBreakdown ?? [];
+                          const showBreakdown =
+                            isBundle && breakdown.length > 1;
+                          return (
+                            <tr
+                              key={p.token}
+                              className="border-b last:border-0 align-top"
+                            >
+                              {/* Shared with */}
+                              <td className="py-2 pr-4">
                                 <span
-                                  className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                                    p.pageType === "bundle"
+                                  className={`mb-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                                    isBundle
                                       ? "bg-primary/10 text-primary"
                                       : "bg-secondary text-muted-foreground"
                                   }`}
                                 >
-                                  {p.pageType === "bundle" ? "Bundle" : "Video"}
+                                  {isBundle ? "Bundle" : "Video"}
                                 </span>
-                                <span className="truncate font-medium">
-                                  {p.videoName ?? "Video"}
-                                </span>
-                                {p.youtubeId && (
-                                  <a
-                                    href={`https://www.youtube.com/watch?v=${p.youtubeId}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-muted-foreground/60 hover:text-primary"
-                                    aria-label="Open on YouTube"
-                                  >
-                                    <ExternalLink className="h-3.5 w-3.5" />
-                                  </a>
+                                {p.recipientName ? (
+                                  <span className="block font-medium text-foreground">
+                                    {p.recipientName}
+                                  </span>
+                                ) : (
+                                  <span className="block text-muted-foreground/50">
+                                    —
+                                  </span>
                                 )}
-                              </div>
-                            </td>
-                            <td className="py-2 pr-4">
-                              {p.recipientName ? (
-                                <span className="text-muted-foreground">
-                                  {p.recipientName}
-                                </span>
-                              ) : (
-                                <span className="text-muted-foreground/50">
-                                  —
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-2 pr-4 tabular-nums">
-                              {p.views}
-                            </td>
-                            <td className="py-2 pr-4 tabular-nums">
-                              {p.buyClicks}
-                            </td>
-                            <td className="py-2 pr-4 tabular-nums">
-                              {p.completions}
-                            </td>
-                            <td className="py-2 pr-4 tabular-nums">
-                              {p.uniqueVisitors}
-                            </td>
-                            <td className="py-2 tabular-nums font-medium text-primary">
-                              {p.ctr}%
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+
+                              {/* Video(s) */}
+                              <td className="py-2 pr-4">
+                                {showBreakdown ? (
+                                  <ul className="space-y-1.5">
+                                    {breakdown.map((v) => (
+                                      <li
+                                        key={v.youtubeId}
+                                        className="flex items-center gap-2"
+                                      >
+                                        <span className="truncate font-medium">
+                                          {v.videoName ?? "Video"}
+                                        </span>
+                                        <a
+                                          href={`https://www.youtube.com/watch?v=${v.youtubeId}`}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="shrink-0 text-muted-foreground/60 hover:text-primary"
+                                          aria-label="Open on YouTube"
+                                        >
+                                          <ExternalLink className="h-3.5 w-3.5" />
+                                        </a>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  <div className="flex items-center gap-2">
+                                    <span className="truncate font-medium">
+                                      {p.videoName ?? "Video"}
+                                    </span>
+                                    {p.youtubeId && (
+                                      <a
+                                        href={`https://www.youtube.com/watch?v=${p.youtubeId}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="shrink-0 text-muted-foreground/60 hover:text-primary"
+                                        aria-label="Open on YouTube"
+                                      >
+                                        <ExternalLink className="h-3.5 w-3.5" />
+                                      </a>
+                                    )}
+                                  </div>
+                                )}
+                              </td>
+
+                              {/* Views */}
+                              <td className="py-2 pr-4 tabular-nums align-top">
+                                {showBreakdown ? (
+                                  <ul className="space-y-1.5">
+                                    {breakdown.map((v) => (
+                                      <li key={v.youtubeId}>{v.views}</li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  p.views
+                                )}
+                              </td>
+
+                              {/* Buy clicks */}
+                              <td className="py-2 pr-4 tabular-nums align-top">
+                                {showBreakdown ? (
+                                  <ul className="space-y-1.5">
+                                    {breakdown.map((v) => (
+                                      <li key={v.youtubeId}>{v.buyClicks}</li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  p.buyClicks
+                                )}
+                              </td>
+
+                              {/* Completions */}
+                              <td className="py-2 pr-4 tabular-nums align-top">
+                                {showBreakdown ? (
+                                  <ul className="space-y-1.5">
+                                    {breakdown.map((v) => (
+                                      <li key={v.youtubeId}>{v.completions}</li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  p.completions
+                                )}
+                              </td>
+
+                              {/* CTR (page-level) */}
+                              <td className="py-2 tabular-nums align-top font-medium text-primary">
+                                {p.ctr}%
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
