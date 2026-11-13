@@ -140,3 +140,47 @@ export const updateShareRecipientName = createServerFn({ method: "POST" })
       .eq("token", data.token)
       .eq("user_id", context.userId);
   });
+
+// Protected: delete a minted share token (or bundle) along with its associated
+// analytics events. Scoped to the calling rep so a link can only be deleted by
+// its owner. Removes the row from the Videos Sent dashboard.
+export const deleteShareToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        token: z.string().min(1).max(64),
+        pageType: z.enum(["video", "bundle"]),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+
+    // Verify entitlement — same gate as minting.
+    const { data: isAdmin, error: adminErr } = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (adminErr || !isAdmin) {
+      throw new Error("Forbidden: share pages are a premium feature");
+    }
+
+    const table = data.pageType === "video" ? "share_tokens" : "share_bundles";
+    // Delete the share link and its associated analytics events, both scoped to
+    // the calling rep so a token can only be deleted by its owner.
+    await Promise.all([
+      admin
+        .from(table)
+        .delete()
+        .eq("token", data.token)
+        .eq("user_id", context.userId),
+      admin
+        .from("share_page_events")
+        .delete()
+        .eq("share_token", data.token)
+        .eq("user_id", context.userId),
+    ]);
+  });

@@ -13,6 +13,7 @@ import {
   Percent,
   ExternalLink,
   CircleCheck,
+  Trash2,
 } from "lucide-react";
 
 import { useServerFn } from "@tanstack/react-start";
@@ -22,7 +23,10 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { updateShareRecipientName } from "@/lib/share-tokens.functions";
+import {
+  updateShareRecipientName,
+  deleteShareToken,
+} from "@/lib/share-tokens.functions";
 import { format } from "date-fns";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
@@ -59,6 +63,8 @@ function RepStatsPage() {
   const [editValue, setEditValue] = useState("");
   const [savingName, setSavingName] = useState(false);
   const updateRecipient = useServerFn(updateShareRecipientName);
+  const [deletingToken, setDeletingToken] = useState<string | null>(null);
+  const deleteToken = useServerFn(deleteShareToken);
 
   async function saveRecipientName(
     token: string,
@@ -85,6 +91,26 @@ function RepStatsPage() {
       toast.error("Could not save the name.");
     } finally {
       setSavingName(false);
+    }
+  }
+
+  async function deleteRow(token: string, pageType: "video" | "bundle") {
+    setDeletingToken(token);
+    try {
+      await deleteToken({ data: { token, pageType } });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              topPages: prev.topPages.filter((p) => p.token !== token),
+            }
+          : prev,
+      );
+      toast.success("Share link deleted");
+    } catch {
+      toast.error("Could not delete the share link.");
+    } finally {
+      setDeletingToken(null);
     }
   }
 
@@ -288,6 +314,7 @@ function RepStatsPage() {
                           <th className="pb-2 pr-4 font-medium">Buy clicks</th>
                           <th className="pb-2 pr-4 font-medium">Completions</th>
                           <th className="pb-2 font-medium">Created</th>
+                          <th className="pb-2 pl-2" aria-label="Actions" />
                         </tr>
                       </thead>
                       <tbody>
@@ -466,6 +493,32 @@ function RepStatsPage() {
                               {/* Created date */}
                               <td className="py-2 align-top text-xs whitespace-nowrap text-muted-foreground">
                                 {format(new Date(p.createdAt), "MMM d, yyyy")}
+                              </td>
+
+                              {/* Delete */}
+                              <td className="py-2 pl-2 pr-0 align-top">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (
+                                      window.confirm(
+                                        "Delete this share link and its stats? This cannot be undone.",
+                                      )
+                                    ) {
+                                      void deleteRow(p.token, p.pageType);
+                                    }
+                                  }}
+                                  disabled={deletingToken === p.token}
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                                  aria-label="Delete share link"
+                                  title="Delete share link"
+                                >
+                                  {deletingToken === p.token ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="h-4 w-4" />
+                                  )}
+                                </button>
                               </td>
                             </tr>
                           );
