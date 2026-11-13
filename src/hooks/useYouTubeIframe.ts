@@ -71,6 +71,9 @@ export function useYouTubeCompletion(
     let playingFired = false;
     let player: any = null;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
+    // Last observed playhead position, used to detect a loop restart (Shorts
+    // that auto-loop jump the playhead back to ~0 without firing ENDED).
+    let lastTime = -1;
 
     const fireCompletion = () => {
       if (fired) return;
@@ -104,9 +107,13 @@ export function useYouTubeCompletion(
 
           // Polling fallback for YouTube Shorts, which auto-loop in the
           // embedded player and restart seamlessly at the end WITHOUT
-          // firing the ENDED event (state 0). Poll getCurrentTime() vs
-          // getDuration() and fire completion when playback reaches the
-          // end (within 0.5s) so looping Shorts are still detected.
+          // firing the ENDED event (state 0). Two detection strategies:
+          //   1. End detection — getCurrentTime() reaches getDuration()
+          //      (within 0.5s). Works when the API reports a real duration.
+          //   2. Loop-reset detection — the playhead was advancing and
+          //      suddenly jumps back to near zero (the loop restart).
+          //      Needed because some Shorts report getDuration() === 0,
+          //      which breaks strategy 1.
           pollTimer = setInterval(() => {
             if (
               fired ||
@@ -118,13 +125,22 @@ export function useYouTubeCompletion(
             try {
               const current = player.getCurrentTime();
               const duration = player.getDuration();
-              if (
-                typeof current === "number" &&
-                typeof duration === "number" &&
-                duration > 0 &&
-                current >= duration - 0.5
-              ) {
-                fireCompletion();
+              if (typeof current === "number") {
+                // Strategy 1: reached the end.
+                if (
+                  typeof duration === "number" &&
+                  duration > 0 &&
+                  current >= duration - 0.5
+                ) {
+                  fireCompletion();
+                  return;
+                }
+                // Strategy 2: playhead jumped backward (loop restart).
+                if (lastTime > 1 && current < lastTime - 1) {
+                  fireCompletion();
+                  return;
+                }
+                lastTime = current;
               }
             } catch {
               // Player not ready or detached — ignore this tick.
