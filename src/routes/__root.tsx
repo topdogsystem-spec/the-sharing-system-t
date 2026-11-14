@@ -103,6 +103,8 @@ function RootComponent() {
       }
       if (event === "SIGNED_OUT" && session?.user?.id) {
         sessionStorage.removeItem(`tss:signed-in:${session.user.id}`);
+        // Clear the welcome-back banner flag so it shows again on next sign-in.
+        sessionStorage.removeItem("tss-welcomeback-shown");
       }
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
