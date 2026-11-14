@@ -73,6 +73,8 @@ const Index = () => {
     ackMessage,
     recipientName,
     setRecipientName,
+    pageTitle,
+    setPageTitle,
     startFromVideo,
     declinePrompt,
     acceptPrompt,
@@ -492,6 +494,8 @@ const Index = () => {
           ackMessage={ackMessage}
           recipientName={recipientName}
           onRecipientNameChange={setRecipientName}
+          pageTitle={pageTitle}
+          onPageTitleChange={setPageTitle}
           onAccept={acceptPrompt}
           onDecline={declinePrompt}
           onExit={exitBundle}

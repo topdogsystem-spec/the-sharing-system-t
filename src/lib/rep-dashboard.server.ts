@@ -21,6 +21,7 @@ export type RepPageRow = {
   pageType: "video" | "bundle";
   youtubeId: string | null;
   videoName: string | null;
+  title: string | null;
   recipientName: string | null;
   views: number;
   buyClicks: number;
@@ -60,12 +61,14 @@ type TokenRow = {
   youtube_id: string;
   created_at: string;
   recipient_name?: string | null;
+  title?: string | null;
 };
 type BundleRow = {
   token: string;
   video_ids: string[];
   created_at: string;
   recipient_name?: string | null;
+  title?: string | null;
 };
 
 // Loosely-typed query helper. share_page_events is not yet reflected in the
@@ -97,12 +100,12 @@ export async function getRepDashboardData(
     ),
     looseFrom(
       "share_tokens",
-      "token, youtube_id, created_at, recipient_name",
+      "token, youtube_id, created_at, recipient_name, title",
       userId,
     ),
     looseFrom(
       "share_bundles",
-      "token, video_ids, created_at, recipient_name",
+      "token, video_ids, created_at, recipient_name, title",
       userId,
     ),
   ]);
@@ -116,6 +119,7 @@ export async function getRepDashboardData(
     pageType: "video" | "bundle";
     youtubeId: string | null;
     videoName: string | null;
+    title: string | null;
     recipientName: string | null;
     createdAt: string;
     videoIds: string[]; // all videos on the page (1 for single, N for bundle)
@@ -126,6 +130,7 @@ export async function getRepDashboardData(
       pageType: "video",
       youtubeId: t.youtube_id,
       videoName: findVideoName(t.youtube_id) ?? null,
+      title: t.title ?? null,
       recipientName: t.recipient_name ?? null,
       createdAt: t.created_at,
       videoIds: [t.youtube_id],
@@ -138,6 +143,7 @@ export async function getRepDashboardData(
       pageType: "bundle",
       youtubeId: firstId,
       videoName: firstId ? (findVideoName(firstId) ?? null) : null,
+      title: b.title ?? null,
       recipientName: b.recipient_name ?? null,
       createdAt: b.created_at,
       videoIds: ids,
@@ -221,6 +227,7 @@ export async function getRepDashboardData(
       pageType: meta?.pageType ?? "video",
       youtubeId: meta?.youtubeId ?? null,
       videoName: meta?.videoName ?? null,
+      title: meta?.title ?? null,
       recipientName: meta?.recipientName ?? null,
       views,
       buyClicks,

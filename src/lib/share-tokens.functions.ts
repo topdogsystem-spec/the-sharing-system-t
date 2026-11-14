@@ -105,9 +105,10 @@ export const resolveShareToken = createServerFn({ method: "GET" })
   });
 
 // Protected: tag a minted share token (or bundle) with the name of the person
-// the rep is sharing with. Called after the link is copied, as an optional last
-// step. The name is stored on the token row and surfaced on the rep's My Share
-// Stats dashboard so they can see which contacts are engaging.
+// the rep is sharing with, and/or the page title. Called after the link is
+// copied, as an optional last step. The recipient name is stored on the token
+// row and surfaced on the rep's My Share Stats dashboard so they can see which
+// contacts are engaging. The title is shown on the shared page + link preview.
 export const updateShareRecipientName = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data) =>
@@ -116,6 +117,7 @@ export const updateShareRecipientName = createServerFn({ method: "POST" })
         token: z.string().min(1).max(64),
         pageType: z.enum(["video", "bundle"]),
         recipientName: z.string().max(100).optional(),
+        title: z.string().max(200).optional(),
       })
       .parse(data),
   )
@@ -134,9 +136,19 @@ export const updateShareRecipientName = createServerFn({ method: "POST" })
     }
 
     const table = data.pageType === "video" ? "share_tokens" : "share_bundles";
+    const recipientName = data.recipientName?.trim() || null;
+    const title = data.title?.trim() || null;
+
+    // Only update fields that were provided. Both tables share these columns.
+    let updateRow: { recipient_name?: string | null; title?: string | null } =
+      {};
+    if (data.recipientName !== undefined)
+      updateRow.recipient_name = recipientName;
+    if (data.title !== undefined) updateRow.title = title;
+    if (Object.keys(updateRow).length === 0) return;
     await admin
       .from(table)
-      .update({ recipient_name: data.recipientName?.trim() || null })
+      .update(updateRow)
       .eq("token", data.token)
       .eq("user_id", context.userId);
   });

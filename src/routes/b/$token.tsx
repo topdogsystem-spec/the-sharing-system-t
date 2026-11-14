@@ -25,7 +25,11 @@ import {
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 import { useShareTracking } from "@/lib/share-tracking";
 
-type BundleData = { affiliateId: string | null; videoIds: string[] };
+type BundleData = {
+  affiliateId: string | null;
+  videoIds: string[];
+  title: string | null;
+};
 type VideoMeta = {
   youtubeId: string;
   title: string | null;
@@ -65,7 +69,7 @@ export const Route = createFileRoute("/b/$token")({
     const image = firstId
       ? `https://img.youtube.com/vi/${firstId}/hqdefault.jpg`
       : undefined;
-    const title = "The Sharing System";
+    const title = data?.title?.trim() || "The Sharing System";
     const description = "Watch and learn about Life's Abundance.";
     const meta: Array<Record<string, string>> = [
       { title },
@@ -267,6 +271,11 @@ function BundlePage() {
         }}
       />
       <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
+        {data.title?.trim() && (
+          <h1 className="mb-6 text-center font-heading text-2xl font-bold text-primary sm:text-3xl">
+            {data.title.trim()}
+          </h1>
+        )}
         <Carousel opts={{ align: "start" }} className="w-full">
           <CarouselContent>
             {videoIds.map((youtubeId) => (

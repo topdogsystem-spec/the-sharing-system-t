@@ -20,7 +20,10 @@ export const mintShareBundle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data) =>
     z
-      .object({ videoIds: z.array(z.string().min(1).max(64)).min(1).max(4) })
+      .object({
+        videoIds: z.array(z.string().min(1).max(64)).min(1).max(4),
+        title: z.string().max(200).optional(),
+      })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
@@ -39,6 +42,8 @@ export const mintShareBundle = createServerFn({ method: "POST" })
       throw new Error("Forbidden: share pages are a premium feature");
     }
 
+    const titleVal = data.title?.trim() || null;
+
     // Mint a new opaque token (16 hex chars ≈ 64 bits — unguessable). Retry on
     // the astronomically unlikely unique collision.
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -47,6 +52,7 @@ export const mintShareBundle = createServerFn({ method: "POST" })
         token,
         user_id: context.userId,
         video_ids: data.videoIds,
+        title: titleVal,
       });
       if (!error) return token;
     }
@@ -96,9 +102,11 @@ export const resolveShareBundle = createServerFn({ method: "GET" })
     const parsed = result as {
       affiliate_id?: string | null;
       video_ids?: string[];
+      title?: string | null;
     };
     return {
       affiliateId: parsed.affiliate_id ?? null,
       videoIds: Array.isArray(parsed.video_ids) ? parsed.video_ids : [],
+      title: parsed.title ?? null,
     };
   });

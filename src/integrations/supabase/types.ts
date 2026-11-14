@@ -203,6 +203,7 @@ export type Database = {
           created_at: string
           id: string
           recipient_name: string | null
+          title: string | null
           token: string
           user_id: string
           video_ids: string[]
@@ -211,6 +212,7 @@ export type Database = {
           created_at?: string
           id?: string
           recipient_name?: string | null
+          title?: string | null
           token: string
           user_id: string
           video_ids: string[]
@@ -219,6 +221,7 @@ export type Database = {
           created_at?: string
           id?: string
           recipient_name?: string | null
+          title?: string | null
           token?: string
           user_id?: string
           video_ids?: string[]
@@ -266,6 +269,7 @@ export type Database = {
           created_at: string
           id: string
           recipient_name: string | null
+          title: string | null
           token: string
           user_id: string
           youtube_id: string
@@ -274,6 +278,7 @@ export type Database = {
           created_at?: string
           id?: string
           recipient_name?: string | null
+          title?: string | null
           token: string
           user_id: string
           youtube_id: string
@@ -282,6 +287,7 @@ export type Database = {
           created_at?: string
           id?: string
           recipient_name?: string | null
+          title?: string | null
           token?: string
           user_id?: string
           youtube_id?: string

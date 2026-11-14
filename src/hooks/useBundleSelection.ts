@@ -43,6 +43,7 @@ export const useBundleSelection = (toast: any) => {
   const [copyingBundle, setCopyingBundle] = useState(false);
   const [ackMessage, setAckMessage] = useState<string | null>(null);
   const [recipientName, setRecipientName] = useState("");
+  const [pageTitle, setPageTitle] = useState("");
   const [namingToken, setNamingToken] = useState<string | null>(null);
   const [namingType, setNamingType] = useState<"video" | "bundle">("video");
   const mintBundle = useServerFn(mintShareBundle);
@@ -127,6 +128,7 @@ export const useBundleSelection = (toast: any) => {
     setAckMessage(null);
     setCachedBundle(null);
     setRecipientName("");
+    setPageTitle("");
     setNamingToken(null);
   }, []);
 
@@ -203,11 +205,13 @@ export const useBundleSelection = (toast: any) => {
     }
   }, [selectedIds, cachedBundle, mintBundle, toast]);
 
-  // Save the recipient name on the just-copied link, then acknowledge + dismiss.
-  // The acknowledgment shows immediately and the name update fires in the
-  // background — the link is already copied, so the save is best-effort.
+  // Save the recipient name + page title on the just-copied link, then
+  // acknowledge + dismiss. The acknowledgment shows immediately and the
+  // update fires in the background — the link is already copied, so the save
+  // is best-effort.
   const submitName = useCallback(async () => {
     const name = recipientName.trim();
+    const title = pageTitle.trim();
     const token = namingToken;
     const type = namingType;
     const count = selectedIds.length;
@@ -221,16 +225,23 @@ export const useBundleSelection = (toast: any) => {
     setSelectedIds([]);
     setCachedBundle(null);
     setRecipientName("");
+    setPageTitle("");
     setNamingToken(null);
     dismissAfterAck();
 
-    if (name && token) {
+    if (token && (name || title)) {
       updateName({
-        data: { token, pageType: type, recipientName: name },
+        data: {
+          token,
+          pageType: type,
+          recipientName: name || undefined,
+          title: title || undefined,
+        },
       }).catch(() => {});
     }
   }, [
     recipientName,
+    pageTitle,
     namingToken,
     namingType,
     selectedIds,
@@ -249,6 +260,7 @@ export const useBundleSelection = (toast: any) => {
     setSelectedIds([]);
     setCachedBundle(null);
     setRecipientName("");
+    setPageTitle("");
     setNamingToken(null);
     dismissAfterAck();
   }, [namingType, selectedIds.length, dismissAfterAck]);
@@ -260,6 +272,8 @@ export const useBundleSelection = (toast: any) => {
     ackMessage,
     recipientName,
     setRecipientName,
+    pageTitle,
+    setPageTitle,
     startFromVideo,
     declinePrompt,
     acceptPrompt,
