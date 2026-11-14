@@ -373,13 +373,8 @@ function RepStatsPage() {
                               key={p.token}
                               className="border-b last:border-0 align-top"
                             >
-                              {/* Shared with — page title + recipient name */}
+                              {/* Shared with — badge, page title, recipient name */}
                               <td className="py-2 pr-4">
-                                {p.title && (
-                                  <p className="mb-1 max-w-[14rem] truncate text-sm font-semibold text-foreground">
-                                    {p.title}
-                                  </p>
-                                )}
                                 <span
                                   className={`mb-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${
                                     isBundle
@@ -389,6 +384,11 @@ function RepStatsPage() {
                                 >
                                   {isBundle ? "Bundle" : "Video"}
                                 </span>
+                                {p.title && (
+                                  <p className="mb-1 max-w-[14rem] truncate text-sm font-semibold text-foreground">
+                                    {p.title}
+                                  </p>
+                                )}
                                 {editingToken === p.token ? (
                                   <input
                                     autoFocus
