@@ -273,12 +273,6 @@ function RepStatsPage() {
             label="Video completions"
             value={data.totals.completions}
           />
-          <StatCard
-            icon={<Percent className="h-5 w-5" />}
-            label="Click-through rate"
-            value={data.totals.ctr}
-            suffix="%"
-          />
         </section>
 
         {/* Views over time */}
