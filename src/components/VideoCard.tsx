@@ -415,8 +415,8 @@ export const VideoCard = ({
             selected ? "" : "border-primary/40 text-primary"
           }`}
           disabled={copyingPage}
-          onMouseEnter={ensureShareToken}
-          onFocus={ensureShareToken}
+          onMouseEnter={bundlePhase === "build" ? undefined : ensureShareToken}
+          onFocus={bundlePhase === "build" ? undefined : ensureShareToken}
           onClick={async () => {
             // Build mode: Copy Page adds/removes this video from the bundle
             // instead of copying a single link.

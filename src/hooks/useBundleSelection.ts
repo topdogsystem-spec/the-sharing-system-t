@@ -1,7 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { mintShareBundle } from "@/lib/share-bundles.functions";
-import { updateShareRecipientName } from "@/lib/share-tokens.functions";
+import {
+  updateShareRecipientName,
+  deleteShareToken,
+} from "@/lib/share-tokens.functions";
 import { buildBundleShareUrl } from "@/lib/productLinks";
 
 // Admin-only multi-video bundle selection, reworked around the Copy Page
@@ -48,6 +51,7 @@ export const useBundleSelection = (toast: any) => {
   const [namingType, setNamingType] = useState<"video" | "bundle">("video");
   const mintBundle = useServerFn(mintShareBundle);
   const updateName = useServerFn(updateShareRecipientName);
+  const deleteToken = useServerFn(deleteShareToken);
 
   // Pre-minted bundle URL + token for the current selection, plus the
   // in-flight mint promise so a fast click can await the right mint instead of
@@ -108,10 +112,18 @@ export const useBundleSelection = (toast: any) => {
   }, []);
 
   // "Yes" on the prompt: enter build mode. The seeded video stays selected.
+  // Delete the single-video token that was minted/copied for the first video
+  // so it doesn't linger in the database as a duplicate row next to the bundle.
   const acceptPrompt = useCallback(() => {
+    if (namingToken && namingType === "video") {
+      deleteToken({ data: { token: namingToken, pageType: "video" } }).catch(
+        () => {},
+      );
+    }
+    setNamingToken(null);
     setPhase("build");
     setAckMessage(null);
-  }, []);
+  }, [namingToken, namingType, deleteToken]);
 
   // In build mode, add/remove a video from the bundle (max 4).
   const toggleSelect = useCallback((videoId: string) => {
