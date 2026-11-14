@@ -28,6 +28,7 @@ import { useBundleSelection } from "@/hooks/useBundleSelection";
 import { useWatchedVideos } from "@/hooks/useWatchedVideos";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AnnouncementAutoPopup } from "@/components/AnnouncementBell";
+import { WelcomeBackBanner } from "@/components/WelcomeBackBanner";
 
 /** Distinct YouTube ids shown for a category (main list + all subcategories). */
 const categoryVideoIds = (c: Category): Set<string> => {
@@ -175,6 +176,7 @@ const Index = () => {
     <div className="min-h-screen bg-background font-sans selection:bg-primary/20">
       {/* Navigation */}
       <SiteHeader />
+      <WelcomeBackBanner />
       <AnnouncementAutoPopup />
 
       {/* Hero Section */}
