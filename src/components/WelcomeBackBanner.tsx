@@ -68,8 +68,8 @@ export function WelcomeBackBanner() {
     }
     setShown(true);
 
-    const hideTimer = window.setTimeout(() => setHiding(true), 4500);
-    const removeTimer = window.setTimeout(() => setShown(false), 5000);
+    const hideTimer = window.setTimeout(() => setHiding(true), 9500);
+    const removeTimer = window.setTimeout(() => setShown(false), 10000);
     return () => {
       window.clearTimeout(hideTimer);
       window.clearTimeout(removeTimer);
