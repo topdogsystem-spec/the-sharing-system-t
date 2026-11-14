@@ -608,7 +608,7 @@ function RepStatsPage() {
         </section>
 
         <div className="flex justify-center">
-          <Button asChild variant="outline">
+          <Button asChild>
             <Link to="/">
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to library
