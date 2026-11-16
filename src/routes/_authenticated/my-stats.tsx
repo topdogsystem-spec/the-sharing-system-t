@@ -15,6 +15,7 @@ import {
   CircleCheck,
   Trash2,
   Copy,
+  Lock,
 } from "lucide-react";
 
 import { useServerFn } from "@tanstack/react-start";
@@ -30,6 +31,9 @@ import {
 } from "@/lib/share-tokens.functions";
 import { buildShareUrl, buildBundleShareUrl } from "@/lib/productLinks";
 import { format } from "date-fns";
+import { useIsPremium } from "@/hooks/useIsPremium";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { UpgradeToPremium } from "@/components/UpgradeToPremium";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
   ssr: false,
@@ -57,6 +61,9 @@ export const Route = createFileRoute("/_authenticated/my-stats")({
 
 function RepStatsPage() {
   const fetchStats = useServerFn(getRepDashboard);
+  const { isPremium, loaded: premiumLoaded } = useIsPremium();
+  const { isAdmin } = useIsAdmin();
+  const canAccess = isPremium || isAdmin;
   const [data, setData] = useState<RepDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

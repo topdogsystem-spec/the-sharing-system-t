@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useIsPremium } from "@/hooks/useIsPremium";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
 import { StarDisplay } from "@/components/StarRating";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
@@ -94,6 +95,11 @@ export const VideoCard = ({
   }, [isWatched]);
   const isMobile = useIsMobile();
   const { isAdmin } = useIsAdmin();
+  const { isPremium } = useIsPremium();
+  // Sharing Plus Link is a premium feature: visible to paying members
+  // (premium role) and admins. Non-paying members see an upgrade prompt
+  // instead of the button.
+  const canSharePlus = isAdmin || isPremium;
   const hasRating = !!ratingSummary && ratingSummary.count > 0;
 
   // Mint (or reuse) an opaque share token for this video so the Copy Page
@@ -394,7 +400,7 @@ export const VideoCard = ({
         <Copy className="w-3 h-3 mr-2" />
         Sharing Link
       </Button>
-      {isAdmin && (
+      {canSharePlus && (
         <Button
           variant={selected ? "default" : "outline"}
           size="sm"

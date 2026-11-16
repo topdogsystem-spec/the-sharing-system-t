@@ -12,5 +12,20 @@ import { getRepDashboardData } from "@/lib/rep-dashboard.server";
 export const getRepDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    // Verify entitlement: premium or admin. Non-paying members are blocked
+    // from loading share stats server-side (the UI also hides the page).
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const [premiumRes, adminRes] = await Promise.all([
+      admin.rpc("has_role", { _user_id: context.userId, _role: "premium" }),
+      admin.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    const entitled =
+      (!!premiumRes.data && !premiumRes.error) ||
+      (!!adminRes.data && !adminRes.error);
+    if (!entitled) {
+      throw new Error("Forbidden: share stats are a premium feature");
+    }
     return await getRepDashboardData(context.userId);
   });

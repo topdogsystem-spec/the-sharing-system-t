@@ -3,6 +3,7 @@ import { Share2, LogOut, User, Shield, BarChart3 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useIsPremium } from "@/hooks/useIsPremium";
 import { AnnouncementBell } from "@/components/AnnouncementBell";
 
 // Shared top navigation bar. Fixed at the top of the viewport. Shows the
@@ -10,6 +11,9 @@ import { AnnouncementBell } from "@/components/AnnouncementBell";
 // button — matching the header used on the home page.
 export function SiteHeader() {
   const { isAdmin } = useIsAdmin();
+  const { isPremium } = useIsPremium();
+  // Stats link is visible to premium members and admins only.
+  const canViewStats = isAdmin || isPremium;
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -41,13 +45,15 @@ export function SiteHeader() {
             </Link>
           )}
           <AnnouncementBell />
-          <Link
-            to="/my-stats"
-            className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <BarChart3 className="h-4 w-4" />
-            <span className="hidden sm:inline">Stats</span>
-          </Link>
+          {canViewStats && (
+            <Link
+              to="/my-stats"
+              className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <BarChart3 className="h-4 w-4" />
+              <span className="hidden sm:inline">Stats</span>
+            </Link>
+          )}
           <Link
             to="/profile"
             className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"

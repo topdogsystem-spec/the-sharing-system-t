@@ -1,0 +1,34 @@
+// Premium entitlement check. Thin wrapper — the real work is a has_role RPC.
+// Protected by requireSupabaseAuth so the caller's identity is verified.
+//
+// Returns true if the signed-in member has either the 'premium' role (paying
+// subscriber) or the 'admin' role (admins always get full access). Used to
+// gate the Sharing Plus Link button and the My Share Stats page.
+
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+export const getIsPremium = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+
+    // Check both premium and admin roles. Admins always get access.
+    const [premiumRes, adminRes] = await Promise.all([
+      admin.rpc("has_role", {
+        _user_id: context.userId,
+        _role: "premium",
+      }),
+      admin.rpc("has_role", {
+        _user_id: context.userId,
+        _role: "admin",
+      }),
+    ]);
+
+    const isPremium = !!premiumRes.data && !premiumRes.error;
+    const isAdmin = !!adminRes.data && !adminRes.error;
+
+    return isPremium || isAdmin;
+  });

@@ -27,14 +27,16 @@ export const mintShareToken = createServerFn({ method: "POST" })
       await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin;
 
-    // Verify entitlement. Today only admins can mint (the Copy Page button is
-    // admin-only). When the paid tier ships, add a 'premium' role check here
-    // and to the share_tokens INSERT policy.
-    const { data: isAdmin, error: adminErr } = await admin.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (adminErr || !isAdmin) {
+    // Verify entitlement: the caller must have either the 'premium' role
+    // (paid subscriber) or the 'admin' role. Admins always get full access.
+    const [premiumRes, adminRes] = await Promise.all([
+      admin.rpc("has_role", { _user_id: context.userId, _role: "premium" }),
+      admin.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    const entitled =
+      (!!premiumRes.data && !premiumRes.error) ||
+      (!!adminRes.data && !adminRes.error);
+    if (!entitled) {
       throw new Error("Forbidden: share pages are a premium feature");
     }
 
@@ -126,12 +128,15 @@ export const updateShareRecipientName = createServerFn({ method: "POST" })
       await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin;
 
-    // Verify entitlement — same gate as minting.
-    const { data: isAdmin, error: adminErr } = await admin.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (adminErr || !isAdmin) {
+    // Verify entitlement — same gate as minting (premium or admin).
+    const [premiumRes, adminRes] = await Promise.all([
+      admin.rpc("has_role", { _user_id: context.userId, _role: "premium" }),
+      admin.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    const entitled =
+      (!!premiumRes.data && !premiumRes.error) ||
+      (!!adminRes.data && !adminRes.error);
+    if (!entitled) {
       throw new Error("Forbidden: share pages are a premium feature");
     }
 
@@ -171,12 +176,15 @@ export const deleteShareToken = createServerFn({ method: "POST" })
       await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin;
 
-    // Verify entitlement — same gate as minting.
-    const { data: isAdmin, error: adminErr } = await admin.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (adminErr || !isAdmin) {
+    // Verify entitlement — same gate as minting (premium or admin).
+    const [premiumRes, adminRes] = await Promise.all([
+      admin.rpc("has_role", { _user_id: context.userId, _role: "premium" }),
+      admin.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    const entitled =
+      (!!premiumRes.data && !premiumRes.error) ||
+      (!!adminRes.data && !adminRes.error);
+    if (!entitled) {
       throw new Error("Forbidden: share pages are a premium feature");
     }
 

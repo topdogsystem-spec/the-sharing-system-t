@@ -463,7 +463,7 @@ export type Database = {
       resolve_share_token: { Args: { _token: string }; Returns: string }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user"
+      app_role: "admin" | "moderator" | "user" | "premium"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -591,7 +591,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user"],
+      app_role: ["admin", "moderator", "user", "premium"],
     },
   },
 } as const
