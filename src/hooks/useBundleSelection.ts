@@ -63,12 +63,34 @@ export const useBundleSelection = (toast: any) => {
   } | null>(null);
   const mintIdsRef = useRef<string[]>([]);
   const mintPromiseRef = useRef<Promise<string | null> | null>(null);
+  // The currently pre-minted DRAFT bundle token. Drafts are minted ahead of
+  // the final "Copy Bundle Link" click for clipboard reliability, but they
+  // must NOT linger in the database (and the Videos Sent dashboard) if the
+  // rep changes the selection or exits without finalizing. Only finalized
+  // bundles — after Copy Bundle Link succeeds — persist. handleCopyBundle
+  // clears this ref on success so the finalized token is never cleaned up.
+  const preMintedTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (phase !== "build" || selectedIds.length === 0) {
+      // Leaving build mode or clearing the selection — delete any pre-minted
+      // draft so it doesn't show up as a phantom row in Videos Sent.
+      if (preMintedTokenRef.current) {
+        deleteToken({
+          data: { token: preMintedTokenRef.current, pageType: "bundle" },
+        }).catch(() => {});
+        preMintedTokenRef.current = null;
+      }
       setCachedBundle(null);
       mintPromiseRef.current = null;
       return;
+    }
+    // Selection changed — delete the previous draft before minting a new one.
+    if (preMintedTokenRef.current) {
+      deleteToken({
+        data: { token: preMintedTokenRef.current, pageType: "bundle" },
+      }).catch(() => {});
+      preMintedTokenRef.current = null;
     }
     const ids = selectedIds;
     mintIdsRef.current = ids;
@@ -80,12 +102,13 @@ export const useBundleSelection = (toast: any) => {
             ids,
             token,
           });
+          preMintedTokenRef.current = token;
         }
         return token;
       })
       .catch(() => null);
     mintPromiseRef.current = p;
-  }, [selectedIds, phase, mintBundle]);
+  }, [selectedIds, phase, mintBundle, deleteToken]);
 
   const dismissAfterAck = useCallback((ms = 3000) => {
     window.setTimeout(() => {
@@ -205,6 +228,9 @@ export const useBundleSelection = (toast: any) => {
     }
 
     if (success) {
+      // This token is now finalized — clear the draft ref so the build-mode
+      // cleanup effect never deletes it. It should persist in Videos Sent.
+      preMintedTokenRef.current = null;
       setNamingToken(bundleToken);
       setNamingType("bundle");
       setPhase("naming");
