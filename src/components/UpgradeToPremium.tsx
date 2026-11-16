@@ -139,7 +139,10 @@ export const UpgradeToPremium = () => {
         </Button>
       ) : (
         <div className="w-full max-w-2xl">
-          <PaymentCheckoutBlock onSuccess={() => setPaid(true)} />
+          <PaymentCheckoutBlock
+            onSuccess={() => setPaid(true)}
+            fields={{ address: { country: "hidden" } }}
+          />
         </div>
       )}
     </div>
