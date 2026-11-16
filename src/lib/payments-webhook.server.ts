@@ -223,6 +223,8 @@ export function orderRevokesPremium(payload: unknown): boolean {
 // Revoke the 'premium' role from the Cloud auth user matching the given email.
 // Uses the admin client (bypasses RLS) — only ever called from the verified
 // webhook handler. Idempotent: deleting a non-existent row is a no-op.
+// Also records the cancellation in premium_subscriptions (status='canceled')
+// so the admin dashboard can distinguish "canceled" from "never subscribed".
 export async function revokePremiumByEmail(
   email: string,
 ): Promise<{ revoked: boolean; userId: string | null; reason?: string }> {
@@ -262,6 +264,17 @@ export async function revokePremiumByEmail(
       reason: delErr.message,
     };
   }
+
+  // Record the cancellation status for reporting.
+  await admin.from("premium_subscriptions").upsert(
+    {
+      user_id: match.id,
+      email: match.email ?? email,
+      status: "canceled",
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
 
   return { revoked: true, userId: match.id };
 }
@@ -307,6 +320,17 @@ export async function grantPremiumByEmail(
       reason: insertErr.message,
     };
   }
+
+  // Record the active subscription status for reporting.
+  await admin.from("premium_subscriptions").upsert(
+    {
+      user_id: match.id,
+      email: match.email ?? email,
+      status: "active",
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
 
   return { granted: true, userId: match.id };
 }

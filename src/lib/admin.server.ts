@@ -99,7 +99,7 @@ export type AdminDashboardData = {
     watched_all: boolean;
     watched_count: number;
     watched_total: number;
-    is_premium: boolean;
+    premium_status: "active" | "canceled" | null;
   }[];
 };
 
@@ -155,7 +155,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     usersRes,
     acceptancesRes,
     watchedRes,
-    premiumRolesRes,
+    premiumSubsRes,
   ] = await Promise.all([
     admin
       .from("profiles")
@@ -179,7 +179,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .from("agreement_acceptances")
       .select("user_id, agreement_version, accepted_at"),
     admin.from("watched_videos").select("user_id, video_id"),
-    admin.from("user_roles").select("user_id, role").eq("role", "premium"),
+    admin.from("premium_subscriptions").select("user_id, status"),
   ]);
 
   const profiles = (profilesRes.data ?? []) as {
@@ -255,13 +255,17 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     emailById.set(u.id, u.email ?? "");
   }
 
-  // Build a set of user ids that have the premium role.
-  const premiumUserIds = new Set<string>();
-  for (const r of (premiumRolesRes.data ?? []) as {
+  // Build a map of user_id -> premium subscription status. A row in
+  // premium_subscriptions means they have subscribed at some point; the
+  // status distinguishes 'active' from 'canceled'. No row = never subscribed.
+  const premiumStatusByUser = new Map<string, "active" | "canceled">();
+  for (const r of (premiumSubsRes.data ?? []) as {
     user_id: string;
-    role: string;
+    status: string;
   }[]) {
-    premiumUserIds.add(r.user_id);
+    if (r.status === "active" || r.status === "canceled") {
+      premiumStatusByUser.set(r.user_id, r.status);
+    }
   }
 
   // Build an agreement-acceptance map keyed by user id. If a user has
@@ -567,7 +571,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         watched_all: watchedAll,
         watched_count: watchedCount,
         watched_total: watchedTotal,
-        is_premium: premiumUserIds.has(p.id),
+        premium_status: premiumStatusByUser.get(p.id) ?? null,
       };
     })
     .sort((a, b) => b.sign_in_count - a.sign_in_count);

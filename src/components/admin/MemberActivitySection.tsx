@@ -36,7 +36,9 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
       : 0;
   const watchedAllPct =
     totalMembers > 0 ? Math.round((watchedAllCount / totalMembers) * 100) : 0;
-  const premiumCount = data.memberActivity.filter((m) => m.is_premium).length;
+  const premiumCount = data.memberActivity.filter(
+    (m) => m.premium_status === "active",
+  ).length;
   const premiumPct =
     totalMembers > 0 ? Math.round((premiumCount / totalMembers) * 100) : 0;
 
@@ -136,10 +138,14 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                           )}
                         </td>
                         <td className="py-2 pr-4">
-                          {m.is_premium ? (
+                          {m.premium_status === "active" ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                               <Sparkles className="h-3 w-3" />
-                              Plus
+                              Yes
+                            </span>
+                          ) : m.premium_status === "canceled" ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                              Canceled
                             </span>
                           ) : (
                             <span className="text-xs font-medium text-muted-foreground">

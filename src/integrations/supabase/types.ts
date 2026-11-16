@@ -165,6 +165,27 @@ export type Database = {
         }
         Relationships: []
       }
+      premium_subscriptions: {
+        Row: {
+          email: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          email: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          email?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           affiliate_id: string | null
