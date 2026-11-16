@@ -6,7 +6,6 @@
 // The webhook secret is stored as a server secret (PAYMENTS_WEBHOOK_SECRET)
 // and read inside each function — never at module scope.
 
-import { timingSafeEqual } from "crypto";
 import type { User } from "@supabase/supabase-js";
 
 // The product/price that grants premium access. Only orders containing this
@@ -78,9 +77,8 @@ export function orderContainsPremium(payload: unknown): boolean {
 export async function grantPremiumByEmail(
   email: string,
 ): Promise<{ granted: boolean; userId: string | null; reason?: string }> {
-  const { supabaseAdmin } = await import(
-    "@/integrations/supabase/client.server"
-  );
+  const { supabaseAdmin } =
+    await import("@/integrations/supabase/client.server");
   const admin = supabaseAdmin;
 
   // Look up the auth user by email. The admin client can list users by email.
@@ -131,9 +129,14 @@ export function verifyWebhookSecret(
   const provided = headerValue || queryValue;
   if (!provided) return false;
 
-  // Constant-time comparison
+  // Constant-time comparison (manual, avoids the `crypto.timingSafeEqual`
+  // type error in the Workers runtime).
   const a = Buffer.from(secret);
   const b = Buffer.from(provided);
   if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
 }

@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { Lock, Check } from "lucide-react";
-import { PaymentCheckoutBlock, isCheckoutReturn } from "@/integrations/payments";
+import {
+  PaymentCheckoutBlock,
+  isCheckoutReturn,
+} from "@/integrations/payments";
 import { Button } from "@/components/ui/button";
 
 // Upgrade CTA for non-premium members. Persists the premium subscription
@@ -65,12 +68,10 @@ export const UpgradeToPremium = () => {
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Check className="h-6 w-6" />
         </div>
-        <h3 className="font-heading text-xl font-bold">
-          Payment received!
-        </h3>
+        <h3 className="font-heading text-xl font-bold">Payment received!</h3>
         <p className="max-w-md text-sm text-muted-foreground">
-          Your premium access is being activated. Refresh the page in a
-          moment to unlock Sharing Plus Link and your share stats.
+          Your premium access is being activated. Refresh the page in a moment
+          to unlock Sharing Plus Link and your share stats.
         </p>
         <Button onClick={() => window.location.reload()} className="mt-2">
           Refresh now
@@ -89,8 +90,11 @@ export const UpgradeToPremium = () => {
           Unlock Sharing Plus Link &amp; My Share Stats
         </h2>
         <p className="mx-auto max-w-lg text-sm text-muted-foreground">
-          Upgrade to <span className="font-semibold text-primary">Sharing System Plus</span> to
-          create credit-bearing share links for every video, build
+          Upgrade to{" "}
+          <span className="font-semibold text-primary">
+            Sharing System Plus
+          </span>{" "}
+          to create credit-bearing share links for every video, build
           multi-video bundle pages, and track your shares with detailed
           analytics — views, Buy Now clicks, completions, and more.
         </p>
@@ -135,9 +139,7 @@ export const UpgradeToPremium = () => {
         </Button>
       ) : (
         <div className="w-full max-w-2xl">
-          <PaymentCheckoutBlock
-            onSuccess={() => setPaid(true)}
-          />
+          <PaymentCheckoutBlock onSuccess={() => setPaid(true)} />
         </div>
       )}
     </div>
