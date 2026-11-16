@@ -16,6 +16,7 @@ import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedMyStatsRouteImport } from './routes/_authenticated/my-stats'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as BTokenRouteImport } from './routes/b/$token'
 import { Route as VYoutubeIdRouteImport } from './routes/v/$youtubeId'
@@ -54,6 +55,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMyStatsRoute = AuthenticatedMyStatsRouteImport.update({
+  id: '/my-stats',
+  path: '/my-stats',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/my-stats': typeof AuthenticatedMyStatsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/b/$token': typeof BTokenRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/my-stats': typeof AuthenticatedMyStatsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/b/$token': typeof BTokenRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/my-stats': typeof AuthenticatedMyStatsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/b/$token': typeof BTokenRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/complete-profile'
     | '/reset-password'
     | '/admin'
+    | '/my-stats'
     | '/profile'
     | '/b/$token'
     | '/v/$youtubeId'
@@ -124,6 +134,7 @@ export interface FileRouteTypes {
     | '/complete-profile'
     | '/reset-password'
     | '/admin'
+    | '/my-stats'
     | '/profile'
     | '/b/$token'
     | '/v/$youtubeId'
@@ -136,6 +147,7 @@ export interface FileRouteTypes {
     | '/complete-profile'
     | '/reset-password'
     | '/_authenticated/admin'
+    | '/_authenticated/my-stats'
     | '/_authenticated/profile'
     | '/b/$token'
     | '/v/$youtubeId'
@@ -203,6 +215,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/my-stats': {
+      id: '/_authenticated/my-stats'
+      path: '/my-stats'
+      fullPath: '/my-stats'
+      preLoaderRoute: typeof AuthenticatedMyStatsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profile': {
       id: '/_authenticated/profile'
       path: '/profile'
@@ -229,12 +248,14 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedMyStatsRoute: typeof AuthenticatedMyStatsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedMyStatsRoute: AuthenticatedMyStatsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
 }
