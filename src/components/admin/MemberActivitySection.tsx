@@ -94,8 +94,8 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                         </td>
                         <td className="py-2 pr-4">
                           {m.agreement_accepted_at ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                              <ShieldCheck className="h-3 w-3" />v
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                              <ShieldCheck className="h-3 w-3" />
                               {m.agreement_version}
                             </span>
                           ) : (
