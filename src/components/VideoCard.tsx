@@ -109,6 +109,7 @@ export const VideoCard = ({
   const mintToken = useServerFn(mintShareToken);
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [copyingPage, setCopyingPage] = useState(false);
+  const [copyingLink, setCopyingLink] = useState(false);
 
   // NOTE: the share token is intentionally NOT pre-minted on hover/focus.
   // Minting inserts a row into share_tokens, which would show up as a
@@ -352,12 +353,41 @@ export const VideoCard = ({
         variant="outline"
         size="sm"
         className="w-full text-xs rounded-full"
+        disabled={canSharePlus && copyingLink}
         onClick={async () => {
           // Record the copy-link click for admin analytics (fire-and-forget).
           recordCopyLink();
-          const textToCopy = item.isLandscape
-            ? `https://youtu.be/${item.id}`
-            : `https://youtube.com/shorts/${item.id}`;
+
+          // Entitled reps (premium/admin) mint an opaque share token so the
+          // single-video link is credit-bearing AND registered in their
+          // Videos Sent dashboard. Non-entitled members just copy the raw
+          // YouTube URL — no token, no dashboard row.
+          let textToCopy: string;
+          if (canSharePlus) {
+            let token = shareToken;
+            if (!token) {
+              setCopyingLink(true);
+              try {
+                token = await mintToken({ data: { youtubeId: item.id } });
+                setShareToken(token);
+              } catch {
+                toast({
+                  title: "Copy failed",
+                  description: "Could not create your share link.",
+                  variant: "destructive",
+                });
+                setCopyingLink(false);
+                return;
+              }
+              setCopyingLink(false);
+            }
+            textToCopy = buildShareUrl(item.id, window.location.origin, token);
+          } else {
+            textToCopy = item.isLandscape
+              ? `https://youtu.be/${item.id}`
+              : `https://youtube.com/shorts/${item.id}`;
+          }
+
           let success = false;
           try {
             if (navigator?.clipboard?.writeText) {
@@ -398,7 +428,7 @@ export const VideoCard = ({
         }}
       >
         <Copy className="w-3 h-3 mr-2" />
-        Sharing Link
+        {canSharePlus && copyingLink ? "Creating link…" : "Sharing Link"}
       </Button>
       {canSharePlus ? (
         <Button
