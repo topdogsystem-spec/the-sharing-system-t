@@ -29,6 +29,9 @@ import { useWatchedVideos } from "@/hooks/useWatchedVideos";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AnnouncementAutoPopup } from "@/components/AnnouncementBell";
 import { WelcomeBackBanner } from "@/components/WelcomeBackBanner";
+import { PromotionBanner } from "@/components/PromotionBanner";
+import { PromotionClaimedDialog } from "@/components/PromotionClaimedDialog";
+import { usePromotionClaim } from "@/hooks/usePromotionClaim";
 
 /** Distinct YouTube ids shown for a category (main list + all subcategories). */
 const categoryVideoIds = (c: Category): Set<string> => {
@@ -65,6 +68,7 @@ const Index = () => {
   const { toast } = useToast();
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
   const { isWatched, toggleWatched, watched } = useWatchedVideos();
+  const { justClaimed, dismissJustClaimed } = usePromotionClaim(watched);
   const { summaryFor: ratingSummaryFor, refetch: refetchReviews } =
     useAllVideoReviews();
   const {
@@ -177,6 +181,7 @@ const Index = () => {
       {/* Navigation */}
       <SiteHeader />
       <WelcomeBackBanner />
+      <PromotionBanner />
       <AnnouncementAutoPopup />
 
       {/* Hero Section */}
@@ -515,6 +520,10 @@ const Index = () => {
           <ContactForm />
         </DialogContent>
       </Dialog>
+      <PromotionClaimedDialog
+        result={justClaimed}
+        onClose={dismissJustClaimed}
+      />
     </div>
   );
 };

@@ -165,6 +165,24 @@ export type Database = {
         }
         Relationships: []
       }
+      premium_promotion_grants: {
+        Row: {
+          expires_at: string
+          granted_at: string
+          user_id: string
+        }
+        Insert: {
+          expires_at: string
+          granted_at?: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          granted_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       premium_subscriptions: {
         Row: {
           email: string

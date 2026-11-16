@@ -7,6 +7,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { revokeExpiredPromotionPremium } from "./promotion.server";
 
 export const getIsPremium = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -14,6 +15,11 @@ export const getIsPremium = createServerFn({ method: "GET" })
     const { supabaseAdmin } =
       await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin;
+
+    // Lazy revocation: if the member's promotional premium grant has expired
+    // and they are not an active paying subscriber, remove the premium role
+    // so they revert to a non-premium member. No-op if no grant / still active.
+    await revokeExpiredPromotionPremium(context.userId);
 
     // Check both premium and admin roles. Admins always get access.
     const [premiumRes, adminRes] = await Promise.all([
