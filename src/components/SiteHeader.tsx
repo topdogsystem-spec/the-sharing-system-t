@@ -1,17 +1,20 @@
 import { Link } from "@tanstack/react-router";
-import { Share2, LogOut, User, Shield, BarChart3 } from "lucide-react";
+import { Share2, LogOut, User, Shield, BarChart3, Eye } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useIsPremium } from "@/hooks/useIsPremium";
+import { useViewAsMember } from "@/hooks/useViewAsMember";
 import { AnnouncementBell } from "@/components/AnnouncementBell";
+import { Switch } from "@/components/ui/switch";
 
 // Shared top navigation bar. Fixed at the top of the viewport. Shows the
 // brand, an admin link (admins only), a My Profile link, and a sign-out
 // button — matching the header used on the home page.
 export function SiteHeader() {
-  const { isAdmin } = useIsAdmin();
+  const { isAdmin, isRealAdmin } = useIsAdmin();
   const { isPremium } = useIsPremium();
+  const { viewAsMember, setViewAsMember } = useViewAsMember();
   // Stats link is visible to premium members and admins only.
   const canViewStats = isAdmin || isPremium;
 
@@ -43,6 +46,30 @@ export function SiteHeader() {
               <Shield className="h-4 w-4" />
               <span className="hidden sm:inline">Admin</span>
             </Link>
+          )}
+          {/* Admin-only "view as member" toggle. Lets an admin preview the
+              exact experience a non-paying member sees (locked Sharing Plus
+              Link, no Admin link, upgrade checkout on stats). The toggle
+              itself keys off the real admin check so it stays visible when
+              the effective admin role is masked. */}
+          {isRealAdmin && (
+            <label
+              className="flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs font-medium text-primary cursor-pointer select-none"
+              title={
+                viewAsMember
+                  ? "You are viewing the site as a regular member. Click to return to admin view."
+                  : "View the site as a regular (non-paying) member to test the gated features."
+              }
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">View as member</span>
+              <Switch
+                checked={viewAsMember}
+                onCheckedChange={setViewAsMember}
+                className="scale-90"
+                aria-label="Toggle view as member"
+              />
+            </label>
           )}
           <AnnouncementBell />
           {canViewStats && (

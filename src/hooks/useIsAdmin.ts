@@ -1,12 +1,18 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useViewAsMember } from "@/hooks/useViewAsMember";
 
 // Reads the signed-in member's own roles (RLS allows owners to read their
 // own user_roles rows). Returns whether they have the admin role — used to
 // show/hide the Admin link in the nav.
+//
+// `isRealAdmin` is the un-overridden value (used to show the "view as
+// member" toggle). `isAdmin` is the EFFECTIVE value: false when an admin
+// has flipped on "view as member" mode so they see the member experience.
 export const useIsAdmin = () => {
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isRealAdmin, setIsRealAdmin] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const { viewAsMember } = useViewAsMember();
 
   useEffect(() => {
     let active = true;
@@ -26,7 +32,7 @@ export const useIsAdmin = () => {
         .eq("role", "admin")
         .maybeSingle();
       if (!active) return;
-      setIsAdmin(!!data);
+      setIsRealAdmin(!!data);
       setLoaded(true);
     })();
     return () => {
@@ -34,5 +40,5 @@ export const useIsAdmin = () => {
     };
   }, []);
 
-  return { isAdmin, loaded };
+  return { isAdmin: isRealAdmin && !viewAsMember, isRealAdmin, loaded };
 };
