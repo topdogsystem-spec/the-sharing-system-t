@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck, ShieldX, Check } from "lucide-react";
+import { ShieldCheck, ShieldX, Check, Sparkles } from "lucide-react";
 
 import type { AdminDashboardData } from "@/lib/admin.server";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,9 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
       : 0;
   const watchedAllPct =
     totalMembers > 0 ? Math.round((watchedAllCount / totalMembers) * 100) : 0;
+  const premiumCount = data.memberActivity.filter((m) => m.is_premium).length;
+  const premiumPct =
+    totalMembers > 0 ? Math.round((premiumCount / totalMembers) * 100) : 0;
 
   return (
     <section>
@@ -71,6 +74,14 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                           Watched all
                           <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
                             {watchedAllPct}%
+                          </span>
+                        </div>
+                      </th>
+                      <th className="pb-2 pr-4 font-medium">
+                        <div className="flex items-center gap-1.5">
+                          Premium
+                          <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
+                            {premiumPct}%
                           </span>
                         </div>
                       </th>
@@ -121,6 +132,18 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                               <span className="ml-1 text-muted-foreground/60">
                                 ({m.watched_count}/{m.watched_total})
                               </span>
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 pr-4">
+                          {m.is_premium ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                              <Sparkles className="h-3 w-3" />
+                              Plus
+                            </span>
+                          ) : (
+                            <span className="text-xs font-medium text-muted-foreground">
+                              —
                             </span>
                           )}
                         </td>

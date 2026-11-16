@@ -99,6 +99,7 @@ export type AdminDashboardData = {
     watched_all: boolean;
     watched_count: number;
     watched_total: number;
+    is_premium: boolean;
   }[];
 };
 
@@ -154,6 +155,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     usersRes,
     acceptancesRes,
     watchedRes,
+    premiumRolesRes,
   ] = await Promise.all([
     admin
       .from("profiles")
@@ -177,6 +179,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .from("agreement_acceptances")
       .select("user_id, agreement_version, accepted_at"),
     admin.from("watched_videos").select("user_id, video_id"),
+    admin.from("user_roles").select("user_id, role").eq("role", "premium"),
   ]);
 
   const profiles = (profilesRes.data ?? []) as {
@@ -250,6 +253,15 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const emailById = new Map<string, string>();
   for (const u of usersRes.data.users ?? []) {
     emailById.set(u.id, u.email ?? "");
+  }
+
+  // Build a set of user ids that have the premium role.
+  const premiumUserIds = new Set<string>();
+  for (const r of (premiumRolesRes.data ?? []) as {
+    user_id: string;
+    role: string;
+  }[]) {
+    premiumUserIds.add(r.user_id);
   }
 
   // Build an agreement-acceptance map keyed by user id. If a user has
@@ -555,6 +567,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         watched_all: watchedAll,
         watched_count: watchedCount,
         watched_total: watchedTotal,
+        is_premium: premiumUserIds.has(p.id),
       };
     })
     .sort((a, b) => b.sign_in_count - a.sign_in_count);
