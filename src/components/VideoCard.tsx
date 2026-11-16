@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Check, Copy, Heart, Play, Star, X } from "lucide-react";
+import { Check, Copy, Heart, Lock, Play, Star, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
@@ -400,7 +400,7 @@ export const VideoCard = ({
         <Copy className="w-3 h-3 mr-2" />
         Sharing Link
       </Button>
-      {canSharePlus && (
+      {canSharePlus ? (
         <Button
           variant={selected ? "default" : "outline"}
           size="sm"
@@ -483,6 +483,20 @@ export const VideoCard = ({
                 ? "Remove from bundle"
                 : "Add to bundle"
               : "Sharing Plus Link"}
+        </Button>
+      ) : (
+        /* Non-paying members see a locked button that links to the stats
+           page where they can upgrade to premium to unlock this feature. */
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full text-xs rounded-full border-primary/40 text-primary"
+          onClick={() => {
+            window.location.href = "/my-stats";
+          }}
+        >
+          <Lock className="w-3 h-3 mr-2" />
+          Sharing Plus Link
         </Button>
       )}
       <Button

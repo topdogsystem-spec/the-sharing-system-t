@@ -227,31 +227,14 @@ function RepStatsPage() {
           </div>
         </div>
 
-        {/* Premium upgrade banner — enticement for non-paying reps.
-            The gate isn't active yet, so everyone sees their real data;
-            this plants the seed that this is a premium feature. */}
-        <div className="mb-8 overflow-hidden rounded-xl border border-primary/30 bg-gradient-to-r from-primary/10 to-primary/5 p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                <TrendingUp className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground">
-                  You&apos;re previewing a premium feature
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Share Stats is part of the upcoming paid upgrade. Enjoy full
-                  access now — a subscription will be required to keep these
-                  analytics once the paid plan launches.
-                </p>
-              </div>
-            </div>
-            <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-primary-foreground">
-              Premium
-            </span>
+        {/* Premium upgrade — non-paying members see the checkout CTA instead
+            of the inert banner. Paying members (premium/admin) see nothing
+            here since they already have access. */}
+        {!canAccess && (
+          <div className="mb-8">
+            <UpgradeToPremium />
           </div>
-        </div>
+        )}
 
         {/* Overview cards */}
         <section className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
