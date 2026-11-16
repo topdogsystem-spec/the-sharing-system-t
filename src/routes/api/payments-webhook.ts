@@ -1,19 +1,23 @@
 // Payments webhook — called by the payment processor when an order is paid.
-// Verifies a shared secret, extracts the buyer's email, and grants the
-// 'premium' role to the matching Cloud auth user so they unlock the Sharing
-// Plus Link button and the My Share Stats page.
+// Verifies the request signature (Stripe HMAC or simple shared secret),
+// extracts the buyer's email, and grants the 'premium' role to the matching
+// Cloud auth user so they unlock the Sharing Plus Link button and the My
+// Share Stats page.
 //
 // This is a raw HTTP endpoint (server route), not a server function, because
 // it's called by an external service with its own request format.
 //
-// Configure in your payment processor's webhook settings:
+// Stripe webhook configuration:
 //   URL: https://thesharingsystem.biz/api/payments-webhook
-//   Secret: the PAYMENTS_WEBHOOK_SECRET value (set via the secrets form)
+//   The signing secret (whsec_...) is stored as PAYMENTS_WEBHOOK_SECRET.
+//   Stripe sends the signature in the `stripe-signature` header:
+//     t=<timestamp>,v1=<hex-signature>
+//   where v1 = HMAC-SHA256(signing_secret, "{timestamp}.{raw_body}")
 //
-// The secret is verified from either:
+// Non-Stripe processors can use the simple shared secret instead:
 //   - the "x-webhook-secret" header, or
 //   - the "secret" query parameter
-// compared in constant time against PAYMENTS_WEBHOOK_SECRET.
+//   compared in constant time against PAYMENTS_WEBHOOK_SECRET.
 
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -27,12 +31,22 @@ export const Route = createFileRoute("/api/payments-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        // Verify the shared secret from header or query param.
         const url = new URL(request.url);
+        const stripeSignature = request.headers.get("stripe-signature");
         const headerSecret = request.headers.get("x-webhook-secret");
         const querySecret = url.searchParams.get("secret");
 
-        if (!verifyWebhookSecret(headerSecret, querySecret)) {
+        // Read the raw body first — Stripe signature verification needs it.
+        const rawBody = await request.text();
+
+        if (
+          !verifyWebhookSecret(
+            stripeSignature,
+            headerSecret,
+            querySecret,
+            rawBody,
+          )
+        ) {
           return new Response(JSON.stringify({ error: "Unauthorized" }), {
             status: 401,
             headers: { "content-type": "application/json" },
@@ -42,8 +56,7 @@ export const Route = createFileRoute("/api/payments-webhook")({
         // Parse the webhook body.
         let payload: unknown;
         try {
-          const text = await request.text();
-          payload = text ? JSON.parse(text) : null;
+          payload = rawBody ? JSON.parse(rawBody) : null;
         } catch {
           return new Response(JSON.stringify({ error: "Invalid JSON" }), {
             status: 400,
@@ -91,10 +104,13 @@ export const Route = createFileRoute("/api/payments-webhook")({
       },
       GET: async ({ request }) => {
         const url = new URL(request.url);
+        const stripeSignature = request.headers.get("stripe-signature");
         const headerSecret = request.headers.get("x-webhook-secret");
         const querySecret = url.searchParams.get("secret");
 
-        if (!verifyWebhookSecret(headerSecret, querySecret)) {
+        if (
+          !verifyWebhookSecret(stripeSignature, headerSecret, querySecret, "")
+        ) {
           return new Response(JSON.stringify({ error: "Unauthorized" }), {
             status: 401,
             headers: { "content-type": "application/json" },
