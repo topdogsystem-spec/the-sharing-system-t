@@ -157,7 +157,7 @@ export const BundleSelectionBar = ({
               </button>
               <span className="text-base font-medium text-primary-foreground">
                 {selectedCount === 0
-                  ? "Tap Custom Link on videos to add"
+                  ? "Tap Sharing Plus Link on videos to add"
                   : `${selectedCount}/${MAX_BUNDLE_VIDEOS} videos selected`}
               </span>
             </div>

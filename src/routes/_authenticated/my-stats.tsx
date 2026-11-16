@@ -337,7 +337,7 @@ function RepStatsPage() {
             </CardHeader>
             <CardContent>
               {data.topPages.length === 0 ? (
-                <EmptyState text="You haven't shared any pages yet. Use Custom Link on a video to create your first shareable link." />
+                <EmptyState text="You haven't shared any pages yet. Use Sharing Plus Link on a video to create your first shareable link." />
               ) : (
                 <>
                   <div className="overflow-x-auto">

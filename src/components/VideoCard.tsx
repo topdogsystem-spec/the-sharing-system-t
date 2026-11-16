@@ -405,7 +405,7 @@ export const VideoCard = ({
         }}
       >
         <Copy className="w-3 h-3 mr-2" />
-        Copy Link
+        Sharing Link
       </Button>
       {isAdmin && (
         <Button
@@ -491,7 +491,7 @@ export const VideoCard = ({
               ? selected
                 ? "Remove from bundle"
                 : "Add to bundle"
-              : "Custom Link"}
+              : "Sharing Plus Link"}
         </Button>
       )}
       <Button
