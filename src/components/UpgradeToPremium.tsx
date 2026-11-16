@@ -135,7 +135,7 @@ export const UpgradeToPremium = () => {
           className="mt-2 rounded-full px-8 text-base font-semibold"
           onClick={() => setMounted(true)}
         >
-          Upgrade to Premium
+          Upgrade to Share Plus
         </Button>
       ) : (
         <div className="w-full max-w-2xl">
