@@ -21,6 +21,22 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
     : data.memberActivity.slice(0, TOP_N);
   const hiddenCount = data.memberActivity.length - TOP_N;
 
+  // Overall completion rates across all members, shown next to the column
+  // headers so the admin can see adoption at a glance.
+  const totalMembers = data.memberActivity.length;
+  const agreementAcceptedCount = data.memberActivity.filter((m) =>
+    Boolean(m.agreement_accepted_at),
+  ).length;
+  const watchedAllCount = data.memberActivity.filter(
+    (m) => m.watched_all,
+  ).length;
+  const agreementPct =
+    totalMembers > 0
+      ? Math.round((agreementAcceptedCount / totalMembers) * 100)
+      : 0;
+  const watchedAllPct =
+    totalMembers > 0 ? Math.round((watchedAllCount / totalMembers) * 100) : 0;
+
   return (
     <section>
       <Card>
@@ -42,8 +58,22 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                       <th className="pb-2 pr-4 font-medium">Email</th>
                       <th className="pb-2 pr-4 font-medium">Phone</th>
                       <th className="pb-2 pr-4 font-medium">Sign-ins</th>
-                      <th className="pb-2 pr-4 font-medium">Agreement</th>
-                      <th className="pb-2 pr-4 font-medium">Watched all</th>
+                      <th className="pb-2 pr-4 font-medium">
+                        <div className="flex items-center gap-1.5">
+                          Agreement
+                          <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
+                            {agreementPct}%
+                          </span>
+                        </div>
+                      </th>
+                      <th className="pb-2 pr-4 font-medium">
+                        <div className="flex items-center gap-1.5">
+                          Watched all
+                          <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
+                            {watchedAllPct}%
+                          </span>
+                        </div>
+                      </th>
                       <th className="pb-2 font-medium">Last active</th>
                     </tr>
                   </thead>
