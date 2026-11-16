@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, Copy, Heart, Play, Star, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -104,23 +104,10 @@ export const VideoCard = ({
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [copyingPage, setCopyingPage] = useState(false);
 
-  // Pre-mint the share token when the admin focuses/hovers the Copy Page
-  // button so the eventual click can write to the clipboard synchronously
-  // within the user gesture. Clipboard writes fail when an awaited network
-  // call (the mint) precedes them and expires the browser's transient
-  // activation — this avoids that race by minting ahead of the click.
-  const ensureShareToken = useCallback(async () => {
-    if (shareToken || copyingPage) return;
-    setCopyingPage(true);
-    try {
-      const token = await mintToken({ data: { youtubeId: item.id } });
-      setShareToken(token);
-    } catch {
-      // Ignore; the click handler will retry and surface a real error.
-    } finally {
-      setCopyingPage(false);
-    }
-  }, [shareToken, copyingPage, mintToken, item.id]);
+  // NOTE: the share token is intentionally NOT pre-minted on hover/focus.
+  // Minting inserts a row into share_tokens, which would show up as a
+  // phantom row in the rep's Videos Sent list just from hovering the
+  // button. Instead the token is minted only on an explicit click below.
 
   // Stable library ID for this placement. Favorited videos are stored without
   // `num`, so fall back to a lookup by category + YouTube id.
@@ -415,11 +402,9 @@ export const VideoCard = ({
             selected ? "" : "border-primary/40 text-primary"
           }`}
           disabled={copyingPage}
-          onMouseEnter={bundlePhase === "build" ? undefined : ensureShareToken}
-          onFocus={bundlePhase === "build" ? undefined : ensureShareToken}
           onClick={async () => {
-            // Build mode: Copy Page adds/removes this video from the bundle
-            // instead of copying a single link.
+            // Build mode: Sharing Plus Link adds/removes this video from the
+            // bundle instead of copying a single link.
             if (bundlePhase === "build") {
               onToggleSelect?.();
               return;
