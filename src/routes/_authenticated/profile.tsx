@@ -11,9 +11,12 @@ import {
   ArrowLeft,
   LogOut,
   Link2,
+  CreditCard,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 
 import { supabase } from "@/integrations/supabase/client";
 import { trackSignup } from "@/lib/tracking";
@@ -29,6 +32,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SiteHeader } from "@/components/SiteHeader";
+import { useIsPremium } from "@/hooks/useIsPremium";
+import { createPortalSession } from "@/lib/stripe-portal.functions";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   ssr: false,
@@ -67,6 +72,31 @@ function ProfilePage() {
   const [emailLoading, setEmailLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const navigate = useNavigate();
+
+  // Premium subscription state
+  const { isPremium, loaded: premiumLoaded } = useIsPremium();
+  const [portalLoading, setPortalLoading] = useState(false);
+  const getPortal = useServerFn(createPortalSession);
+
+  const handleManageSubscription = async () => {
+    if (portalLoading) return;
+    setPortalLoading(true);
+    try {
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
+      const returnUrl = `${origin}/profile`;
+      const result = await getPortal({ data: { returnUrl } });
+      if ("error" in result) {
+        toast.error(result.error);
+      } else if (result.url) {
+        window.location.href = result.url;
+      }
+    } catch {
+      toast.error("Could not open the subscription manager. Please try again.");
+    } finally {
+      setPortalLoading(false);
+    }
+  };
 
   // Load the existing profile + auth email so the form is pre-filled.
   useEffect(() => {
@@ -441,6 +471,39 @@ function ProfilePage() {
                     </>
                   )}
                 </div>
+
+                {/* Subscription management — only for paying premium members */}
+                {premiumLoaded && isPremium && (
+                  <div className="space-y-3 border-t border-border pt-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-primary" />
+                        <p className="text-sm font-medium">
+                          Sharing System Plus subscription
+                        </p>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        You're subscribed to Sharing System Plus. Manage your
+                        subscription, update payment, or cancel anytime through
+                        Stripe's secure portal.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      disabled={portalLoading}
+                      onClick={handleManageSubscription}
+                    >
+                      {portalLoading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <CreditCard className="mr-2 h-4 w-4" />
+                      )}
+                      Manage subscription
+                    </Button>
+                  </div>
+                )}
 
                 <Link
                   to="/"

@@ -28,6 +28,14 @@ const STRIPE_SUCCESS_EVENT_TYPES = [
   "invoice.payment_succeeded",
 ];
 
+// Stripe webhook event types that indicate the premium subscription has ended
+// or failed — the member should lose premium access.
+const STRIPE_REVOCATION_EVENT_TYPES = [
+  "customer.subscription.deleted",
+  "customer.subscription.paused",
+  "invoice.payment_failed",
+];
+
 // Verify a Stripe webhook signature using HMAC-SHA256.
 // Stripe-Signature header format: t=1234567890,v1=abc123...,v0=...
 function verifyStripeSignature(
@@ -198,6 +206,64 @@ export function orderContainsPremium(payload: unknown): boolean {
   }
 
   return false;
+}
+
+// Check whether the webhook payload indicates the premium subscription has
+// ended or failed (cancellation, pause, or failed payment). For Stripe events,
+// checks the event type against the revocation list.
+export function orderRevokesPremium(payload: unknown): boolean {
+  if (!payload || typeof payload !== "object") return false;
+  const root = payload as Record<string, unknown>;
+  if (typeof root["type"] === "string") {
+    return STRIPE_REVOCATION_EVENT_TYPES.includes(root["type"] as string);
+  }
+  return false;
+}
+
+// Revoke the 'premium' role from the Cloud auth user matching the given email.
+// Uses the admin client (bypasses RLS) — only ever called from the verified
+// webhook handler. Idempotent: deleting a non-existent row is a no-op.
+export async function revokePremiumByEmail(
+  email: string,
+): Promise<{ revoked: boolean; userId: string | null; reason?: string }> {
+  const { supabaseAdmin } =
+    await import("@/integrations/supabase/client.server");
+  const admin = supabaseAdmin;
+
+  // Look up the auth user by email.
+  const {
+    data: { users },
+    error: listErr,
+  } = await admin.auth.admin.listUsers();
+
+  if (listErr) {
+    return { revoked: false, userId: null, reason: "listUsers failed" };
+  }
+
+  const match = (users as User[]).find(
+    (u) => u.email?.toLowerCase() === email.toLowerCase(),
+  );
+
+  if (!match) {
+    return { revoked: false, userId: null, reason: "no user with that email" };
+  }
+
+  // Delete the premium role row (idempotent).
+  const { error: delErr } = await admin
+    .from("user_roles")
+    .delete()
+    .eq("user_id", match.id)
+    .eq("role", "premium");
+
+  if (delErr) {
+    return {
+      revoked: false,
+      userId: match.id,
+      reason: delErr.message,
+    };
+  }
+
+  return { revoked: true, userId: match.id };
 }
 
 // Grant the 'premium' role to the Cloud auth user matching the given email.

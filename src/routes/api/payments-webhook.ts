@@ -23,7 +23,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   extractBuyerEmail,
   orderContainsPremium,
+  orderRevokesPremium,
   grantPremiumByEmail,
+  revokePremiumByEmail,
   verifyWebhookSecret,
 } from "@/lib/payments-webhook.server";
 
@@ -62,6 +64,32 @@ export const Route = createFileRoute("/api/payments-webhook")({
             status: 400,
             headers: { "content-type": "application/json" },
           });
+        }
+
+        // If this is a revocation event (cancellation, pause, failed payment),
+        // revoke the premium role instead of granting it.
+        if (orderRevokesPremium(payload)) {
+          const email = extractBuyerEmail(payload);
+          if (!email) {
+            return new Response(
+              JSON.stringify({ error: "No buyer email found in payload" }),
+              { status: 400, headers: { "content-type": "application/json" } },
+            );
+          }
+          const result = await revokePremiumByEmail(email);
+          if (!result.revoked) {
+            console.error(
+              `[payments-webhook] could not revoke premium for ${email}: ${result.reason}`,
+            );
+          }
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              revoked: result.revoked,
+              userId: result.userId,
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
         }
 
         // Only process orders that contain the premium subscription price.
