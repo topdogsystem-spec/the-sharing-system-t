@@ -138,7 +138,7 @@ export const UpgradeToPremium = () => {
           Upgrade to Share Plus
         </Button>
       ) : (
-        <div className="w-full max-w-2xl">
+        <div className="w-full max-w-5xl">
           <PaymentCheckoutBlock
             onSuccess={() => setPaid(true)}
             fields={{ address: { country: "hidden" } }}
