@@ -245,9 +245,11 @@ export type Database = {
       }
       release_form_shares: {
         Row: {
+          archived: boolean
           created_at: string
           id: string
           recipient_name: string | null
+          signature_data_url: string | null
           signed: boolean
           signed_at: string | null
           signer_email: string | null
@@ -257,9 +259,11 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          archived?: boolean
           created_at?: string
           id?: string
           recipient_name?: string | null
+          signature_data_url?: string | null
           signed?: boolean
           signed_at?: string | null
           signer_email?: string | null
@@ -269,9 +273,11 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived?: boolean
           created_at?: string
           id?: string
           recipient_name?: string | null
+          signature_data_url?: string | null
           signed?: boolean
           signed_at?: string | null
           signer_email?: string | null

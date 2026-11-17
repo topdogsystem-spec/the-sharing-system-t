@@ -26,6 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StarDisplay } from "@/components/StarRating";
 import { ExternalLink } from "lucide-react";
 import { MemberActivitySection } from "@/components/admin/MemberActivitySection";
+import { SignedReleaseFormsArchive } from "@/components/admin/SignedReleaseFormsArchive";
 import {
   TopVideosSection,
   TopFavoritesSection,
@@ -352,6 +353,11 @@ function AdminDashboardPage() {
               )}
             </CardContent>
           </Card>
+        </section>
+
+        {/* Signed Release Forms Archive — view + archive signed forms */}
+        <section className="mb-10">
+          <SignedReleaseFormsArchive />
         </section>
 
         {/* Recent reviews (sentiment) */}

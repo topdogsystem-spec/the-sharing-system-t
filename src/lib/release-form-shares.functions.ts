@@ -7,6 +7,9 @@
 // markReleaseFormSigned is PUBLIC — called from the public release page when
 // someone signs; it marks the matching share row as signed using the admin
 // client (the visitor has no session).
+// archiveReleaseFormShare / unarchiveReleaseFormShare are admin-only.
+// getSignedReleaseForms is admin-only — returns all signed forms for the
+// admin archive section.
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -14,6 +17,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   getReleaseFormSharesData,
   getAllReleaseFormShares,
+  getSignedReleaseFormsData,
 } from "./release-form-shares.server";
 
 // Mint an opaque token for the Video Release Form, optionally tagged with the
@@ -82,7 +86,7 @@ export const getAllReleaseFormSharesFn = createServerFn({ method: "GET" })
 // Public: mark a release-form share as signed. Called from the public
 // /video-release page when someone submits a signed form that arrived via a
 // share token. Uses the admin client (no visitor session). Validates the
-// token exists before updating.
+// token exists before updating. Also stores the captured signature image.
 export const markReleaseFormSigned = createServerFn({ method: "POST" })
   .validator((data) =>
     z
@@ -91,6 +95,7 @@ export const markReleaseFormSigned = createServerFn({ method: "POST" })
         firstName: z.string().min(1).max(100),
         lastName: z.string().min(1).max(100),
         email: z.string().email().max(200),
+        signatureDataUrl: z.string().max(500_000).optional(),
       })
       .parse(data),
   )
@@ -106,9 +111,59 @@ export const markReleaseFormSigned = createServerFn({ method: "POST" })
         signer_last_name: data.lastName,
         signer_email: data.email,
         signed_at: new Date().toISOString(),
+        ...(data.signatureDataUrl
+          ? { signature_data_url: data.signatureDataUrl }
+          : {}),
       })
       .eq("token", data.token)
       .eq("signed", false);
     if (error) throw new Error("Could not record signature");
+    return true;
+  });
+
+// Admin-only: return all signed release forms (for the archive section).
+export const getSignedReleaseFormsFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return getSignedReleaseFormsData();
+  });
+
+// Admin-only: toggle the archived flag on a release-form share.
+export const setReleaseFormArchived = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        token: z.string().min(1).max(64),
+        archived: z.boolean(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    const { error } = await admin
+      .from("release_form_shares")
+      .update({ archived: data.archived })
+      .eq("token", data.token);
+    if (error) throw new Error("Could not update archive status");
     return true;
   });

@@ -133,3 +133,69 @@ export async function getAllReleaseFormShares(): Promise<
     }))
     .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
 }
+
+// Admin: all signed release forms (for the archive section), with the
+// signature image and archived flag included.
+export type SignedReleaseFormRow = {
+  token: string;
+  repName: string;
+  recipientName: string | null;
+  signerFirstName: string | null;
+  signerLastName: string | null;
+  signerEmail: string | null;
+  signedAt: string | null;
+  signatureDataUrl: string | null;
+  archived: boolean;
+  createdAt: string;
+};
+
+export async function getSignedReleaseFormsData(): Promise<
+  SignedReleaseFormRow[]
+> {
+  const admin = supabaseAdmin;
+  const [sharesRes, profilesRes] = await Promise.all([
+    admin
+      .from("release_form_shares")
+      .select(
+        "token, user_id, recipient_name, signer_first_name, signer_last_name, signer_email, signed_at, signature_data_url, archived, created_at",
+      )
+      .eq("signed", true),
+    admin.from("profiles").select("id, first_name, last_name"),
+  ]);
+  const profiles = (profilesRes.data ?? []) as {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+  }[];
+  const nameById = new Map<string, string>();
+  for (const p of profiles) {
+    const full = [p.first_name, p.last_name].filter(Boolean).join(" ");
+    nameById.set(p.id, full || "Unknown");
+  }
+  const rows = (sharesRes.data ?? []) as {
+    token: string;
+    user_id: string;
+    recipient_name: string | null;
+    signer_first_name: string | null;
+    signer_last_name: string | null;
+    signer_email: string | null;
+    signed_at: string | null;
+    signature_data_url: string | null;
+    archived: boolean;
+    created_at: string;
+  }[];
+  return rows
+    .map((r) => ({
+      token: r.token,
+      repName: nameById.get(r.user_id) ?? "Unknown",
+      recipientName: r.recipient_name ?? null,
+      signerFirstName: r.signer_first_name ?? null,
+      signerLastName: r.signer_last_name ?? null,
+      signerEmail: r.signer_email ?? null,
+      signedAt: r.signed_at ?? null,
+      signatureDataUrl: r.signature_data_url ?? null,
+      archived: r.archived,
+      createdAt: r.created_at,
+    }))
+    .sort((a, b) => ((b.signedAt ?? "") > (a.signedAt ?? "") ? 1 : -1));
+}

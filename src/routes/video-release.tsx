@@ -100,6 +100,7 @@ function VideoReleasePage() {
               firstName: firstName.trim(),
               lastName: lastName.trim(),
               email: email.trim(),
+              signatureDataUrl: signature,
             },
           });
         } catch {
