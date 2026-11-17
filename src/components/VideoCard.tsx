@@ -12,6 +12,7 @@ import {
 } from "@/lib/analytics-tracking";
 import { buildShareUrl, PRODUCT_URLS } from "@/lib/productLinks";
 import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
 import { mintShareToken } from "@/lib/share-tokens.functions";
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 import {
@@ -19,6 +20,8 @@ import {
   DialogContent,
   DialogClose,
   DialogTitle,
+  DialogHeader,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -33,6 +36,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useIsPremium } from "@/hooks/useIsPremium";
+import { useAffiliateId } from "@/hooks/useAffiliateId";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
 import { StarDisplay } from "@/components/StarRating";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
@@ -100,6 +104,14 @@ export const VideoCard = ({
   // (premium role) and admins. Non-paying members see an upgrade prompt
   // instead of the button.
   const canSharePlus = isAdmin || isPremium;
+  const { affiliateId, loaded: affiliateLoaded } = useAffiliateId();
+  // Safeguard: a Share Plus member must have entered their Life's Abundance
+  // rep id before creating a Sharing Plus Link — the shared page's Buy Now
+  // button only credits them when their affiliate id is set. Block link
+  // creation (and prompt them to add it) until it is. The mint server
+  // functions enforce the same check, so this is defense-in-depth UX.
+  const needsAffiliateId = affiliateLoaded && !affiliateId;
+  const [showAffiliatePrompt, setShowAffiliatePrompt] = useState(false);
   const hasRating = !!ratingSummary && ratingSummary.count > 0;
 
   // Mint (or reuse) an opaque share token for this video so the Copy Page
@@ -359,6 +371,10 @@ export const VideoCard = ({
         className="w-full text-xs rounded-full"
         disabled={canSharePlus && copyingLink}
         onClick={async () => {
+          if (canSharePlus && needsAffiliateId) {
+            setShowAffiliatePrompt(true);
+            return;
+          }
           // Record the copy-link click for admin analytics (fire-and-forget).
           recordCopyLink();
 
@@ -447,6 +463,10 @@ export const VideoCard = ({
             // bundle instead of copying a single link.
             if (bundlePhase === "build") {
               onToggleSelect?.();
+              return;
+            }
+            if (needsAffiliateId) {
+              setShowAffiliatePrompt(true);
               return;
             }
             recordCopyLink();
@@ -551,6 +571,30 @@ export const VideoCard = ({
           if (!v) onReviewsChanged?.();
         }}
       />
+
+      <Dialog open={showAffiliatePrompt} onOpenChange={setShowAffiliatePrompt}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add your Life's Abundance rep ID</DialogTitle>
+            <DialogDescription>
+              Your rep ID is added to the Buy Now links on your shared pages so
+              you're credited for purchases. Add it on your profile before
+              creating a Sharing Plus Link.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowAffiliatePrompt(false)}
+            >
+              Later
+            </Button>
+            <Button asChild>
+              <Link to="/profile">Add rep ID</Link>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={showUnsavePrompt} onOpenChange={setShowUnsavePrompt}>
         <AlertDialogContent>

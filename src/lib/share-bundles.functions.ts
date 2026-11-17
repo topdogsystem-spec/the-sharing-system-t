@@ -44,6 +44,23 @@ export const mintShareBundle = createServerFn({ method: "POST" })
       throw new Error("Forbidden: share pages are a premium feature");
     }
 
+    // Safeguard: the rep must have entered their Life's Abundance rep id
+    // before they can mint a credit-bearing share bundle. The shared page's
+    // Buy Now button appends ?realname=<affiliate_id>; without it the sale
+    // isn't credited, so refuse to mint rather than ship an uncredited link.
+    const { data: profileRow } = await admin
+      .from("profiles")
+      .select("affiliate_id")
+      .eq("id", context.userId)
+      .maybeSingle();
+    const affiliateId =
+      (
+        profileRow as { affiliate_id?: string | null } | null
+      )?.affiliate_id?.trim() || null;
+    if (!affiliateId) {
+      throw new Error("NO_AFFILIATE_ID");
+    }
+
     const titleVal = data.title?.trim() || null;
 
     // Mint a new opaque token (16 hex chars ≈ 64 bits — unguessable). Retry on

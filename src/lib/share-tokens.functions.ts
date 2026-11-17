@@ -40,6 +40,23 @@ export const mintShareToken = createServerFn({ method: "POST" })
       throw new Error("Forbidden: share pages are a premium feature");
     }
 
+    // Safeguard: the rep must have entered their Life's Abundance rep id
+    // before they can mint a credit-bearing share link. The shared page's
+    // Buy Now button appends ?realname=<affiliate_id>; without it the sale
+    // isn't credited, so refuse to mint rather than ship an uncredited link.
+    const { data: profileRow } = await admin
+      .from("profiles")
+      .select("affiliate_id")
+      .eq("id", context.userId)
+      .maybeSingle();
+    const affiliateId =
+      (
+        profileRow as { affiliate_id?: string | null } | null
+      )?.affiliate_id?.trim() || null;
+    if (!affiliateId) {
+      throw new Error("NO_AFFILIATE_ID");
+    }
+
     // Reuse an existing token for this (rep, video) pair so links stay stable.
     const { data: existing } = await admin
       .from("share_tokens")
