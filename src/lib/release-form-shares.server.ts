@@ -199,3 +199,28 @@ export async function getSignedReleaseFormsData(): Promise<
     }))
     .sort((a, b) => ((b.signedAt ?? "") > (a.signedAt ?? "") ? 1 : -1));
 }
+
+// Delete a release-form share. Non-admin callers may only delete their own
+// shares; admins may delete any. Returns true if a row was deleted.
+export async function deleteReleaseFormShareData(
+  userId: string,
+  token: string,
+  isAdmin: boolean,
+): Promise<boolean> {
+  const admin = supabaseAdmin;
+  // Build the delete query. Admins can delete any row; non-admins are
+  // scoped to their own rows via user_id. Cast to a minimal shape so the
+  // delete+eq chain typechecks without depending on generated table types.
+  type DeleteResult = { error: unknown };
+  type DeleteStep = PromiseLike<DeleteResult> & {
+    eq: (col: string, val: string) => DeleteStep;
+  };
+  const step = admin
+    .from("release_form_shares")
+    .delete()
+    .eq("token", token) as unknown as DeleteStep;
+  const scoped = isAdmin ? step : step.eq("user_id", userId);
+  const { error } = await scoped;
+  if (error) throw new Error("Could not delete release form share");
+  return true;
+}

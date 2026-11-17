@@ -18,6 +18,7 @@ import {
   getReleaseFormSharesData,
   getAllReleaseFormShares,
   getSignedReleaseFormsData,
+  deleteReleaseFormShareData,
 } from "./release-form-shares.server";
 
 // Mint an opaque token for the Video Release Form, optionally tagged with the
@@ -166,4 +167,24 @@ export const setReleaseFormArchived = createServerFn({ method: "POST" })
       .eq("token", data.token);
     if (error) throw new Error("Could not update archive status");
     return true;
+  });
+
+// Delete a release-form share. Non-admin callers may only delete their own
+// shares; admins may delete any share. Used by the trash-can icon in the
+// Shared Release Forms cards on both the My Sharing Stats and Admin pages.
+export const deleteReleaseFormShare = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z.object({ token: z.string().min(1).max(64) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    const isAdmin = !!adminRes.data && !adminRes.error;
+    return deleteReleaseFormShareData(context.userId, data.token, isAdmin);
   });
