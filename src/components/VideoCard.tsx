@@ -10,7 +10,7 @@ import {
   trackCopyLinkClick,
   trackVideoCompletion,
 } from "@/lib/analytics-tracking";
-import { buildShareUrl } from "@/lib/productLinks";
+import { buildShareUrl, PRODUCT_URLS } from "@/lib/productLinks";
 import { useServerFn } from "@tanstack/react-start";
 import { mintShareToken } from "@/lib/share-tokens.functions";
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
@@ -292,7 +292,11 @@ export const VideoCard = ({
         )}
       </div>
       {num != null && (
-        <span className="text-[11px] font-medium tabular-nums text-muted-foreground/70">
+        <span
+          className={`text-[11px] font-medium tabular-nums ${
+            PRODUCT_URLS[item.id] ? "text-primary" : "text-muted-foreground/70"
+          }`}
+        >
           #{num}
         </span>
       )}
