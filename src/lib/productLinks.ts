@@ -73,6 +73,8 @@ export const PRODUCT_URLS: Record<string, string> = {
     "https://lifesabundance.com/Pets/Supplements/CompanionSupplements.aspx",
   // Video #35 — Core Body Spray (Balanced Axis)
   "6lSB4yDS8-g": "https://lifesabundance.com/BalancedAxis/CoreSpray.aspx",
+  // Video #36 — Key West Body Spray (Balanced Axis)
+  DEX9nNGH73Q: "https://lifesabundance.com/BalancedAxis/KeyWestSpray.aspx",
 };
 
 /**
