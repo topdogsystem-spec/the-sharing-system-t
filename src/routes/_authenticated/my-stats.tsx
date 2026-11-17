@@ -10,11 +10,8 @@ import {
   Loader2,
   Link2,
   Layers,
-  ExternalLink,
   CircleCheck,
-  Trash2,
-  Copy,
-  Lock,
+  Search,
 } from "lucide-react";
 
 import { useServerFn } from "@tanstack/react-start";
@@ -29,7 +26,6 @@ import {
   deleteShareToken,
 } from "@/lib/share-tokens.functions";
 import { buildShareUrl, buildBundleShareUrl } from "@/lib/productLinks";
-import { format } from "date-fns";
 import { useIsPremium } from "@/hooks/useIsPremium";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { UpgradeToPremium } from "@/components/UpgradeToPremium";
@@ -40,6 +36,7 @@ import {
   sortPages,
   type SortKey,
 } from "@/components/VideoSortMenu";
+import { VideoSentRow } from "@/components/VideoSentRow";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
   ssr: false,
@@ -83,6 +80,8 @@ function RepStatsPage() {
   const [copyingToken, setCopyingToken] = useState<string | null>(null);
   // Sort menu for the Videos Sent card
   const [sortKey, setSortKey] = useState<SortKey>("recent");
+  // Search filter for the Videos Sent card (by recipient name or title)
+  const [searchQuery, setSearchQuery] = useState("");
   // Promotion countdown banner + inline upgrade mount for entitled members
   // who earned the free 30-day Share Plus promotion.
   const promo = usePromotionBanner();
@@ -223,6 +222,15 @@ function RepStatsPage() {
 
   const maxDaily = Math.max(1, ...data.viewsOverTime.map((d) => d.views));
   const sortedPages = sortPages(data.topPages, sortKey);
+  const filteredPages = searchQuery.trim()
+    ? sortedPages.filter((p) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          (p.recipientName ?? "").toLowerCase().includes(q) ||
+          (p.title ?? "").toLowerCase().includes(q)
+        );
+      })
+    : sortedPages;
 
   return (
     <div className="min-h-screen bg-background font-sans">
@@ -354,15 +362,33 @@ function RepStatsPage() {
         {/* Top performing videos */}
         <section className="mb-8">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
               <CardTitle className="font-heading text-lg">
                 Videos Sent
               </CardTitle>
-              <VideoSortMenu sortKey={sortKey} onSortChange={setSortKey} />
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Search by name…"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="h-9 w-40 rounded-md border border-input bg-background pl-8 pr-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary sm:w-52"
+                  />
+                </div>
+                <VideoSortMenu sortKey={sortKey} onSortChange={setSortKey} />
+              </div>
             </CardHeader>
             <CardContent>
-              {sortedPages.length === 0 ? (
-                <EmptyState text="You haven't shared any pages yet. Use Sharing Plus Link on a video to create your first shareable link." />
+              {filteredPages.length === 0 ? (
+                <EmptyState
+                  text={
+                    searchQuery.trim()
+                      ? `No shares match "${searchQuery.trim()}".`
+                      : "You haven't shared any pages yet. Use Sharing Plus Link on a video to create your first shareable link."
+                  }
+                />
               ) : (
                 <>
                   <div className="overflow-x-auto">
@@ -380,235 +406,28 @@ function RepStatsPage() {
                       </thead>
                       <tbody>
                         {(showAllTop
-                          ? sortedPages
-                          : sortedPages.slice(0, 10)
-                        ).map((p) => {
-                          const isBundle = p.pageType === "bundle";
-                          const breakdown = p.videoBreakdown ?? [];
-                          const showBreakdown =
-                            isBundle && breakdown.length > 1;
-                          return (
-                            <tr
-                              key={p.token}
-                              className="border-b last:border-0 align-top"
-                            >
-                              {/* Shared with — badge, page title, recipient name */}
-                              <td className="py-2 pr-4">
-                                <span
-                                  className={`mb-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                                    isBundle
-                                      ? "bg-primary/10 text-primary"
-                                      : "bg-secondary text-muted-foreground"
-                                  }`}
-                                >
-                                  {isBundle ? "Bundle" : "Video"}
-                                </span>
-                                {p.title && (
-                                  <p className="mb-1 max-w-[14rem] truncate text-sm font-semibold text-foreground">
-                                    {p.title}
-                                  </p>
-                                )}
-                                {editingToken === p.token ? (
-                                  <input
-                                    autoFocus
-                                    value={editValue}
-                                    onChange={(e) =>
-                                      setEditValue(e.target.value)
-                                    }
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter")
-                                        void saveRecipientName(
-                                          p.token,
-                                          p.pageType,
-                                        );
-                                      if (e.key === "Escape")
-                                        setEditingToken(null);
-                                    }}
-                                    onBlur={() =>
-                                      void saveRecipientName(
-                                        p.token,
-                                        p.pageType,
-                                      )
-                                    }
-                                    disabled={savingName}
-                                    placeholder="Enter name…"
-                                    className="w-32 rounded border border-input bg-background px-1.5 py-0.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                                  />
-                                ) : (
-                                  <button
-                                    onClick={() => {
-                                      setEditingToken(p.token);
-                                      setEditValue(p.recipientName ?? "");
-                                    }}
-                                    className={`block text-left hover:underline ${
-                                      p.recipientName
-                                        ? "font-medium text-foreground"
-                                        : "italic text-muted-foreground/60"
-                                    }`}
-                                  >
-                                    {p.recipientName ?? "No Name"}
-                                  </button>
-                                )}
-                              </td>
-
-                              {/* Video(s) */}
-                              <td className="py-2 pr-4">
-                                {showBreakdown ? (
-                                  <ul className="space-y-1.5">
-                                    {breakdown.map((v) => (
-                                      <li
-                                        key={v.youtubeId}
-                                        className="flex items-center gap-2"
-                                      >
-                                        <span className="truncate font-medium">
-                                          {v.videoName ?? "Video"}
-                                        </span>
-                                        <a
-                                          href={`https://www.youtube.com/watch?v=${v.youtubeId}`}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="shrink-0 text-muted-foreground/60 hover:text-primary"
-                                          aria-label="Open on YouTube"
-                                        >
-                                          <ExternalLink className="h-3.5 w-3.5" />
-                                        </a>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                ) : (
-                                  <div className="flex items-center gap-2">
-                                    <span className="truncate font-medium">
-                                      {p.videoName ?? "Video"}
-                                    </span>
-                                    {p.youtubeId && (
-                                      <a
-                                        href={`https://www.youtube.com/watch?v=${p.youtubeId}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="shrink-0 text-muted-foreground/60 hover:text-primary"
-                                        aria-label="Open on YouTube"
-                                      >
-                                        <ExternalLink className="h-3.5 w-3.5" />
-                                      </a>
-                                    )}
-                                  </div>
-                                )}
-                              </td>
-
-                              {/* Views */}
-                              <td className="py-2 pr-4 tabular-nums align-top">
-                                {showBreakdown ? (
-                                  <ul className="space-y-1.5">
-                                    {breakdown.map((v) => (
-                                      <li key={v.youtubeId}>{v.views}</li>
-                                    ))}
-                                  </ul>
-                                ) : (
-                                  p.views
-                                )}
-                              </td>
-
-                              {/* Buy clicks */}
-                              <td className="py-2 pr-4 tabular-nums align-top">
-                                {showBreakdown ? (
-                                  <ul className="space-y-1.5">
-                                    {breakdown.map((v) => (
-                                      <li key={v.youtubeId}>{v.buyClicks}</li>
-                                    ))}
-                                  </ul>
-                                ) : (
-                                  p.buyClicks
-                                )}
-                              </td>
-
-                              {/* Completions (with completion rate %) */}
-                              <td className="py-2 pr-4 tabular-nums align-top">
-                                {showBreakdown ? (
-                                  <ul className="space-y-1.5">
-                                    {breakdown.map((v) => (
-                                      <li key={v.youtubeId}>
-                                        <span>{v.completions}</span>
-                                        <span className="ml-1 text-xs text-muted-foreground">
-                                          (
-                                          {v.views > 0
-                                            ? Math.round(
-                                                (v.completions / v.views) * 100,
-                                              )
-                                            : 0}
-                                          %)
-                                        </span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                ) : (
-                                  <span>
-                                    {p.completions}
-                                    <span className="ml-1 text-xs text-muted-foreground">
-                                      (
-                                      {p.views > 0
-                                        ? Math.round(
-                                            (p.completions / p.views) * 100,
-                                          )
-                                        : 0}
-                                      %)
-                                    </span>
-                                  </span>
-                                )}
-                              </td>
-
-                              {/* Created date */}
-                              <td className="py-2 align-top text-xs whitespace-nowrap text-muted-foreground">
-                                {format(new Date(p.createdAt), "MMM d, yyyy")}
-                              </td>
-
-                              {/* Copy link + Delete */}
-                              <td className="py-2 pl-2 pr-0 align-top">
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => void copyShareLink(p)}
-                                    disabled={copyingToken === p.token}
-                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary disabled:opacity-50"
-                                    aria-label="Copy share link"
-                                    title="Copy share link"
-                                  >
-                                    {copyingToken === p.token ? (
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <Copy className="h-4 w-4" />
-                                    )}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (
-                                        window.confirm(
-                                          "Delete this share link and its stats? This cannot be undone.",
-                                        )
-                                      ) {
-                                        void deleteRow(p.token, p.pageType);
-                                      }
-                                    }}
-                                    disabled={deletingToken === p.token}
-                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-                                    aria-label="Delete share link"
-                                    title="Delete share link"
-                                  >
-                                    {deletingToken === p.token ? (
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <Trash2 className="h-4 w-4" />
-                                    )}
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
+                          ? filteredPages
+                          : filteredPages.slice(0, 10)
+                        ).map((p) => (
+                          <VideoSentRow
+                            key={p.token}
+                            p={p}
+                            editingToken={editingToken}
+                            editValue={editValue}
+                            savingName={savingName}
+                            copyingToken={copyingToken}
+                            deletingToken={deletingToken}
+                            setEditValue={setEditValue}
+                            setEditingToken={setEditingToken}
+                            saveRecipientName={saveRecipientName}
+                            copyShareLink={copyShareLink}
+                            deleteRow={deleteRow}
+                          />
+                        ))}
                       </tbody>
                     </table>
                   </div>
-                  {sortedPages.length > 10 && (
+                  {filteredPages.length > 10 && (
                     <div className="mt-4 flex justify-center">
                       <Button
                         variant="outline"
@@ -616,7 +435,7 @@ function RepStatsPage() {
                       >
                         {showAllTop
                           ? "Show top 10"
-                          : `View all (${sortedPages.length})`}
+                          : `View all (${filteredPages.length})`}
                       </Button>
                     </div>
                   )}

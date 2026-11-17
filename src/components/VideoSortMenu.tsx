@@ -61,9 +61,12 @@ export function VideoSortMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2">
+        <Button variant="outline" size="sm" className="gap-1.5">
           <ArrowDownUp className="h-4 w-4" />
-          <span className="hidden sm:inline">{SORT_LABELS[sortKey]}</span>
+          <span>Sort</span>
+          <span className="hidden text-muted-foreground sm:inline">
+            : {SORT_LABELS[sortKey]}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
