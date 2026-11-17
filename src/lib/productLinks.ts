@@ -46,6 +46,15 @@ export const PRODUCT_URLS: Record<string, string> = {
   // Videos #12, #24, #43 — Dream Wild Freeze-Dried Dog Food
   Kfzng8xSSRI: "https://lifesabundance.com/Pets/Dreamwild/Dog/FreezeDried.aspx",
   XemtqiAGcOA: "https://lifesabundance.com/Pets/Dreamwild/Dog/FreezeDried.aspx",
+  // Videos #13, #25 — Bee Clear Dental (nWk40E-5YGE)
+  "nWk40E-5YGE":
+    "https://lifesabundance.com/Category/Products/Dogs/PetCare/BeeClear.aspx",
+  // Video #23 — Bee Clear Dental (HZJqHataEiw)
+  HZJqHataEiw:
+    "https://lifesabundance.com/Category/Products/Dogs/PetCare/BeeClear.aspx",
+  // Video #50 — Bee Clear Dental (qlvbfqK5ayA)
+  qlvbfqK5ayA:
+    "https://lifesabundance.com/Category/Products/Dogs/PetCare/BeeClear.aspx",
 };
 
 /**
