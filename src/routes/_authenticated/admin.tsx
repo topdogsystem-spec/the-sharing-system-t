@@ -5,7 +5,6 @@ import {
   Share2,
   Users,
   TrendingUp,
-  UserMinus,
   Eye,
   Heart,
   Star,
@@ -189,15 +188,16 @@ function AdminDashboardPage() {
               value={data.totals.returningMembers}
             />
             <StatCard
-              icon={<UserMinus className="h-5 w-5" />}
-              label="Churned / inactive"
-              value={data.totals.churnedMembers}
-              hint="Signed up but never returned"
+              icon={<Eye className="h-5 w-5" />}
+              label="Member video views"
+              value={data.totals.totalVideoViews}
+              hint="Views by signed-in members"
             />
             <StatCard
-              icon={<Eye className="h-5 w-5" />}
-              label="Total video views"
-              value={data.totals.totalVideoViews}
+              icon={<Share2 className="h-5 w-5" />}
+              label="Shared link views"
+              value={data.totals.totalSharePageViews}
+              hint="Views by people you sent links to"
             />
             <StatCard
               icon={<Heart className="h-5 w-5" />}
@@ -223,41 +223,9 @@ function AdminDashboardPage() {
           </div>
         </section>
 
-        {/* Top videos + top categories */}
+        {/* Top videos */}
         <div className="mb-10 grid gap-6 lg:grid-cols-2">
           <TopVideosSection data={data} />
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading text-lg">
-                Most-viewed categories
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.topCategories.length === 0 ? (
-                <EmptyState text="No category views recorded yet." />
-              ) : (
-                <ol className="space-y-2">
-                  {data.topCategories.map((c, i) => (
-                    <li
-                      key={c.category_badge}
-                      className="flex items-center gap-3 text-sm"
-                    >
-                      <span className="w-6 shrink-0 text-right font-medium tabular-nums text-muted-foreground">
-                        {i + 1}
-                      </span>
-                      <span className="flex-1 font-medium">
-                        {c.category_badge}
-                      </span>
-                      <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
-                        {c.views} {c.views === 1 ? "view" : "views"}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
         </div>
 
         {/* Top favorited + ratings */}

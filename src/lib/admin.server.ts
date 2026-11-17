@@ -15,6 +15,7 @@ export type AdminDashboardData = {
     returningMembers: number;
     churnedMembers: number;
     totalVideoViews: number;
+    totalSharePageViews: number;
     totalFavorites: number;
     totalReviews: number;
     totalCopyLinkClicks: number;
@@ -158,6 +159,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     watchedRes,
     premiumSubsRes,
     promotionGrantsRes,
+    sharePageEventsRes,
   ] = await Promise.all([
     admin
       .from("profiles")
@@ -183,6 +185,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     admin.from("watched_videos").select("user_id, video_id"),
     admin.from("premium_subscriptions").select("user_id, status"),
     admin.from("premium_promotion_grants").select("user_id, purged_at"),
+    // Prospect views: page views on shared links (sent to non-members).
+    admin
+      .from("share_page_events")
+      .select("event_type")
+      .eq("event_type", "view"),
   ]);
 
   const profiles = (profilesRes.data ?? []) as {
@@ -592,12 +599,18 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     })
     .sort((a, b) => b.sign_in_count - a.sign_in_count);
 
+  // Prospect views: page views on shared links (sent to non-members).
+  const totalSharePageViews = (
+    (sharePageEventsRes.data ?? []) as { event_type: string }[]
+  ).length;
+
   return {
     totals: {
       totalMembers,
       returningMembers,
       churnedMembers,
       totalVideoViews: views.length,
+      totalSharePageViews,
       totalFavorites: favorites.length,
       totalReviews: reviews.length,
       totalCopyLinkClicks: copyClicks.length,
