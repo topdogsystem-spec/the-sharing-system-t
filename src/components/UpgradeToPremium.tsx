@@ -87,7 +87,7 @@ export const UpgradeToPremium = () => {
       </div>
       <div>
         <h2 className="mb-2 font-heading text-2xl font-bold">
-          Unlock Sharing Plus Link &amp; My Share Stats
+          Unlock Sharing Plus Link &amp; My Sharing Stats
         </h2>
         <p className="mx-auto max-w-lg text-sm text-muted-foreground">
           Upgrade to{" "}

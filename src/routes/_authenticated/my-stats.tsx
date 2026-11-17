@@ -40,14 +40,14 @@ export const Route = createFileRoute("/_authenticated/my-stats")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "My Share Stats — The Sharing System" },
+      { title: "My Sharing Stats — The Sharing System" },
       {
         name: "description",
         content: "Your share page analytics: views, Buy Now clicks, and more.",
       },
       {
         property: "og:title",
-        content: "My Share Stats — The Sharing System",
+        content: "My Sharing Stats — The Sharing System",
       },
       {
         property: "og:description",
@@ -225,7 +225,9 @@ function RepStatsPage() {
             <TrendingUp className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="font-heading text-2xl font-bold">My Share Stats</h1>
+            <h1 className="font-heading text-2xl font-bold">
+              My Sharing Stats
+            </h1>
             <p className="text-sm text-muted-foreground">
               How your shared video pages are performing.
             </p>

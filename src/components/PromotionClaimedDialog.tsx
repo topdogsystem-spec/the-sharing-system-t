@@ -51,7 +51,7 @@ export const PromotionClaimedDialog = ({
             </p>
             <p className="text-sm text-muted-foreground">
               You now have full access to the Sharing Plus Link button and the
-              My Share Stats dashboard. After 30 days you'll revert to a
+              My Sharing Stats dashboard. After 30 days you'll revert to a
               standard member — but you can subscribe anytime to keep the
               features.
             </p>
