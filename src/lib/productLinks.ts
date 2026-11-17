@@ -82,6 +82,8 @@ export const PRODUCT_URLS: Record<string, string> = {
     "https://lifesabundance.com/Category/Products/Dogs/PetCare/EarCare.aspx",
   // Video #45 — Wholesome Treats (Dog Treats)
   Q523e7G6bbs: "https://lifesabundance.com/Pets/Treats/DogTreats.aspx",
+  // Video #46 — Firmtastic Digestive Health (Dog Food)
+  _rb0E8CFMMk: "https://lifesabundance.com/Category/DogFood.aspx",
   // Video #52 — Bath Fresh Mist
   YFSMfELMaeQ:
     "https://lifesabundance.com/Category/Products/Dogs/PetCare/BathFreshMist.aspx",
