@@ -225,6 +225,13 @@ function AdminDashboardPage() {
           <MemberActivitySection data={data} />
         </section>
 
+        {/* Shared Release Forms — placed directly below Member Activity so
+            admins see every release form sent by any rep, with inline view +
+            archive actions (combines the former archive card). */}
+        <section className="mb-10">
+          <AdminSharedReleaseForms />
+        </section>
+
         {/* Top videos + Top favorited — two columns on desktop */}
         <div className="mb-10 grid gap-6 lg:grid-cols-2">
           <TopVideosSection data={data} />
@@ -236,12 +243,6 @@ function AdminDashboardPage() {
           <CopyLinkClicksSection data={data} />
           <TopCompletionsSection data={data} />
         </div>
-
-        {/* Shared Release Forms — every release form sent by any rep, with
-            inline view + archive actions (combines the former archive card) */}
-        <section className="mb-10">
-          <AdminSharedReleaseForms />
-        </section>
 
         {/* Recent reviews (sentiment) */}
         <section className="mb-10">

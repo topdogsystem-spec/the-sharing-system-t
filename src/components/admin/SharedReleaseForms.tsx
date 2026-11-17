@@ -195,8 +195,8 @@ export function AdminSharedReleaseForms() {
                     <th className="pb-2 pr-4 font-medium">Shared with</th>
                     <th className="pb-2 pr-4 font-medium">Signed</th>
                     <th className="pb-2 pr-4 font-medium">Signer</th>
-                    <th className="pb-2 pr-4 font-medium">Signed on</th>
                     <th className="pb-2 pr-4 font-medium">Sent</th>
+                    <th className="pb-2 pr-4 font-medium">Signed on</th>
                     <th className="pb-2 pl-2" aria-label="Actions" />
                   </tr>
                 </thead>
@@ -245,12 +245,12 @@ export function AdminSharedReleaseForms() {
                           : "—"}
                       </td>
                       <td className="py-2 pr-4 text-xs whitespace-nowrap text-muted-foreground">
+                        {format(new Date(s.createdAt), "MMM d, yyyy")}
+                      </td>
+                      <td className="py-2 pr-4 text-xs whitespace-nowrap text-muted-foreground">
                         {s.signedAt
                           ? format(new Date(s.signedAt), "MMM d, yyyy")
                           : "—"}
-                      </td>
-                      <td className="py-2 pr-4 text-xs whitespace-nowrap text-muted-foreground">
-                        {format(new Date(s.createdAt), "MMM d, yyyy")}
                       </td>
                       <td className="py-2 pl-2 pr-0">
                         <div className="flex items-center gap-1">
