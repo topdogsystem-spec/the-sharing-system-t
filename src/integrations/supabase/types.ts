@@ -492,6 +492,27 @@ export type Database = {
         }
         Relationships: []
       }
+      workflow_triggers: {
+        Row: {
+          fired_at: string
+          id: string
+          trigger_type: string
+          user_id: string
+        }
+        Insert: {
+          fired_at?: string
+          id?: string
+          trigger_type: string
+          user_id: string
+        }
+        Update: {
+          fired_at?: string
+          id?: string
+          trigger_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

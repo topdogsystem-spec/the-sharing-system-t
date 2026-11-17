@@ -32,6 +32,7 @@ import { WelcomeBackBanner } from "@/components/WelcomeBackBanner";
 import { PromotionBanner } from "@/components/PromotionBanner";
 import { PromotionClaimedDialog } from "@/components/PromotionClaimedDialog";
 import { usePromotionClaim } from "@/hooks/usePromotionClaim";
+import { useAllVideosWatchedTrigger } from "@/hooks/useAllVideosWatchedTrigger";
 
 /** Distinct YouTube ids shown for a category (main list + all subcategories). */
 const categoryVideoIds = (c: Category): Set<string> => {
@@ -69,6 +70,7 @@ const Index = () => {
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
   const { isWatched, toggleWatched, watched } = useWatchedVideos();
   const { justClaimed, dismissJustClaimed } = usePromotionClaim(watched);
+  useAllVideosWatchedTrigger(watched);
   const { summaryFor: ratingSummaryFor, refetch: refetchReviews } =
     useAllVideoReviews();
   const {
