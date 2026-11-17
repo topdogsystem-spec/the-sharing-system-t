@@ -224,25 +224,17 @@ function AdminDashboardPage() {
           <MemberActivitySection data={data} />
         </section>
 
-        {/* Top videos */}
+        {/* Top videos + Top favorited — two columns on desktop */}
         <div className="mb-10 grid gap-6 lg:grid-cols-2">
           <TopVideosSection data={data} />
-        </div>
-
-        {/* Top favorited */}
-        <div className="mb-10">
           <TopFavoritesSection data={data} />
         </div>
 
-        {/* Copy link clicks */}
-        <section className="mb-10">
+        {/* Copy link clicks + Video completion rate — two columns on desktop */}
+        <div className="mb-10 grid gap-6 lg:grid-cols-2">
           <CopyLinkClicksSection data={data} />
-        </section>
-
-        {/* Video completion rate */}
-        <section className="mb-10">
           <TopCompletionsSection data={data} />
-        </section>
+        </div>
 
         {/* Recent reviews (sentiment) */}
         <section className="mb-10">
