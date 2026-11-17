@@ -27,6 +27,9 @@ export const PRODUCT_URLS: Record<string, string> = {
   IbDtKbvsptk: "https://lifesabundance.com/General/BullySticks.aspx",
   OWuidW7BnM: "https://lifesabundance.com/General/BullySticks.aspx",
   csFw5Yzb_qs: "https://lifesabundance.com/General/BullySticks.aspx",
+  // Video #5 — Ugly Bone Treats
+  "7sJHEl66uwE":
+    "https://lifesabundance.com/Category/Products/Dogs/Treats/UglyBones.aspx",
   // Videos #4, #7, #9, #38, #42 — Dog Food
   "GlI5MoTnu-Q": "https://lifesabundance.com/Category/DogFood.aspx",
   "885a876PhN0": "https://lifesabundance.com/Category/DogFood.aspx",
