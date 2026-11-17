@@ -1,9 +1,19 @@
-import { useState } from "react";
-import { ShieldCheck, ShieldX, Check, Sparkles, Gift } from "lucide-react";
+import { useState, useMemo } from "react";
+import {
+  ShieldCheck,
+  ShieldX,
+  Check,
+  Sparkles,
+  Gift,
+  Search,
+  X,
+  ArrowDownUp,
+} from "lucide-react";
 
 import type { AdminDashboardData } from "@/lib/admin.server";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 function EmptyState({ text }: { text: string }) {
   return (
@@ -13,13 +23,68 @@ function EmptyState({ text }: { text: string }) {
   );
 }
 
+type SortKey = "sign_ins" | "share_plus" | "last_active" | "watched_all";
+
+const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+  { key: "sign_ins", label: "Most sign-ins" },
+  { key: "share_plus", label: "Share Plus users" },
+  { key: "last_active", label: "Last active" },
+  { key: "watched_all", label: "Watched all" },
+];
+
 export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
   const [showAll, setShowAll] = useState(false);
+  const [sortKey, setSortKey] = useState<SortKey | null>(null);
+  const [search, setSearch] = useState("");
   const TOP_N = 10;
-  const rows = showAll
-    ? data.memberActivity
-    : data.memberActivity.slice(0, TOP_N);
-  const hiddenCount = data.memberActivity.length - TOP_N;
+
+  // Filter by name/email search, then sort.
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return data.memberActivity;
+    return data.memberActivity.filter((m) => {
+      const name = `${m.first_name ?? ""} ${m.last_name ?? ""}`.toLowerCase();
+      return name.includes(q) || m.email.toLowerCase().includes(q);
+    });
+  }, [data.memberActivity, search]);
+
+  const sorted = useMemo(() => {
+    if (!sortKey) return filtered;
+    const cmp = (
+      a: (typeof filtered)[number],
+      b: (typeof filtered)[number],
+    ): number => {
+      switch (sortKey) {
+        case "sign_ins":
+          return b.sign_in_count - a.sign_in_count;
+        case "share_plus": {
+          // active premium first, then canceled, then never
+          const rank = (s: string | null) =>
+            s === "active" ? 0 : s === "canceled" ? 1 : 2;
+          return rank(a.premium_status) - rank(b.premium_status);
+        }
+        case "last_active": {
+          const av = a.last_active ? new Date(a.last_active).getTime() : 0;
+          const bv = b.last_active ? new Date(b.last_active).getTime() : 0;
+          return bv - av;
+        }
+        case "watched_all": {
+          // watched_all=true first, then by completion percentage desc
+          if (a.watched_all !== b.watched_all) return a.watched_all ? -1 : 1;
+          const ap =
+            a.watched_total > 0 ? a.watched_count / a.watched_total : 0;
+          const bp =
+            b.watched_total > 0 ? b.watched_count / b.watched_total : 0;
+          return bp - ap;
+        }
+      }
+      return 0;
+    };
+    return [...filtered].sort(cmp);
+  }, [filtered, sortKey]);
+
+  const rows = showAll ? sorted : sorted.slice(0, TOP_N);
+  const hiddenCount = sorted.length - TOP_N;
 
   // Overall completion rates across all members, shown next to the column
   // headers so the admin can see adoption at a glance.
@@ -46,13 +111,56 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
     <section>
       <Card>
         <CardHeader>
-          <CardTitle className="font-heading text-lg">
-            Member activity
-          </CardTitle>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <CardTitle className="font-heading text-lg">
+              Member activity
+            </CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Search by name/email */}
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search name or email"
+                  className="h-9 w-56 pl-8 pr-8 text-sm"
+                />
+                {search && (
+                  <button
+                    onClick={() => setSearch("")}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              {/* Sort dropdown */}
+              <div className="relative">
+                <select
+                  value={sortKey ?? ""}
+                  onChange={(e) =>
+                    setSortKey((e.target.value || null) as SortKey | null)
+                  }
+                  className="h-9 appearance-none rounded-md border border-input bg-background pl-8 pr-8 text-sm"
+                >
+                  <option value="">Sort: Default</option>
+                  {SORT_OPTIONS.map((o) => (
+                    <option key={o.key} value={o.key}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <ArrowDownUp className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              </div>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           {data.memberActivity.length === 0 ? (
             <EmptyState text="No members yet." />
+          ) : sorted.length === 0 ? (
+            <EmptyState text="No members match your search." />
           ) : (
             <>
               <div className="overflow-x-auto">
@@ -180,9 +288,7 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                     size="sm"
                     onClick={() => setShowAll((v) => !v)}
                   >
-                    {showAll
-                      ? "Show top 10"
-                      : `View all (${data.memberActivity.length})`}
+                    {showAll ? "Show top 10" : `View all (${sorted.length})`}
                   </Button>
                 </div>
               )}
