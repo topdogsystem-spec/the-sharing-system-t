@@ -59,6 +59,9 @@ export const PRODUCT_URLS: Record<string, string> = {
   // Video #47 — All Stage Dog Food (Life's Abundance Dog Food)
   lGzSpiS8gRA:
     "https://lifesabundance.com/Pets/LifesAbundance/LifesAbundanceDog.aspx",
+  // Video #48 — Weight Loss Dog Food
+  QjfRMxnqOxg:
+    "https://lifesabundance.com/Pets/LifesAbundance/WeightLossDogFood.aspx",
   // Video #49 — Why Life's Abundance (home page)
   NBkt_t1TEOg: "https://lifesabundance.com/Home.aspx",
 };
