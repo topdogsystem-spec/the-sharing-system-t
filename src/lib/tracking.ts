@@ -198,6 +198,44 @@ export const trackAgreementAcceptance = (input: {
   });
 };
 
+// Fires a CRM tracking event when a rep shares the Video Release Form with
+// someone. Records the recipient name so a workflow can tag the contact.
+// Fire-and-forget.
+export const trackReleaseFormShared = (input: { recipientName?: string }) => {
+  const trackingPayload = {
+    type: "external_form_submission",
+    timestamp: Date.now(),
+    formId: "release-form-shared",
+    formData: {},
+    formLabels: {},
+    url: window.location.href,
+    title: document.title,
+    path: window.location.pathname,
+    userAgent: navigator.userAgent,
+    trackingId: "tk_342b82e676c44b8587fcd8b787130bb0",
+    locationId: "t98o5EUsVoAcuQFdUFRq",
+    projectId: "1792775932784238553",
+    sessionId: getTrackingSessionId(),
+    properties: {
+      deviceType: /Mobile|Android|iPhone/i.test(navigator.userAgent)
+        ? "mobile"
+        : "desktop",
+      source: "ai_studio",
+      projectId: "1792775932784238553",
+      formName: "Release Form Shared",
+    },
+  };
+
+  postTrackingEvent(trackingPayload, {
+    customFields: {
+      Hy3RX0PyYFl5Qimq9HU4: {
+        value: input.recipientName || undefined,
+        label: "Release Form Recipient",
+      },
+    },
+  });
+};
+
 // Fires a CRM tracking event when a member signs the Video Release Form.
 // The signature image is sent as an image-data custom field; the acceptance
 // is recorded as a checkbox custom field. Fire-and-forget.

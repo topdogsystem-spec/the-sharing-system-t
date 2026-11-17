@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowUp, Shield, Smartphone, Layers, Share2 } from "lucide-react";
+import { ReleaseFormsCard } from "@/components/ReleaseFormsCard";
 
 // Lower sections of the home page: Sharing System Training video, the
 // "Share Your Experience" pricing/guides grid, the CTA band, and the footer.
@@ -83,30 +84,7 @@ export const HomeLowerSections = ({
               </CardHeader>
             </Card>
 
-            <Card className="border-none shadow-md overflow-hidden bg-white">
-              <CardHeader>
-                <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center mb-3">
-                  <Layers className="w-5 h-5 text-purple-600" />
-                </div>
-                <CardTitle className="font-heading text-xl">
-                  Release Forms
-                </CardTitle>
-                <div className="text-sm text-muted-foreground pt-2">
-                  <ul className="list-disc pl-5 space-y-1.5">
-                    <li>
-                      <a
-                        href="/video-release"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        Video Release Form
-                      </a>
-                    </li>
-                  </ul>
-                </div>
-              </CardHeader>
-            </Card>
+            <ReleaseFormsCard />
 
             <Card className="border-none shadow-md overflow-hidden bg-white">
               <CardHeader>

@@ -1,0 +1,114 @@
+// Server functions for release-form shares.
+//
+// mintReleaseFormShare is protected (requireSupabaseAuth + premium/admin
+// check) — a rep mints an opaque token for the Video Release Form page and
+// optionally tags it with the recipient's name.
+// getReleaseFormShares is protected — returns the calling rep's shares.
+// markReleaseFormSigned is PUBLIC — called from the public release page when
+// someone signs; it marks the matching share row as signed using the admin
+// client (the visitor has no session).
+
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  getReleaseFormSharesData,
+  getAllReleaseFormShares,
+} from "./release-form-shares.server";
+
+// Mint an opaque token for the Video Release Form, optionally tagged with the
+// recipient's name. Only entitled reps (premium or admin) can mint.
+export const mintReleaseFormShare = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z.object({ recipientName: z.string().max(100).optional() }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+
+    // Verify entitlement: premium or admin.
+    const [premiumRes, adminRes] = await Promise.all([
+      admin.rpc("has_role", { _user_id: context.userId, _role: "premium" }),
+      admin.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    const entitled =
+      (!!premiumRes.data && !premiumRes.error) ||
+      (!!adminRes.data && !adminRes.error);
+    if (!entitled) {
+      throw new Error("Forbidden: sharing release forms is a premium feature");
+    }
+
+    const recipientName = data.recipientName?.trim() || null;
+
+    // Mint a new opaque token (16 hex chars). Retry on collision.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+      const { error } = await admin.from("release_form_shares").insert({
+        token,
+        user_id: context.userId,
+        recipient_name: recipientName,
+      });
+      if (!error) return token;
+    }
+    throw new Error("Could not create release form share token");
+  });
+
+// Protected: return the calling rep's release-form shares for the stats card.
+export const getReleaseFormShares = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    return getReleaseFormSharesData(context.userId);
+  });
+
+// Protected (admin): return all release-form shares across all reps.
+export const getAllReleaseFormSharesFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return getAllReleaseFormShares();
+  });
+
+// Public: mark a release-form share as signed. Called from the public
+// /video-release page when someone submits a signed form that arrived via a
+// share token. Uses the admin client (no visitor session). Validates the
+// token exists before updating.
+export const markReleaseFormSigned = createServerFn({ method: "POST" })
+  .validator((data) =>
+    z
+      .object({
+        token: z.string().min(1).max(64),
+        firstName: z.string().min(1).max(100),
+        lastName: z.string().min(1).max(100),
+        email: z.string().email().max(200),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const { error } = await admin
+      .from("release_form_shares")
+      .update({
+        signed: true,
+        signer_first_name: data.firstName,
+        signer_last_name: data.lastName,
+        signer_email: data.email,
+        signed_at: new Date().toISOString(),
+      })
+      .eq("token", data.token)
+      .eq("signed", false);
+    if (error) throw new Error("Could not record signature");
+    return true;
+  });

@@ -243,6 +243,45 @@ export type Database = {
         }
         Relationships: []
       }
+      release_form_shares: {
+        Row: {
+          created_at: string
+          id: string
+          recipient_name: string | null
+          signed: boolean
+          signed_at: string | null
+          signer_email: string | null
+          signer_first_name: string | null
+          signer_last_name: string | null
+          token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          recipient_name?: string | null
+          signed?: boolean
+          signed_at?: string | null
+          signer_email?: string | null
+          signer_first_name?: string | null
+          signer_last_name?: string | null
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          recipient_name?: string | null
+          signed?: boolean
+          signed_at?: string | null
+          signer_email?: string | null
+          signer_first_name?: string | null
+          signer_last_name?: string | null
+          token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       share_bundles: {
         Row: {
           created_at: string

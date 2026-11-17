@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
 import { Loader2, ShieldCheck, ArrowRight, PenLine } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,9 +14,13 @@ import {
   type SignaturePadHandle,
 } from "@/components/SignaturePad";
 import { trackVideoRelease } from "@/lib/tracking";
+import { markReleaseFormSigned } from "@/lib/release-form-shares.functions";
 
 export const Route = createFileRoute("/video-release")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>) => ({
+    t: typeof search.t === "string" ? search.t : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Video Release Form — The Sharing System" },
@@ -50,6 +55,8 @@ const RELEASE_CLAUSES: string[] = [
 
 function VideoReleasePage() {
   const sigRef = useRef<SignaturePadHandle>(null);
+  const { t: shareToken } = useSearch({ from: "/video-release" });
+  const recordSignature = useServerFn(markReleaseFormSigned);
   const [loading, setLoading] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [firstName, setFirstName] = useState("");
@@ -83,6 +90,23 @@ function VideoReleasePage() {
         phone: phone.trim(),
         signatureDataUrl: signature,
       });
+      // If the visitor arrived via a shared release-form link, mark that
+      // share row as signed so the rep (and admins) can see it in their stats.
+      if (shareToken) {
+        try {
+          await recordSignature({
+            data: {
+              token: shareToken,
+              firstName: firstName.trim(),
+              lastName: lastName.trim(),
+              email: email.trim(),
+            },
+          });
+        } catch {
+          // Non-blocking: the CRM event still fired. The share row may have
+          // already been signed or the token may be invalid.
+        }
+      }
       toast.success("Thank you — your Video Release Form has been submitted.");
       setFirstName("");
       setLastName("");

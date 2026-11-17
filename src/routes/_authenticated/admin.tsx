@@ -34,6 +34,10 @@ import {
 } from "@/components/admin/TopSections";
 import { AnnouncementComposer } from "@/components/AnnouncementComposer";
 import { AnnouncementManager } from "@/components/AnnouncementManager";
+import { getAllReleaseFormSharesFn } from "@/lib/release-form-shares.functions";
+import type { AdminReleaseFormShareRow } from "@/lib/release-form-shares.server";
+import { format } from "date-fns";
+import { FileSignature, Copy, Check } from "lucide-react";
 
 // Resolve a display label for a video: prefer the real YouTube title, then
 // the library name, then fall back to the raw id.
@@ -84,7 +88,11 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminDashboardPage() {
   const fetchDashboard = useServerFn(getDashboard);
+  const fetchReleaseShares = useServerFn(getAllReleaseFormSharesFn);
   const [data, setData] = useState<AdminDashboardData | null>(null);
+  const [releaseShares, setReleaseShares] = useState<
+    AdminReleaseFormShareRow[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -105,6 +113,16 @@ function AdminDashboardPage() {
         }
       } finally {
         if (active) setLoading(false);
+      }
+    })();
+    // Fetch all release-form shares across reps (non-blocking; ignored if
+    // the caller isn't an admin).
+    (async () => {
+      try {
+        const result = await fetchReleaseShares();
+        setReleaseShares(result);
+      } catch {
+        /* not admin or error — leave empty */
       }
     })();
     return () => {
@@ -235,6 +253,106 @@ function AdminDashboardPage() {
           <CopyLinkClicksSection data={data} />
           <TopCompletionsSection data={data} />
         </div>
+
+        {/* Shared Release Forms — every release form sent by any rep */}
+        <section className="mb-10">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 font-heading text-lg">
+                <FileSignature className="h-5 w-5 text-primary" />
+                Shared Release Forms
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {releaseShares.length === 0 ? (
+                <EmptyState text="No release forms have been shared yet." />
+              ) : (
+                <>
+                  <div className="mb-4 flex gap-4 text-sm text-muted-foreground">
+                    <span>
+                      <strong className="text-foreground">
+                        {releaseShares.length}
+                      </strong>{" "}
+                      sent
+                    </span>
+                    <span>
+                      <strong className="text-foreground">
+                        {releaseShares.filter((s) => s.signed).length}
+                      </strong>{" "}
+                      signed
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
+                          <th className="pb-2 pr-4 font-medium">Rep</th>
+                          <th className="pb-2 pr-4 font-medium">Shared with</th>
+                          <th className="pb-2 pr-4 font-medium">Signed</th>
+                          <th className="pb-2 pr-4 font-medium">Signer</th>
+                          <th className="pb-2 pr-4 font-medium">Signed on</th>
+                          <th className="pb-2 font-medium">Sent</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {releaseShares.map((s) => (
+                          <tr
+                            key={s.token}
+                            className="border-b last:border-0 align-top"
+                          >
+                            <td className="py-2 pr-4 font-medium">
+                              {s.repName}
+                            </td>
+                            <td className="py-2 pr-4">
+                              <span
+                                className={
+                                  s.recipientName
+                                    ? "text-foreground"
+                                    : "italic text-muted-foreground/60"
+                                }
+                              >
+                                {s.recipientName ?? "No Name"}
+                              </span>
+                            </td>
+                            <td className="py-2 pr-4">
+                              {s.signed ? (
+                                <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
+                                  <Check className="h-3 w-3" />
+                                  Signed
+                                </span>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">
+                                  Not signed
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2 pr-4 text-muted-foreground">
+                              {s.signed
+                                ? [s.signerFirstName, s.signerLastName]
+                                    .filter(Boolean)
+                                    .join(" ") ||
+                                  s.signerEmail ||
+                                  "—"
+                                : "—"}
+                            </td>
+                            <td className="py-2 pr-4 text-xs whitespace-nowrap text-muted-foreground">
+                              {s.signedAt
+                                ? format(new Date(s.signedAt), "MMM d, yyyy")
+                                : "—"}
+                            </td>
+                            <td className="py-2 text-xs whitespace-nowrap text-muted-foreground">
+                              {format(new Date(s.createdAt), "MMM d, yyyy")}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </section>
 
         {/* Recent reviews (sentiment) */}
         <section className="mb-10">
