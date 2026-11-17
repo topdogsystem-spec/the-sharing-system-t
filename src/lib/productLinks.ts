@@ -36,6 +36,13 @@ export const PRODUCT_URLS: Record<string, string> = {
   DHfCCfu3tjM: "https://lifesabundance.com/Category/DogFood.aspx",
   o0xcXMqVnt8: "https://lifesabundance.com/Category/DogFood.aspx",
   UcaYBNeGU94: "https://lifesabundance.com/Category/DogFood.aspx",
+  // Videos #10, #11, #39 — Performance Dog Food
+  fZXYv5Po5RA:
+    "https://lifesabundance.com/Pets/LifesAbundance/PerformanceRecipe.aspx",
+  "2p60kroeNHY":
+    "https://lifesabundance.com/Pets/LifesAbundance/PerformanceRecipe.aspx",
+  ttjYpDNypVI:
+    "https://lifesabundance.com/Pets/LifesAbundance/PerformanceRecipe.aspx",
 };
 
 /**
