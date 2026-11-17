@@ -19,6 +19,7 @@ import {
   getAllReleaseFormShares,
   getSignedReleaseFormsData,
   deleteReleaseFormShareData,
+  adminDeleteReleaseFormShareData,
 } from "./release-form-shares.server";
 
 // Mint an opaque token for the Video Release Form, optionally tagged with the
@@ -169,10 +170,23 @@ export const setReleaseFormArchived = createServerFn({ method: "POST" })
     return true;
   });
 
-// Delete a release-form share. Non-admin callers may only delete their own
-// shares; admins may delete any share. Used by the trash-can icon in the
-// Shared Release Forms cards on both the My Sharing Stats and Admin pages.
+// Rep-facing delete (from My Sharing Stats): SOFT delete only — marks the
+// caller's own row as deleted_by_user. The row stays in the database so the
+// admin dashboard still shows it, but it disappears from the rep's card.
+// This is intentionally NOT a hard delete even when the caller is an admin,
+// so an admin viewing their own Stats page doesn't wipe the admin copy.
 export const deleteReleaseFormShare = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z.object({ token: z.string().min(1).max(64) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    return deleteReleaseFormShareData(context.userId, data.token);
+  });
+
+// Admin-facing delete (from the Admin Dashboard): HARD delete — removes the
+// row entirely. Verified as admin before deleting.
+export const adminDeleteReleaseFormShare = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data) =>
     z.object({ token: z.string().min(1).max(64) }).parse(data),
@@ -185,6 +199,8 @@ export const deleteReleaseFormShare = createServerFn({ method: "POST" })
       _user_id: context.userId,
       _role: "admin",
     });
-    const isAdmin = !!adminRes.data && !adminRes.error;
-    return deleteReleaseFormShareData(context.userId, data.token, isAdmin);
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return adminDeleteReleaseFormShareData(data.token);
   });

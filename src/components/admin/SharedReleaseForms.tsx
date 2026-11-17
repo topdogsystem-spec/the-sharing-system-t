@@ -18,13 +18,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   getAllReleaseFormSharesFn,
-  deleteReleaseFormShare,
+  adminDeleteReleaseFormShare,
 } from "@/lib/release-form-shares.functions";
 import type { AdminReleaseFormShareRow } from "@/lib/release-form-shares.server";
 
 export function AdminSharedReleaseForms() {
   const fetchShares = useServerFn(getAllReleaseFormSharesFn);
-  const deleteShare = useServerFn(deleteReleaseFormShare);
+  const deleteShare = useServerFn(adminDeleteReleaseFormShare);
   const [rows, setRows] = useState<AdminReleaseFormShareRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [copyingToken, setCopyingToken] = useState<string | null>(null);

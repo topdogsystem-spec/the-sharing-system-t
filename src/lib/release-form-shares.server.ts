@@ -24,20 +24,18 @@ export type ReleaseFormSharesData = {
 };
 
 type LooseResult = { data: unknown[] | null; error: unknown };
-type LooseStep = PromiseLike<LooseResult> & {
-  eq: (col: string, val: string | boolean) => LooseStep;
-};
+type LooseBuilder = {
+  eq: (col: string, val: string | boolean) => LooseBuilder;
+} & PromiseLike<LooseResult>;
 const looseFrom = (
   table: string,
   columns: string,
   userId: string,
   excludeDeleted: boolean,
-) =>
+): LooseBuilder =>
   (
     supabaseAdmin as unknown as {
-      from: (t: string) => {
-        select: (c: string) => LooseStep;
-      };
+      from: (t: string) => { select: (c: string) => LooseBuilder };
     }
   )
     .from(table)
@@ -211,30 +209,35 @@ export async function getSignedReleaseFormsData(): Promise<
     .sort((a, b) => ((b.signedAt ?? "") > (a.signedAt ?? "") ? 1 : -1));
 }
 
-// Delete a release-form share.
-// - Non-admin (rep) callers: SOFT delete — sets deleted_by_user = true on their
-//   own row. The row stays in the table so the admin dashboard still shows it
-//   (marked as deleted by user), and the rep's stats card hides it.
-// - Admin callers: HARD delete — removes the row entirely.
+// Rep-facing delete (from My Sharing Stats): SOFT delete — sets
+// deleted_by_user = true on the caller's own row. The row stays in the table
+// so the admin dashboard still shows it (marked as "Deleted by user"), and
+// the rep's stats card hides it.
 export async function deleteReleaseFormShareData(
   userId: string,
   token: string,
-  isAdmin: boolean,
 ): Promise<boolean> {
   const admin = supabaseAdmin;
-  if (isAdmin) {
-    const { error } = await admin
-      .from("release_form_shares")
-      .delete()
-      .eq("token", token);
-    if (error) throw new Error("Could not delete release form share");
-    return true;
-  }
   const { error } = await admin
     .from("release_form_shares")
     .update({ deleted_by_user: true })
     .eq("token", token)
     .eq("user_id", userId);
+  if (error) throw new Error("Could not delete release form share");
+  return true;
+}
+
+// Admin-facing delete (from the Admin Dashboard): HARD delete — removes the
+// row entirely. Only reached after the calling server function verified the
+// caller is an admin.
+export async function adminDeleteReleaseFormShareData(
+  token: string,
+): Promise<boolean> {
+  const admin = supabaseAdmin;
+  const { error } = await admin
+    .from("release_form_shares")
+    .delete()
+    .eq("token", token);
   if (error) throw new Error("Could not delete release form share");
   return true;
 }
