@@ -6,6 +6,55 @@
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { findVideoName } from "@/components/videoCategories";
+import { fetchYouTubeVideoMeta } from "@/lib/youtube-meta.server";
+
+// Module-level cache of real YouTube titles so we don't refetch oEmbed on
+// every dashboard load. Persists for the Worker's lifetime.
+const youTubeTitleCache = new Map<string, string | null>();
+
+/**
+ * Resolve the real YouTube video title for a given id, using a module-level
+ * cache to avoid redundant oEmbed calls. Falls back to the library name
+ * from findVideoName when the real title is unavailable.
+ */
+async function resolveVideoTitle(youtubeId: string): Promise<string> {
+  if (youTubeTitleCache.has(youtubeId)) {
+    const cached = youTubeTitleCache.get(youtubeId);
+    return cached ?? findVideoName(youtubeId);
+  }
+  const meta = await fetchYouTubeVideoMeta(youtubeId);
+  const realTitle = meta.title;
+  youTubeTitleCache.set(youtubeId, realTitle);
+  return realTitle ?? findVideoName(youtubeId);
+}
+
+/**
+ * Batch-resolve real YouTube titles for a set of ids (concurrency-limited
+ * to avoid hammering the oEmbed endpoint). Returns a map of id -> title.
+ */
+async function resolveVideoTitles(
+  youtubeIds: string[],
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  const unique = Array.from(new Set(youtubeIds.filter(Boolean)));
+  const toFetch = unique.filter((id) => !youTubeTitleCache.has(id));
+  // Fetch in small batches of 5 to be polite to the oEmbed endpoint.
+  const BATCH = 5;
+  for (let i = 0; i < toFetch.length; i += BATCH) {
+    const slice = toFetch.slice(i, i + BATCH);
+    await Promise.all(
+      slice.map(async (id) => {
+        const meta = await fetchYouTubeVideoMeta(id);
+        youTubeTitleCache.set(id, meta.title);
+      }),
+    );
+  }
+  for (const id of unique) {
+    const cached = youTubeTitleCache.get(id);
+    result.set(id, cached ?? findVideoName(id));
+  }
+  return result;
+}
 
 // Per-video breakdown for a bundle (or the single video for a video page).
 export type BundleVideoStat = {
@@ -114,6 +163,14 @@ export async function getRepDashboardData(
   const tokens = (tokensRes.data ?? []) as unknown as TokenRow[];
   const bundles = (bundlesRes.data ?? []) as unknown as BundleRow[];
 
+  // Collect every distinct YouTube id referenced by this rep's links so we
+  // can resolve their real YouTube titles (via oEmbed) in one batch.
+  const allVideoIds = new Set<string>();
+  for (const t of tokens) if (t.youtube_id) allVideoIds.add(t.youtube_id);
+  for (const b of bundles)
+    for (const id of b.video_ids ?? []) allVideoIds.add(id);
+  const titleByYoutubeId = await resolveVideoTitles(Array.from(allVideoIds));
+
   // Build a lookup from token -> { pageType, youtubeId, videoName, createdAt }.
   type LinkMeta = {
     pageType: "video" | "bundle";
@@ -129,7 +186,9 @@ export async function getRepDashboardData(
     linkByToken.set(t.token, {
       pageType: "video",
       youtubeId: t.youtube_id,
-      videoName: findVideoName(t.youtube_id) ?? null,
+      videoName: t.youtube_id
+        ? (titleByYoutubeId.get(t.youtube_id) ?? null)
+        : null,
       title: t.title ?? null,
       recipientName: t.recipient_name ?? null,
       createdAt: t.created_at,
@@ -142,7 +201,7 @@ export async function getRepDashboardData(
     linkByToken.set(b.token, {
       pageType: "bundle",
       youtubeId: firstId,
-      videoName: firstId ? (findVideoName(firstId) ?? null) : null,
+      videoName: firstId ? (titleByYoutubeId.get(firstId) ?? null) : null,
       title: b.title ?? null,
       recipientName: b.recipient_name ?? null,
       createdAt: b.created_at,
@@ -215,7 +274,7 @@ export async function getRepDashboardData(
       const v = byVid?.get(id);
       return {
         youtubeId: id,
-        videoName: findVideoName(id) ?? null,
+        videoName: titleByYoutubeId.get(id) ?? null,
         views,
         buyClicks: v?.buyClicks ?? 0,
         completions: v?.completions ?? 0,
