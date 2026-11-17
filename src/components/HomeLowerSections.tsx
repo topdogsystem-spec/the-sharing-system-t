@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "@tanstack/react-router";
 import { ArrowUp, Shield, Smartphone, Layers, Share2 } from "lucide-react";
 
 // Lower sections of the home page: Sharing System Training video, the
@@ -95,12 +94,14 @@ export const HomeLowerSections = ({
                 <div className="text-sm text-muted-foreground pt-2">
                   <ul className="list-disc pl-5 space-y-1.5">
                     <li>
-                      <Link
-                        to="/video-release"
+                      <a
+                        href="/video-release"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="text-primary hover:underline"
                       >
                         Video Release Form
-                      </Link>
+                      </a>
                     </li>
                   </ul>
                 </div>
