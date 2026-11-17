@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck, ShieldX, Check, Sparkles } from "lucide-react";
+import { ShieldCheck, ShieldX, Check, Sparkles, Gift } from "lucide-react";
 
 import type { AdminDashboardData } from "@/lib/admin.server";
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,7 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                       </th>
                       <th className="pb-2 pr-4 font-medium">
                         <div className="flex items-center gap-1.5">
-                          Premium
+                          Share Plus
                           <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
                             {premiumPct}%
                           </span>
@@ -138,20 +138,30 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                           )}
                         </td>
                         <td className="py-2 pr-4">
-                          {m.premium_status === "active" ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                              <Sparkles className="h-3 w-3" />
-                              Yes
-                            </span>
-                          ) : m.premium_status === "canceled" ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                              Canceled
-                            </span>
-                          ) : (
-                            <span className="text-xs font-medium text-muted-foreground">
-                              —
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1.5">
+                            {m.premium_status === "active" ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                <Sparkles className="h-3 w-3" />
+                                Yes
+                              </span>
+                            ) : m.premium_status === "canceled" ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                Canceled
+                              </span>
+                            ) : (
+                              <span className="text-xs font-medium text-muted-foreground">
+                                —
+                              </span>
+                            )}
+                            {m.has_promotion_grant && (
+                              <span
+                                className="inline-flex items-center justify-center rounded-full bg-amber-500/15 px-1.5 py-0.5 text-amber-600 dark:text-amber-400"
+                                title="Earned the 30-day free Share Plus promotion"
+                              >
+                                <Gift className="h-3 w-3" />
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-2 text-muted-foreground">
                           {m.last_active

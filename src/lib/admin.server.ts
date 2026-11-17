@@ -100,6 +100,7 @@ export type AdminDashboardData = {
     watched_count: number;
     watched_total: number;
     premium_status: "active" | "canceled" | null;
+    has_promotion_grant: boolean;
   }[];
 };
 
@@ -156,6 +157,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     acceptancesRes,
     watchedRes,
     premiumSubsRes,
+    promotionGrantsRes,
   ] = await Promise.all([
     admin
       .from("profiles")
@@ -180,6 +182,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .select("user_id, agreement_version, accepted_at"),
     admin.from("watched_videos").select("user_id, video_id"),
     admin.from("premium_subscriptions").select("user_id, status"),
+    admin.from("premium_promotion_grants").select("user_id, purged_at"),
   ]);
 
   const profiles = (profilesRes.data ?? []) as {
@@ -265,6 +268,18 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   }[]) {
     if (r.status === "active" || r.status === "canceled") {
       premiumStatusByUser.set(r.user_id, r.status);
+    }
+  }
+
+  // Members who earned the 30-day free Share Plus promotion by watching
+  // every video in the library. A grant row that hasn't been purged counts.
+  const promotionGrantUsers = new Set<string>();
+  for (const r of (promotionGrantsRes.data ?? []) as {
+    user_id: string;
+    purged_at: string | null;
+  }[]) {
+    if (!r.purged_at) {
+      promotionGrantUsers.add(r.user_id);
     }
   }
 
@@ -572,6 +587,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         watched_count: watchedCount,
         watched_total: watchedTotal,
         premium_status: premiumStatusByUser.get(p.id) ?? null,
+        has_promotion_grant: promotionGrantUsers.has(p.id),
       };
     })
     .sort((a, b) => b.sign_in_count - a.sign_in_count);
