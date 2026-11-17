@@ -12,6 +12,7 @@ import {
   Layers,
   CircleCheck,
   Search,
+  X,
 } from "lucide-react";
 
 import { useServerFn } from "@tanstack/react-start";
@@ -374,8 +375,18 @@ function RepStatsPage() {
                     placeholder="Search by name…"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-9 w-40 rounded-md border border-input bg-background pl-8 pr-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary sm:w-52"
+                    className="h-9 w-40 rounded-md border border-input bg-background pl-8 pr-8 text-sm focus:outline-none focus:ring-1 focus:ring-primary sm:w-52"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground/60 transition-colors hover:text-foreground"
+                      aria-label="Clear search"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
                 <VideoSortMenu sortKey={sortKey} onSortChange={setSortKey} />
               </div>

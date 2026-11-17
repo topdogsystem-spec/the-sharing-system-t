@@ -10,11 +10,10 @@ import {
 import { ArrowDownUp, Check } from "lucide-react";
 import type { RepPageRow } from "@/lib/rep-dashboard.server";
 
-export type SortKey = "recent" | "name" | "buyClicks" | "views" | "completions";
+export type SortKey = "recent" | "buyClicks" | "views" | "completions";
 
 export const SORT_LABELS: Record<SortKey, string> = {
   recent: "Most recently sent",
-  name: "Who I shared it with",
   buyClicks: "Most Buy Clicks",
   views: "Most Views",
   completions: "Most Completions",
@@ -22,7 +21,6 @@ export const SORT_LABELS: Record<SortKey, string> = {
 
 export const SORT_ORDER: SortKey[] = [
   "recent",
-  "name",
   "buyClicks",
   "views",
   "completions",
@@ -34,10 +32,6 @@ export function sortPages(pages: RepPageRow[], key: SortKey): RepPageRow[] {
       case "recent":
         return (
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-      case "name":
-        return (a.recipientName ?? "No Name").localeCompare(
-          b.recipientName ?? "No Name",
         );
       case "buyClicks":
         return b.buyClicks - a.buyClicks;
