@@ -209,6 +209,22 @@ export async function getSignedReleaseFormsData(): Promise<
     .sort((a, b) => ((b.signedAt ?? "") > (a.signedAt ?? "") ? 1 : -1));
 }
 
+// Public: look up a share token's signed status. Used by the public
+// /video-release page to lock the form once it has already been submitted.
+// Returns whether the token exists and whether it has been signed.
+export async function getReleaseFormShareStatus(
+  token: string,
+): Promise<{ exists: boolean; signed: boolean }> {
+  const admin = supabaseAdmin;
+  const { data, error } = await admin
+    .from("release_form_shares")
+    .select("signed")
+    .eq("token", token)
+    .maybeSingle();
+  if (error || !data) return { exists: false, signed: false };
+  return { exists: true, signed: !!data.signed };
+}
+
 // Rep-facing delete (from My Sharing Stats): SOFT delete — sets
 // deleted_by_user = true on the caller's own row. The row stays in the table
 // so the admin dashboard still shows it (marked as "Deleted by user"), and

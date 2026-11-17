@@ -1,6 +1,12 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { useRef, useState, type FormEvent } from "react";
-import { Loader2, ShieldCheck, ArrowRight, PenLine } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  Loader2,
+  ShieldCheck,
+  ArrowRight,
+  PenLine,
+  CheckCircle2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -14,7 +20,10 @@ import {
   type SignaturePadHandle,
 } from "@/components/SignaturePad";
 import { trackVideoRelease } from "@/lib/tracking";
-import { markReleaseFormSigned } from "@/lib/release-form-shares.functions";
+import {
+  markReleaseFormSigned,
+  getReleaseFormShareStatusFn,
+} from "@/lib/release-form-shares.functions";
 
 export const Route = createFileRoute("/video-release")({
   ssr: false,
@@ -57,12 +66,38 @@ function VideoReleasePage() {
   const sigRef = useRef<SignaturePadHandle>(null);
   const { t: shareToken } = useSearch({ from: "/video-release" });
   const recordSignature = useServerFn(markReleaseFormSigned);
+  const checkStatus = useServerFn(getReleaseFormShareStatusFn);
   const [loading, setLoading] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  // status: null = still checking, "open" = form available, "signed" = already
+  // submitted (locked), "none" = no token / invalid token (open generic form).
+  const [status, setStatus] = useState<"loading" | "open" | "signed" | "none">(
+    shareToken ? "loading" : "none",
+  );
+
+  useEffect(() => {
+    if (!shareToken) {
+      setStatus("none");
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const res = await checkStatus({ data: { token: shareToken } });
+        if (active) setStatus(res.exists && res.signed ? "signed" : "open");
+      } catch {
+        if (active) setStatus("open");
+      }
+    })();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shareToken]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -115,6 +150,8 @@ function VideoReleasePage() {
       setPhone("");
       setAccepted(false);
       sigRef.current?.clear();
+      // Lock the form so it cannot be submitted again with this token.
+      if (shareToken) setStatus("signed");
     } catch {
       toast.error("Something went wrong submitting the form.");
     } finally {
@@ -164,107 +201,129 @@ function VideoReleasePage() {
           </CardHeader>
 
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Release terms */}
-              <div className="rounded-xl border border-border bg-secondary/30 p-5">
-                <h2 className="mb-4 font-heading text-lg font-semibold">
-                  Video Release Agreement
-                </h2>
-                <ol className="space-y-3">
-                  {RELEASE_CLAUSES.map((clause, i) => (
-                    <li key={i} className="text-sm">
-                      <p className="text-muted-foreground">{clause}</p>
-                    </li>
-                  ))}
-                </ol>
+            {status === "loading" ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
-
-              {/* Contact info */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="vr-first">First name</Label>
-                  <Input
-                    id="vr-first"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    autoComplete="given-name"
-                    required
-                  />
+            ) : status === "signed" ? (
+              <div className="flex flex-col items-center gap-4 py-8 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+                  <CheckCircle2 className="h-8 w-8 text-primary" />
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="vr-last">Last name</Label>
-                  <Input
-                    id="vr-last"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    autoComplete="family-name"
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="vr-email">Email</Label>
-                  <Input
-                    id="vr-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="vr-phone">Phone (optional)</Label>
-                  <Input
-                    id="vr-phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    autoComplete="tel"
-                  />
+                <div className="space-y-1">
+                  <p className="font-heading text-lg font-semibold">
+                    This release form has already been submitted
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Thank you — your signed Video Release Form was received. A
+                    new link must be generated and sent to you before this form
+                    can be filled out again.
+                  </p>
                 </div>
               </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Release terms */}
+                <div className="rounded-xl border border-border bg-secondary/30 p-5">
+                  <h2 className="mb-4 font-heading text-lg font-semibold">
+                    Video Release Agreement
+                  </h2>
+                  <ol className="space-y-3">
+                    {RELEASE_CLAUSES.map((clause, i) => (
+                      <li key={i} className="text-sm">
+                        <p className="text-muted-foreground">{clause}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
 
-              {/* Signature */}
-              <div className="space-y-1.5">
-                <Label>Signature</Label>
-                <SignaturePad ref={sigRef} />
-              </div>
+                {/* Contact info */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="vr-first">First name</Label>
+                    <Input
+                      id="vr-first"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      autoComplete="given-name"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="vr-last">Last name</Label>
+                    <Input
+                      id="vr-last"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      autoComplete="family-name"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="vr-email">Email</Label>
+                    <Input
+                      id="vr-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="vr-phone">Phone (optional)</Label>
+                    <Input
+                      id="vr-phone"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      autoComplete="tel"
+                    />
+                  </div>
+                </div>
 
-              {/* Acceptance checkbox */}
-              <label
-                htmlFor="vr-accept"
-                className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-4 text-sm"
-              >
-                <Checkbox
-                  id="vr-accept"
-                  checked={accepted}
-                  onCheckedChange={(v) => setAccepted(v === true)}
-                  className="mt-0.5"
-                />
-                <span className="text-muted-foreground">
-                  I have read and agree to the Video Release Agreement above. I
-                  understand that my electronic signature constitutes my legal
-                  signature and consent to be bound by these terms.
-                </span>
-              </label>
+                {/* Signature */}
+                <div className="space-y-1.5">
+                  <Label>Signature</Label>
+                  <SignaturePad ref={sigRef} />
+                </div>
 
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full font-semibold"
-              >
-                {loading ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <ArrowRight className="mr-2 h-4 w-4" />
-                )}
-                Submit Signed Release
-              </Button>
+                {/* Acceptance checkbox */}
+                <label
+                  htmlFor="vr-accept"
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-4 text-sm"
+                >
+                  <Checkbox
+                    id="vr-accept"
+                    checked={accepted}
+                    onCheckedChange={(v) => setAccepted(v === true)}
+                    className="mt-0.5"
+                  />
+                  <span className="text-muted-foreground">
+                    I have read and agree to the Video Release Agreement above.
+                    I understand that my electronic signature constitutes my
+                    legal signature and consent to be bound by these terms.
+                  </span>
+                </label>
 
-              <p className="text-center text-xs text-muted-foreground">
-                Your signed release is sent securely to Life's Abundance.
-              </p>
-            </form>
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full font-semibold"
+                >
+                  {loading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <ArrowRight className="mr-2 h-4 w-4" />
+                  )}
+                  Submit Signed Release
+                </Button>
+
+                <p className="text-center text-xs text-muted-foreground">
+                  Your signed release is sent securely to Life's Abundance.
+                </p>
+              </form>
+            )}
           </CardContent>
         </Card>
       </div>

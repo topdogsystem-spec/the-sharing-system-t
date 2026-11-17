@@ -20,6 +20,7 @@ import {
   getSignedReleaseFormsData,
   deleteReleaseFormShareData,
   adminDeleteReleaseFormShareData,
+  getReleaseFormShareStatus,
 } from "./release-form-shares.server";
 
 // Mint an opaque token for the Video Release Form, optionally tagged with the
@@ -121,6 +122,16 @@ export const markReleaseFormSigned = createServerFn({ method: "POST" })
       .eq("signed", false);
     if (error) throw new Error("Could not record signature");
     return true;
+  });
+
+// Public: check whether a share token has already been signed. Called from
+// the public /video-release page to lock the form once it has been submitted.
+export const getReleaseFormShareStatusFn = createServerFn({ method: "GET" })
+  .validator((data) =>
+    z.object({ token: z.string().min(1).max(64) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    return getReleaseFormShareStatus(data.token);
   });
 
 // Admin-only: return all signed release forms (for the archive section).
