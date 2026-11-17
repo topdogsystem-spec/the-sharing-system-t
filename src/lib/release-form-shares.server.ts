@@ -80,6 +80,8 @@ export async function getReleaseFormSharesData(
 }
 
 // Admin: all release-form shares across all reps, joined with the rep's name.
+// Includes the signature image + archived flag so the combined admin card can
+// show the view/archive actions inline (no separate archive card needed).
 export type AdminReleaseFormShareRow = {
   token: string;
   repName: string;
@@ -91,6 +93,8 @@ export type AdminReleaseFormShareRow = {
   signedAt: string | null;
   createdAt: string;
   deletedByUser: boolean;
+  signatureDataUrl: string | null;
+  archived: boolean;
 };
 
 export async function getAllReleaseFormShares(): Promise<
@@ -101,7 +105,7 @@ export async function getAllReleaseFormShares(): Promise<
     admin
       .from("release_form_shares")
       .select(
-        "token, user_id, recipient_name, signed, signer_first_name, signer_last_name, signer_email, signed_at, created_at, deleted_by_user",
+        "token, user_id, recipient_name, signed, signer_first_name, signer_last_name, signer_email, signed_at, created_at, deleted_by_user, signature_data_url, archived",
       ),
     admin.from("profiles").select("id, first_name, last_name"),
   ]);
@@ -126,6 +130,8 @@ export async function getAllReleaseFormShares(): Promise<
     signed_at: string | null;
     created_at: string;
     deleted_by_user: boolean;
+    signature_data_url: string | null;
+    archived: boolean;
   }[];
   return rows
     .map((r) => ({
@@ -139,6 +145,8 @@ export async function getAllReleaseFormShares(): Promise<
       signedAt: r.signed_at ?? null,
       createdAt: r.created_at,
       deletedByUser: r.deleted_by_user,
+      signatureDataUrl: r.signature_data_url ?? null,
+      archived: r.archived,
     }))
     .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
 }

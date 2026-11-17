@@ -26,7 +26,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StarDisplay } from "@/components/StarRating";
 import { ExternalLink } from "lucide-react";
 import { MemberActivitySection } from "@/components/admin/MemberActivitySection";
-import { SignedReleaseFormsArchive } from "@/components/admin/SignedReleaseFormsArchive";
 import { AdminSharedReleaseForms } from "@/components/admin/SharedReleaseForms";
 import {
   TopVideosSection,
@@ -238,14 +237,10 @@ function AdminDashboardPage() {
           <TopCompletionsSection data={data} />
         </div>
 
-        {/* Shared Release Forms — every release form sent by any rep */}
+        {/* Shared Release Forms — every release form sent by any rep, with
+            inline view + archive actions (combines the former archive card) */}
         <section className="mb-10">
           <AdminSharedReleaseForms />
-        </section>
-
-        {/* Signed Release Forms Archive — view + archive signed forms */}
-        <section className="mb-10">
-          <SignedReleaseFormsArchive />
         </section>
 
         {/* Recent reviews (sentiment) */}

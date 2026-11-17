@@ -1,6 +1,9 @@
 // Admin Shared Release Forms card. Lists every release form sent by any rep
-// across the platform, with copy-link + trash-can icons (matching the Videos
-// Sent card), signed status, signer info, and dates.
+// across the platform, with copy-link + view + archive + trash-can icons
+// (matching the Videos Sent card), signed status, signer info, and dates.
+// This combines the former "Shared Release Forms" and "Signed Release Forms
+// Archive" cards into one — the view dialog shows the captured signature, and
+// the archive toggle replaces the separate archive section.
 
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
@@ -11,24 +14,40 @@ import {
   Check,
   FileSignature,
   Trash,
+  Eye,
+  Archive,
+  ArchiveRestore,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   getAllReleaseFormSharesFn,
   adminDeleteReleaseFormShare,
+  setReleaseFormArchived,
 } from "@/lib/release-form-shares.functions";
 import type { AdminReleaseFormShareRow } from "@/lib/release-form-shares.server";
 
 export function AdminSharedReleaseForms() {
   const fetchShares = useServerFn(getAllReleaseFormSharesFn);
   const deleteShare = useServerFn(adminDeleteReleaseFormShare);
+  const toggleArchived = useServerFn(setReleaseFormArchived);
   const [rows, setRows] = useState<AdminReleaseFormShareRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [copyingToken, setCopyingToken] = useState<string | null>(null);
   const [deletingToken, setDeletingToken] = useState<string | null>(null);
+  const [togglingToken, setTogglingToken] = useState<string | null>(null);
+  const [viewRow, setViewRow] = useState<AdminReleaseFormShareRow | null>(null);
+  const [showArchivedOnly, setShowArchivedOnly] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -77,6 +96,32 @@ export function AdminSharedReleaseForms() {
     }
   }
 
+  async function handleToggle(row: AdminReleaseFormShareRow) {
+    if (togglingToken) return;
+    setTogglingToken(row.token);
+    try {
+      await toggleArchived({
+        data: { token: row.token, archived: !row.archived },
+      });
+      setRows((prev) =>
+        prev.map((r) =>
+          r.token === row.token ? { ...r, archived: !r.archived } : r,
+        ),
+      );
+      if (viewRow?.token === row.token) {
+        setViewRow((vr) => (vr ? { ...vr, archived: !vr.archived } : vr));
+      }
+      toast.success(row.archived ? "Moved back to active" : "Archived");
+    } catch {
+      toast.error("Could not update archive status.");
+    } finally {
+      setTogglingToken(null);
+    }
+  }
+
+  const filtered = showArchivedOnly ? rows.filter((r) => r.archived) : rows;
+  const archivedCount = rows.filter((r) => r.archived).length;
+
   if (loading) {
     return (
       <Card>
@@ -98,16 +143,30 @@ export function AdminSharedReleaseForms() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-heading text-lg">
-          <FileSignature className="h-5 w-5 text-primary" />
-          Shared Release Forms
-        </CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 font-heading text-lg">
+            <FileSignature className="h-5 w-5 text-primary" />
+            Shared Release Forms
+          </CardTitle>
+          <Button
+            variant={showArchivedOnly ? "default" : "outline"}
+            size="sm"
+            onClick={() => setShowArchivedOnly((v) => !v)}
+          >
+            <Archive className="mr-2 h-4 w-4" />
+            {showArchivedOnly
+              ? `Archived (${archivedCount})`
+              : `Active (${rows.length - archivedCount})`}
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
-        {rows.length === 0 ? (
+        {filtered.length === 0 ? (
           <div className="flex items-center gap-2 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
             <FileSignature className="h-4 w-4" />
-            No release forms have been shared yet.
+            {showArchivedOnly
+              ? "No archived release forms."
+              : "No release forms have been shared yet."}
           </div>
         ) : (
           <>
@@ -121,6 +180,12 @@ export function AdminSharedReleaseForms() {
                 </strong>{" "}
                 signed
               </span>
+              {archivedCount > 0 && (
+                <span>
+                  <strong className="text-foreground">{archivedCount}</strong>{" "}
+                  archived
+                </span>
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -136,7 +201,7 @@ export function AdminSharedReleaseForms() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((s) => (
+                  {filtered.map((s) => (
                     <tr
                       key={s.token}
                       className="border-b last:border-0 align-top"
@@ -203,6 +268,35 @@ export function AdminSharedReleaseForms() {
                               <Copy className="h-4 w-4" />
                             )}
                           </button>
+                          {s.signed && (
+                            <button
+                              type="button"
+                              onClick={() => setViewRow(s)}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                              aria-label="View signed release form"
+                              title="View signed release form"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                          )}
+                          {s.signed && (
+                            <button
+                              type="button"
+                              onClick={() => void handleToggle(s)}
+                              disabled={togglingToken === s.token}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary disabled:opacity-50"
+                              aria-label={s.archived ? "Restore" : "Archive"}
+                              title={s.archived ? "Restore" : "Archive"}
+                            >
+                              {togglingToken === s.token ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : s.archived ? (
+                                <ArchiveRestore className="h-4 w-4" />
+                              ) : (
+                                <Archive className="h-4 w-4" />
+                              )}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -235,6 +329,108 @@ export function AdminSharedReleaseForms() {
           </>
         )}
       </CardContent>
+
+      {/* View signed release form dialog */}
+      <Dialog
+        open={viewRow !== null}
+        onOpenChange={(open) => !open && setViewRow(null)}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 font-heading">
+              <FileSignature className="h-5 w-5 text-primary" />
+              Signed Release Form
+            </DialogTitle>
+          </DialogHeader>
+          {viewRow && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <DetailField label="Rep" value={viewRow.repName} />
+                <DetailField
+                  label="Shared with"
+                  value={viewRow.recipientName ?? "No Name"}
+                />
+                <DetailField
+                  label="Signer"
+                  value={
+                    [viewRow.signerFirstName, viewRow.signerLastName]
+                      .filter(Boolean)
+                      .join(" ") || "—"
+                  }
+                />
+                <DetailField label="Email" value={viewRow.signerEmail ?? "—"} />
+                <DetailField
+                  label="Signed on"
+                  value={
+                    viewRow.signedAt
+                      ? format(new Date(viewRow.signedAt), "MMM d, yyyy")
+                      : "—"
+                  }
+                />
+                <DetailField
+                  label="Sent on"
+                  value={format(new Date(viewRow.createdAt), "MMM d, yyyy")}
+                />
+              </div>
+
+              {viewRow.signatureDataUrl ? (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    Signature
+                  </p>
+                  <div className="rounded-lg border border-border bg-secondary/30 p-3">
+                    <img
+                      src={viewRow.signatureDataUrl}
+                      alt="Signature"
+                      className="mx-auto max-h-32"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No signature image was captured for this form.
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setViewRow(null)}
+                >
+                  <X className="mr-2 h-4 w-4" />
+                  Close
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => void handleToggle(viewRow)}
+                  disabled={togglingToken === viewRow.token}
+                >
+                  {togglingToken === viewRow.token ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : viewRow.archived ? (
+                    <ArchiveRestore className="mr-2 h-4 w-4" />
+                  ) : (
+                    <Archive className="mr-2 h-4 w-4" />
+                  )}
+                  {viewRow.archived ? "Restore" : "Archive"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
+  );
+}
+
+function DetailField({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
+      <p className="font-medium">{value}</p>
+    </div>
   );
 }
