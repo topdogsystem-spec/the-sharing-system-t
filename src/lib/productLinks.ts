@@ -77,6 +77,9 @@ export const PRODUCT_URLS: Record<string, string> = {
   DEX9nNGH73Q: "https://lifesabundance.com/BalancedAxis/KeyWestSpray.aspx",
   // Video #41 — Bio Base Cleaners
   NuuwkCneg7k: "https://lifesabundance.com/Category/Cleaning.aspx",
+  // Video #44 — Ear Care Formula
+  tNqacUy1aX0:
+    "https://lifesabundance.com/Category/Products/Dogs/PetCare/EarCare.aspx",
 };
 
 /**
