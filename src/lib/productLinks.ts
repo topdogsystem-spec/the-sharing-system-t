@@ -80,6 +80,9 @@ export const PRODUCT_URLS: Record<string, string> = {
   // Video #44 — Ear Care Formula
   tNqacUy1aX0:
     "https://lifesabundance.com/Category/Products/Dogs/PetCare/EarCare.aspx",
+  // Video #52 — Bath Fresh Mist
+  YFSMfELMaeQ:
+    "https://lifesabundance.com/Category/Products/Dogs/PetCare/BathFreshMist.aspx",
 };
 
 /**
