@@ -222,56 +222,9 @@ function AdminDashboardPage() {
           <TopVideosSection data={data} />
         </div>
 
-        {/* Top favorited + ratings */}
-        <div className="mb-10 grid gap-6 lg:grid-cols-2">
+        {/* Top favorited */}
+        <div className="mb-10">
           <TopFavoritesSection data={data} />
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading text-lg">
-                Star ratings per video
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.videoRatings.length === 0 ? (
-                <EmptyState text="No ratings submitted yet." />
-              ) : (
-                <ol className="space-y-3">
-                  {data.videoRatings.slice(0, 10).map((r) => (
-                    <li
-                      key={r.youtube_id}
-                      className="flex items-center gap-3 text-sm"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">
-                          {videoLabel(
-                            r.video_name,
-                            r.youtube_title,
-                            r.youtube_id,
-                          )}
-                        </p>
-                        {r.youtube_title &&
-                          r.video_name &&
-                          r.youtube_title !== r.video_name && (
-                            <p className="truncate text-xs text-muted-foreground">
-                              {r.video_name}
-                            </p>
-                          )}
-                        <div className="mt-0.5 flex items-center gap-1.5">
-                          <StarDisplay value={r.average} size={12} />
-                          <span className="text-xs text-muted-foreground">
-                            {r.average} · {r.count}{" "}
-                            {r.count === 1 ? "review" : "reviews"}
-                          </span>
-                        </div>
-                      </div>
-                      <YouTubeLink id={r.youtube_id} />
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
         </div>
 
         {/* Copy link clicks */}
