@@ -217,6 +217,13 @@ function AdminDashboardPage() {
           </div>
         </section>
 
+        {/* Member activity — placed directly under the Overview cards so
+            admins see engagement at a glance without scrolling past the
+            top-video lists. */}
+        <section className="mb-10">
+          <MemberActivitySection data={data} />
+        </section>
+
         {/* Top videos */}
         <div className="mb-10 grid gap-6 lg:grid-cols-2">
           <TopVideosSection data={data} />
@@ -293,9 +300,6 @@ function AdminDashboardPage() {
 
         {/* Detailed favorites breakdown */}
         <FavoritesDetailSection data={data} />
-
-        {/* Member activity */}
-        <MemberActivitySection data={data} />
       </main>
     </div>
   );
