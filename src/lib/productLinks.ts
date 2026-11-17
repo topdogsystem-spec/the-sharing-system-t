@@ -55,6 +55,8 @@ export const PRODUCT_URLS: Record<string, string> = {
   // Video #50 — Bee Clear Dental (qlvbfqK5ayA)
   qlvbfqK5ayA:
     "https://lifesabundance.com/Category/Products/Dogs/PetCare/BeeClear.aspx",
+  // Video #49 — Why Life's Abundance (home page)
+  NBkt_t1TEOg: "https://lifesabundance.com/Home.aspx",
 };
 
 /**
