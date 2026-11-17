@@ -14,6 +14,7 @@ import { Route as AcceptAgreementRouteImport } from './routes/accept-agreement'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as VideoReleaseRouteImport } from './routes/video-release'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedMyStatsRouteImport } from './routes/_authenticated/my-stats'
@@ -44,6 +45,11 @@ const CompleteProfileRoute = CompleteProfileRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideoReleaseRoute = VideoReleaseRouteImport.update({
+  id: '/video-release',
+  path: '/video-release',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/video-release': typeof VideoReleaseRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/my-stats': typeof AuthenticatedMyStatsRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/video-release': typeof VideoReleaseRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/my-stats': typeof AuthenticatedMyStatsRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/video-release': typeof VideoReleaseRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/my-stats': typeof AuthenticatedMyStatsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/complete-profile'
     | '/reset-password'
+    | '/video-release'
     | '/admin'
     | '/my-stats'
     | '/profile'
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/complete-profile'
     | '/reset-password'
+    | '/video-release'
     | '/admin'
     | '/my-stats'
     | '/profile'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/complete-profile'
     | '/reset-password'
+    | '/video-release'
     | '/_authenticated/admin'
     | '/_authenticated/my-stats'
     | '/_authenticated/profile'
@@ -172,6 +184,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CompleteProfileRoute: typeof CompleteProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  VideoReleaseRoute: typeof VideoReleaseRoute
   ApiPaymentsWebhookRoute: typeof ApiPaymentsWebhookRoute
   BTokenRoute: typeof BTokenRoute
   VYoutubeIdRoute: typeof VYoutubeIdRoute
@@ -212,6 +225,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/video-release': {
+      id: '/video-release'
+      path: '/video-release'
+      fullPath: '/video-release'
+      preLoaderRoute: typeof VideoReleaseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/': {
@@ -289,6 +309,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CompleteProfileRoute: CompleteProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  VideoReleaseRoute: VideoReleaseRoute,
   ApiPaymentsWebhookRoute: ApiPaymentsWebhookRoute,
   BTokenRoute: BTokenRoute,
   VYoutubeIdRoute: VYoutubeIdRoute,

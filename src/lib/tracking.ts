@@ -197,3 +197,63 @@ export const trackAgreementAcceptance = (input: {
     },
   });
 };
+
+// Fires a CRM tracking event when a member signs the Video Release Form.
+// The signature image is sent as an image-data custom field; the acceptance
+// is recorded as a checkbox custom field. Fire-and-forget.
+export const trackVideoRelease = (input: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  signatureDataUrl: string;
+}) => {
+  const trackingPayload = {
+    type: "external_form_submission",
+    timestamp: Date.now(),
+    formId: "video-release-form",
+    formData: {
+      first_name: input.firstName,
+      last_name: input.lastName,
+      email: input.email,
+      ...(input.phone ? { phone: input.phone } : {}),
+    },
+    formLabels: {
+      first_name: "First name",
+      last_name: "Last name",
+      email: "Email",
+      ...(input.phone ? { phone: "Phone" } : {}),
+    },
+    url: window.location.href,
+    title: document.title,
+    path: window.location.pathname,
+    userAgent: navigator.userAgent,
+    trackingId: "tk_342b82e676c44b8587fcd8b787130bb0",
+    locationId: "t98o5EUsVoAcuQFdUFRq",
+    projectId: "1792775932784238553",
+    sessionId: getTrackingSessionId(),
+    properties: {
+      deviceType: /Mobile|Android|iPhone/i.test(navigator.userAgent)
+        ? "mobile"
+        : "desktop",
+      source: "ai_studio",
+      projectId: "1792775932784238553",
+      formName: "Video Release Form",
+    },
+  };
+
+  postTrackingEvent(trackingPayload, {
+    customFields: {
+      unzcskRhAVF4P9jhRPBf: {
+        value: "Accepted",
+        label: "Video Release Accepted",
+      },
+    },
+    imageDataFields: {
+      "29E7PmoSq01enI1XRMoI": {
+        dataUrl: input.signatureDataUrl,
+        label: "Video Release Signature",
+      },
+    },
+  });
+};
