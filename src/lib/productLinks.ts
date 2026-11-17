@@ -64,6 +64,8 @@ export const PRODUCT_URLS: Record<string, string> = {
     "https://lifesabundance.com/Pets/LifesAbundance/WeightLossDogFood.aspx",
   // Video #49 — Why Life's Abundance (home page)
   NBkt_t1TEOg: "https://lifesabundance.com/Home.aspx",
+  // Video #51 — Dream Wild Cat Food (Salmon & Trout)
+  _sQx_94LpNo: "https://lifesabundance.com/Pets/Dreamwild/Cat/SalmonTrout.aspx",
 };
 
 /**
