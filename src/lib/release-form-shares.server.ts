@@ -24,19 +24,26 @@ export type ReleaseFormSharesData = {
 };
 
 type LooseResult = { data: unknown[] | null; error: unknown };
-const looseFrom = (table: string, columns: string, userId: string) =>
+type LooseStep = PromiseLike<LooseResult> & {
+  eq: (col: string, val: string | boolean) => LooseStep;
+};
+const looseFrom = (
+  table: string,
+  columns: string,
+  userId: string,
+  excludeDeleted: boolean,
+) =>
   (
     supabaseAdmin as unknown as {
       from: (t: string) => {
-        select: (c: string) => {
-          eq: (col: string, val: string) => PromiseLike<LooseResult>;
-        };
+        select: (c: string) => LooseStep;
       };
     }
   )
     .from(table)
     .select(columns)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .eq("deleted_by_user", !excludeDeleted);
 
 export async function getReleaseFormSharesData(
   userId: string,
@@ -45,6 +52,7 @@ export async function getReleaseFormSharesData(
     "release_form_shares",
     "token, recipient_name, signed, signer_first_name, signer_last_name, signer_email, signed_at, created_at",
     userId,
+    true,
   );
   const rows = (res.data ?? []) as {
     token: string;
@@ -84,6 +92,7 @@ export type AdminReleaseFormShareRow = {
   signerEmail: string | null;
   signedAt: string | null;
   createdAt: string;
+  deletedByUser: boolean;
 };
 
 export async function getAllReleaseFormShares(): Promise<
@@ -94,7 +103,7 @@ export async function getAllReleaseFormShares(): Promise<
     admin
       .from("release_form_shares")
       .select(
-        "token, user_id, recipient_name, signed, signer_first_name, signer_last_name, signer_email, signed_at, created_at",
+        "token, user_id, recipient_name, signed, signer_first_name, signer_last_name, signer_email, signed_at, created_at, deleted_by_user",
       ),
     admin.from("profiles").select("id, first_name, last_name"),
   ]);
@@ -118,6 +127,7 @@ export async function getAllReleaseFormShares(): Promise<
     signer_email: string | null;
     signed_at: string | null;
     created_at: string;
+    deleted_by_user: boolean;
   }[];
   return rows
     .map((r) => ({
@@ -130,6 +140,7 @@ export async function getAllReleaseFormShares(): Promise<
       signerEmail: r.signer_email ?? null,
       signedAt: r.signed_at ?? null,
       createdAt: r.created_at,
+      deletedByUser: r.deleted_by_user,
     }))
     .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
 }
@@ -200,27 +211,30 @@ export async function getSignedReleaseFormsData(): Promise<
     .sort((a, b) => ((b.signedAt ?? "") > (a.signedAt ?? "") ? 1 : -1));
 }
 
-// Delete a release-form share. Non-admin callers may only delete their own
-// shares; admins may delete any. Returns true if a row was deleted.
+// Delete a release-form share.
+// - Non-admin (rep) callers: SOFT delete — sets deleted_by_user = true on their
+//   own row. The row stays in the table so the admin dashboard still shows it
+//   (marked as deleted by user), and the rep's stats card hides it.
+// - Admin callers: HARD delete — removes the row entirely.
 export async function deleteReleaseFormShareData(
   userId: string,
   token: string,
   isAdmin: boolean,
 ): Promise<boolean> {
   const admin = supabaseAdmin;
-  // Build the delete query. Admins can delete any row; non-admins are
-  // scoped to their own rows via user_id. Cast to a minimal shape so the
-  // delete+eq chain typechecks without depending on generated table types.
-  type DeleteResult = { error: unknown };
-  type DeleteStep = PromiseLike<DeleteResult> & {
-    eq: (col: string, val: string) => DeleteStep;
-  };
-  const step = admin
+  if (isAdmin) {
+    const { error } = await admin
+      .from("release_form_shares")
+      .delete()
+      .eq("token", token);
+    if (error) throw new Error("Could not delete release form share");
+    return true;
+  }
+  const { error } = await admin
     .from("release_form_shares")
-    .delete()
-    .eq("token", token) as unknown as DeleteStep;
-  const scoped = isAdmin ? step : step.eq("user_id", userId);
-  const { error } = await scoped;
+    .update({ deleted_by_user: true })
+    .eq("token", token)
+    .eq("user_id", userId);
   if (error) throw new Error("Could not delete release form share");
   return true;
 }

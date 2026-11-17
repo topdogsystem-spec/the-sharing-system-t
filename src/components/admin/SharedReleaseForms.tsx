@@ -4,7 +4,14 @@
 
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
-import { Loader2, Copy, Trash2, Check, FileSignature } from "lucide-react";
+import {
+  Loader2,
+  Copy,
+  Trash2,
+  Check,
+  FileSignature,
+  Trash,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -42,8 +49,7 @@ export function AdminSharedReleaseForms() {
   }, []);
 
   async function copyLink(s: AdminReleaseFormShareRow) {
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "";
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
     const url = `${origin}/video-release?t=${s.token}`;
     setCopyingToken(s.token);
     let success = false;
@@ -148,7 +154,12 @@ export function AdminSharedReleaseForms() {
                         </span>
                       </td>
                       <td className="py-2 pr-4">
-                        {s.signed ? (
+                        {s.deletedByUser ? (
+                          <span className="inline-flex items-center gap-1 rounded bg-destructive/10 px-1.5 py-0.5 text-xs font-medium text-destructive">
+                            <Trash className="h-3 w-3" />
+                            Deleted by user
+                          </span>
+                        ) : s.signed ? (
                           <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
                             <Check className="h-3 w-3" />
                             Signed

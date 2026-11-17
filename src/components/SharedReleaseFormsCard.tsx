@@ -45,8 +45,7 @@ export function SharedReleaseFormsCard() {
   }, []);
 
   async function copyLink(s: ReleaseFormShareRow) {
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "";
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
     const url = `${origin}/video-release?t=${s.token}`;
     setCopyingToken(s.token);
     let success = false;

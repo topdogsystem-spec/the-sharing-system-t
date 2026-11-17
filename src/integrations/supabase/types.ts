@@ -247,6 +247,7 @@ export type Database = {
         Row: {
           archived: boolean
           created_at: string
+          deleted_by_user: boolean
           id: string
           recipient_name: string | null
           signature_data_url: string | null
@@ -261,6 +262,7 @@ export type Database = {
         Insert: {
           archived?: boolean
           created_at?: string
+          deleted_by_user?: boolean
           id?: string
           recipient_name?: string | null
           signature_data_url?: string | null
@@ -275,6 +277,7 @@ export type Database = {
         Update: {
           archived?: boolean
           created_at?: string
+          deleted_by_user?: boolean
           id?: string
           recipient_name?: string | null
           signature_data_url?: string | null
