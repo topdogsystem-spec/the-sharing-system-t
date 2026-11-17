@@ -169,16 +169,22 @@ export type Database = {
         Row: {
           expires_at: string
           granted_at: string
+          purge_at: string | null
+          purged_at: string | null
           user_id: string
         }
         Insert: {
           expires_at: string
           granted_at?: string
+          purge_at?: string | null
+          purged_at?: string | null
           user_id: string
         }
         Update: {
           expires_at?: string
           granted_at?: string
+          purge_at?: string | null
+          purged_at?: string | null
           user_id?: string
         }
         Relationships: []

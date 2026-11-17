@@ -4,24 +4,34 @@
 //
 // Claiming: claimPromotionPremium verifies the window is active + the member
 // has watched all videos, then grants the premium role + records a grant row
-// expiring in 30 days. Idempotent.
+// expiring in 30 days (with a purge_at = expires_at + 3-day grace window).
+// Idempotent.
 //
 // Revocation: revokeExpiredPromotionPremium runs lazily from getIsPremium on
 // each page load. If the member's grant has expired and they are not an active
 // paying subscriber, it removes the premium role so they revert to a
-// non-premium member.
+// non-premium member — but leaves the grant row so the grace-period countdown
+// can still be shown. The grant row is only deleted once the member upgrades
+// (active subscription) or after the grace period elapses and stats are purged.
+//
+// Stats purge: purgeExpiredPromotionStats runs lazily from getPromotionStatus.
+// If the grace period (purge_at) has elapsed, the member has not upgraded, and
+// stats have not already been purged, it deletes the member's free-period
+// share stats (share_tokens, share_bundles, share_page_events created during
+// the grant window) and records purged_at.
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getAllDistinctVideoIds } from "@/components/videoCategories";
 import {
   isPromotionWindowActive,
   PROMOTION_DURATION_DAYS,
+  PROMOTION_GRACE_DAYS,
 } from "./promotion-config";
 
 // Claim the promotional premium grant for a member. Verifies the promotion
 // window is active and the member has watched every distinct video in the
 // library, then grants the 'premium' role and records a grant row expiring
-// in 30 days. Idempotent: returns the existing grant if already active.
+// in 30 days, with purge_at = expires_at + 3-day grace. Idempotent.
 export async function claimPromotionPremium(userId: string): Promise<{
   granted: boolean;
   expiresAt: string | null;
@@ -53,7 +63,7 @@ export async function claimPromotionPremium(userId: string): Promise<{
   // Already granted and still active? Return the existing grant.
   const { data: existing } = await admin
     .from("premium_promotion_grants")
-    .select("expires_at")
+    .select("expires_at, purge_at")
     .eq("user_id", userId)
     .maybeSingle();
   if (existing) {
@@ -63,10 +73,13 @@ export async function claimPromotionPremium(userId: string): Promise<{
     }
   }
 
-  // Grant the premium role + record the promotion grant (30 days).
+  // Grant the premium role + record the promotion grant (30 days) + grace.
   const now = new Date();
   const expiresAt = new Date(
     now.getTime() + PROMOTION_DURATION_DAYS * 24 * 60 * 60 * 1000,
+  );
+  const purgeAt = new Date(
+    expiresAt.getTime() + PROMOTION_GRACE_DAYS * 24 * 60 * 60 * 1000,
   );
 
   const { error: roleErr } = await admin
@@ -84,6 +97,8 @@ export async function claimPromotionPremium(userId: string): Promise<{
         user_id: userId,
         granted_at: now.toISOString(),
         expires_at: expiresAt.toISOString(),
+        purge_at: purgeAt.toISOString(),
+        purged_at: null,
       },
       { onConflict: "user_id" },
     );
@@ -95,46 +110,82 @@ export async function claimPromotionPremium(userId: string): Promise<{
 }
 
 // Get the promotion status for a member: whether the window is active,
-// whether they've claimed it, and the days remaining on their grant.
+// whether they've claimed it, the days remaining on their grant, and the
+// grace-period / purge state. Also runs lazy purge of expired grace-period
+// stats before returning.
 export async function getPromotionStatusForUser(userId: string): Promise<{
   active: boolean;
   claimed: boolean;
   expiresAt: string | null;
   daysLeft: number | null;
+  graceDaysLeft: number | null;
+  purged: boolean;
+  graceActive: boolean;
 }> {
   const admin = supabaseAdmin;
   const active = isPromotionWindowActive();
+
+  // Lazy purge: if the grace period has elapsed and the member hasn't
+  // upgraded, delete their free-period stats.
+  await purgeExpiredPromotionStats(userId);
+
   const { data: grant } = await admin
     .from("premium_promotion_grants")
-    .select("expires_at")
+    .select("expires_at, purge_at, purged_at")
     .eq("user_id", userId)
     .maybeSingle();
   if (!grant) {
-    return { active, claimed: false, expiresAt: null, daysLeft: null };
+    return {
+      active,
+      claimed: false,
+      expiresAt: null,
+      daysLeft: null,
+      graceDaysLeft: null,
+      purged: false,
+      graceActive: false,
+    };
   }
   const expiresAt = new Date(grant.expires_at as string);
+  const purgeAt = grant.purge_at
+    ? new Date(grant.purge_at as string)
+    : new Date(
+        expiresAt.getTime() + PROMOTION_GRACE_DAYS * 24 * 60 * 60 * 1000,
+      );
+  const purgedAt = grant.purged_at ? new Date(grant.purged_at as string) : null;
   const now = new Date();
+
   const msLeft = expiresAt.getTime() - now.getTime();
   const daysLeft = Math.max(0, Math.ceil(msLeft / (24 * 60 * 60 * 1000)));
+  const graceMsLeft = purgeAt.getTime() - now.getTime();
+  const graceDaysLeft = Math.max(
+    0,
+    Math.ceil(graceMsLeft / (24 * 60 * 60 * 1000)),
+  );
+  const graceActive = expiresAt <= now && purgeAt > now && !purgedAt;
+
   return {
     active,
     claimed: true,
     expiresAt: grant.expires_at as string,
     daysLeft,
+    graceDaysLeft,
+    purged: !!purgedAt,
+    graceActive,
   };
 }
 
 // Lazy revocation: if the member's promotion grant has expired and they are
 // not an active paying subscriber, remove the premium role so they revert to
-// a non-premium member. Called from the premium check on each page load.
-// No-op if the member has no grant or the grant is still active.
+// a non-premium member. The grant row is kept so the grace-period countdown
+// can still be shown and stats can still be purged later. Called from the
+// premium check on each page load. No-op if no grant or still active.
 export async function revokeExpiredPromotionPremium(
   userId: string,
 ): Promise<void> {
   const admin = supabaseAdmin;
   const { data: grant } = await admin
     .from("premium_promotion_grants")
-    .select("expires_at")
+    .select("expires_at, purge_at, purged_at")
     .eq("user_id", userId)
     .maybeSingle();
   if (!grant) return;
@@ -149,11 +200,81 @@ export async function revokeExpiredPromotionPremium(
     .maybeSingle();
   if (sub?.status === "active") return;
 
-  // Revoke the premium role and remove the expired grant.
+  // Revoke the premium role. Keep the grant row for the grace-period countdown
+  // and stats purge.
   await admin
     .from("user_roles")
     .delete()
     .eq("user_id", userId)
     .eq("role", "premium");
-  await admin.from("premium_promotion_grants").delete().eq("user_id", userId);
+}
+
+// Lazy purge: if the grace period (purge_at) has elapsed, the member has not
+// upgraded to an active subscription, and stats have not already been purged,
+// delete the member's free-period share stats and record purged_at.
+//
+// "Free-period stats" = share_tokens, share_bundles, and share_page_events
+// created between granted_at and purge_at. If the member upgraded, we keep
+// everything (no purge) and clear the grant row.
+export async function purgeExpiredPromotionStats(
+  userId: string,
+): Promise<void> {
+  const admin = supabaseAdmin;
+  const { data: grant } = await admin
+    .from("premium_promotion_grants")
+    .select("granted_at, expires_at, purge_at, purged_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!grant) return;
+  if (grant.purged_at) return; // already purged.
+
+  const purgeAt = grant.purge_at
+    ? new Date(grant.purge_at as string)
+    : new Date(
+        new Date(grant.expires_at as string).getTime() +
+          PROMOTION_GRACE_DAYS * 24 * 60 * 60 * 1000,
+      );
+  if (purgeAt >= new Date()) return; // grace period still active.
+
+  // If the member upgraded to an active subscription, retain all stats and
+  // clear the grant row (no purge needed).
+  const { data: sub } = await admin
+    .from("premium_subscriptions")
+    .select("status")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (sub?.status === "active") {
+    await admin.from("premium_promotion_grants").delete().eq("user_id", userId);
+    return;
+  }
+
+  // Grace period elapsed, no upgrade — purge free-period stats.
+  const grantedAt = grant.granted_at as string;
+
+  // Delete share_page_events created during the free period.
+  await admin
+    .from("share_page_events")
+    .delete()
+    .eq("user_id", userId)
+    .gte("occurred_at", grantedAt);
+
+  // Delete share_tokens minted during the free period.
+  await admin
+    .from("share_tokens")
+    .delete()
+    .eq("user_id", userId)
+    .gte("created_at", grantedAt);
+
+  // Delete share_bundles minted during the free period.
+  await admin
+    .from("share_bundles")
+    .delete()
+    .eq("user_id", userId)
+    .gte("created_at", grantedAt);
+
+  // Record the purge so we don't run it again.
+  await admin
+    .from("premium_promotion_grants")
+    .update({ purged_at: new Date().toISOString() })
+    .eq("user_id", userId);
 }

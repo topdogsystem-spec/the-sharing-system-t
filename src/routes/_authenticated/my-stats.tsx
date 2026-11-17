@@ -10,7 +10,6 @@ import {
   Loader2,
   Link2,
   Layers,
-  Percent,
   ExternalLink,
   CircleCheck,
   Trash2,
@@ -34,6 +33,8 @@ import { format } from "date-fns";
 import { useIsPremium } from "@/hooks/useIsPremium";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { UpgradeToPremium } from "@/components/UpgradeToPremium";
+import { usePromotionBanner } from "@/hooks/usePromotionBanner";
+import { PromotionCountdownBanner } from "@/components/PromotionCountdownBanner";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
   ssr: false,
@@ -75,6 +76,10 @@ function RepStatsPage() {
   const [deletingToken, setDeletingToken] = useState<string | null>(null);
   const deleteToken = useServerFn(deleteShareToken);
   const [copyingToken, setCopyingToken] = useState<string | null>(null);
+  // Promotion countdown banner + inline upgrade mount for entitled members
+  // who earned the free 30-day Share Plus promotion.
+  const promo = usePromotionBanner();
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   async function copyShareLink(p: RepPageRow) {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -234,6 +239,25 @@ function RepStatsPage() {
           <div className="mb-8">
             <UpgradeToPremium />
           </div>
+        )}
+
+        {/* Promotion countdown — entitled members who earned the free 30-day
+            Share Plus promotion see a countdown urging them to upgrade before
+            the free period (and 3-day grace) ends and stats are purged. */}
+        {canAccess && promo.show && !promo.loading && (
+          <>
+            <PromotionCountdownBanner
+              daysLeft={promo.daysLeft}
+              graceActive={promo.graceActive}
+              graceDaysLeft={promo.graceDaysLeft}
+              onUpgrade={() => setShowUpgrade(true)}
+            />
+            {showUpgrade && (
+              <div className="mb-8">
+                <UpgradeToPremium />
+              </div>
+            )}
+          </>
         )}
 
         {/* Overview cards */}
