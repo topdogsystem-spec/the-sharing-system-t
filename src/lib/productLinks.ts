@@ -23,6 +23,10 @@ export const PRODUCT_URLS: Record<string, string> = {
   // Video #2 — Turkey Berry Treats (Grain-Free Treats)
   WcB4PTD4XJY:
     "https://lifesabundance.com/Category/Products/Dogs/Treats/GrainFreeTreat.aspx",
+  // Videos #3, #6, #8 — Bully Stick Treats
+  IbDtKbvsptk: "https://lifesabundance.com/General/BullySticks.aspx",
+  OWuidW7BnM: "https://lifesabundance.com/General/BullySticks.aspx",
+  csFw5Yzb_qs: "https://lifesabundance.com/General/BullySticks.aspx",
 };
 
 /**
