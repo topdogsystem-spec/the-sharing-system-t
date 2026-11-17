@@ -43,6 +43,9 @@ export const PRODUCT_URLS: Record<string, string> = {
     "https://lifesabundance.com/Pets/LifesAbundance/PerformanceRecipe.aspx",
   ttjYpDNypVI:
     "https://lifesabundance.com/Pets/LifesAbundance/PerformanceRecipe.aspx",
+  // Videos #12, #24, #43 — Dream Wild Freeze-Dried Dog Food
+  Kfzng8xSSRI: "https://lifesabundance.com/Pets/Dreamwild/Dog/FreezeDried.aspx",
+  XemtqiAGcOA: "https://lifesabundance.com/Pets/Dreamwild/Dog/FreezeDried.aspx",
 };
 
 /**
