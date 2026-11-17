@@ -84,6 +84,8 @@ export const PRODUCT_URLS: Record<string, string> = {
   Q523e7G6bbs: "https://lifesabundance.com/Pets/Treats/DogTreats.aspx",
   // Video #46 — Firmtastic Digestive Health (Dog Food)
   _rb0E8CFMMk: "https://lifesabundance.com/Category/DogFood.aspx",
+  // Video #33 — Dennis Berardi (Opportunity)
+  sLo2s83Fpc8: "https://lifesabundance.com/Opportunity/Opportunity.aspx",
   // Video #52 — Bath Fresh Mist
   YFSMfELMaeQ:
     "https://lifesabundance.com/Category/Products/Dogs/PetCare/BathFreshMist.aspx",
