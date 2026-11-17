@@ -35,6 +35,11 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { UpgradeToPremium } from "@/components/UpgradeToPremium";
 import { usePromotionBanner } from "@/hooks/usePromotionBanner";
 import { PromotionCountdownBanner } from "@/components/PromotionCountdownBanner";
+import {
+  VideoSortMenu,
+  sortPages,
+  type SortKey,
+} from "@/components/VideoSortMenu";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
   ssr: false,
@@ -76,6 +81,8 @@ function RepStatsPage() {
   const [deletingToken, setDeletingToken] = useState<string | null>(null);
   const deleteToken = useServerFn(deleteShareToken);
   const [copyingToken, setCopyingToken] = useState<string | null>(null);
+  // Sort menu for the Videos Sent card
+  const [sortKey, setSortKey] = useState<SortKey>("recent");
   // Promotion countdown banner + inline upgrade mount for entitled members
   // who earned the free 30-day Share Plus promotion.
   const promo = usePromotionBanner();
@@ -215,6 +222,7 @@ function RepStatsPage() {
   if (!data) return null;
 
   const maxDaily = Math.max(1, ...data.viewsOverTime.map((d) => d.views));
+  const sortedPages = sortPages(data.topPages, sortKey);
 
   return (
     <div className="min-h-screen bg-background font-sans">
@@ -346,13 +354,14 @@ function RepStatsPage() {
         {/* Top performing videos */}
         <section className="mb-8">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="font-heading text-lg">
                 Videos Sent
               </CardTitle>
+              <VideoSortMenu sortKey={sortKey} onSortChange={setSortKey} />
             </CardHeader>
             <CardContent>
-              {data.topPages.length === 0 ? (
+              {sortedPages.length === 0 ? (
                 <EmptyState text="You haven't shared any pages yet. Use Sharing Plus Link on a video to create your first shareable link." />
               ) : (
                 <>
@@ -371,8 +380,8 @@ function RepStatsPage() {
                       </thead>
                       <tbody>
                         {(showAllTop
-                          ? data.topPages
-                          : data.topPages.slice(0, 10)
+                          ? sortedPages
+                          : sortedPages.slice(0, 10)
                         ).map((p) => {
                           const isBundle = p.pageType === "bundle";
                           const breakdown = p.videoBreakdown ?? [];
@@ -599,7 +608,7 @@ function RepStatsPage() {
                       </tbody>
                     </table>
                   </div>
-                  {data.topPages.length > 10 && (
+                  {sortedPages.length > 10 && (
                     <div className="mt-4 flex justify-center">
                       <Button
                         variant="outline"
@@ -607,7 +616,7 @@ function RepStatsPage() {
                       >
                         {showAllTop
                           ? "Show top 10"
-                          : `View all (${data.topPages.length})`}
+                          : `View all (${sortedPages.length})`}
                       </Button>
                     </div>
                   )}
