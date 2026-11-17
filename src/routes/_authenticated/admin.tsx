@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import {
   Share2,
   Users,
-  TrendingUp,
   Eye,
   Heart,
   Star,
@@ -181,11 +180,6 @@ function AdminDashboardPage() {
               icon={<Users className="h-5 w-5" />}
               label="Total members"
               value={data.totals.totalMembers}
-            />
-            <StatCard
-              icon={<TrendingUp className="h-5 w-5" />}
-              label="Returning members"
-              value={data.totals.returningMembers}
             />
             <StatCard
               icon={<Eye className="h-5 w-5" />}
