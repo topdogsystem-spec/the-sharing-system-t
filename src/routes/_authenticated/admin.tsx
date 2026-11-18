@@ -31,7 +31,6 @@ import {
   TopVideosSection,
   TopFavoritesSection,
   CopyLinkClicksSection,
-  TopCompletionsSection,
 } from "@/components/admin/TopSections";
 import { AnnouncementComposer } from "@/components/AnnouncementComposer";
 import { AnnouncementManager } from "@/components/AnnouncementManager";
@@ -238,10 +237,9 @@ function AdminDashboardPage() {
           <TopFavoritesSection data={data} />
         </div>
 
-        {/* Copy link clicks + Video completion rate — two columns on desktop */}
-        <div className="mb-10 grid gap-6 lg:grid-cols-2">
+        {/* Copy link clicks */}
+        <div className="mb-10 grid gap-6">
           <CopyLinkClicksSection data={data} />
-          <TopCompletionsSection data={data} />
         </div>
 
         {/* Recent reviews (sentiment) */}
@@ -297,9 +295,6 @@ function AdminDashboardPage() {
             </CardContent>
           </Card>
         </section>
-
-        {/* Detailed favorites breakdown */}
-        <FavoritesDetailSection data={data} />
       </main>
     </div>
   );
@@ -338,95 +333,5 @@ function EmptyState({ text }: { text: string }) {
       <Activity className="h-4 w-4" />
       {text}
     </div>
-  );
-}
-
-function FavoritesDetailSection({ data }: { data: AdminDashboardData }) {
-  const [showAll, setShowAll] = useState(false);
-  const TOP_N = 10;
-  const rows = showAll
-    ? data.favoriteDetails
-    : data.favoriteDetails.slice(0, TOP_N);
-  const hiddenCount = data.favoriteDetails.length - TOP_N;
-
-  return (
-    <section className="mb-10">
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-heading text-lg">
-            Favorites detail
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {data.favoriteDetails.length === 0 ? (
-            <EmptyState text="No favorites saved yet." />
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                      <th className="pb-2 pr-4 font-medium">Video</th>
-                      <th className="pb-2 pr-4 font-medium">Category</th>
-                      <th className="pb-2 pr-4 font-medium">Members</th>
-                      <th className="pb-2 font-medium">Saved on</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((f, i) => (
-                      <tr key={i} className="border-b last:border-0">
-                        <td className="py-2 pr-4">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <div className="min-w-0">
-                              <p className="truncate font-medium">
-                                {videoLabel(
-                                  f.video_name,
-                                  f.youtube_title,
-                                  f.video_id,
-                                )}
-                              </p>
-                              {f.youtube_title &&
-                                f.video_name &&
-                                f.youtube_title !== f.video_name && (
-                                  <p className="truncate text-xs text-muted-foreground">
-                                    {f.video_name}
-                                  </p>
-                                )}
-                            </div>
-                            <YouTubeLink id={f.video_id} />
-                          </div>
-                        </td>
-                        <td className="py-2 pr-4 text-muted-foreground">
-                          {f.category_badge}
-                        </td>
-                        <td className="py-2 pr-4 tabular-nums text-muted-foreground">
-                          {f.saves} {f.saves === 1 ? "member" : "members"}
-                        </td>
-                        <td className="py-2 text-muted-foreground">
-                          {new Date(f.saved_at).toLocaleDateString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {hiddenCount > 0 && (
-                <div className="mt-3 flex justify-center">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowAll((v) => !v)}
-                  >
-                    {showAll
-                      ? "Show top 10"
-                      : `View all (${data.favoriteDetails.length})`}
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
-    </section>
   );
 }
