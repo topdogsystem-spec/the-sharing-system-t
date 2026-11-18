@@ -237,13 +237,9 @@ function AdminDashboardPage() {
           <TopFavoritesSection data={data} />
         </div>
 
-        {/* Copy link clicks */}
-        <div className="mb-10 grid gap-6">
+        {/* Sharing link clicks + Recent reviews — two columns on desktop */}
+        <div className="mb-10 grid items-start gap-6 lg:grid-cols-2">
           <CopyLinkClicksSection data={data} />
-        </div>
-
-        {/* Recent reviews (sentiment) */}
-        <section className="mb-10">
           <Card>
             <CardHeader>
               <CardTitle className="font-heading text-lg">
@@ -294,7 +290,7 @@ function AdminDashboardPage() {
               )}
             </CardContent>
           </Card>
-        </section>
+        </div>
       </main>
     </div>
   );

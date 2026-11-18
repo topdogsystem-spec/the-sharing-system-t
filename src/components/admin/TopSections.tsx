@@ -186,7 +186,9 @@ export function CopyLinkClicksSection({ data }: { data: AdminDashboardData }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-heading text-lg">Copy link clicks</CardTitle>
+        <CardTitle className="font-heading text-lg">
+          Sharing link clicks
+        </CardTitle>
       </CardHeader>
       <CardContent>
         {data.topCopyLinkClicks.length === 0 ? (
