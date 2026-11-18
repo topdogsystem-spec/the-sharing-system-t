@@ -190,7 +190,7 @@ const Index = () => {
       <section className="pt-40 pb-20 md:pt-56 md:pb-32 px-4">
         <div className="container mx-auto max-w-5xl text-center">
           <h1 className="font-heading text-5xl md:text-7xl font-extrabold tracking-tight mb-8 text-balance leading-[1.1]">
-            Copy. Paste. <span className="text-primary">Send.</span>
+            Copy. Paste. Send. <span className="text-primary">Send.</span>
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-snug font-bold">
             The Get to Know Life's Abundance Sharing System
