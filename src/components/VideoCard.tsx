@@ -38,6 +38,7 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useIsPremium } from "@/hooks/useIsPremium";
 import { useAffiliateId } from "@/hooks/useAffiliateId";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
+import { ShareDialog } from "@/components/ShareDialog";
 import { StarDisplay } from "@/components/StarRating";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
 
@@ -122,6 +123,15 @@ export const VideoCard = ({
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [copyingPage, setCopyingPage] = useState(false);
   const [copyingLink, setCopyingLink] = useState(false);
+  // Share dialog (YouTube-style: Text / Email / Copy). Holds the ready-to-share
+  // URL once a token has been minted. When open, the dialog owns the copy/SMS/
+  // email actions; the buttons below just mint the URL and open this dialog.
+  const [shareDialog, setShareDialog] = useState<{
+    url: string;
+    name?: string;
+    isPlus: boolean;
+    token?: string;
+  } | null>(null);
 
   // NOTE: the share token is intentionally NOT pre-minted on hover/focus.
   // Minting inserts a row into share_tokens, which would show up as a
@@ -380,9 +390,10 @@ export const VideoCard = ({
 
           // Entitled reps (premium/admin) mint an opaque share token so the
           // single-video link is credit-bearing AND registered in their
-          // Videos Sent dashboard. Non-entitled members just copy the raw
+          // Videos Sent dashboard. Non-entitled members just share the raw
           // YouTube URL — no token, no dashboard row.
           let textToCopy: string;
+          let mintedToken: string | undefined;
           if (canSharePlus) {
             let token = shareToken;
             if (!token) {
@@ -401,6 +412,7 @@ export const VideoCard = ({
               }
               setCopyingLink(false);
             }
+            mintedToken = token;
             textToCopy = buildShareUrl(item.id, window.location.origin, token);
           } else {
             textToCopy = item.isLandscape
@@ -408,43 +420,13 @@ export const VideoCard = ({
               : `https://youtube.com/shorts/${item.id}`;
           }
 
-          let success = false;
-          try {
-            if (navigator?.clipboard?.writeText) {
-              await navigator.clipboard.writeText(textToCopy);
-              success = true;
-            } else {
-              throw new Error("Clipboard API not available");
-            }
-          } catch (err) {
-            try {
-              const textArea = document.createElement("textarea");
-              textArea.value = textToCopy;
-              textArea.style.position = "fixed";
-              textArea.style.left = "-999999px";
-              textArea.style.top = "-999999px";
-              document.body.appendChild(textArea);
-              textArea.focus();
-              textArea.select();
-              success = document.execCommand("copy");
-              textArea.remove();
-            } catch (fallbackErr) {
-              console.error("Fallback copy failed", fallbackErr);
-            }
-          }
-
-          if (success) {
-            toast({
-              title: "Link copied!",
-              description: "The video link has been copied to your clipboard.",
-            });
-          } else {
-            toast({
-              title: "Copy failed",
-              description: "Please copy the link manually.",
-              variant: "destructive",
-            });
-          }
+          // Open the YouTube-style share dialog (Text / Email / Copy).
+          setShareDialog({
+            url: textToCopy,
+            name: item.name,
+            isPlus: false,
+            token: mintedToken,
+          });
         }}
       >
         <Copy className="w-3 h-3 mr-2" />
@@ -492,41 +474,16 @@ export const VideoCard = ({
               window.location.origin,
               token,
             );
-            let success = false;
-            try {
-              if (navigator?.clipboard?.writeText) {
-                await navigator.clipboard.writeText(textToCopy);
-                success = true;
-              } else {
-                throw new Error("Clipboard API not available");
-              }
-            } catch {
-              try {
-                const textArea = document.createElement("textarea");
-                textArea.value = textToCopy;
-                textArea.style.position = "fixed";
-                textArea.style.left = "-999999px";
-                textArea.style.top = "-999999px";
-                document.body.appendChild(textArea);
-                textArea.focus();
-                textArea.select();
-                success = document.execCommand("copy");
-                textArea.remove();
-              } catch (fallbackErr) {
-                console.error("Fallback copy failed", fallbackErr);
-              }
-            }
-            if (success) {
-              // The footer BundleSelectionBar prompt replaces the old toast.
-              // Pass the minted token so the naming phase can tag it.
-              onStartBundleFromVideo?.(item.id, token ?? undefined);
-            } else {
-              toast({
-                title: "Copy failed",
-                description: "Please copy the link manually.",
-                variant: "destructive",
-              });
-            }
+            // Open the YouTube-style share dialog (Text / Email / Copy).
+            // After the dialog closes, kick off the bundle naming flow just
+            // like before — passing the minted token so the naming phase can
+            // tag it with the recipient name.
+            setShareDialog({
+              url: textToCopy,
+              name: item.name,
+              isPlus: true,
+              token: token ?? undefined,
+            });
           }}
         >
           <Copy className="w-3 h-3 mr-2" />
@@ -656,6 +613,24 @@ export const VideoCard = ({
           </DialogClose>
         </DialogContent>
       </Dialog>
+
+      {/* YouTube-style share dialog (Text / Email / Copy). For the Sharing
+          Plus Link path, closing the dialog kicks off the bundle naming
+          flow — passing the minted token so the recipient name can tag it. */}
+      <ShareDialog
+        open={shareDialog !== null}
+        onOpenChange={(v) => {
+          if (!v) {
+            const closed = shareDialog;
+            setShareDialog(null);
+            if (closed?.isPlus) {
+              onStartBundleFromVideo?.(item.id, closed.token ?? undefined);
+            }
+          }
+        }}
+        url={shareDialog?.url ?? ""}
+        videoName={shareDialog?.name}
+      />
     </div>
   );
 };
