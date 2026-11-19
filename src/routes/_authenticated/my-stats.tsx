@@ -416,9 +416,9 @@ function RepStatsPage() {
                           <th className="pb-2 pr-4 font-medium">Shared with</th>
                           <th className="pb-2 pr-4 font-medium">Video</th>
                           <th className="pb-2 pr-4 font-medium">Views</th>
-                          <th className="pb-2 pr-4 font-medium">Buy clicks</th>
+                          <th className="pb-2 pr-4 font-medium">Shop Now</th>
                           <th className="pb-2 pr-4 font-medium">Learn More</th>
-                          <th className="pb-2 pr-4 font-medium">Completions</th>
+                          <th className="pb-2 pr-4 font-medium">Watched</th>
                           <th className="pb-2 font-medium">Created</th>
                           <th className="pb-2 pl-2" aria-label="Actions" />
                         </tr>
