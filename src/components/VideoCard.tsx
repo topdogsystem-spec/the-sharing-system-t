@@ -383,6 +383,13 @@ export const VideoCard = ({
         className="w-full text-xs rounded-full"
         disabled={canSharePlus && copyingLink}
         onClick={async () => {
+          // Build mode: the Sharing Link button also adds/removes this video
+          // from the bundle — same as Sharing Plus Link — so the share dialog
+          // never opens mid-selection. It only opens after the naming phase.
+          if (bundlePhase === "build") {
+            onToggleSelect?.();
+            return;
+          }
           if (canSharePlus && needsAffiliateId) {
             setShowAffiliatePrompt(true);
             return;
@@ -428,7 +435,13 @@ export const VideoCard = ({
         }}
       >
         <Copy className="w-3 h-3 mr-2" />
-        {canSharePlus && copyingLink ? "Creating link…" : "Sharing Link"}
+        {canSharePlus && copyingLink
+          ? "Creating link…"
+          : bundlePhase === "build"
+            ? selected
+              ? "Remove from bundle"
+              : "Add to bundle"
+            : "Sharing Link"}
       </Button>
       {canSharePlus ? (
         <Button
