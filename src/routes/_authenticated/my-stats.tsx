@@ -13,6 +13,8 @@ import {
   CircleCheck,
   BookOpen,
   Search,
+  ShoppingBag,
+  Percent,
   X,
 } from "lucide-react";
 
@@ -26,6 +28,7 @@ import { toast } from "sonner";
 import {
   updateShareRecipientName,
   deleteShareToken,
+  toggleSharePurchased,
 } from "@/lib/share-tokens.functions";
 import { buildShareUrl, buildBundleShareUrl } from "@/lib/productLinks";
 import { useIsPremium } from "@/hooks/useIsPremium";
@@ -80,7 +83,9 @@ function RepStatsPage() {
   const updateRecipient = useServerFn(updateShareRecipientName);
   const [deletingToken, setDeletingToken] = useState<string | null>(null);
   const deleteToken = useServerFn(deleteShareToken);
+  const togglePurchasedFn = useServerFn(toggleSharePurchased);
   const [copyingToken, setCopyingToken] = useState<string | null>(null);
+  const [togglingToken, setTogglingToken] = useState<string | null>(null);
   // Sort menu for the Videos Sent card
   const [sortKey, setSortKey] = useState<SortKey>("recent");
   // Search filter for the Videos Sent card (by recipient name or title)
@@ -174,6 +179,34 @@ function RepStatsPage() {
       toast.error("Could not delete the share link.");
     } finally {
       setDeletingToken(null);
+    }
+  }
+
+  async function handleTogglePurchased(
+    token: string,
+    pageType: "video" | "bundle",
+    current: boolean,
+  ) {
+    const next = !current;
+    setTogglingToken(token);
+    try {
+      await togglePurchasedFn({
+        data: { token, pageType, purchased: next },
+      });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              topPages: prev.topPages.map((p) =>
+                p.token === token ? { ...p, purchased: next } : p,
+              ),
+            }
+          : prev,
+      );
+    } catch {
+      toast.error("Could not update the purchased status.");
+    } finally {
+      setTogglingToken(null);
     }
   }
 
@@ -313,6 +346,17 @@ function RepStatsPage() {
             label="Video completions"
             value={data.totals.completions}
           />
+          <StatCard
+            icon={<ShoppingBag className="h-5 w-5" />}
+            label="Purchased"
+            value={data.totals.purchasedCount}
+          />
+          <StatCard
+            icon={<Percent className="h-5 w-5" />}
+            label="Conversion rate"
+            value={data.totals.conversionRate}
+            suffix="%"
+          />
         </section>
 
         {/* Views over time */}
@@ -419,6 +463,7 @@ function RepStatsPage() {
                           <th className="pb-2 pr-4 font-medium">Shop Now</th>
                           <th className="pb-2 pr-4 font-medium">Learn More</th>
                           <th className="pb-2 pr-4 font-medium">Watched</th>
+                          <th className="pb-2 pr-4 font-medium">Purchased</th>
                           <th className="pb-2 font-medium">Created</th>
                           <th className="pb-2 pl-2" aria-label="Actions" />
                         </tr>
@@ -436,11 +481,13 @@ function RepStatsPage() {
                             savingName={savingName}
                             copyingToken={copyingToken}
                             deletingToken={deletingToken}
+                            togglingToken={togglingToken}
                             setEditValue={setEditValue}
                             setEditingToken={setEditingToken}
                             saveRecipientName={saveRecipientName}
                             copyShareLink={copyShareLink}
                             deleteRow={deleteRow}
+                            togglePurchased={handleTogglePurchased}
                           />
                         ))}
                       </tbody>

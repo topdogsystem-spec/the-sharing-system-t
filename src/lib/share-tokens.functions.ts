@@ -221,3 +221,43 @@ export const deleteShareToken = createServerFn({ method: "POST" })
         .eq("user_id", context.userId),
     ]);
   });
+
+// Protected: toggle the 'purchased' flag on a minted share token or bundle so
+// the rep can manually record that the recipient became a customer. Scoped to
+// the calling rep so a link can only be toggled by its owner. Drives the
+// customer-conversion rate (purchased links / total links) on My Sharing Stats.
+export const toggleSharePurchased = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        token: z.string().min(1).max(64),
+        pageType: z.enum(["video", "bundle"]),
+        purchased: z.boolean(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+
+    // Verify entitlement — same gate as minting (premium or admin).
+    const [premiumRes, adminRes] = await Promise.all([
+      admin.rpc("has_role", { _user_id: context.userId, _role: "premium" }),
+      admin.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    const entitled =
+      (!!premiumRes.data && !premiumRes.error) ||
+      (!!adminRes.data && !adminRes.error);
+    if (!entitled) {
+      throw new Error("Forbidden: share pages are a premium feature");
+    }
+
+    const table = data.pageType === "video" ? "share_tokens" : "share_bundles";
+    await admin
+      .from(table)
+      .update({ purchased: data.purchased })
+      .eq("token", data.token)
+      .eq("user_id", context.userId);
+  });

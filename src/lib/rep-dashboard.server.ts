@@ -77,6 +77,7 @@ export type RepPageRow = {
   buyClicks: number;
   learnMoreClicks: number;
   completions: number;
+  purchased: boolean;
   uniqueVisitors: number;
   ctr: number; // 0-100
   createdAt: string;
@@ -93,6 +94,10 @@ export type RepDashboardData = {
     learnMoreClicks: number;
     completions: number;
     uniqueVisitors: number;
+    // Customer-conversion: links the rep marked as purchased vs. total links.
+    purchasedCount: number;
+    totalLinks: number;
+    conversionRate: number; // 0-100
     ctr: number; // 0-100
   };
   topPages: RepPageRow[];
@@ -114,6 +119,7 @@ type TokenRow = {
   created_at: string;
   recipient_name?: string | null;
   title?: string | null;
+  purchased: boolean;
 };
 type BundleRow = {
   token: string;
@@ -121,6 +127,7 @@ type BundleRow = {
   created_at: string;
   recipient_name?: string | null;
   title?: string | null;
+  purchased: boolean;
 };
 
 // Loosely-typed query helper. share_page_events is not yet reflected in the
@@ -152,12 +159,12 @@ export async function getRepDashboardData(
     ),
     looseFrom(
       "share_tokens",
-      "token, youtube_id, created_at, recipient_name, title",
+      "token, youtube_id, created_at, recipient_name, title, purchased",
       userId,
     ),
     looseFrom(
       "share_bundles",
-      "token, video_ids, created_at, recipient_name, title",
+      "token, video_ids, created_at, recipient_name, title, purchased",
       userId,
     ),
   ]);
@@ -182,6 +189,7 @@ export async function getRepDashboardData(
     title: string | null;
     recipientName: string | null;
     createdAt: string;
+    purchased: boolean;
     videoIds: string[]; // all videos on the page (1 for single, N for bundle)
   };
   const linkByToken = new Map<string, LinkMeta>();
@@ -195,6 +203,7 @@ export async function getRepDashboardData(
       title: t.title ?? null,
       recipientName: t.recipient_name ?? null,
       createdAt: t.created_at,
+      purchased: t.purchased ?? false,
       videoIds: [t.youtube_id],
     });
   }
@@ -208,6 +217,7 @@ export async function getRepDashboardData(
       title: b.title ?? null,
       recipientName: b.recipient_name ?? null,
       createdAt: b.created_at,
+      purchased: b.purchased ?? false,
       videoIds: ids,
     });
   }
@@ -318,6 +328,7 @@ export async function getRepDashboardData(
       buyClicks,
       learnMoreClicks,
       completions,
+      purchased: meta?.purchased ?? false,
       uniqueVisitors,
       ctr: views > 0 ? Math.round((buyClicks / views) * 100) : 0,
       createdAt: meta?.createdAt ?? new Date().toISOString(),
@@ -369,6 +380,9 @@ export async function getRepDashboardData(
     events.filter((e) => e.visitor_id).map((e) => e.visitor_id),
   ).size;
 
+  const totalLinks = allRows.length;
+  const purchasedCount = allRows.filter((r) => r.purchased).length;
+
   return {
     totals: {
       singleShares: tokens.length,
@@ -378,6 +392,10 @@ export async function getRepDashboardData(
       learnMoreClicks,
       completions,
       uniqueVisitors,
+      purchasedCount,
+      totalLinks,
+      conversionRate:
+        totalLinks > 0 ? Math.round((purchasedCount / totalLinks) * 100) : 0,
       ctr: pageViews > 0 ? Math.round((buyClicks / pageViews) * 100) : 0,
     },
     topPages,

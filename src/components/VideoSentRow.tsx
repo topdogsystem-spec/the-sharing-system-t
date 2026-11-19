@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { ExternalLink, Loader2, Copy, Trash2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { RepPageRow } from "@/lib/rep-dashboard.server";
 
 export function VideoSentRow({
@@ -9,11 +10,13 @@ export function VideoSentRow({
   savingName,
   copyingToken,
   deletingToken,
+  togglingToken,
   setEditValue,
   setEditingToken,
   saveRecipientName,
   copyShareLink,
   deleteRow,
+  togglePurchased,
 }: {
   p: RepPageRow;
   editingToken: string | null;
@@ -21,11 +24,17 @@ export function VideoSentRow({
   savingName: boolean;
   copyingToken: string | null;
   deletingToken: string | null;
+  togglingToken: string | null;
   setEditValue: (v: string) => void;
   setEditingToken: (t: string | null) => void;
   saveRecipientName: (token: string, pageType: "video" | "bundle") => void;
   copyShareLink: (p: RepPageRow) => void;
   deleteRow: (token: string, pageType: "video" | "bundle") => void;
+  togglePurchased: (
+    token: string,
+    pageType: "video" | "bundle",
+    current: boolean,
+  ) => void;
 }) {
   const isBundle = p.pageType === "bundle";
   const breakdown = p.videoBreakdown ?? [];
@@ -209,6 +218,18 @@ export function VideoSentRow({
             </span>
           </span>
         )}
+      </td>
+
+      {/* Purchased — rep manually ticks when a sale is made */}
+      <td className="py-2 pr-4 align-top">
+        <Checkbox
+          checked={p.purchased}
+          onCheckedChange={() =>
+            togglePurchased(p.token, p.pageType, p.purchased)
+          }
+          disabled={togglingToken === p.token}
+          aria-label="Mark as purchased"
+        />
       </td>
 
       {/* Created date */}

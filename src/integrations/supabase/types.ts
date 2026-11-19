@@ -295,6 +295,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          purchased: boolean
           recipient_name: string | null
           title: string | null
           token: string
@@ -304,6 +305,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          purchased?: boolean
           recipient_name?: string | null
           title?: string | null
           token: string
@@ -313,6 +315,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          purchased?: boolean
           recipient_name?: string | null
           title?: string | null
           token?: string
@@ -361,6 +364,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          purchased: boolean
           recipient_name: string | null
           title: string | null
           token: string
@@ -370,6 +374,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          purchased?: boolean
           recipient_name?: string | null
           title?: string | null
           token: string
@@ -379,6 +384,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          purchased?: boolean
           recipient_name?: string | null
           title?: string | null
           token?: string
