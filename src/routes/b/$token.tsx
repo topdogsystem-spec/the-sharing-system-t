@@ -128,6 +128,7 @@ function BundleVideoBlock({
   shareToken,
   onComplete,
   onBuyClick,
+  onView,
 }: {
   youtubeId: string;
   displayTitle: string;
@@ -135,6 +136,7 @@ function BundleVideoBlock({
   shareToken: string;
   onComplete: () => void;
   onBuyClick: () => void;
+  onView: () => void;
 }) {
   const item = findVideoItem(youtubeId);
   const isLandscape = item?.isLandscape ?? false;
@@ -172,7 +174,10 @@ function BundleVideoBlock({
             type="button"
             aria-label={`Play ${displayTitle}`}
             className="absolute inset-0 h-full w-full cursor-pointer"
-            onClick={() => setShowFullscreen(true)}
+            onClick={() => {
+              onView();
+              setShowFullscreen(true);
+            }}
           >
             <img
               src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
@@ -327,6 +332,7 @@ function BundlePage() {
                   onBuyClick={() =>
                     trackBuyClick({ token, pageType: "bundle", youtubeId })
                   }
+                  onView={() => trackVideoView(youtubeId)}
                 />
               </CarouselItem>
             ))}
