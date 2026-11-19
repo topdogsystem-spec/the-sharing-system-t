@@ -1,7 +1,30 @@
 import { format } from "date-fns";
 import { ExternalLink, Loader2, Copy, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { RepPageRow } from "@/lib/rep-dashboard.server";
+
+const PURCHASE_HINT =
+  "This is a strong indication that your prospect has made a purchase. If confirmed, check the Purchased box to track your success.";
+
+function Pill({ count }: { count: number }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex min-w-[1.5rem] cursor-help items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+          {count}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-[16rem] text-xs">
+        {PURCHASE_HINT}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function VideoSentRow({
   p,
@@ -149,26 +172,12 @@ export function VideoSentRow({
           <ul className="space-y-1.5">
             {breakdown.map((v) => (
               <li key={v.youtubeId}>
-                {v.buyClicks > 0 ? (
-                  <span
-                    title="This is a strong indication that your prospect has made a purchase. If confirmed, check the Purchased box to track your success."
-                    className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary"
-                  >
-                    {v.buyClicks}
-                  </span>
-                ) : (
-                  v.buyClicks
-                )}
+                {v.buyClicks > 0 ? <Pill count={v.buyClicks} /> : v.buyClicks}
               </li>
             ))}
           </ul>
         ) : p.buyClicks > 0 ? (
-          <span
-            title="This is a strong indication that your prospect has made a purchase. If confirmed, check the Purchased box to track your success."
-            className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary"
-          >
-            {p.buyClicks}
-          </span>
+          <Pill count={p.buyClicks} />
         ) : (
           p.buyClicks
         )}
@@ -181,12 +190,7 @@ export function VideoSentRow({
             {breakdown.map((v) => (
               <li key={v.youtubeId}>
                 {v.learnMoreClicks > 0 ? (
-                  <span
-                    title="This is a strong indication that your prospect has made a purchase. If confirmed, check the Purchased box to track your success."
-                    className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary"
-                  >
-                    {v.learnMoreClicks}
-                  </span>
+                  <Pill count={v.learnMoreClicks} />
                 ) : (
                   v.learnMoreClicks
                 )}
@@ -194,12 +198,7 @@ export function VideoSentRow({
             ))}
           </ul>
         ) : p.learnMoreClicks > 0 ? (
-          <span
-            title="This is a strong indication that your prospect has made a purchase. If confirmed, check the Purchased box to track your success."
-            className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary"
-          >
-            {p.learnMoreClicks}
-          </span>
+          <Pill count={p.learnMoreClicks} />
         ) : (
           p.learnMoreClicks
         )}
