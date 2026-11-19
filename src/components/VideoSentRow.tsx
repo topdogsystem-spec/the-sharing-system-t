@@ -135,42 +135,46 @@ export function VideoSentRow({
       </td>
 
       {/* Buy clicks */}
-      <td className="py-2 pr-4 tabular-nums align-top">
+      <td
+        className={`py-2 pr-4 tabular-nums align-top ${
+          p.buyClicks > 0 ? "bg-primary/10 font-medium" : ""
+        }`}
+      >
         {showBreakdown ? (
           <ul className="space-y-1.5">
             {breakdown.map((v) => (
               <li
                 key={v.youtubeId}
-                className={v.buyClicks > 0 ? "font-bold" : undefined}
+                className={v.buyClicks > 0 ? "font-medium" : undefined}
               >
                 {v.buyClicks}
               </li>
             ))}
           </ul>
         ) : (
-          <span className={p.buyClicks > 0 ? "font-bold" : undefined}>
-            {p.buyClicks}
-          </span>
+          p.buyClicks
         )}
       </td>
 
       {/* Learn More clicks */}
-      <td className="py-2 pr-4 tabular-nums align-top">
+      <td
+        className={`py-2 pr-4 tabular-nums align-top ${
+          p.learnMoreClicks > 0 ? "bg-primary/10 font-medium" : ""
+        }`}
+      >
         {showBreakdown ? (
           <ul className="space-y-1.5">
             {breakdown.map((v) => (
               <li
                 key={v.youtubeId}
-                className={v.learnMoreClicks > 0 ? "font-bold" : undefined}
+                className={v.learnMoreClicks > 0 ? "font-medium" : undefined}
               >
                 {v.learnMoreClicks}
               </li>
             ))}
           </ul>
         ) : (
-          <span className={p.learnMoreClicks > 0 ? "font-bold" : undefined}>
-            {p.learnMoreClicks}
-          </span>
+          p.learnMoreClicks
         )}
       </td>
 
