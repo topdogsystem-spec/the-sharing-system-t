@@ -15,6 +15,7 @@ import {
   CarouselPrevious,
   CarouselNext,
   CarouselDots,
+  type CarouselApi,
 } from "@/components/ui/carousel";
 import {
   Dialog,
@@ -248,11 +249,39 @@ function BundlePage() {
   const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
   const { trackView, trackBuyClick, trackCompletion } = useShareTracking();
 
-  // Record a page view attributed to the sharing rep on mount. Fire-and-forget.
+  // Track which videos have been viewed during this page visit so each video
+  // only registers one view (not one per scroll back-and-forth). A view now
+  // fires when the visitor scrolls to each video, not once on page load — so
+  // each video in the bundle gets its own distinct view count.
+  const viewedRef = useRef(new Set<string>());
+  const [carouselApi, setCarouselApi] = useState<CarouselApi | null>(null);
+
+  const trackVideoView = (youtubeId: string) => {
+    if (viewedRef.current.has(youtubeId)) return;
+    viewedRef.current.add(youtubeId);
+    trackView({ token, pageType: "bundle", youtubeId });
+  };
+
+  // Record a view for the first (visible) video on mount. Fire-and-forget.
   useEffect(() => {
-    trackView({ token, pageType: "bundle", youtubeId: videoIds[0] });
+    if (videoIds[0]) trackVideoView(videoIds[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  // Record a view for each subsequent video as the visitor scrolls to it.
+  useEffect(() => {
+    if (!carouselApi) return;
+    const onSelect = () => {
+      const idx = carouselApi.selectedScrollSnap();
+      const id = videoIds[idx];
+      if (id) trackVideoView(id);
+    };
+    carouselApi.on("select", onSelect);
+    return () => {
+      carouselApi.off("select", onSelect);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carouselApi, videoIds]);
 
   const titleFor = (youtubeId: string) => {
     const meta = metas.find((m) => m.youtubeId === youtubeId);
@@ -276,7 +305,11 @@ function BundlePage() {
             {data.title.trim()}
           </h1>
         )}
-        <Carousel opts={{ align: "start" }} className="w-full">
+        <Carousel
+          opts={{ align: "start" }}
+          setApi={setCarouselApi}
+          className="w-full"
+        >
           <CarouselContent>
             {videoIds.map((youtubeId) => (
               <CarouselItem

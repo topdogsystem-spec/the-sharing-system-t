@@ -210,9 +210,9 @@ export async function getRepDashboardData(
   }
 
   // Aggregate events per share token, and per (token, youtube_id) for the
-  // per-video breakdown. Views are recorded at the page level (one view per
-  // page load), so each video in a bundle inherits the bundle's view count.
-  // Buy clicks and completions are recorded per video with a youtube_id.
+  // per-video breakdown. Views are recorded per video (a view fires when the
+  // visitor scrolls to each video in a bundle, not once on page load), so each
+  // video in a bundle gets its own distinct view count.
   const aggByToken = new Map<
     string,
     {
@@ -224,7 +224,7 @@ export async function getRepDashboardData(
   >();
   const aggByTokenVideo = new Map<
     string,
-    Map<string, { buyClicks: number; completions: number }>
+    Map<string, { views: number; buyClicks: number; completions: number }>
   >();
   for (const e of events) {
     const tk = e.share_token;
@@ -245,11 +245,17 @@ export async function getRepDashboardData(
     }
     aggByToken.set(tk, a);
 
-    // Per-video breakdown (buy clicks + completions only; views are page-level).
-    if (e.youtube_id && e.event_type !== "view") {
+    // Per-video breakdown — views, buy clicks, and completions all carry a
+    // youtube_id, so each video gets its own distinct counts.
+    if (e.youtube_id) {
       const byVid = aggByTokenVideo.get(tk) ?? new Map();
-      const v = byVid.get(e.youtube_id) ?? { buyClicks: 0, completions: 0 };
-      if (e.event_type === "completion") v.completions += 1;
+      const v = byVid.get(e.youtube_id) ?? {
+        views: 0,
+        buyClicks: 0,
+        completions: 0,
+      };
+      if (e.event_type === "view") v.views += 1;
+      else if (e.event_type === "completion") v.completions += 1;
       else v.buyClicks += 1;
       byVid.set(e.youtube_id, v);
       aggByTokenVideo.set(tk, byVid);
@@ -264,9 +270,10 @@ export async function getRepDashboardData(
     const completions = a?.completions ?? 0;
     const uniqueVisitors = a?.visitors.size ?? 0;
 
-    // Per-video breakdown. For bundles, each video inherits the bundle's
-    // page-level view count; buy clicks + completions come from per-video
-    // events. For single-video pages, the breakdown mirrors the row totals.
+    // Per-video breakdown. Each video has its own distinct view count (a
+    // view fires when the visitor scrolls to that video), plus its own buy
+    // clicks and completions. For single-video pages the breakdown mirrors
+    // the row totals.
     const byVid = aggByTokenVideo.get(token);
     const videoIds =
       meta?.videoIds ?? (meta?.youtubeId ? [meta.youtubeId] : []);
@@ -275,7 +282,7 @@ export async function getRepDashboardData(
       return {
         youtubeId: id,
         videoName: titleByYoutubeId.get(id) ?? null,
-        views,
+        views: v?.views ?? 0,
         buyClicks: v?.buyClicks ?? 0,
         completions: v?.completions ?? 0,
       };
