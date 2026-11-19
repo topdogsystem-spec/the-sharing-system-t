@@ -118,6 +118,15 @@ export const VideoCard = ({
   const needsAffiliateId = affiliateLoaded && !affiliateId;
   const [showAffiliatePrompt, setShowAffiliatePrompt] = useState(false);
   const hasRating = !!ratingSummary && ratingSummary.count > 0;
+  // While a Sharing Plus Link bundle flow is active (prompt / build / naming),
+  // disable the other card buttons so the rep doesn't accidentally trigger a
+  // different action mid-selection. Buttons re-enable once the flow resolves
+  // to idle or acknowledged (after Save or Skip).
+  const flowActive =
+    bundlePhase === "prompt" ||
+    bundlePhase === "build" ||
+    bundlePhase === "naming";
+  const flowBlocking = bundlePhase === "prompt" || bundlePhase === "naming";
 
   // Mint (or reuse) an opaque share token for this video so the Copy Page
   // button can produce a credit-bearing share link. The token — not the raw
@@ -360,7 +369,7 @@ export const VideoCard = ({
           >
             <Checkbox
               checked={isWatched}
-              disabled={!hasViewed}
+              disabled={!hasViewed || flowActive}
               onCheckedChange={(checked) => {
                 if (!hasViewed) return;
                 if (checked) {
@@ -386,6 +395,7 @@ export const VideoCard = ({
             size="sm"
             className="w-full text-xs rounded-full"
             onClick={handleFavoriteClick}
+            disabled={flowActive}
           >
             <Heart
               className={`w-3 h-3 mr-2 ${isFavorite ? "fill-current" : ""}`}
@@ -396,7 +406,7 @@ export const VideoCard = ({
             variant="outline"
             size="sm"
             className="w-full text-xs rounded-full"
-            disabled={canSharePlus && copyingLink}
+            disabled={(canSharePlus && copyingLink) || flowBlocking}
             onClick={async () => {
               // Build mode: the Sharing Link button also adds/removes this video
               // from the bundle — same as Sharing Plus Link — so the share dialog
@@ -467,7 +477,7 @@ export const VideoCard = ({
               variant={selected ? "default" : "outline"}
               size="sm"
               className={`w-full text-xs rounded-full ${
-                selected ? "" : "border-primary/40 text-primary"
+                selected ? "" : "border-primary text-primary"
               }`}
               disabled={copyingPage}
               onClick={async () => {
@@ -521,7 +531,7 @@ export const VideoCard = ({
             <Button
               variant="outline"
               size="sm"
-              className="w-full text-xs rounded-full border-primary/40 text-primary"
+              className="w-full text-xs rounded-full border-primary text-primary"
               onClick={() => {
                 window.location.href = "/my-stats";
               }}
@@ -535,6 +545,7 @@ export const VideoCard = ({
             size="sm"
             className="w-full text-xs rounded-full"
             onClick={() => setShowReviews(true)}
+            disabled={flowActive}
           >
             <Star className="w-3 h-3 mr-2" />
             Share Feedback
