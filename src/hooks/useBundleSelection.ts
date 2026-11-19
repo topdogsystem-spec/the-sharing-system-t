@@ -5,7 +5,7 @@ import {
   updateShareRecipientName,
   deleteShareToken,
 } from "@/lib/share-tokens.functions";
-import { buildBundleShareUrl } from "@/lib/productLinks";
+import { buildBundleShareUrl, buildShareUrl } from "@/lib/productLinks";
 
 // Admin-only multi-video bundle selection, reworked around the Copy Page
 // button. Instead of a dedicated "Select Videos" toggle, the flow is:
@@ -49,6 +49,16 @@ export const useBundleSelection = (toast: any) => {
   const [pageTitle, setPageTitle] = useState("");
   const [namingToken, setNamingToken] = useState<string | null>(null);
   const [namingType, setNamingType] = useState<"video" | "bundle">("video");
+  // YouTube-style share dialog (Text / Email / Copy) shown at the END of the
+  // bundle flow — after the rep finalizes their video selections (or declines
+  // adding more). The dialog owns the copy/text/email action; closing it moves
+  // to the naming phase. This is NOT opened on the initial Sharing Plus Link
+  // click — that just starts the selection flow.
+  const [shareDialog, setShareDialog] = useState<{
+    url: string;
+    name?: string;
+  } | null>(null);
+  const [shareDialogName, setShareDialogName] = useState<string | null>(null);
   const mintBundle = useServerFn(mintShareBundle);
   const updateName = useServerFn(updateShareRecipientName);
   const deleteToken = useServerFn(deleteShareToken);
@@ -120,19 +130,33 @@ export const useBundleSelection = (toast: any) => {
   // Called when the admin clicks Copy Page on a video while idle. Seeds the
   // bundle with that video, caches the minted token for naming, and shows the
   // "choose more?" prompt.
-  const startFromVideo = useCallback((videoId: string, token?: string) => {
-    setSelectedIds([videoId]);
-    setNamingToken(token ?? null);
-    setNamingType("video");
-    setPhase("prompt");
-    setAckMessage(null);
-  }, []);
+  const startFromVideo = useCallback(
+    (videoId: string, token?: string, name?: string) => {
+      setSelectedIds([videoId]);
+      setNamingToken(token ?? null);
+      setNamingType("video");
+      setShareDialogName(name ?? null);
+      setPhase("prompt");
+      setAckMessage(null);
+    },
+    [],
+  );
 
-  // "No" on the prompt: the single link was already copied. Go to naming.
+  // "No" on the prompt: the rep wants to share just the single video. Open the
+  // share dialog with the single-video link; closing it moves to naming.
   const declinePrompt = useCallback(() => {
-    setPhase("naming");
     setNamingType("video");
-  }, []);
+    if (namingToken && selectedIds[0]) {
+      const url = buildShareUrl(
+        selectedIds[0],
+        window.location.origin,
+        namingToken,
+      );
+      setShareDialog({ url, name: shareDialogName ?? undefined });
+    } else {
+      setPhase("naming");
+    }
+  }, [namingToken, selectedIds, shareDialogName]);
 
   // "Yes" on the prompt: enter build mode. The seeded video stays selected.
   // Delete the single-video token that was minted/copied for the first video
@@ -208,40 +232,17 @@ export const useBundleSelection = (toast: any) => {
       }
     }
 
-    if (!url) return;
+    if (!url || !bundleToken) return;
 
-    let success = false;
-    try {
-      await navigator.clipboard.writeText(url);
-      success = true;
-    } catch {
-      const textArea = document.createElement("textarea");
-      textArea.value = url;
-      textArea.style.position = "fixed";
-      textArea.style.left = "-999999px";
-      textArea.style.top = "-999999px";
-      document.body.appendChild(textArea);
-      textArea.focus();
-      textArea.select();
-      success = document.execCommand("copy");
-      textArea.remove();
-    }
-
-    if (success) {
-      // This token is now finalized — clear the draft ref so the build-mode
-      // cleanup effect never deletes it. It should persist in Videos Sent.
-      preMintedTokenRef.current = null;
-      setNamingToken(bundleToken);
-      setNamingType("bundle");
-      setPhase("naming");
-    } else {
-      toast({
-        title: "Copy failed",
-        description: "Please copy the link manually.",
-        variant: "destructive",
-      });
-    }
-  }, [selectedIds, cachedBundle, mintBundle, toast]);
+    // Finalize the bundle token — clear the draft ref so the build-mode
+    // cleanup effect never deletes it. It should persist in Videos Sent.
+    preMintedTokenRef.current = null;
+    setNamingToken(bundleToken);
+    setNamingType("bundle");
+    // Open the YouTube-style share dialog (Text / Email / Copy). The dialog
+    // owns the copy action; closing it transitions to the naming phase.
+    setShareDialog({ url, name: shareDialogName ?? undefined });
+  }, [selectedIds, cachedBundle, mintBundle, toast, shareDialogName]);
 
   // Save the recipient name + page title on the just-copied link, then
   // acknowledge + dismiss. The acknowledgment shows immediately and the
@@ -303,6 +304,13 @@ export const useBundleSelection = (toast: any) => {
     dismissAfterAck();
   }, [namingType, selectedIds.length, dismissAfterAck]);
 
+  // Called when the share dialog closes. The link has been shared/copied;
+  // now transition to the naming phase (who are you sharing this with?).
+  const closeShareDialog = useCallback(() => {
+    setShareDialog(null);
+    setPhase("naming");
+  }, []);
+
   return {
     phase,
     selectedIds,
@@ -320,5 +328,7 @@ export const useBundleSelection = (toast: any) => {
     handleCopyBundle,
     submitName,
     skipName,
+    shareDialog,
+    closeShareDialog,
   };
 };

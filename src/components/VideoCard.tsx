@@ -76,7 +76,11 @@ export const VideoCard = ({
   selected?: boolean;
   onToggleSelect?: () => void;
   bundlePhase?: "idle" | "prompt" | "build" | "naming" | "acknowledged";
-  onStartBundleFromVideo?: (videoId: string, token?: string) => void;
+  onStartBundleFromVideo?: (
+    videoId: string,
+    token?: string,
+    name?: string,
+  ) => void;
   isWatched?: boolean;
   onToggleWatched?: (videoId: string, videoName?: string) => void;
 }) => {
@@ -129,8 +133,6 @@ export const VideoCard = ({
   const [shareDialog, setShareDialog] = useState<{
     url: string;
     name?: string;
-    isPlus: boolean;
-    token?: string;
   } | null>(null);
 
   // NOTE: the share token is intentionally NOT pre-minted on hover/focus.
@@ -393,7 +395,6 @@ export const VideoCard = ({
           // Videos Sent dashboard. Non-entitled members just share the raw
           // YouTube URL — no token, no dashboard row.
           let textToCopy: string;
-          let mintedToken: string | undefined;
           if (canSharePlus) {
             let token = shareToken;
             if (!token) {
@@ -412,7 +413,6 @@ export const VideoCard = ({
               }
               setCopyingLink(false);
             }
-            mintedToken = token;
             textToCopy = buildShareUrl(item.id, window.location.origin, token);
           } else {
             textToCopy = item.isLandscape
@@ -424,8 +424,6 @@ export const VideoCard = ({
           setShareDialog({
             url: textToCopy,
             name: item.name,
-            isPlus: false,
-            token: mintedToken,
           });
         }}
       >
@@ -469,21 +467,11 @@ export const VideoCard = ({
               }
               setCopyingPage(false);
             }
-            const textToCopy = buildShareUrl(
-              item.id,
-              window.location.origin,
-              token,
-            );
-            // Open the YouTube-style share dialog (Text / Email / Copy).
-            // After the dialog closes, kick off the bundle naming flow just
-            // like before — passing the minted token so the naming phase can
-            // tag it with the recipient name.
-            setShareDialog({
-              url: textToCopy,
-              name: item.name,
-              isPlus: true,
-              token: token ?? undefined,
-            });
+            // Start the bundle flow — the share dialog opens at the END of
+            // the flow (after the rep finalizes their video selections), not
+            // here on the first click. Passing the minted single-video token
+            // lets the naming phase tag it if they choose "No" (single video).
+            onStartBundleFromVideo?.(item.id, token, item.name);
           }}
         >
           <Copy className="w-3 h-3 mr-2" />
@@ -614,19 +602,14 @@ export const VideoCard = ({
         </DialogContent>
       </Dialog>
 
-      {/* YouTube-style share dialog (Text / Email / Copy). For the Sharing
-          Plus Link path, closing the dialog kicks off the bundle naming
-          flow — passing the minted token so the recipient name can tag it. */}
+      {/* YouTube-style share dialog (Text / Email / Copy) for the single
+          Sharing Link only. The Sharing Plus Link path is driven by the
+          bundle flow (useBundleSelection) and its dialog renders at the page
+          level — not here. */}
       <ShareDialog
         open={shareDialog !== null}
         onOpenChange={(v) => {
-          if (!v) {
-            const closed = shareDialog;
-            setShareDialog(null);
-            if (closed?.isPlus) {
-              onStartBundleFromVideo?.(item.id, closed.token ?? undefined);
-            }
-          }
+          if (!v) setShareDialog(null);
         }}
         url={shareDialog?.url ?? ""}
         videoName={shareDialog?.name}

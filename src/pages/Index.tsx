@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { VideoCarousel } from "@/components/VideoCarousel";
 import { BundleSelectionBar } from "@/components/BundleSelectionBar";
+import { ShareDialog } from "@/components/ShareDialog";
 import { HomeLowerSections } from "@/components/HomeLowerSections";
 import {
   Dialog,
@@ -90,6 +91,8 @@ const Index = () => {
     handleCopyBundle,
     submitName,
     skipName,
+    shareDialog: bundleShareDialog,
+    closeShareDialog,
   } = useBundleSelection(toast);
   const [activeCategory, setActiveCategory] = useState("Furry Fans");
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(
@@ -513,6 +516,19 @@ const Index = () => {
           onSkipName={skipName}
         />
       )}
+
+      {/* YouTube-style share dialog (Text / Email / Copy) for the Sharing Plus
+          Link bundle flow. Opens at the END of the flow — after the rep
+          finalizes their video selections (or chooses "No" for a single
+          video). Closing it moves to the naming phase. */}
+      <ShareDialog
+        open={bundleShareDialog !== null}
+        onOpenChange={(v) => {
+          if (!v) closeShareDialog();
+        }}
+        url={bundleShareDialog?.url ?? ""}
+        videoName={bundleShareDialog?.name}
+      />
 
       <Dialog open={contactOpen} onOpenChange={setContactOpen}>
         <DialogContent className="sm:max-w-[425px]">

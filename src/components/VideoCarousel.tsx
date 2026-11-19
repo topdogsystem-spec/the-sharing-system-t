@@ -33,7 +33,11 @@ type Props = {
   selectedIds?: string[];
   onToggleSelect?: (videoId: string) => void;
   bundlePhase?: "idle" | "prompt" | "build" | "naming" | "acknowledged";
-  onStartBundleFromVideo?: (videoId: string, token?: string) => void;
+  onStartBundleFromVideo?: (
+    videoId: string,
+    token?: string,
+    name?: string,
+  ) => void;
   isWatched?: (videoId: string) => boolean;
   onToggleWatched?: (videoId: string, videoName?: string) => void;
 };
@@ -174,8 +178,8 @@ export const VideoCarousel = ({
                   bundlePhase={bundlePhase}
                   onStartBundleFromVideo={
                     onStartBundleFromVideo
-                      ? (videoId: string, token?: string) =>
-                          onStartBundleFromVideo(videoId, token)
+                      ? (videoId: string, token?: string, name?: string) =>
+                          onStartBundleFromVideo(videoId, token, name)
                       : undefined
                   }
                   isWatched={isWatched ? isWatched(item.id) : false}
