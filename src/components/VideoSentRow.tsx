@@ -9,7 +9,7 @@ import {
 import type { RepPageRow } from "@/lib/rep-dashboard.server";
 
 const PURCHASE_HINT =
-  "This is a strong indication that your prospect has made a purchase. If confirmed, check the Purchased box to track your success.";
+  "This is a strong indication that your prospect has made a purchase. If confirmed, check the PURCHASED box to track your success.";
 
 function Pill({ count }: { count: number }) {
   return (
