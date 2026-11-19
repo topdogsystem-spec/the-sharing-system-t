@@ -150,7 +150,10 @@ export function VideoSentRow({
             {breakdown.map((v) => (
               <li key={v.youtubeId}>
                 {v.buyClicks > 0 ? (
-                  <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+                  <span
+                    title="This is a strong indication that your prospect has made a purchase. If confirmed, check the Purchased box to track your success."
+                    className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary"
+                  >
                     {v.buyClicks}
                   </span>
                 ) : (
@@ -160,7 +163,10 @@ export function VideoSentRow({
             ))}
           </ul>
         ) : p.buyClicks > 0 ? (
-          <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+          <span
+            title="This is a strong indication that your prospect has made a purchase. If confirmed, check the Purchased box to track your success."
+            className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary"
+          >
             {p.buyClicks}
           </span>
         ) : (
@@ -175,7 +181,10 @@ export function VideoSentRow({
             {breakdown.map((v) => (
               <li key={v.youtubeId}>
                 {v.learnMoreClicks > 0 ? (
-                  <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+                  <span
+                    title="This is a strong indication that your prospect has made a purchase. If confirmed, check the Purchased box to track your success."
+                    className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary"
+                  >
                     {v.learnMoreClicks}
                   </span>
                 ) : (
@@ -185,7 +194,10 @@ export function VideoSentRow({
             ))}
           </ul>
         ) : p.learnMoreClicks > 0 ? (
-          <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+          <span
+            title="This is a strong indication that your prospect has made a purchase. If confirmed, check the Purchased box to track your success."
+            className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary"
+          >
             {p.learnMoreClicks}
           </span>
         ) : (

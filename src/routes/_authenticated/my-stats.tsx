@@ -463,7 +463,12 @@ function RepStatsPage() {
                           <th className="pb-2 pr-4 font-medium">Shop Now</th>
                           <th className="pb-2 pr-4 font-medium">Learn More</th>
                           <th className="pb-2 pr-4 font-medium">Watched</th>
-                          <th className="pb-2 pr-4 font-medium">Purchased</th>
+                          <th className="pb-2 pr-4 font-medium">
+                            Purchased
+                            <div className="text-[10px] font-normal normal-case text-muted-foreground">
+                              {data.totals.conversionRate}% conv.
+                            </div>
+                          </th>
                           <th className="pb-2 font-medium">Created</th>
                           <th className="pb-2 pl-2" aria-label="Actions" />
                         </tr>
