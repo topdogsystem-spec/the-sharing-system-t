@@ -317,6 +317,29 @@ export async function sendAdminChatMessage(
   return true;
 }
 
+/** Admin counts for the Support tab badge: new (waiting) tickets + total
+ *  admin-chat messages. Used by the Admin Dashboard Support tab badge and
+ *  the inner Tickets / Admin Chat tab badges. */
+export async function getSupportCounts(): Promise<{
+  newTickets: number;
+  chatCount: number;
+}> {
+  const admin = supabaseAdmin;
+  const [ticketsRes, chatRes] = await Promise.all([
+    admin
+      .from("support_tickets")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "new"),
+    admin
+      .from("admin_chat_messages")
+      .select("id", { count: "exact", head: true }),
+  ]);
+  return {
+    newTickets: ticketsRes.count ?? 0,
+    chatCount: chatRes.count ?? 0,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // User-facing helpers
 // ---------------------------------------------------------------------------

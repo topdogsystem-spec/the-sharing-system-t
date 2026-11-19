@@ -19,6 +19,7 @@ import {
   getAdminList,
   getAdminChatMessages,
   sendAdminChatMessage,
+  getSupportCounts,
   getUserTickets,
   getUserTicketReplies,
   markTicketRepliesRead,
@@ -232,6 +233,24 @@ export const adminSendChatMessage = createServerFn({ method: "POST" })
       throw new Error("Forbidden: admin access required");
     }
     return sendAdminChatMessage(context.userId, data.body);
+  });
+
+// Count of new (waiting) support tickets + total admin-chat messages, for
+// the Support tab badge on the Admin Dashboard. Admin-gated.
+export const adminGetSupportCounts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return getSupportCounts();
   });
 
 // ---------------------------------------------------------------------------

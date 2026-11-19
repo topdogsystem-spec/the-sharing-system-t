@@ -37,6 +37,7 @@ import {
 import { AnnouncementComposer } from "@/components/AnnouncementComposer";
 import { AnnouncementManager } from "@/components/AnnouncementManager";
 import { AdminSupportPortal } from "@/components/admin/AdminSupportPortal";
+import { adminGetSupportCounts } from "@/lib/support.functions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Resolve a display label for a video: prefer the real YouTube title, then
@@ -88,10 +89,15 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminDashboardPage() {
   const fetchDashboard = useServerFn(getDashboard);
+  const fetchCounts = useServerFn(adminGetSupportCounts);
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("stats");
+  const [supportCounts, setSupportCounts] = useState<{
+    newTickets: number;
+    chatCount: number;
+  }>({ newTickets: 0, chatCount: 0 });
 
   useEffect(() => {
     let active = true;
@@ -112,6 +118,11 @@ function AdminDashboardPage() {
         if (active) setLoading(false);
       }
     })();
+    void fetchCounts()
+      .then((c) => {
+        if (active) setSupportCounts(c);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -184,6 +195,11 @@ function AdminDashboardPage() {
             <TabsTrigger value="support" className="gap-1.5">
               <LifeBuoy className="h-4 w-4" />
               Support
+              {supportCounts.newTickets > 0 && (
+                <span className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
+                  {supportCounts.newTickets}
+                </span>
+              )}
             </TabsTrigger>
             <TabsTrigger value="members" className="gap-1.5">
               <UsersRound className="h-4 w-4" />
