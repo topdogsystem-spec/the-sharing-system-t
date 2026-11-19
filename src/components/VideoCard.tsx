@@ -322,7 +322,7 @@ export const VideoCard = ({
           )}
         </div>
         {/* Action footer — info + controls grouped as one region */}
-        <div className="flex flex-col gap-2 p-3 border-t border-border/40">
+        <div className="flex flex-col gap-1.5 p-3 border-t border-border/40">
           {num != null && (
             <span
               className={`text-center text-[11px] font-medium tabular-nums ${
@@ -337,17 +337,21 @@ export const VideoCard = ({
           <h3 className="text-primary font-heading font-semibold text-center text-sm leading-5 min-h-[2.5rem] line-clamp-2">
             {item.name || `${category.badge} — ${item.id}`}
           </h3>
-          {hasRating ? (
-            <div className="flex items-center justify-center gap-1.5">
-              <StarDisplay value={ratingSummary!.average} size={14} />
-              <span className="text-[11px] text-muted-foreground tabular-nums">
-                {ratingSummary!.count} review
-                {ratingSummary!.count !== 1 ? "s" : ""}
-              </span>
-            </div>
-          ) : (
-            <div className="h-[14px]" aria-hidden="true" />
-          )}
+          <div
+            className={`flex items-center justify-center gap-1.5 ${
+              hasRating ? "" : "opacity-50"
+            }`}
+          >
+            <StarDisplay
+              value={hasRating ? ratingSummary!.average : 0}
+              size={14}
+            />
+            <span className="text-[11px] text-muted-foreground tabular-nums">
+              {hasRating
+                ? `${ratingSummary!.count} review${ratingSummary!.count !== 1 ? "s" : ""}`
+                : "No reviews yet"}
+            </span>
+          </div>
           <label
             className={`flex items-center justify-center gap-2 text-xs select-none ${
               hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
