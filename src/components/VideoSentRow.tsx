@@ -135,44 +135,50 @@ export function VideoSentRow({
       </td>
 
       {/* Buy clicks */}
-      <td
-        className={`py-2 pr-4 tabular-nums align-top ${
-          p.buyClicks > 0 ? "bg-primary/10 font-medium" : ""
-        }`}
-      >
+      <td className="py-2 pr-4 tabular-nums align-top">
         {showBreakdown ? (
           <ul className="space-y-1.5">
             {breakdown.map((v) => (
-              <li
-                key={v.youtubeId}
-                className={v.buyClicks > 0 ? "font-medium" : undefined}
-              >
-                {v.buyClicks}
+              <li key={v.youtubeId}>
+                {v.buyClicks > 0 ? (
+                  <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+                    {v.buyClicks}
+                  </span>
+                ) : (
+                  v.buyClicks
+                )}
               </li>
             ))}
           </ul>
+        ) : p.buyClicks > 0 ? (
+          <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+            {p.buyClicks}
+          </span>
         ) : (
           p.buyClicks
         )}
       </td>
 
       {/* Learn More clicks */}
-      <td
-        className={`py-2 pr-4 tabular-nums align-top ${
-          p.learnMoreClicks > 0 ? "bg-primary/10 font-medium" : ""
-        }`}
-      >
+      <td className="py-2 pr-4 tabular-nums align-top">
         {showBreakdown ? (
           <ul className="space-y-1.5">
             {breakdown.map((v) => (
-              <li
-                key={v.youtubeId}
-                className={v.learnMoreClicks > 0 ? "font-medium" : undefined}
-              >
-                {v.learnMoreClicks}
+              <li key={v.youtubeId}>
+                {v.learnMoreClicks > 0 ? (
+                  <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+                    {v.learnMoreClicks}
+                  </span>
+                ) : (
+                  v.learnMoreClicks
+                )}
               </li>
             ))}
           </ul>
+        ) : p.learnMoreClicks > 0 ? (
+          <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+            {p.learnMoreClicks}
+          </span>
         ) : (
           p.learnMoreClicks
         )}
