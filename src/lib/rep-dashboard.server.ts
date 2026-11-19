@@ -62,6 +62,7 @@ export type BundleVideoStat = {
   videoName: string | null;
   views: number;
   buyClicks: number;
+  learnMoreClicks: number;
   completions: number;
 };
 
@@ -74,6 +75,7 @@ export type RepPageRow = {
   recipientName: string | null;
   views: number;
   buyClicks: number;
+  learnMoreClicks: number;
   completions: number;
   uniqueVisitors: number;
   ctr: number; // 0-100
@@ -88,6 +90,7 @@ export type RepDashboardData = {
     bundleShares: number;
     pageViews: number;
     buyClicks: number;
+    learnMoreClicks: number;
     completions: number;
     uniqueVisitors: number;
     ctr: number; // 0-100
@@ -99,7 +102,7 @@ export type RepDashboardData = {
 type EventRow = {
   page_type: "video" | "bundle";
   share_token: string | null;
-  event_type: "view" | "buy_click" | "completion";
+  event_type: "view" | "buy_click" | "completion" | "learn_more";
   youtube_id: string | null;
   visitor_id: string | null;
   occurred_at: string;
@@ -218,13 +221,22 @@ export async function getRepDashboardData(
     {
       views: number;
       buyClicks: number;
+      learnMoreClicks: number;
       completions: number;
       visitors: Set<string>;
     }
   >();
   const aggByTokenVideo = new Map<
     string,
-    Map<string, { views: number; buyClicks: number; completions: number }>
+    Map<
+      string,
+      {
+        views: number;
+        buyClicks: number;
+        learnMoreClicks: number;
+        completions: number;
+      }
+    >
   >();
   for (const e of events) {
     const tk = e.share_token;
@@ -232,6 +244,7 @@ export async function getRepDashboardData(
     const a = aggByToken.get(tk) ?? {
       views: 0,
       buyClicks: 0,
+      learnMoreClicks: 0,
       completions: 0,
       visitors: new Set<string>(),
     };
@@ -240,22 +253,26 @@ export async function getRepDashboardData(
       if (e.visitor_id) a.visitors.add(e.visitor_id);
     } else if (e.event_type === "completion") {
       a.completions += 1;
+    } else if (e.event_type === "learn_more") {
+      a.learnMoreClicks += 1;
     } else {
       a.buyClicks += 1;
     }
     aggByToken.set(tk, a);
 
-    // Per-video breakdown — views, buy clicks, and completions all carry a
-    // youtube_id, so each video gets its own distinct counts.
+    // Per-video breakdown — views, buy clicks, learn-more clicks, and
+    // completions all carry a youtube_id, so each video gets its own counts.
     if (e.youtube_id) {
       const byVid = aggByTokenVideo.get(tk) ?? new Map();
       const v = byVid.get(e.youtube_id) ?? {
         views: 0,
         buyClicks: 0,
+        learnMoreClicks: 0,
         completions: 0,
       };
       if (e.event_type === "view") v.views += 1;
       else if (e.event_type === "completion") v.completions += 1;
+      else if (e.event_type === "learn_more") v.learnMoreClicks += 1;
       else v.buyClicks += 1;
       byVid.set(e.youtube_id, v);
       aggByTokenVideo.set(tk, byVid);
@@ -267,13 +284,14 @@ export async function getRepDashboardData(
     const a = aggByToken.get(token);
     const views = a?.views ?? 0;
     const buyClicks = a?.buyClicks ?? 0;
+    const learnMoreClicks = a?.learnMoreClicks ?? 0;
     const completions = a?.completions ?? 0;
     const uniqueVisitors = a?.visitors.size ?? 0;
 
     // Per-video breakdown. Each video has its own distinct view count (a
     // view fires when the visitor scrolls to that video), plus its own buy
-    // clicks and completions. For single-video pages the breakdown mirrors
-    // the row totals.
+    // clicks, learn-more clicks, and completions. For single-video pages the
+    // breakdown mirrors the row totals.
     const byVid = aggByTokenVideo.get(token);
     const videoIds =
       meta?.videoIds ?? (meta?.youtubeId ? [meta.youtubeId] : []);
@@ -284,6 +302,7 @@ export async function getRepDashboardData(
         videoName: titleByYoutubeId.get(id) ?? null,
         views: v?.views ?? 0,
         buyClicks: v?.buyClicks ?? 0,
+        learnMoreClicks: v?.learnMoreClicks ?? 0,
         completions: v?.completions ?? 0,
       };
     });
@@ -297,6 +316,7 @@ export async function getRepDashboardData(
       recipientName: meta?.recipientName ?? null,
       views,
       buyClicks,
+      learnMoreClicks,
       completions,
       uniqueVisitors,
       ctr: views > 0 ? Math.round((buyClicks / views) * 100) : 0,
@@ -339,6 +359,9 @@ export async function getRepDashboardData(
 
   const pageViews = events.filter((e) => e.event_type === "view").length;
   const buyClicks = events.filter((e) => e.event_type === "buy_click").length;
+  const learnMoreClicks = events.filter(
+    (e) => e.event_type === "learn_more",
+  ).length;
   const completions = events.filter(
     (e) => e.event_type === "completion",
   ).length;
@@ -352,6 +375,7 @@ export async function getRepDashboardData(
       bundleShares: bundles.length,
       pageViews,
       buyClicks,
+      learnMoreClicks,
       completions,
       uniqueVisitors,
       ctr: pageViews > 0 ? Math.round((buyClicks / pageViews) * 100) : 0,

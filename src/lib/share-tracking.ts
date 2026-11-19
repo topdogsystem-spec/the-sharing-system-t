@@ -68,5 +68,17 @@ export function useShareTracking() {
     }).catch(() => {});
   };
 
-  return { trackView, trackBuyClick, trackCompletion };
+  // Record a "Learn More" button click on a share page, attributed to the
+  // sharing rep via their opaque token. Best-effort — never blocks navigation.
+  const trackLearnMore = (params: {
+    token: string;
+    pageType: "video" | "bundle";
+    youtubeId?: string;
+  }) => {
+    record({
+      data: { ...params, eventType: "learn_more", visitorId: getVisitorId() },
+    }).catch(() => {});
+  };
+
+  return { trackView, trackBuyClick, trackCompletion, trackLearnMore };
 }

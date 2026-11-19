@@ -14,7 +14,7 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
       .object({
         token: z.string().min(1).max(64),
         pageType: z.enum(["video", "bundle"]),
-        eventType: z.enum(["view", "buy_click", "completion"]),
+        eventType: z.enum(["view", "buy_click", "completion", "learn_more"]),
         youtubeId: z.string().max(64).optional(),
         visitorId: z.string().max(64).optional(),
         watchPct: z.number().min(0).max(1).optional(),

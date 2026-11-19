@@ -147,6 +147,19 @@ export function VideoSentRow({
         )}
       </td>
 
+      {/* Learn More clicks */}
+      <td className="py-2 pr-4 tabular-nums align-top">
+        {showBreakdown ? (
+          <ul className="space-y-1.5">
+            {breakdown.map((v) => (
+              <li key={v.youtubeId}>{v.learnMoreClicks}</li>
+            ))}
+          </ul>
+        ) : (
+          p.learnMoreClicks
+        )}
+      </td>
+
       {/* Completions (with completion rate %) */}
       <td className="py-2 pr-4 tabular-nums align-top">
         {showBreakdown ? (

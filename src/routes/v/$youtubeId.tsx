@@ -1,6 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ShoppingBag, ExternalLink, Info, Loader2 } from "lucide-react";
+import {
+  ShoppingBag,
+  ExternalLink,
+  Info,
+  Loader2,
+  BookOpen,
+} from "lucide-react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -82,7 +88,8 @@ function VideoPage() {
   const { data: meta } = useSuspenseQuery(youtubeMetaOptions(youtubeId));
 
   const resolveToken = useServerFn(resolveShareToken);
-  const { trackView, trackBuyClick, trackCompletion } = useShareTracking();
+  const { trackView, trackBuyClick, trackCompletion, trackLearnMore } =
+    useShareTracking();
   const [tokenAffiliateId, setTokenAffiliateId] = useState<string | null>(null);
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [profileAffiliateId, setProfileAffiliateId] = useState<string | null>(
@@ -235,34 +242,64 @@ function VideoPage() {
           {displayTitle}
         </h1>
 
-        {/* Buy Now */}
+        {/* Shop Now + Learn More */}
         <div className="mt-4 space-y-3">
           {ready ? (
-            <Button
-              asChild
-              size="lg"
-              className="w-full font-semibold text-base"
-            >
-              <a
-                href={buyNowUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Buy ${displayTitle} on Life's Abundance`}
-                onClick={() => {
-                  if (shareToken) {
-                    trackBuyClick({
-                      token: shareToken,
-                      pageType: "video",
-                      youtubeId,
-                    });
-                  }
-                }}
+            <div className="flex flex-col gap-3 md:flex-row">
+              {/* Learn More — same destination as Shop Now. First on mobile, left on desktop. */}
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="w-full font-semibold text-base md:flex-1"
               >
-                <ShoppingBag className="mr-2 h-5 w-5" />
-                Buy Now
-                <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
-              </a>
-            </Button>
+                <a
+                  href={buyNowUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Learn more about ${displayTitle} on Life's Abundance`}
+                  onClick={() => {
+                    if (shareToken) {
+                      trackLearnMore({
+                        token: shareToken,
+                        pageType: "video",
+                        youtubeId,
+                      });
+                    }
+                  }}
+                >
+                  <BookOpen className="mr-2 h-5 w-5" />
+                  Learn More
+                  <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+                </a>
+              </Button>
+              {/* Shop Now (was Buy Now) */}
+              <Button
+                asChild
+                size="lg"
+                className="w-full font-semibold text-base md:flex-1"
+              >
+                <a
+                  href={buyNowUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Shop ${displayTitle} on Life's Abundance`}
+                  onClick={() => {
+                    if (shareToken) {
+                      trackBuyClick({
+                        token: shareToken,
+                        pageType: "video",
+                        youtubeId,
+                      });
+                    }
+                  }}
+                >
+                  <ShoppingBag className="mr-2 h-5 w-5" />
+                  Shop Now
+                  <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+                </a>
+              </Button>
+            </div>
           ) : (
             <Button
               size="lg"

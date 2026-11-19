@@ -1,6 +1,13 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ShoppingBag, ExternalLink, Info, Play, X } from "lucide-react";
+import {
+  ShoppingBag,
+  ExternalLink,
+  Info,
+  Play,
+  X,
+  BookOpen,
+} from "lucide-react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
 import { resolveShareBundle } from "@/lib/share-bundles.functions";
@@ -129,6 +136,7 @@ function BundleVideoBlock({
   onComplete,
   onBuyClick,
   onView,
+  onLearnMore,
 }: {
   youtubeId: string;
   displayTitle: string;
@@ -137,6 +145,7 @@ function BundleVideoBlock({
   onComplete: () => void;
   onBuyClick: () => void;
   onView: () => void;
+  onLearnMore: () => void;
 }) {
   const item = findVideoItem(youtubeId);
   const isLandscape = item?.isLandscape ?? false;
@@ -193,19 +202,45 @@ function BundleVideoBlock({
           </button>
         </div>
       </div>
-      <Button asChild size="lg" className="mt-4 w-full font-semibold text-base">
-        <a
-          href={buyNowUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Buy ${displayTitle} on Life's Abundance`}
-          onClick={onBuyClick}
+      <div className="mt-4 flex flex-col gap-3 md:flex-row">
+        {/* Learn More — same destination as Shop Now. First on mobile, left on desktop. */}
+        <Button
+          asChild
+          size="lg"
+          variant="outline"
+          className="w-full font-semibold text-base md:flex-1"
         >
-          <ShoppingBag className="mr-2 h-5 w-5" />
-          Buy Now
-          <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
-        </a>
-      </Button>
+          <a
+            href={buyNowUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Learn more about ${displayTitle} on Life's Abundance`}
+            onClick={onLearnMore}
+          >
+            <BookOpen className="mr-2 h-5 w-5" />
+            Learn More
+            <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+          </a>
+        </Button>
+        {/* Shop Now (was Buy Now) */}
+        <Button
+          asChild
+          size="lg"
+          className="w-full font-semibold text-base md:flex-1"
+        >
+          <a
+            href={buyNowUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Shop ${displayTitle} on Life's Abundance`}
+            onClick={onBuyClick}
+          >
+            <ShoppingBag className="mr-2 h-5 w-5" />
+            Shop Now
+            <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+          </a>
+        </Button>
+      </div>
 
       {/* Full-viewport video player. Closes via the X button, Escape, or
           clicking outside. The iframe is unmounted on close so playback and
@@ -252,7 +287,8 @@ function BundlePage() {
   const affiliateId = data.affiliateId;
   const videoIds = data.videoIds;
   const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
-  const { trackView, trackBuyClick, trackCompletion } = useShareTracking();
+  const { trackView, trackBuyClick, trackCompletion, trackLearnMore } =
+    useShareTracking();
 
   // Track which videos have been viewed during this page visit so each video
   // only registers one view (not one per scroll back-and-forth). A view now
@@ -333,6 +369,9 @@ function BundlePage() {
                     trackBuyClick({ token, pageType: "bundle", youtubeId })
                   }
                   onView={() => trackVideoView(youtubeId)}
+                  onLearnMore={() =>
+                    trackLearnMore({ token, pageType: "bundle", youtubeId })
+                  }
                 />
               </CarouselItem>
             ))}

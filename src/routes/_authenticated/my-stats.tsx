@@ -11,6 +11,7 @@ import {
   Link2,
   Layers,
   CircleCheck,
+  BookOpen,
   Search,
   X,
 } from "lucide-react";
@@ -299,8 +300,13 @@ function RepStatsPage() {
           />
           <StatCard
             icon={<MousePointerClick className="h-5 w-5" />}
-            label="Buy Now clicks"
+            label="Shop Now clicks"
             value={data.totals.buyClicks}
+          />
+          <StatCard
+            icon={<BookOpen className="h-5 w-5" />}
+            label="Learn More clicks"
+            value={data.totals.learnMoreClicks}
           />
           <StatCard
             icon={<CircleCheck className="h-5 w-5" />}
@@ -411,6 +417,7 @@ function RepStatsPage() {
                           <th className="pb-2 pr-4 font-medium">Video</th>
                           <th className="pb-2 pr-4 font-medium">Views</th>
                           <th className="pb-2 pr-4 font-medium">Buy clicks</th>
+                          <th className="pb-2 pr-4 font-medium">Learn More</th>
                           <th className="pb-2 pr-4 font-medium">Completions</th>
                           <th className="pb-2 font-medium">Created</th>
                           <th className="pb-2 pl-2" aria-label="Actions" />
