@@ -232,294 +232,315 @@ export const VideoCard = ({
   };
 
   return (
-    <div className="flex flex-col items-center gap-3 md:gap-4 p-1 h-full justify-center">
-      <div
-        data-video-thumb
-        className={`w-full ${item.isLandscape ? "aspect-video" : "aspect-[9/16]"} rounded-2xl overflow-hidden shadow-lg border border-border/50 bg-muted relative`}
-        onMouseLeave={() => setIsInteractive(false)}
-      >
-        {/* Desktop: click overlay to make the iframe interactive (preserves carousel drag). */}
-        {!isInteractive && !isMobile && (
-          <div
-            className="absolute inset-0 z-10 cursor-grab active:cursor-grabbing"
-            onClick={() => {
-              setIsInteractive(true);
-            }}
-          />
-        )}
-        {/* Mobile: tap overlay opens the full-viewport player. A drag guard
+    <div className="flex flex-col p-1 h-full justify-center">
+      {/* Unified card: thumbnail + action footer grouped as one visual unit */}
+      <div className="group flex flex-col w-full rounded-2xl overflow-hidden shadow-lg border border-border/50 bg-card transition-all hover:shadow-xl hover:border-primary/30">
+        <div
+          data-video-thumb
+          className={`w-full ${item.isLandscape ? "aspect-video" : "aspect-[9/16]"} overflow-hidden bg-muted relative`}
+          onMouseLeave={() => setIsInteractive(false)}
+        >
+          {/* Desktop: click overlay to make the iframe interactive (preserves carousel drag). */}
+          {!isInteractive && !isMobile && (
+            <div
+              className="absolute inset-0 z-10 cursor-grab active:cursor-grabbing"
+              onClick={() => {
+                setIsInteractive(true);
+              }}
+            />
+          )}
+          {/* Mobile: tap overlay opens the full-viewport player. A drag guard
             keeps carousel scrolling working when the user swipes to browse. */}
-        {isMobile && !showFullscreen && (
-          <div
-            className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
-            onTouchStart={(e) => {
-              dragMoved.current = false;
-              touchStart.current = {
-                x: e.touches[0].clientX,
-                y: e.touches[0].clientY,
-              };
-            }}
-            onTouchMove={(e) => {
-              if (!touchStart.current) return;
-              const dx = Math.abs(e.touches[0].clientX - touchStart.current.x);
-              const dy = Math.abs(e.touches[0].clientY - touchStart.current.y);
-              if (dx > 10 || dy > 10) dragMoved.current = true;
-            }}
-            onClick={() => {
-              if (!dragMoved.current) {
-                setShowFullscreen(true);
-              }
-            }}
-          >
-            <span className="flex items-center justify-center w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm text-white shadow-lg ring-1 ring-white/20">
-              <Play className="w-5 h-5 fill-current ml-0.5" />
-            </span>
-          </div>
-        )}
-        <iframe
-          ref={inlineIframeRef}
-          className="absolute inset-0 w-full h-full"
-          src={`https://www.youtube.com/embed/${item.id}?rel=0&enablejsapi=1`}
-          title={category.badge}
-          frameBorder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-        ></iframe>
-        {/* Admin select-mode overlay: tap to add/remove this video from the
+          {isMobile && !showFullscreen && (
+            <div
+              className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
+              onTouchStart={(e) => {
+                dragMoved.current = false;
+                touchStart.current = {
+                  x: e.touches[0].clientX,
+                  y: e.touches[0].clientY,
+                };
+              }}
+              onTouchMove={(e) => {
+                if (!touchStart.current) return;
+                const dx = Math.abs(
+                  e.touches[0].clientX - touchStart.current.x,
+                );
+                const dy = Math.abs(
+                  e.touches[0].clientY - touchStart.current.y,
+                );
+                if (dx > 10 || dy > 10) dragMoved.current = true;
+              }}
+              onClick={() => {
+                if (!dragMoved.current) {
+                  setShowFullscreen(true);
+                }
+              }}
+            >
+              <span className="flex items-center justify-center w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm text-white shadow-lg ring-1 ring-white/20">
+                <Play className="w-5 h-5 fill-current ml-0.5" />
+              </span>
+            </div>
+          )}
+          <iframe
+            ref={inlineIframeRef}
+            className="absolute inset-0 w-full h-full"
+            src={`https://www.youtube.com/embed/${item.id}?rel=0&enablejsapi=1`}
+            title={category.badge}
+            frameBorder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          ></iframe>
+          {/* Admin select-mode overlay: tap to add/remove this video from the
             current bundle selection (max 4). Shown only when select mode is on. */}
-        {selectMode && (
-          <button
-            type="button"
-            aria-label={selected ? "Remove from bundle" : "Add to bundle"}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleSelect?.();
-            }}
-            className={`absolute inset-0 z-20 flex items-center justify-center transition-colors ${
-              selected ? "bg-primary/30" : "bg-black/40 hover:bg-black/30"
-            }`}
-          >
-            <span
-              className={`flex h-10 w-10 items-center justify-center rounded-full border-2 shadow-lg transition-colors ${
-                selected
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-white/80 bg-white/20 text-white"
+          {selectMode && (
+            <button
+              type="button"
+              aria-label={selected ? "Remove from bundle" : "Add to bundle"}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleSelect?.();
+              }}
+              className={`absolute inset-0 z-20 flex items-center justify-center transition-colors ${
+                selected ? "bg-primary/30" : "bg-black/40 hover:bg-black/30"
               }`}
             >
-              {selected ? (
-                <Check className="h-5 w-5" />
-              ) : (
-                <span className="text-lg font-bold leading-none">+</span>
-              )}
-            </span>
-          </button>
-        )}
-      </div>
-      {num != null && (
-        <span
-          className={`text-[11px] font-medium tabular-nums ${
-            PRODUCT_URLS[item.id] ? "text-primary" : "text-muted-foreground/70"
-          }`}
-        >
-          #{num}
-        </span>
-      )}
-      <h3 className="text-primary font-heading font-semibold text-center text-sm leading-5 min-h-[2.5rem] line-clamp-2">
-        {item.name || `${category.badge} — ${item.id}`}
-      </h3>
-      {hasRating ? (
-        <div className="flex items-center gap-1.5">
-          <StarDisplay value={ratingSummary!.average} size={14} />
-          <span className="text-[11px] text-muted-foreground tabular-nums">
-            {ratingSummary!.count} review{ratingSummary!.count !== 1 ? "s" : ""}
-          </span>
+              <span
+                className={`flex h-10 w-10 items-center justify-center rounded-full border-2 shadow-lg transition-colors ${
+                  selected
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-white/80 bg-white/20 text-white"
+                }`}
+              >
+                {selected ? (
+                  <Check className="h-5 w-5" />
+                ) : (
+                  <span className="text-lg font-bold leading-none">+</span>
+                )}
+              </span>
+            </button>
+          )}
         </div>
-      ) : (
-        <div className="h-[14px]" aria-hidden="true" />
-      )}
-      <label
-        className={`-mt-3 flex items-center justify-center gap-2 text-xs select-none ${
-          hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
-        }`}
-        title={
-          hasViewed
-            ? "Mark this video as watched"
-            : "Watch the video first to enable this checkbox"
-        }
-      >
-        <Checkbox
-          checked={isWatched}
-          disabled={!hasViewed}
-          onCheckedChange={(checked) => {
-            if (!hasViewed) return;
-            if (checked) {
-              onToggleWatched?.(item.id, item.name);
-            } else {
-              onToggleWatched?.(item.id, item.name);
+        {/* Action footer — info + controls grouped as one region */}
+        <div className="flex flex-col gap-2 p-3 border-t border-border/40">
+          {num != null && (
+            <span
+              className={`text-center text-[11px] font-medium tabular-nums ${
+                PRODUCT_URLS[item.id]
+                  ? "text-primary"
+                  : "text-muted-foreground/70"
+              }`}
+            >
+              #{num}
+            </span>
+          )}
+          <h3 className="text-primary font-heading font-semibold text-center text-sm leading-5 min-h-[2.5rem] line-clamp-2">
+            {item.name || `${category.badge} — ${item.id}`}
+          </h3>
+          {hasRating ? (
+            <div className="flex items-center justify-center gap-1.5">
+              <StarDisplay value={ratingSummary!.average} size={14} />
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {ratingSummary!.count} review
+                {ratingSummary!.count !== 1 ? "s" : ""}
+              </span>
+            </div>
+          ) : (
+            <div className="h-[14px]" aria-hidden="true" />
+          )}
+          <label
+            className={`flex items-center justify-center gap-2 text-xs select-none ${
+              hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
+            }`}
+            title={
+              hasViewed
+                ? "Mark this video as watched"
+                : "Watch the video first to enable this checkbox"
             }
-          }}
-          aria-label="Watched"
-        />
-        <span
-          className={
-            hasViewed ? "text-foreground font-medium" : "text-muted-foreground"
-          }
-        >
-          Watched
-        </span>
-      </label>
-      <Button
-        variant={isFavorite ? "youtube" : "outline"}
-        size="sm"
-        className="w-full text-xs rounded-full"
-        onClick={handleFavoriteClick}
-      >
-        <Heart className={`w-3 h-3 mr-2 ${isFavorite ? "fill-current" : ""}`} />
-        {isFavorite ? "Saved Favorite" : "Favorite"}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-full text-xs rounded-full"
-        disabled={canSharePlus && copyingLink}
-        onClick={async () => {
-          // Build mode: the Sharing Link button also adds/removes this video
-          // from the bundle — same as Sharing Plus Link — so the share dialog
-          // never opens mid-selection. It only opens after the naming phase.
-          if (bundlePhase === "build") {
-            onToggleSelect?.();
-            return;
-          }
-          if (canSharePlus && needsAffiliateId) {
-            setShowAffiliatePrompt(true);
-            return;
-          }
-          // Record the copy-link click for admin analytics (fire-and-forget).
-          recordCopyLink();
-
-          // Entitled reps (premium/admin) mint an opaque share token so the
-          // single-video link is credit-bearing AND registered in their
-          // Videos Sent dashboard. Non-entitled members just share the raw
-          // YouTube URL — no token, no dashboard row.
-          let textToCopy: string;
-          if (canSharePlus) {
-            let token = shareToken;
-            if (!token) {
-              setCopyingLink(true);
-              try {
-                token = await mintToken({ data: { youtubeId: item.id } });
-                setShareToken(token);
-              } catch {
-                toast({
-                  title: "Copy failed",
-                  description: "Could not create your share link.",
-                  variant: "destructive",
-                });
-                setCopyingLink(false);
+          >
+            <Checkbox
+              checked={isWatched}
+              disabled={!hasViewed}
+              onCheckedChange={(checked) => {
+                if (!hasViewed) return;
+                if (checked) {
+                  onToggleWatched?.(item.id, item.name);
+                } else {
+                  onToggleWatched?.(item.id, item.name);
+                }
+              }}
+              aria-label="Watched"
+            />
+            <span
+              className={
+                hasViewed
+                  ? "text-foreground font-medium"
+                  : "text-muted-foreground"
+              }
+            >
+              Watched
+            </span>
+          </label>
+          <Button
+            variant={isFavorite ? "youtube" : "outline"}
+            size="sm"
+            className="w-full text-xs rounded-full"
+            onClick={handleFavoriteClick}
+          >
+            <Heart
+              className={`w-3 h-3 mr-2 ${isFavorite ? "fill-current" : ""}`}
+            />
+            {isFavorite ? "Saved Favorite" : "Favorite"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full text-xs rounded-full"
+            disabled={canSharePlus && copyingLink}
+            onClick={async () => {
+              // Build mode: the Sharing Link button also adds/removes this video
+              // from the bundle — same as Sharing Plus Link — so the share dialog
+              // never opens mid-selection. It only opens after the naming phase.
+              if (bundlePhase === "build") {
+                onToggleSelect?.();
                 return;
               }
-              setCopyingLink(false);
-            }
-            textToCopy = buildShareUrl(item.id, window.location.origin, token);
-          } else {
-            textToCopy = item.isLandscape
-              ? `https://youtu.be/${item.id}`
-              : `https://youtube.com/shorts/${item.id}`;
-          }
-
-          // Open the YouTube-style share dialog (Text / Email / Copy).
-          setShareDialog({
-            url: textToCopy,
-            name: item.name,
-          });
-        }}
-      >
-        <Copy className="w-3 h-3 mr-2" />
-        {canSharePlus && copyingLink
-          ? "Creating link…"
-          : bundlePhase === "build"
-            ? selected
-              ? "Remove from bundle"
-              : "Add to bundle"
-            : "Sharing Link"}
-      </Button>
-      {canSharePlus ? (
-        <Button
-          variant={selected ? "default" : "outline"}
-          size="sm"
-          className={`w-full text-xs rounded-full ${
-            selected ? "" : "border-primary/40 text-primary"
-          }`}
-          disabled={copyingPage}
-          onClick={async () => {
-            // Build mode: Sharing Plus Link adds/removes this video from the
-            // bundle instead of copying a single link.
-            if (bundlePhase === "build") {
-              onToggleSelect?.();
-              return;
-            }
-            if (needsAffiliateId) {
-              setShowAffiliatePrompt(true);
-              return;
-            }
-            recordCopyLink();
-            let token = shareToken;
-            if (!token) {
-              setCopyingPage(true);
-              try {
-                token = await mintToken({ data: { youtubeId: item.id } });
-                setShareToken(token);
-              } catch {
-                toast({
-                  title: "Copy failed",
-                  description: "Could not create your share link.",
-                  variant: "destructive",
-                });
-                setCopyingPage(false);
+              if (canSharePlus && needsAffiliateId) {
+                setShowAffiliatePrompt(true);
                 return;
               }
-              setCopyingPage(false);
-            }
-            // Start the bundle flow — the share dialog opens at the END of
-            // the flow (after the rep finalizes their video selections), not
-            // here on the first click. Passing the minted single-video token
-            // lets the naming phase tag it if they choose "No" (single video).
-            onStartBundleFromVideo?.(item.id, token, item.name);
-          }}
-        >
-          <Copy className="w-3 h-3 mr-2" />
-          {copyingPage
-            ? "Creating link…"
-            : bundlePhase === "build"
-              ? selected
-                ? "Remove from bundle"
-                : "Add to bundle"
-              : "Sharing Plus Link"}
-        </Button>
-      ) : (
-        /* Non-paying members see a locked button that links to the stats
+              // Record the copy-link click for admin analytics (fire-and-forget).
+              recordCopyLink();
+
+              // Entitled reps (premium/admin) mint an opaque share token so the
+              // single-video link is credit-bearing AND registered in their
+              // Videos Sent dashboard. Non-entitled members just share the raw
+              // YouTube URL — no token, no dashboard row.
+              let textToCopy: string;
+              if (canSharePlus) {
+                let token = shareToken;
+                if (!token) {
+                  setCopyingLink(true);
+                  try {
+                    token = await mintToken({ data: { youtubeId: item.id } });
+                    setShareToken(token);
+                  } catch {
+                    toast({
+                      title: "Copy failed",
+                      description: "Could not create your share link.",
+                      variant: "destructive",
+                    });
+                    setCopyingLink(false);
+                    return;
+                  }
+                  setCopyingLink(false);
+                }
+                textToCopy = buildShareUrl(
+                  item.id,
+                  window.location.origin,
+                  token,
+                );
+              } else {
+                textToCopy = item.isLandscape
+                  ? `https://youtu.be/${item.id}`
+                  : `https://youtube.com/shorts/${item.id}`;
+              }
+
+              // Open the YouTube-style share dialog (Text / Email / Copy).
+              setShareDialog({
+                url: textToCopy,
+                name: item.name,
+              });
+            }}
+          >
+            <Copy className="w-3 h-3 mr-2" />
+            {canSharePlus && copyingLink
+              ? "Creating link…"
+              : bundlePhase === "build"
+                ? selected
+                  ? "Remove from bundle"
+                  : "Add to bundle"
+                : "Sharing Link"}
+          </Button>
+          {canSharePlus ? (
+            <Button
+              variant={selected ? "default" : "outline"}
+              size="sm"
+              className={`w-full text-xs rounded-full ${
+                selected ? "" : "border-primary/40 text-primary"
+              }`}
+              disabled={copyingPage}
+              onClick={async () => {
+                // Build mode: Sharing Plus Link adds/removes this video from the
+                // bundle instead of copying a single link.
+                if (bundlePhase === "build") {
+                  onToggleSelect?.();
+                  return;
+                }
+                if (needsAffiliateId) {
+                  setShowAffiliatePrompt(true);
+                  return;
+                }
+                recordCopyLink();
+                let token = shareToken;
+                if (!token) {
+                  setCopyingPage(true);
+                  try {
+                    token = await mintToken({ data: { youtubeId: item.id } });
+                    setShareToken(token);
+                  } catch {
+                    toast({
+                      title: "Copy failed",
+                      description: "Could not create your share link.",
+                      variant: "destructive",
+                    });
+                    setCopyingPage(false);
+                    return;
+                  }
+                  setCopyingPage(false);
+                }
+                // Start the bundle flow — the share dialog opens at the END of
+                // the flow (after the rep finalizes their video selections), not
+                // here on the first click. Passing the minted single-video token
+                // lets the naming phase tag it if they choose "No" (single video).
+                onStartBundleFromVideo?.(item.id, token, item.name);
+              }}
+            >
+              <Copy className="w-3 h-3 mr-2" />
+              {copyingPage
+                ? "Creating link…"
+                : bundlePhase === "build"
+                  ? selected
+                    ? "Remove from bundle"
+                    : "Add to bundle"
+                  : "Sharing Plus Link"}
+            </Button>
+          ) : (
+            /* Non-paying members see a locked button that links to the stats
            page where they can upgrade to premium to unlock this feature. */
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full text-xs rounded-full border-primary/40 text-primary"
-          onClick={() => {
-            window.location.href = "/my-stats";
-          }}
-        >
-          <Lock className="w-3 h-3 mr-2" />
-          Sharing Plus Link
-        </Button>
-      )}
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-full text-xs rounded-full"
-        onClick={() => setShowReviews(true)}
-      >
-        <Star className="w-3 h-3 mr-2" />
-        Share Feedback
-      </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full text-xs rounded-full border-primary/40 text-primary"
+              onClick={() => {
+                window.location.href = "/my-stats";
+              }}
+            >
+              <Lock className="w-3 h-3 mr-2" />
+              Sharing Plus Link
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full text-xs rounded-full"
+            onClick={() => setShowReviews(true)}
+          >
+            <Star className="w-3 h-3 mr-2" />
+            Share Feedback
+          </Button>
+        </div>
+      </div>
       <VideoReviewsDialog
         youtubeId={item.id}
         videoName={item.name || `${category.badge} — ${item.id}`}
