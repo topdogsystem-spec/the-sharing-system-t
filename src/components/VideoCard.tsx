@@ -358,7 +358,7 @@ export const VideoCard = ({
             </span>
           </div>
           <label
-            className={`flex items-center justify-center gap-2 text-xs select-none ${
+            className={`flex items-center justify-center gap-2 text-xs select-none mb-1.5 ${
               hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
             }`}
             title={
