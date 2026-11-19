@@ -139,11 +139,18 @@ export function VideoSentRow({
         {showBreakdown ? (
           <ul className="space-y-1.5">
             {breakdown.map((v) => (
-              <li key={v.youtubeId}>{v.buyClicks}</li>
+              <li
+                key={v.youtubeId}
+                className={v.buyClicks > 0 ? "font-bold" : undefined}
+              >
+                {v.buyClicks}
+              </li>
             ))}
           </ul>
         ) : (
-          p.buyClicks
+          <span className={p.buyClicks > 0 ? "font-bold" : undefined}>
+            {p.buyClicks}
+          </span>
         )}
       </td>
 
@@ -152,11 +159,18 @@ export function VideoSentRow({
         {showBreakdown ? (
           <ul className="space-y-1.5">
             {breakdown.map((v) => (
-              <li key={v.youtubeId}>{v.learnMoreClicks}</li>
+              <li
+                key={v.youtubeId}
+                className={v.learnMoreClicks > 0 ? "font-bold" : undefined}
+              >
+                {v.learnMoreClicks}
+              </li>
             ))}
           </ul>
         ) : (
-          p.learnMoreClicks
+          <span className={p.learnMoreClicks > 0 ? "font-bold" : undefined}>
+            {p.learnMoreClicks}
+          </span>
         )}
       </td>
 
