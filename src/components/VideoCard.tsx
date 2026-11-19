@@ -337,7 +337,7 @@ export const VideoCard = ({
           <h3 className="text-primary font-heading font-semibold text-center text-sm leading-5 min-h-[2.5rem] line-clamp-2">
             {item.name || `${category.badge} — ${item.id}`}
           </h3>
-          <div className="flex items-center justify-center gap-1.5 -mt-0.5">
+          <div className="flex items-center justify-center gap-1.5 -mt-1.5">
             <StarDisplay
               value={hasRating ? ratingSummary!.average : 0}
               size={14}
