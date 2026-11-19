@@ -459,7 +459,7 @@ function RepStatsPage() {
                         <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
                           <th className="pb-2 pr-4 font-medium">Shared with</th>
                           <th className="pb-2 pr-4 font-medium">Video</th>
-                          <th className="pb-2 pr-4 font-medium">Views</th>
+                          <th className="pb-2 pr-4 font-medium">Page Views</th>
                           <th className="pb-2 pr-4 font-medium">Shop Now</th>
                           <th className="pb-2 pr-4 font-medium">Learn More</th>
                           <th className="pb-2 pr-4 font-medium">Watched</th>
