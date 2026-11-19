@@ -343,10 +343,10 @@ export const VideoCard = ({
               #{num}
             </span>
           )}
-          <h3 className="text-primary font-heading font-semibold text-center text-sm leading-5 min-h-[2.5rem] line-clamp-2">
+          <h3 className="text-primary font-heading font-semibold text-center text-sm leading-5 min-h-[2.25rem] line-clamp-2">
             {item.name || `${category.badge} — ${item.id}`}
           </h3>
-          <div className="flex items-center justify-center gap-1.5 -mt-1.5">
+          <div className="flex items-center justify-center gap-1.5 -mt-2">
             <StarDisplay
               value={hasRating ? ratingSummary!.average : 0}
               size={14}
@@ -391,7 +391,7 @@ export const VideoCard = ({
             </span>
           </label>
           <Button
-            variant={isFavorite ? "youtube" : "outline"}
+            variant={isFavorite ? "youtube" : "secondary"}
             size="sm"
             className="w-full text-xs rounded-full"
             onClick={handleFavoriteClick}
@@ -403,7 +403,7 @@ export const VideoCard = ({
             {isFavorite ? "Saved Favorite" : "Favorite"}
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             className="w-full text-xs rounded-full"
             disabled={(canSharePlus && copyingLink) || flowBlocking}
@@ -474,11 +474,9 @@ export const VideoCard = ({
           </Button>
           {canSharePlus ? (
             <Button
-              variant={selected ? "default" : "outline"}
+              variant={selected ? "default" : "default"}
               size="sm"
-              className={`w-full text-xs rounded-full ${
-                selected ? "" : "border-primary text-primary"
-              }`}
+              className="w-full text-xs rounded-full"
               disabled={copyingPage}
               onClick={async () => {
                 // Build mode: Sharing Plus Link adds/removes this video from the
@@ -527,11 +525,11 @@ export const VideoCard = ({
             </Button>
           ) : (
             /* Non-paying members see a locked button that links to the stats
-           page where they can upgrade to premium to unlock this feature. */
+            page where they can upgrade to premium to unlock this feature. */
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
-              className="w-full text-xs rounded-full border-primary text-primary"
+              className="w-full text-xs rounded-full text-primary"
               onClick={() => {
                 window.location.href = "/my-stats";
               }}
@@ -541,7 +539,7 @@ export const VideoCard = ({
             </Button>
           )}
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             className="w-full text-xs rounded-full"
             onClick={() => setShowReviews(true)}
