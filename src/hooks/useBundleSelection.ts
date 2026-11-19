@@ -49,16 +49,20 @@ export const useBundleSelection = (toast: any) => {
   const [pageTitle, setPageTitle] = useState("");
   const [namingToken, setNamingToken] = useState<string | null>(null);
   const [namingType, setNamingType] = useState<"video" | "bundle">("video");
-  // YouTube-style share dialog (Text / Email / Copy) shown at the END of the
-  // bundle flow — after the rep finalizes their video selections (or declines
-  // adding more). The dialog owns the copy/text/email action; closing it moves
-  // to the naming phase. This is NOT opened on the initial Sharing Plus Link
-  // click — that just starts the selection flow.
+  // YouTube-style share dialog (Text / Email / Copy). It opens ONLY after the
+  // rep saves or skips the recipient name in the naming phase — not when the
+  // bundle is finalized. Closing it transitions to the acknowledgment phase.
+  // This is NOT opened on the initial Sharing Plus Link click — that just
+  // starts the selection flow.
   const [shareDialog, setShareDialog] = useState<{
     url: string;
     name?: string;
   } | null>(null);
   const [shareDialogName, setShareDialogName] = useState<string | null>(null);
+  // The link URL staged for sharing. Set when the bundle is finalized (or the
+  // single-video "No" path is taken); consumed when the naming phase's
+  // Save/Skip opens the share dialog.
+  const [pendingShareUrl, setPendingShareUrl] = useState<string | null>(null);
   const mintBundle = useServerFn(mintShareBundle);
   const updateName = useServerFn(updateShareRecipientName);
   const deleteToken = useServerFn(deleteShareToken);
@@ -142,8 +146,9 @@ export const useBundleSelection = (toast: any) => {
     [],
   );
 
-  // "No" on the prompt: the rep wants to share just the single video. Open the
-  // share dialog with the single-video link; closing it moves to naming.
+  // "No" on the prompt: the rep wants to share just the single video. Stage
+  // the single-video link for sharing and go straight to the naming phase.
+  // The share dialog opens only after Save/Skip is clicked.
   const declinePrompt = useCallback(() => {
     setNamingType("video");
     if (namingToken && selectedIds[0]) {
@@ -152,11 +157,10 @@ export const useBundleSelection = (toast: any) => {
         window.location.origin,
         namingToken,
       );
-      setShareDialog({ url, name: shareDialogName ?? undefined });
-    } else {
-      setPhase("naming");
+      setPendingShareUrl(url);
     }
-  }, [namingToken, selectedIds, shareDialogName]);
+    setPhase("naming");
+  }, [namingToken, selectedIds]);
 
   // "Yes" on the prompt: enter build mode. The seeded video stays selected.
   // Delete the single-video token that was minted/copied for the first video
@@ -239,34 +243,22 @@ export const useBundleSelection = (toast: any) => {
     preMintedTokenRef.current = null;
     setNamingToken(bundleToken);
     setNamingType("bundle");
-    // Open the YouTube-style share dialog (Text / Email / Copy). The dialog
-    // owns the copy action; closing it transitions to the naming phase.
-    setShareDialog({ url, name: shareDialogName ?? undefined });
-  }, [selectedIds, cachedBundle, mintBundle, toast, shareDialogName]);
+    // Stage the bundle link for sharing. The share dialog opens only after
+    // the rep saves or skips the recipient name in the naming phase.
+    setPendingShareUrl(url);
+    setPhase("naming");
+  }, [selectedIds, cachedBundle, mintBundle, toast]);
 
-  // Save the recipient name + page title on the just-copied link, then
-  // acknowledge + dismiss. The acknowledgment shows immediately and the
-  // update fires in the background — the link is already copied, so the save
-  // is best-effort.
+  // Save the recipient name + page title on the just-copied link, then open
+  // the YouTube-style share dialog (Text / Email / Copy). The dialog is the
+  // LAST step — it opens only after the rep clicks Save here. Closing it
+  // transitions to the acknowledgment phase. The name update fires in the
+  // background since the link is already staged.
   const submitName = useCallback(async () => {
     const name = recipientName.trim();
     const title = pageTitle.trim();
     const token = namingToken;
     const type = namingType;
-    const count = selectedIds.length;
-
-    setPhase("acknowledged");
-    setAckMessage(
-      type === "bundle"
-        ? `Your ${count}-video bundle link${name ? ` for ${name}` : ""} has been copied.`
-        : `Your single video link${name ? ` for ${name}` : ""} has been copied.`,
-    );
-    setSelectedIds([]);
-    setCachedBundle(null);
-    setRecipientName("");
-    setPageTitle("");
-    setNamingToken(null);
-    dismissAfterAck();
 
     if (token && (name || title)) {
       updateName({
@@ -278,38 +270,48 @@ export const useBundleSelection = (toast: any) => {
         },
       }).catch(() => {});
     }
+
+    // Open the share dialog with the staged link. Closing it finalizes.
+    if (pendingShareUrl) {
+      setShareDialog({ url: pendingShareUrl, name: name || undefined });
+    }
   }, [
     recipientName,
     pageTitle,
     namingToken,
     namingType,
-    selectedIds,
     updateName,
-    dismissAfterAck,
+    pendingShareUrl,
   ]);
 
-  // Skip the name — just acknowledge and dismiss.
+  // Skip the name — open the share dialog with the staged link (no name).
   const skipName = useCallback(() => {
+    if (pendingShareUrl) {
+      setShareDialog({ url: pendingShareUrl, name: undefined });
+    }
+  }, [pendingShareUrl]);
+
+  // Called when the share dialog closes. The link has been shared/copied;
+  // now transition to the acknowledgment phase and dismiss after a moment.
+  const closeShareDialog = useCallback(() => {
+    setShareDialog(null);
+    const type = namingType;
+    const count = selectedIds.length;
+    const name = recipientName.trim();
     setPhase("acknowledged");
     setAckMessage(
-      namingType === "bundle"
-        ? `Your ${selectedIds.length}-video bundle link has been copied.`
-        : "Your single video link has been copied.",
+      type === "bundle"
+        ? `Your ${count}-video bundle link${name ? ` for ${name}` : ""} has been copied.`
+        : `Your single video link${name ? ` for ${name}` : ""} has been copied.`,
     );
     setSelectedIds([]);
     setCachedBundle(null);
     setRecipientName("");
     setPageTitle("");
     setNamingToken(null);
+    setPendingShareUrl(null);
     dismissAfterAck();
-  }, [namingType, selectedIds.length, dismissAfterAck]);
-
-  // Called when the share dialog closes. The link has been shared/copied;
-  // now transition to the naming phase (who are you sharing this with?).
-  const closeShareDialog = useCallback(() => {
-    setShareDialog(null);
-    setPhase("naming");
-  }, []);
+  }, [namingType, selectedIds.length, recipientName, dismissAfterAck]);
 
   return {
     phase,
