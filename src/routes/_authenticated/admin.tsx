@@ -9,12 +9,14 @@ import {
   Star,
   ArrowLeft,
   ShieldAlert,
-  ShieldCheck,
-  ShieldX,
   Loader2,
   Activity,
   Link2,
   CircleCheck,
+  BarChart3,
+  Megaphone,
+  LifeBuoy,
+  UsersRound,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -35,6 +37,7 @@ import {
 import { AnnouncementComposer } from "@/components/AnnouncementComposer";
 import { AnnouncementManager } from "@/components/AnnouncementManager";
 import { AdminSupportPortal } from "@/components/admin/AdminSupportPortal";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Resolve a display label for a video: prefer the real YouTube title, then
 // the library name, then fall back to the raw id.
@@ -88,6 +91,7 @@ function AdminDashboardPage() {
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<string>("stats");
 
   useEffect(() => {
     let active = true;
@@ -167,137 +171,156 @@ function AdminDashboardPage() {
       </header>
 
       <main className="container mx-auto max-w-6xl px-4 py-8">
-        {/* Announcement composer */}
-        <AnnouncementComposer />
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="mb-6 flex h-auto flex-wrap gap-1">
+            <TabsTrigger value="stats" className="gap-1.5">
+              <BarChart3 className="h-4 w-4" />
+              Stats
+            </TabsTrigger>
+            <TabsTrigger value="announcements" className="gap-1.5">
+              <Megaphone className="h-4 w-4" />
+              Announcements
+            </TabsTrigger>
+            <TabsTrigger value="support" className="gap-1.5">
+              <LifeBuoy className="h-4 w-4" />
+              Support
+            </TabsTrigger>
+            <TabsTrigger value="members" className="gap-1.5">
+              <UsersRound className="h-4 w-4" />
+              Members
+            </TabsTrigger>
+          </TabsList>
 
-        {/* Announcement management (list + delete) */}
-        <AnnouncementManager />
+          {/* STATS VIEW */}
+          <TabsContent value="stats" className="space-y-10">
+            {/* Totals */}
+            <section>
+              <h2 className="mb-4 font-heading text-xl font-bold">Overview</h2>
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+                <StatCard
+                  icon={<Users className="h-5 w-5" />}
+                  label="Total members"
+                  value={data.totals.totalMembers}
+                />
+                <StatCard
+                  icon={<Eye className="h-5 w-5" />}
+                  label="Member video views"
+                  value={data.totals.totalVideoViews}
+                  hint="Views by signed-in members"
+                />
+                <StatCard
+                  icon={<Share2 className="h-5 w-5" />}
+                  label="Shared link views"
+                  value={data.totals.totalSharePageViews}
+                  hint="Views by people you sent links to"
+                />
+                <StatCard
+                  icon={<Heart className="h-5 w-5" />}
+                  label="Total favorites"
+                  value={data.totals.totalFavorites}
+                />
+                <StatCard
+                  icon={<Star className="h-5 w-5" />}
+                  label="Total reviews"
+                  value={data.totals.totalReviews}
+                />
+                <StatCard
+                  icon={<Link2 className="h-5 w-5" />}
+                  label="Copy link clicks"
+                  value={data.totals.totalCopyLinkClicks}
+                />
+                <StatCard
+                  icon={<CircleCheck className="h-5 w-5" />}
+                  label="Video completions"
+                  value={data.totals.totalVideoCompletions}
+                  hint="Watched to the end"
+                />
+              </div>
+            </section>
 
-        {/* Totals */}
-        <section className="mb-10">
-          <h2 className="mb-4 font-heading text-xl font-bold">Overview</h2>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            <StatCard
-              icon={<Users className="h-5 w-5" />}
-              label="Total members"
-              value={data.totals.totalMembers}
-            />
-            <StatCard
-              icon={<Eye className="h-5 w-5" />}
-              label="Member video views"
-              value={data.totals.totalVideoViews}
-              hint="Views by signed-in members"
-            />
-            <StatCard
-              icon={<Share2 className="h-5 w-5" />}
-              label="Shared link views"
-              value={data.totals.totalSharePageViews}
-              hint="Views by people you sent links to"
-            />
-            <StatCard
-              icon={<Heart className="h-5 w-5" />}
-              label="Total favorites"
-              value={data.totals.totalFavorites}
-            />
-            <StatCard
-              icon={<Star className="h-5 w-5" />}
-              label="Total reviews"
-              value={data.totals.totalReviews}
-            />
-            <StatCard
-              icon={<Link2 className="h-5 w-5" />}
-              label="Copy link clicks"
-              value={data.totals.totalCopyLinkClicks}
-            />
-            <StatCard
-              icon={<CircleCheck className="h-5 w-5" />}
-              label="Video completions"
-              value={data.totals.totalVideoCompletions}
-              hint="Watched to the end"
-            />
-          </div>
-        </section>
+            {/* Top videos + Top favorited — two columns on desktop */}
+            <div className="grid gap-6 lg:grid-cols-2">
+              <TopVideosSection data={data} />
+              <TopFavoritesSection data={data} />
+            </div>
 
-        {/* Member activity — placed directly under the Overview cards so
-            admins see engagement at a glance without scrolling past the
-            top-video lists. */}
-        <section className="mb-10">
-          <MemberActivitySection data={data} />
-        </section>
-
-        {/* Shared Release Forms — placed directly below Member Activity so
-            admins see every release form sent by any rep, with inline view +
-            archive actions (combines the former archive card). */}
-        <section className="mb-10">
-          <AdminSharedReleaseForms />
-        </section>
-
-        {/* Support Portal — tickets submitted via Contact Us + admin-to-admin
-            chat. Two tabs in one card. */}
-        <section className="mb-10">
-          <AdminSupportPortal />
-        </section>
-
-        {/* Top videos + Top favorited — two columns on desktop */}
-        <div className="mb-10 grid gap-6 lg:grid-cols-2">
-          <TopVideosSection data={data} />
-          <TopFavoritesSection data={data} />
-        </div>
-
-        {/* Sharing link clicks + Recent reviews — two columns on desktop */}
-        <div className="mb-10 grid items-start gap-6 lg:grid-cols-2">
-          <CopyLinkClicksSection data={data} />
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-heading text-lg">
-                Recent reviews
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.recentReviews.length === 0 ? (
-                <EmptyState text="No reviews submitted yet." />
-              ) : (
-                <ul className="space-y-3">
-                  {data.recentReviews.map((r, i) => (
-                    <li
-                      key={i}
-                      className="rounded-lg border border-border bg-secondary/40 p-3"
-                    >
-                      <div className="mb-1 flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">
-                              {videoLabel(
-                                r.video_name,
-                                r.youtube_title,
-                                r.youtube_id,
-                              )}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              by {r.reviewer_name}
-                            </p>
+            {/* Sharing link clicks + Recent reviews — two columns on desktop */}
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              <CopyLinkClicksSection data={data} />
+              <Card>
+                <CardHeader>
+                  <CardTitle className="font-heading text-lg">
+                    Recent reviews
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {data.recentReviews.length === 0 ? (
+                    <EmptyState text="No reviews submitted yet." />
+                  ) : (
+                    <ul className="space-y-3">
+                      {data.recentReviews.map((r, i) => (
+                        <li
+                          key={i}
+                          className="rounded-lg border border-border bg-secondary/40 p-3"
+                        >
+                          <div className="mb-1 flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium">
+                                  {videoLabel(
+                                    r.video_name,
+                                    r.youtube_title,
+                                    r.youtube_id,
+                                  )}
+                                </p>
+                                <p className="truncate text-xs text-muted-foreground">
+                                  by {r.reviewer_name}
+                                </p>
+                              </div>
+                              <YouTubeLink id={r.youtube_id} />
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <StarDisplay value={r.rating} size={12} />
+                              <span className="text-xs text-muted-foreground">
+                                {new Date(r.created_at).toLocaleDateString()}
+                              </span>
+                            </div>
                           </div>
-                          <YouTubeLink id={r.youtube_id} />
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <StarDisplay value={r.rating} size={12} />
-                          <span className="text-xs text-muted-foreground">
-                            {new Date(r.created_at).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
-                      {r.review && (
-                        <p className="text-sm text-muted-foreground">
-                          {r.review}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                          {r.review && (
+                            <p className="text-sm text-muted-foreground">
+                              {r.review}
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* ANNOUNCEMENTS VIEW */}
+          <TabsContent value="announcements" className="space-y-6">
+            <AnnouncementComposer />
+            <AnnouncementManager />
+          </TabsContent>
+
+          {/* SUPPORT VIEW */}
+          <TabsContent value="support">
+            <AdminSupportPortal />
+          </TabsContent>
+
+          {/* MEMBERS VIEW */}
+          <TabsContent value="members" className="space-y-10">
+            <section>
+              <MemberActivitySection data={data} />
+            </section>
+            <section>
+              <AdminSharedReleaseForms />
+            </section>
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
