@@ -272,8 +272,10 @@ export const useBundleSelection = (toast: any) => {
     }
 
     // Open the share dialog with the staged link. Closing it finalizes.
+    // The recipient name is intentionally NOT passed — it should not appear
+    // in the share message body.
     if (pendingShareUrl) {
-      setShareDialog({ url: pendingShareUrl, name: name || undefined });
+      setShareDialog({ url: pendingShareUrl, name: undefined });
     }
   }, [
     recipientName,

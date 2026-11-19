@@ -58,17 +58,12 @@ export const ShareDialog = ({
   };
 
   const handleText = () => {
-    const body = encodeURIComponent(`Check out this video: ${url}`);
-    window.location.href = `sms:?&body=${body}`;
+    window.location.href = `sms:?&body=${encodeURIComponent(url)}`;
   };
 
   const handleEmail = () => {
-    const subject = encodeURIComponent(
-      videoName ? `Video: ${videoName}` : "A video I thought you'd like",
-    );
-    const body = encodeURIComponent(
-      `I thought you'd enjoy this video:\n\n${videoName ?? ""}\n${url}`,
-    );
+    const subject = encodeURIComponent("A video I thought you'd like");
+    const body = encodeURIComponent(url);
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   };
 
