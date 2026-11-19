@@ -34,6 +34,7 @@ import {
 } from "@/components/admin/TopSections";
 import { AnnouncementComposer } from "@/components/AnnouncementComposer";
 import { AnnouncementManager } from "@/components/AnnouncementManager";
+import { AdminSupportPortal } from "@/components/admin/AdminSupportPortal";
 
 // Resolve a display label for a video: prefer the real YouTube title, then
 // the library name, then fall back to the raw id.
@@ -229,6 +230,12 @@ function AdminDashboardPage() {
             archive actions (combines the former archive card). */}
         <section className="mb-10">
           <AdminSharedReleaseForms />
+        </section>
+
+        {/* Support Portal — tickets submitted via Contact Us + admin-to-admin
+            chat. Two tabs in one card. */}
+        <section className="mb-10">
+          <AdminSupportPortal />
         </section>
 
         {/* Top videos + Top favorited — two columns on desktop */}

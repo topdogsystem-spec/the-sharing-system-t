@@ -1,0 +1,291 @@
+import { useState, useEffect, useRef } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  MessageSquare,
+  Send,
+  ArrowLeft,
+  Clock,
+  CheckCircle2,
+  Loader2,
+  Mail,
+} from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  getMyTickets,
+  getMyTicketReplies,
+  markMyRepliesRead,
+} from "@/lib/support.functions";
+import type {
+  SupportTicketRow,
+  SupportReplyRow,
+  SupportTicketStatus,
+} from "@/lib/support.functions";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+
+const STATUS_STYLES: Record<
+  SupportTicketStatus,
+  { label: string; className: string }
+> = {
+  new: {
+    label: "New",
+    className: "bg-blue-100 text-blue-700",
+  },
+  assigned: {
+    label: "Awaiting reply",
+    className: "bg-amber-100 text-amber-700",
+  },
+  resolved: {
+    label: "Resolved",
+    className: "bg-green-100 text-green-700",
+  },
+};
+
+export function MessagesInbox() {
+  const [tickets, setTickets] = useState<SupportTicketRow[]>([]);
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const [replies, setReplies] = useState<SupportReplyRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingReplies, setLoadingReplies] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const fetchTickets = useServerFn(getMyTickets);
+  const fetchReplies = useServerFn(getMyTicketReplies);
+  const markRead = useServerFn(markMyRepliesRead);
+
+  const loadTickets = async () => {
+    try {
+      const data = await fetchTickets();
+      setTickets(data);
+      // Count tickets with admin replies that the user hasn't read.
+      // We approximate unread by checking if any ticket has replies and
+      // isn't resolved — the exact read state is tracked server-side.
+      setUnreadCount(
+        data.filter((t) => t.replyCount > 0 && t.status !== "resolved").length,
+      );
+    } catch {
+      // Non-blocking
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadReplies = async (ticketId: string) => {
+    setLoadingReplies(true);
+    try {
+      const data = await fetchReplies({ data: { ticketId } });
+      setReplies(data);
+      // Mark admin replies as read so the badge clears.
+      await markRead({ data: { ticketId } });
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+    } catch {
+      // Non-blocking
+    } finally {
+      setLoadingReplies(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadTickets();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (selectedTicketId) void loadReplies(selectedTicketId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTicketId]);
+
+  const selectedTicket = tickets.find((t) => t.id === selectedTicketId);
+
+  return (
+    <div className="min-h-screen bg-background font-sans">
+      <SiteHeader />
+      <main className="container mx-auto max-w-5xl px-4 pb-12 pt-24">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Mail className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="font-heading text-2xl font-bold">My Messages</h1>
+            <p className="text-sm text-muted-foreground">
+              Replies to your support questions and comments.
+            </p>
+          </div>
+          {unreadCount > 0 && (
+            <span className="ml-auto rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
+              {unreadCount} unread
+            </span>
+          )}
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+          {/* Ticket list */}
+          <div className="space-y-2">
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : tickets.length === 0 ? (
+              <Card className="border-border/60">
+                <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+                  <MessageSquare className="mb-3 h-10 w-10 text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground">
+                    No messages yet. Use the Contact Us button to ask a
+                    question.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="max-h-[600px] space-y-2 overflow-y-auto pr-1">
+                {tickets.map((t) => {
+                  const style = STATUS_STYLES[t.status];
+                  const isSelected = t.id === selectedTicketId;
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => setSelectedTicketId(t.id)}
+                      className={`w-full rounded-lg border p-3 text-left transition-colors ${
+                        isSelected
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:bg-muted/50"
+                      }`}
+                    >
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${style.className}`}
+                        >
+                          {style.label}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">
+                          {new Date(t.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="truncate text-sm font-medium">
+                        {t.subject}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {t.replyCount > 0
+                          ? `${t.replyCount} repl${t.replyCount !== 1 ? "ies" : "y"}`
+                          : "No replies yet"}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Conversation view */}
+          <div className="rounded-lg border border-border">
+            {!selectedTicket ? (
+              <div className="flex h-full min-h-[400px] flex-col items-center justify-center text-center text-muted-foreground">
+                <Mail className="mb-3 h-10 w-10" />
+                <p className="text-sm">
+                  Select a message to view the conversation.
+                </p>
+              </div>
+            ) : (
+              <div className="flex h-full flex-col">
+                {/* Header */}
+                <div className="border-b border-border p-4">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <h3 className="font-heading text-base font-semibold">
+                      {selectedTicket.subject}
+                    </h3>
+                    <span
+                      className={`rounded px-2 py-0.5 text-[10px] font-medium ${
+                        STATUS_STYLES[selectedTicket.status].className
+                      }`}
+                    >
+                      {STATUS_STYLES[selectedTicket.status].label}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Submitted{" "}
+                    {new Date(selectedTicket.createdAt).toLocaleString()}
+                  </p>
+                </div>
+
+                {/* Original message */}
+                <div className="border-b border-border bg-muted/30 p-4">
+                  <p className="mb-1 text-[10px] font-medium text-muted-foreground">
+                    You
+                  </p>
+                  <p className="whitespace-pre-wrap text-sm">
+                    {selectedTicket.message}
+                  </p>
+                </div>
+
+                {/* Replies */}
+                <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                  {loadingReplies ? (
+                    <div className="flex justify-center py-4">
+                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : replies.length === 0 ? (
+                    <p className="py-4 text-center text-sm text-muted-foreground">
+                      No replies yet. An admin will respond soon.
+                    </p>
+                  ) : (
+                    replies.map((r) => (
+                      <div
+                        key={r.id}
+                        className={`flex flex-col ${
+                          r.authorRole === "admin" ? "items-start" : "items-end"
+                        }`}
+                      >
+                        <div
+                          className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                            r.authorRole === "admin"
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted"
+                          }`}
+                        >
+                          <p className="mb-1 text-[10px] font-medium opacity-70">
+                            {r.authorRole === "admin"
+                              ? `Admin · ${r.authorName}`
+                              : "You"}
+                          </p>
+                          <p className="whitespace-pre-wrap">{r.body}</p>
+                          <p className="mt-1 text-[10px] opacity-60">
+                            {new Date(r.createdAt).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Info footer */}
+                {selectedTicket.status === "resolved" ? (
+                  <div className="border-t border-border p-3 text-center text-xs text-muted-foreground">
+                    <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-green-600" />
+                    This ticket is resolved. Need more help? Use Contact Us to
+                    start a new one.
+                  </div>
+                ) : (
+                  <div className="border-t border-border p-3 text-center text-xs text-muted-foreground">
+                    <Clock className="mr-1 inline h-3.5 w-3.5" />
+                    An admin will reply here. You'll see a notification badge
+                    when they do.
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6">
+          <Button asChild variant="outline" size="sm">
+            <Link to="/">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to library
+            </Link>
+          </Button>
+        </div>
+      </main>
+    </div>
+  );
+}

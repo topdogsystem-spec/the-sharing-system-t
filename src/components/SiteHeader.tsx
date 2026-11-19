@@ -1,5 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { Share2, LogOut, User, Shield, BarChart3, Eye } from "lucide-react";
+import {
+  Share2,
+  LogOut,
+  User,
+  Shield,
+  BarChart3,
+  Eye,
+  Mail,
+} from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -81,6 +89,13 @@ export function SiteHeader() {
               <span className="hidden sm:inline">Stats</span>
             </Link>
           )}
+          <Link
+            to="/messages"
+            className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Mail className="h-4 w-4" />
+            <span className="hidden sm:inline">Messages</span>
+          </Link>
           <Link
             to="/profile"
             className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"

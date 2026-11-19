@@ -6,6 +6,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { postTrackingEvent, getTrackingSessionId } from "@/lib/tracking";
+import { useServerFn } from "@tanstack/react-start";
+import { createSupportTicket } from "@/lib/support.functions";
 
 const MAX_COMMENTS = 500;
 
@@ -16,6 +18,8 @@ export const ContactForm = () => {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [comments, setComments] = useState("");
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const createTicket = useServerFn(createSupportTicket);
 
   // Pre-populate the contact fields with the signed-in user's profile.
   useEffect(() => {
@@ -25,6 +29,7 @@ export const ContactForm = () => {
         data: { user },
       } = await supabase.auth.getUser();
       if (!active || !user) return;
+      setCurrentUserId(user.id);
       setEmail(user.email ?? "");
       const { data } = await supabase
         .from("profiles")
@@ -43,7 +48,7 @@ export const ContactForm = () => {
     };
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const trackingPayload = {
@@ -89,6 +94,25 @@ export const ContactForm = () => {
         },
       },
     });
+
+    // If the user is signed in, also create a support ticket so the question
+    // lands in the admin Support portal for assignment and reply.
+    if (currentUserId && comments.trim()) {
+      try {
+        await createTicket({
+          data: {
+            email,
+            firstName,
+            lastName,
+            phone,
+            subject: `Contact Us — ${firstName} ${lastName}`.trim(),
+            message: comments,
+          },
+        });
+      } catch {
+        // Non-blocking — the CRM event already fired.
+      }
+    }
 
     setSubmitted(true);
   };
