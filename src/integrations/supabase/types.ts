@@ -142,6 +142,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          is_draft: boolean
           title: string
           updated_at: string
         }
@@ -149,6 +150,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          is_draft?: boolean
           title: string
           updated_at?: string
         }
@@ -156,6 +158,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          is_draft?: boolean
           title?: string
           updated_at?: string
         }

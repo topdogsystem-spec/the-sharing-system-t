@@ -14,6 +14,7 @@ import {
   updateAnnouncementAdmin,
   deleteAnnouncementAdmin,
   listAllAnnouncementsAdmin,
+  publishAnnouncementAdmin,
 } from "@/lib/announcements.server";
 import type { Announcement } from "@/lib/announcements.server";
 
@@ -72,6 +73,7 @@ export const createAnnouncement = createServerFn({ method: "POST" })
       .object({
         title: z.string().min(1).max(200),
         body: z.string().min(1).max(5000),
+        isDraft: z.boolean().optional().default(false),
       })
       .parse(data),
   )
@@ -90,21 +92,28 @@ export const createAnnouncement = createServerFn({ method: "POST" })
     // Enforce a maximum of 20 announcements: if we're at the cap, delete the
     // oldest announcement(s) before inserting the new one so we never exceed
     // 20. This keeps the notification center from growing unbounded.
+    // Only count published announcements toward the cap.
     const { data: existing, error: countErr } = await admin
       .from("announcements")
       .select("id, created_at")
+      .eq("is_draft", false)
       .order("created_at", { ascending: true });
 
     if (countErr) throw countErr;
 
-    if (existing && existing.length >= 20) {
+    if (existing && existing.length >= 20 && !data.isDraft) {
       const surplus = existing.slice(0, existing.length - 19);
       for (const row of surplus) {
         await deleteAnnouncementAdmin(admin, row.id as string);
       }
     }
 
-    return await createAnnouncementAdmin(admin, data.title, data.body);
+    return await createAnnouncementAdmin(
+      admin,
+      data.title,
+      data.body,
+      data.isDraft,
+    );
   });
 
 // Admin: update an existing announcement (title + body).
@@ -153,6 +162,45 @@ export const listAllAnnouncements = createServerFn({ method: "GET" })
       throw new Error("Forbidden: admin access required");
     }
     return await listAllAnnouncementsAdmin(admin);
+  });
+
+// Admin: publish a draft announcement (flip is_draft to false) so it becomes
+// visible to members in their notification center.
+export const publishAnnouncement = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z.object({ announcementId: z.string().uuid() }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const { data: isAdmin, error: adminErr } = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (adminErr || !isAdmin) {
+      throw new Error("Forbidden: admin access required");
+    }
+
+    // Enforce a maximum of 20 published announcements: if we're at the cap,
+    // delete the oldest before publishing this one.
+    const { data: existing, error: countErr } = await admin
+      .from("announcements")
+      .select("id, created_at")
+      .eq("is_draft", false)
+      .order("created_at", { ascending: true });
+
+    if (countErr) throw countErr;
+
+    if (existing && existing.length >= 20) {
+      const surplus = existing.slice(0, existing.length - 19);
+      for (const row of surplus) {
+        await deleteAnnouncementAdmin(admin, row.id as string);
+      }
+    }
+
+    return await publishAnnouncementAdmin(admin, data.announcementId);
   });
 
 // Admin: delete an announcement and its uploaded graphics.

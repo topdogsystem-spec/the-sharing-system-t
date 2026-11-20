@@ -20,6 +20,7 @@ export type Announcement = {
   title: string;
   body: string;
   created_at: string;
+  is_draft: boolean;
 };
 
 const QUERY_KEY = ["announcements"];

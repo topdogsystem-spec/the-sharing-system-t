@@ -12,6 +12,7 @@ export type Announcement = {
   title: string;
   body: string;
   created_at: string;
+  is_draft: boolean;
 };
 
 // Fetch all announcements for the signed-in member, newest first, with the
@@ -32,7 +33,8 @@ export async function getAnnouncementsForUser(
   ] = await Promise.all([
     supabase
       .from("announcements")
-      .select("id, title, body, created_at")
+      .select("id, title, body, created_at, is_draft")
+      .eq("is_draft", false)
       .order("created_at", { ascending: false })
       .limit(20),
     supabase
@@ -93,15 +95,17 @@ export async function dismissAnnouncementForUser(
 }
 
 // Admin: create a new announcement. Caller must already be verified as admin.
+// When isDraft is true the row is saved but hidden from members until published.
 export async function createAnnouncementAdmin(
   admin: SupabaseClient<Database>,
   title: string,
   body: string,
+  isDraft: boolean,
 ): Promise<Announcement> {
   const { data, error } = await admin
     .from("announcements")
-    .insert({ title: title.trim(), body: body.trim() })
-    .select("id, title, body, created_at")
+    .insert({ title: title.trim(), body: body.trim(), is_draft: isDraft })
+    .select("id, title, body, created_at, is_draft")
     .single();
   if (error) throw error;
   return data as Announcement;
@@ -123,7 +127,7 @@ export async function updateAnnouncementAdmin(
       updated_at: new Date().toISOString(),
     })
     .eq("id", announcementId)
-    .select("id, title, body, created_at")
+    .select("id, title, body, created_at, is_draft")
     .single();
   if (error) throw error;
   return data as Announcement;
@@ -195,8 +199,24 @@ export async function listAllAnnouncementsAdmin(
 ): Promise<Announcement[]> {
   const { data, error } = await admin
     .from("announcements")
-    .select("id, title, body, created_at")
+    .select("id, title, body, created_at, is_draft")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (data ?? []) as Announcement[];
+}
+
+// Admin: publish a draft announcement (flip is_draft to false) so it becomes
+// visible to members. Caller must already be verified as admin.
+export async function publishAnnouncementAdmin(
+  admin: SupabaseClient<Database>,
+  announcementId: string,
+): Promise<Announcement> {
+  const { data, error } = await admin
+    .from("announcements")
+    .update({ is_draft: false, updated_at: new Date().toISOString() })
+    .eq("id", announcementId)
+    .select("id, title, body, created_at, is_draft")
+    .single();
+  if (error) throw error;
+  return data as Announcement;
 }

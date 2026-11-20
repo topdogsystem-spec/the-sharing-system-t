@@ -1,10 +1,11 @@
 // Admin compose form for creating announcements with the rich-text editor.
 // Admin-only — the createAnnouncement server fn re-verifies has_role('admin').
+// Supports saving as a draft (hidden from members) or publishing immediately.
 
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { Megaphone, Loader2, Plus, X } from "lucide-react";
+import { Megaphone, Loader2, Plus, X, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import { createAnnouncement } from "@/lib/announcements.functions";
@@ -30,7 +31,7 @@ export function AnnouncementComposer() {
     setBody("");
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (asDraft = false) => {
     if (!title.trim()) {
       toast.error("Please enter a title.");
       return;
@@ -43,13 +44,13 @@ export function AnnouncementComposer() {
     }
     setSubmitting(true);
     try {
-      await createFn({ data: { title: title.trim(), body } });
-      toast.success("Announcement published.");
+      await createFn({ data: { title: title.trim(), body, isDraft: asDraft } });
+      toast.success(asDraft ? "Draft saved." : "Announcement published.");
       reset();
       setOpen(false);
       void queryClient.invalidateQueries({ queryKey: ["announcements"] });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to publish.";
+      const msg = err instanceof Error ? err.message : "Failed to save.";
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -127,7 +128,7 @@ export function AnnouncementComposer() {
               storage) or paste an image URL.
             </p>
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button
               variant="outline"
               onClick={() => setOpen(false)}
@@ -135,7 +136,19 @@ export function AnnouncementComposer() {
             >
               Cancel
             </Button>
-            <Button onClick={handleSubmit} disabled={submitting}>
+            <Button
+              variant="outline"
+              onClick={() => handleSubmit(true)}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="mr-2 h-4 w-4" />
+              )}
+              Save draft
+            </Button>
+            <Button onClick={() => handleSubmit(false)} disabled={submitting}>
               {submitting ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (

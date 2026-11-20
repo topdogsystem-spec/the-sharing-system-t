@@ -1,16 +1,18 @@
 // Admin announcement management — list all announcements with delete + edit.
-// Admin-only — server functions re-verify has_role('admin').
+// Drafts are shown with a badge and can be published (made visible to members)
+// or edited. Admin-only — server functions re-verify has_role('admin').
 
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { Megaphone, Loader2, Trash2, X, Pencil } from "lucide-react";
+import { Megaphone, Loader2, Trash2, X, Pencil, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import {
   listAllAnnouncements,
   deleteAnnouncement,
   updateAnnouncement,
+  publishAnnouncement,
 } from "@/lib/announcements.functions";
 import type { Announcement } from "@/lib/announcements.server";
 import { RichTextContent, RichTextEditor } from "@/components/RichTextEditor";
@@ -18,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +49,7 @@ export function AnnouncementManager() {
   const listFn = useServerFn(listAllAnnouncements);
   const deleteFn = useServerFn(deleteAnnouncement);
   const updateFn = useServerFn(updateAnnouncement);
+  const publishFn = useServerFn(publishAnnouncement);
   const queryClient = useQueryClient();
 
   const [items, setItems] = useState<Announcement[]>([]);
@@ -57,6 +61,22 @@ export function AnnouncementManager() {
   const [editTitle, setEditTitle] = useState("");
   const [editBody, setEditBody] = useState("");
   const [saving, setSaving] = useState(false);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+
+  const handlePublish = async (a: Announcement) => {
+    setPublishingId(a.id);
+    try {
+      await publishFn({ data: { announcementId: a.id } });
+      toast.success("Draft published to members.");
+      void queryClient.invalidateQueries({ queryKey: ["announcements"] });
+      await refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Publish failed.";
+      toast.error(msg);
+    } finally {
+      setPublishingId(null);
+    }
+  };
 
   const refresh = async () => {
     setLoading(true);
@@ -167,7 +187,31 @@ export function AnnouncementManager() {
                       </p>
                     </button>
                   </div>
-                  <div className="flex shrink-0 gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
+                    {a.is_draft && (
+                      <Badge
+                        variant="secondary"
+                        className="mr-1 bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                      >
+                        Draft
+                      </Badge>
+                    )}
+                    {a.is_draft && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-muted-foreground hover:text-primary"
+                        onClick={() => handlePublish(a)}
+                        disabled={publishingId === a.id}
+                        aria-label={`Publish ${a.title}`}
+                      >
+                        {publishingId === a.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="h-4 w-4" />
+                        )}
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
