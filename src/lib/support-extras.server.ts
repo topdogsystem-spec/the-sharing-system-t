@@ -107,3 +107,27 @@ export async function editSupportReply(
   if (error) throw new Error("Could not edit reply");
   return true;
 }
+
+/** Delete an admin chat message. Only the original author may delete. */
+export async function deleteChatMessage(
+  userId: string,
+  messageId: string,
+): Promise<boolean> {
+  const admin = supabaseAdmin;
+  // Verify ownership.
+  const { data: msg, error: readErr } = await admin
+    .from("admin_chat_messages")
+    .select("author_id")
+    .eq("id", messageId)
+    .maybeSingle();
+  if (readErr || !msg) throw new Error("Message not found");
+  if ((msg as { author_id: string }).author_id !== userId) {
+    throw new Error("You can only delete your own messages");
+  }
+  const { error } = await admin
+    .from("admin_chat_messages")
+    .delete()
+    .eq("id", messageId);
+  if (error) throw new Error("Could not delete message");
+  return true;
+}

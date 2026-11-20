@@ -36,6 +36,7 @@ import {
   setMyChatColor,
   editChatMessage,
   editSupportReply,
+  deleteChatMessage,
 } from "./support-extras.server";
 
 // ---------------------------------------------------------------------------
@@ -427,4 +428,25 @@ export const editMyReply = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     return editSupportReply(context.userId, data.replyId, data.body);
+  });
+
+// ---------------------------------------------------------------------------
+// DELETE CHAT — delete the caller's own admin chat message. Admin-gated.
+// ---------------------------------------------------------------------------
+
+export const adminDeleteChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) => z.object({ messageId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return deleteChatMessage(context.userId, data.messageId);
   });

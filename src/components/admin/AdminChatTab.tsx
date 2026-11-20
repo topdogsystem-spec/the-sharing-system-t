@@ -1,13 +1,22 @@
 // Admin Chat tab for the Support Portal. Renders the message list with
 // per-admin colored bubbles, an inline color picker for the current admin,
-// and inline editing of the admin's own messages.
+// and inline editing/deletion of the admin's own messages.
 //
 // On first open, if the admin hasn't chosen a chat color yet, a modal Dialog
 // prompts them to pick one before they can start chatting. They can change it
 // later at any time via the header popover — no re-prompting.
 
 import { useState, useRef, useEffect } from "react";
-import { MessageSquare, Send, Loader2, Palette } from "lucide-react";
+import {
+  MessageSquare,
+  Send,
+  Loader2,
+  Palette,
+  Trash2,
+  Pencil,
+  X,
+  Check,
+} from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
@@ -17,13 +26,14 @@ import {
   adminGetMyChatColor,
   adminSetMyChatColor,
   adminEditChatMessage,
+  adminDeleteChatMessage,
 } from "@/lib/support.functions";
 import type { AdminChatMessageRow } from "@/lib/support.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { CHAT_COLOR_PALETTE } from "@/lib/support-shared";
 import { Button } from "@/components/ui/button";
 import { RichTextEditor } from "@/components/RichTextEditor";
-import { EditableMessage } from "@/components/EditableMessage";
+import { MessageBody } from "@/components/MessageBody";
 import {
   Popover,
   PopoverContent,
@@ -61,6 +71,10 @@ export function AdminChatTab({
   const [colorPromptOpen, setColorPromptOpen] = useState(false);
   const [savingColor, setSavingColor] = useState(false);
   const [colorLoaded, setColorLoaded] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const fetchChat = useServerFn(adminGetChatMessages);
@@ -69,6 +83,7 @@ export function AdminChatTab({
   const getColor = useServerFn(adminGetMyChatColor);
   const saveColor = useServerFn(adminSetMyChatColor);
   const editChat = useServerFn(adminEditChatMessage);
+  const deleteChat = useServerFn(adminDeleteChatMessage);
 
   const loadChat = async () => {
     setLoadingChat(true);
@@ -144,14 +159,42 @@ export function AdminChatTab({
     }
   };
 
-  const handleEditChat = async (messageId: string, newBody: string) => {
+  const startEdit = (m: AdminChatMessageRow) => {
+    setEditingId(m.id);
+    setEditDraft(m.body);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditDraft("");
+  };
+
+  const saveEdit = async (messageId: string) => {
+    if (isHtmlEmpty(editDraft)) return;
+    setEditSaving(true);
     try {
-      await editChat({ data: { messageId, body: newBody } });
+      await editChat({ data: { messageId, body: editDraft.trim() } });
+      setEditingId(null);
+      setEditDraft("");
       await loadChat();
       toast.success("Message updated.");
     } catch {
       toast.error("Could not edit message.");
-      throw new Error("edit failed");
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const handleDeleteChat = async (messageId: string) => {
+    setDeletingId(messageId);
+    try {
+      await deleteChat({ data: { messageId } });
+      await loadChat();
+      toast.success("Message deleted.");
+    } catch {
+      toast.error("Could not delete message.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -272,37 +315,121 @@ export function AdminChatTab({
           chatMessages.map((m) => {
             const isMine = m.authorId === myUserId;
             const color = m.authorColor;
+            const isEditing = editingId === m.id;
             return (
               <div key={m.id} className="flex flex-col items-start">
-                <div
-                  className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
-                    color
-                      ? ""
-                      : isMine
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted"
-                  }`}
-                  style={
-                    color
-                      ? { backgroundColor: color, color: "#ffffff" }
-                      : undefined
-                  }
-                >
-                  <p className="mb-1 text-[10px] font-medium opacity-70">
-                    {m.authorName}
-                  </p>
-                  <EditableMessage
-                    body={m.body}
-                    allowHtml
-                    color={null}
-                    canEdit={isMine}
-                    editedAt={m.editedAt}
-                    onEdit={(newBody) => handleEditChat(m.id, newBody)}
-                  />
-                  <p className="mt-1 text-[10px] opacity-60">
-                    {new Date(m.createdAt).toLocaleString()}
-                  </p>
-                </div>
+                {isEditing ? (
+                  /* Inline edit mode: editor replaces the bubble */
+                  <div className="max-w-[80%] w-full">
+                    <div
+                      className={`rounded-lg p-2 ${
+                        color
+                          ? ""
+                          : isMine
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted"
+                      }`}
+                      style={
+                        color
+                          ? { backgroundColor: color, color: "#ffffff" }
+                          : undefined
+                      }
+                    >
+                      <p className="mb-1 text-[10px] font-medium opacity-70">
+                        {m.authorName}
+                      </p>
+                      <RichTextEditor
+                        value={editDraft}
+                        onChange={setEditDraft}
+                        compact
+                        placeholder="Edit your message…"
+                      />
+                    </div>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={cancelEdit}
+                        disabled={editSaving}
+                        className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-black/10"
+                        title="Cancel"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => saveEdit(m.id)}
+                        disabled={editSaving || isHtmlEmpty(editDraft)}
+                        className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-black/10 disabled:opacity-40"
+                        title="Save"
+                      >
+                        {editSaving ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Check className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  /* Normal bubble */
+                  <>
+                    <div
+                      className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                        color
+                          ? ""
+                          : isMine
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted"
+                      }`}
+                      style={
+                        color
+                          ? { backgroundColor: color, color: "#ffffff" }
+                          : undefined
+                      }
+                    >
+                      <p className="mb-1 text-[10px] font-medium opacity-70">
+                        {m.authorName}
+                      </p>
+                      <MessageBody body={m.body} allowHtml />
+                    </div>
+                    {/* Date/time + edit/delete controls below the bubble */}
+                    <div className="mt-0.5 flex items-center gap-2 pl-1">
+                      <p className="text-[10px] opacity-60">
+                        {new Date(m.createdAt).toLocaleString()}
+                        {m.editedAt && (
+                          <span className="ml-1 italic opacity-50">
+                            (edited)
+                          </span>
+                        )}
+                      </p>
+                      {isMine && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(m)}
+                            className="text-[10px] opacity-50 transition-opacity hover:opacity-100"
+                            title="Edit message"
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteChat(m.id)}
+                            disabled={deletingId === m.id}
+                            className="text-[10px] opacity-50 transition-opacity hover:opacity-100 hover:text-destructive disabled:opacity-30"
+                            title="Delete message"
+                          >
+                            {deletingId === m.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             );
           })

@@ -9,6 +9,9 @@ import {
   Loader2,
   Mail,
   ThumbsUp,
+  Pencil,
+  X,
+  Check,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -31,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageBody } from "@/components/MessageBody";
-import { EditableMessage } from "@/components/EditableMessage";
+import { RichTextEditor } from "@/components/RichTextEditor";
 
 const STATUS_STYLES: Record<
   SupportTicketStatus,
@@ -62,6 +65,9 @@ export function MessagesInbox() {
   const [sending, setSending] = useState(false);
   const [acknowledging, setAcknowledging] = useState(false);
   const [myUserId, setMyUserId] = useState<string | null>(null);
+  const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
 
   const fetchTickets = useServerFn(getMyTickets);
   const fetchReplies = useServerFn(getMyTicketReplies);
@@ -163,14 +169,32 @@ export function MessagesInbox() {
     }
   };
 
-  const handleEditReply = async (replyId: string, newBody: string) => {
+  const isHtmlEmpty = (html: string) =>
+    html.replace(/<[^>]*>/g, "").trim().length === 0;
+
+  const startEditReply = (r: SupportReplyRow) => {
+    setEditingReplyId(r.id);
+    setEditDraft(r.body);
+  };
+
+  const cancelEditReply = () => {
+    setEditingReplyId(null);
+    setEditDraft("");
+  };
+
+  const saveEditReply = async (replyId: string) => {
+    if (isHtmlEmpty(editDraft)) return;
+    setEditSaving(true);
     try {
-      await editReply({ data: { replyId, body: newBody } });
+      await editReply({ data: { replyId, body: editDraft.trim() } });
+      setEditingReplyId(null);
+      setEditDraft("");
       if (selectedTicketId) await loadReplies(selectedTicketId);
       toast.success("Reply updated.");
     } catch {
       toast.error("Could not edit reply.");
-      throw new Error("edit failed");
+    } finally {
+      setEditSaving(false);
     }
   };
 
@@ -344,34 +368,98 @@ export function MessagesInbox() {
                               : "items-end"
                           }`}
                         >
-                          <div
-                            className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
-                              r.authorRole === "admin"
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted"
-                            }`}
-                          >
-                            <p className="mb-1 text-[10px] font-medium opacity-70">
-                              {r.authorRole === "admin"
-                                ? `Admin · ${r.authorName}`
-                                : "You"}
-                            </p>
-                            <EditableMessage
-                              body={r.body}
-                              allowHtml={r.authorRole === "admin"}
-                              color={null}
-                              canEdit={
-                                r.authorId === myUserId && !r.isResolution
-                              }
-                              editedAt={r.editedAt}
-                              onEdit={(newBody) =>
-                                handleEditReply(r.id, newBody)
-                              }
-                            />
-                            <p className="mt-1 text-[10px] opacity-60">
-                              {new Date(r.createdAt).toLocaleString()}
-                            </p>
-                          </div>
+                          {editingReplyId === r.id ? (
+                            /* Inline edit mode */
+                            <div className="max-w-[80%] w-full">
+                              <div
+                                className={`rounded-lg p-2 ${
+                                  r.authorRole === "admin"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-muted"
+                                }`}
+                              >
+                                <p className="mb-1 text-[10px] font-medium opacity-70">
+                                  {r.authorRole === "admin"
+                                    ? `Admin · ${r.authorName}`
+                                    : "You"}
+                                </p>
+                                <RichTextEditor
+                                  value={editDraft}
+                                  onChange={setEditDraft}
+                                  compact
+                                  placeholder="Edit your reply…"
+                                />
+                              </div>
+                              <div className="mt-1 flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={cancelEditReply}
+                                  disabled={editSaving}
+                                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-black/10"
+                                  title="Cancel"
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => saveEditReply(r.id)}
+                                  disabled={
+                                    editSaving || isHtmlEmpty(editDraft)
+                                  }
+                                  className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-black/10 disabled:opacity-40"
+                                  title="Save"
+                                >
+                                  {editSaving ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Check className="h-4 w-4" />
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            /* Normal bubble */
+                            <>
+                              <div
+                                className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                                  r.authorRole === "admin"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-muted"
+                                }`}
+                              >
+                                <p className="mb-1 text-[10px] font-medium opacity-70">
+                                  {r.authorRole === "admin"
+                                    ? `Admin · ${r.authorName}`
+                                    : "You"}
+                                </p>
+                                <MessageBody
+                                  body={r.body}
+                                  allowHtml={r.authorRole === "admin"}
+                                />
+                              </div>
+                              {/* Date/time + edit control below the bubble */}
+                              <div className="mt-0.5 flex items-center gap-2 pl-1">
+                                <p className="text-[10px] opacity-60">
+                                  {new Date(r.createdAt).toLocaleString()}
+                                  {r.editedAt && (
+                                    <span className="ml-1 italic opacity-50">
+                                      (edited)
+                                    </span>
+                                  )}
+                                </p>
+                                {r.authorId === myUserId && !r.isResolution && (
+                                  <button
+                                    type="button"
+                                    onClick={() => startEditReply(r)}
+                                    className="text-[10px] opacity-50 transition-opacity hover:opacity-100"
+                                    title="Edit reply"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </>
+                          )}
                         </div>
                       );
                     })
