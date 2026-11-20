@@ -529,11 +529,13 @@ export const VideoCard = ({
             </Button>
           ) : (
             /* Non-paying members see a locked button that links to the stats
-            page where they can upgrade to premium to unlock this feature. */
+            page where they can upgrade to premium to unlock this feature.
+            Styled with a primary-tinted background so the locked premium
+            feature stays visually prominent even in "view as member" mode. */
             <Button
               variant="secondary"
               size="sm"
-              className="w-full text-xs rounded-full text-primary"
+              className="w-full rounded-full border border-primary/40 bg-primary/10 text-xs font-semibold text-primary hover:bg-primary/15"
               onClick={() => {
                 window.location.href = "/my-stats";
               }}

@@ -286,19 +286,12 @@ function RepStatsPage() {
           </div>
         </div>
 
-        {/* Premium upgrade — non-paying members see the checkout CTA instead
-            of the inert banner. Paying members (premium/admin) see nothing
-            here since they already have access. */}
-        {!canAccess && (
-          <div className="mb-8">
-            <UpgradeToPremium />
-          </div>
-        )}
-
-        {/* Promotion countdown — entitled members who earned the free 30-day
-            Share Plus promotion see a countdown urging them to upgrade before
-            the free period (and 3-day grace) ends and stats are purged. */}
-        {canAccess && promo.show && !promo.loading && (
+        {/* Promotion countdown — members who earned the free 30-day Share
+            Plus promotion see a countdown urging them to upgrade before the
+            free period (and 3-day grace) ends and stats are purged. This
+            includes non-premium members who earned the promotion; they see
+            the banner instead of the generic upgrade card. */}
+        {promo.show && !promo.loading ? (
           <>
             <PromotionCountdownBanner
               daysLeft={promo.daysLeft}
@@ -312,6 +305,15 @@ function RepStatsPage() {
               </div>
             )}
           </>
+        ) : (
+          /* Generic upgrade CTA — non-paying members who haven't earned the
+             free promotion see the checkout card instead. Paying members
+             (premium/admin) see nothing here since they already have access. */
+          !canAccess && (
+            <div className="mb-8">
+              <UpgradeToPremium />
+            </div>
+          )
         )}
 
         {/* Overview cards */}
