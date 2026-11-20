@@ -35,6 +35,7 @@ export type SupportTicketRow = {
   authorName: string; // the user who submitted the ticket
   authorEmail: string;
   replyCount: number;
+  unreadReplyCount: number;
 };
 
 export type SupportReplyRow = {
@@ -152,6 +153,7 @@ export async function getAllSupportTickets(): Promise<SupportTicketRow[]> {
       authorName: nameById.get(r.user_id) ?? "Unknown",
       authorEmail: r.email,
       replyCount: replyCountByTicket.get(r.id) ?? 0,
+      unreadReplyCount: 0,
     }))
     .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
 }
@@ -371,7 +373,7 @@ export async function createSupportTicket(input: {
   return "ok";
 }
 
-/** Get the calling user's own tickets with reply counts. */
+/** Get the calling user's own tickets with reply counts and unread counts. */
 export async function getUserTickets(
   userId: string,
 ): Promise<SupportTicketRow[]> {
@@ -386,19 +388,52 @@ export async function getUserTickets(
   const repliesRes = ticketIds.length
     ? await admin
         .from("support_replies")
-        .select("ticket_id, author_role")
+        .select("id, ticket_id, author_role")
         .in("ticket_id", ticketIds)
-    : { data: [] as { ticket_id: string; author_role: string }[], error: null };
+    : {
+        data: [] as {
+          id: string;
+          ticket_id: string;
+          author_role: string;
+        }[],
+        error: null,
+      };
 
-  const replyCountByTicket = new Map<string, number>();
-  for (const r of (repliesRes.data ?? []) as {
+  const replies = (repliesRes.data ?? []) as {
+    id: string;
     ticket_id: string;
     author_role: string;
-  }[]) {
+  }[];
+
+  // Look up which admin replies the user has already read.
+  const adminReplyIds = replies
+    .filter((r) => r.author_role === "admin")
+    .map((r) => r.id);
+  const readsRes = adminReplyIds.length
+    ? await admin
+        .from("support_reply_reads")
+        .select("reply_id")
+        .eq("user_id", userId)
+        .in("reply_id", adminReplyIds)
+    : { data: [] as { reply_id: string }[], error: null };
+  const readReplyIds = new Set(
+    ((readsRes.data ?? []) as { reply_id: string }[]).map((r) => r.reply_id),
+  );
+
+  // Per-ticket total replies and unread admin replies.
+  const replyCountByTicket = new Map<string, number>();
+  const unreadAdminByTicket = new Map<string, number>();
+  for (const r of replies) {
     replyCountByTicket.set(
       r.ticket_id,
       (replyCountByTicket.get(r.ticket_id) ?? 0) + 1,
     );
+    if (r.author_role === "admin" && !readReplyIds.has(r.id)) {
+      unreadAdminByTicket.set(
+        r.ticket_id,
+        (unreadAdminByTicket.get(r.ticket_id) ?? 0) + 1,
+      );
+    }
   }
 
   const rows = (ticketsRes.data ?? []) as {
@@ -437,6 +472,7 @@ export async function getUserTickets(
         [r.first_name, r.last_name].filter(Boolean).join(" ") || "Unknown",
       authorEmail: r.email,
       replyCount: replyCountByTicket.get(r.id) ?? 0,
+      unreadReplyCount: unreadAdminByTicket.get(r.id) ?? 0,
     }))
     .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
 }
@@ -501,27 +537,45 @@ export async function markTicketRepliesRead(
  *  notification badge on the Messages link. */
 export async function getUnreadReplyCount(userId: string): Promise<number> {
   const admin = supabaseAdmin;
-  // All admin replies on the user's tickets.
+  // Get the user's ticket IDs.
+  const { data: ticketRows, error: ticketErr } = await admin
+    .from("support_tickets")
+    .select("id")
+    .eq("user_id", userId);
+  if (ticketErr || !ticketRows) return 0;
+  const ticketIds = new Set<string>(
+    (ticketRows as { id: string }[]).map((t) => t.id),
+  );
+  if (ticketIds.size === 0) return 0;
+
+  // Get all admin replies on the user's tickets.
   const { data: adminReplies, error } = await admin
     .from("support_replies")
     .select("id, ticket_id, author_role")
-    .eq("author_role", "admin");
-  if (error) return 0;
-  // Filter to replies on the user's tickets.
-  const ticketIds = new Set(
-    ((await admin.from("support_tickets").select("id").eq("user_id", userId))
-      .data ?? []) as { id: string }[],
-  );
-  const userReplyIds = (adminReplies ?? [])
-    .filter((r: { ticket_id: string }) => ticketIds.has(r as any))
-    .map((r: { id: string }) => r.id);
+    .eq("author_role", "admin")
+    .in("ticket_id", [...ticketIds]);
+  if (error || !adminReplies) return 0;
+
+  const userReplyIds = (
+    adminReplies as {
+      id: string;
+      ticket_id: string;
+      author_role: string;
+    }[]
+  )
+    .filter((r) => ticketIds.has(r.ticket_id))
+    .map((r) => r.id);
   if (userReplyIds.length === 0) return 0;
+
   // Count how many of those have a read row for this user.
   const { data: reads, error: readErr } = await admin
     .from("support_reply_reads")
     .select("reply_id")
     .eq("user_id", userId)
     .in("reply_id", userReplyIds);
-  if (readErr) return userReplyIds.length;
-  return userReplyIds.length - (reads ?? []).length;
+  if (readErr || !reads) return userReplyIds.length;
+  const readIds = new Set(
+    (reads as { reply_id: string }[]).map((r) => r.reply_id),
+  );
+  return userReplyIds.filter((id) => !readIds.has(id)).length;
 }

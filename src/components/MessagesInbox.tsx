@@ -59,11 +59,9 @@ export function MessagesInbox() {
     try {
       const data = await fetchTickets();
       setTickets(data);
-      // Count tickets with admin replies that the user hasn't read.
-      // We approximate unread by checking if any ticket has replies and
-      // isn't resolved — the exact read state is tracked server-side.
+      // Use the server-computed unreadReplyCount per ticket.
       setUnreadCount(
-        data.filter((t) => t.replyCount > 0 && t.status !== "resolved").length,
+        data.reduce((sum, t) => sum + (t.unreadReplyCount ?? 0), 0),
       );
     } catch {
       // Non-blocking
@@ -79,7 +77,19 @@ export function MessagesInbox() {
       setReplies(data);
       // Mark admin replies as read so the badge clears.
       await markRead({ data: { ticketId } });
-      setUnreadCount((prev) => Math.max(0, prev - 1));
+      // Recompute unread from the freshly-loaded tickets list.
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === ticketId ? { ...t, unreadReplyCount: 0 } : t,
+        ),
+      );
+      setUnreadCount((prev) =>
+        Math.max(
+          0,
+          prev -
+            (tickets.find((t) => t.id === ticketId)?.unreadReplyCount ?? 0),
+        ),
+      );
     } catch {
       // Non-blocking
     } finally {
@@ -153,10 +163,15 @@ export function MessagesInbox() {
                       }`}
                     >
                       <div className="mb-1 flex items-center justify-between gap-2">
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${style.className}`}
-                        >
-                          {style.label}
+                        <span className="flex items-center gap-1.5">
+                          {(t.unreadReplyCount ?? 0) > 0 && (
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+                          )}
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${style.className}`}
+                          >
+                            {style.label}
+                          </span>
                         </span>
                         <span className="text-[10px] text-muted-foreground">
                           {new Date(t.createdAt).toLocaleDateString()}
