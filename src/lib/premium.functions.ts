@@ -2,12 +2,19 @@
 // Protected by requireSupabaseAuth so the caller's identity is verified.
 //
 // Returns true if the signed-in member has either the 'premium' role (paying
-// subscriber) or the 'admin' role (admins always get full access). Used to
-// gate the Sharing Plus Link button and the My Share Stats page.
+// subscriber OR a promotion grant) or the 'admin' role (admins always get full
+// access). Used to gate the Sharing Plus Link button and the My Share Stats
+// page.
+//
+// getSubscriptionStatus — returns the member's full subscription + promotion
+// status so the profile Subscription tab can distinguish a paid Stripe
+// subscription (shows "Manage subscription") from a free 30-day promotion
+// grant (shows the free-period info + an upgrade button).
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { revokeExpiredPromotionPremium } from "./promotion.server";
+import { getSubscriptionStatusForUser } from "./premium.server";
 
 export const getIsPremium = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -37,4 +44,10 @@ export const getIsPremium = createServerFn({ method: "GET" })
     const isAdmin = !!adminRes.data && !adminRes.error;
 
     return isPremium || isAdmin;
+  });
+
+export const getSubscriptionStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    return getSubscriptionStatusForUser(context.userId);
   });

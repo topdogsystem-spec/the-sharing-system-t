@@ -13,6 +13,8 @@ import {
   Link2,
   CreditCard,
   Sparkles,
+  AlertTriangle,
+  Clock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -33,8 +35,9 @@ import {
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SiteHeader } from "@/components/SiteHeader";
-import { useIsPremium } from "@/hooks/useIsPremium";
+import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
 import { createPortalSession } from "@/lib/stripe-portal.functions";
+import { UpgradeToPremium } from "@/components/UpgradeToPremium";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   ssr: false,
@@ -75,8 +78,13 @@ function ProfilePage() {
   const navigate = useNavigate();
 
   // Premium subscription state
-  const { isPremium, loaded: premiumLoaded } = useIsPremium();
+  const {
+    loading: subLoading,
+    hasActiveSubscription,
+    promotion,
+  } = useSubscriptionStatus();
   const [portalLoading, setPortalLoading] = useState(false);
+  const [showUpgrade, setShowUpgrade] = useState(false);
   const getPortal = useServerFn(createPortalSession);
 
   const handleManageSubscription = async () => {
@@ -500,7 +508,14 @@ function ProfilePage() {
 
                   {/* ── Manage subscription tab ────────────────────────── */}
                   <TabsContent value="subscription" className="space-y-4">
-                    {premiumLoaded && isPremium ? (
+                    {subLoading ? (
+                      <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span className="text-sm">
+                          Loading your subscription…
+                        </span>
+                      </div>
+                    ) : hasActiveSubscription ? (
                       <div className="space-y-3">
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
@@ -530,14 +545,101 @@ function ProfilePage() {
                           Manage subscription
                         </Button>
                       </div>
+                    ) : promotion?.claimed && !promotion.purged ? (
+                      <div className="space-y-4">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <Sparkles className="h-4 w-4 text-primary" />
+                            <p className="text-sm font-medium">
+                              Free Share Plus — earned promotion
+                            </p>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            You earned {promotion.totalDays} days of Sharing
+                            System Plus for free by watching every video in the
+                            library.
+                          </p>
+                        </div>
+
+                        {promotion.graceActive ? (
+                          <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3">
+                            <div className="flex items-start gap-2">
+                              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                              <div className="space-y-1">
+                                <p className="text-sm font-semibold text-destructive">
+                                  Free period ended
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  Your free {promotion.totalDays} days are up.
+                                  You have{" "}
+                                  <span className="font-semibold text-foreground">
+                                    {promotion.graceDaysLeft}{" "}
+                                    {promotion.graceDaysLeft === 1
+                                      ? "day"
+                                      : "days"}
+                                  </span>{" "}
+                                  left to upgrade before your free-period share
+                                  stats are deleted.
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="rounded-lg border border-primary/30 bg-primary/10 p-3">
+                            <div className="flex items-start gap-2">
+                              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                              <div className="space-y-1">
+                                <p className="text-sm font-semibold text-primary">
+                                  {promotion.daysLeft}{" "}
+                                  {promotion.daysLeft === 1 ? "day" : "days"}{" "}
+                                  left
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  Out of {promotion.totalDays} total days.
+                                  Upgrade before the free period ends so you
+                                  don't lose access to your stats and the
+                                  Sharing Plus Link button.
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {showUpgrade ? (
+                          <UpgradeToPremium />
+                        ) : (
+                          <Button
+                            type="button"
+                            className="w-full"
+                            onClick={() => setShowUpgrade(true)}
+                          >
+                            <Sparkles className="mr-2 h-4 w-4" />
+                            Upgrade to Share Plus
+                          </Button>
+                        )}
+                      </div>
                     ) : (
                       <div className="space-y-3 rounded-lg border border-border bg-secondary/40 p-4 text-center">
                         <Sparkles className="mx-auto h-6 w-6 text-muted-foreground" />
                         <p className="text-sm text-muted-foreground">
-                          {premiumLoaded
-                            ? "You don't have an active Sharing System Plus subscription."
-                            : "Loading your subscription…"}
+                          You don't have an active Sharing System Plus
+                          subscription.
                         </p>
+                        {showUpgrade ? (
+                          <div className="pt-2">
+                            <UpgradeToPremium />
+                          </div>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => setShowUpgrade(true)}
+                          >
+                            <Sparkles className="mr-2 h-4 w-4" />
+                            Upgrade to Share Plus
+                          </Button>
+                        )}
                       </div>
                     )}
                   </TabsContent>
