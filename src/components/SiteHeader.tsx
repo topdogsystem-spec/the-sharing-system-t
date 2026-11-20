@@ -6,6 +6,7 @@ import { useIsPremium } from "@/hooks/useIsPremium";
 import { useViewAsMember } from "@/hooks/useViewAsMember";
 import { AnnouncementBell } from "@/components/AnnouncementBell";
 import { useUnreadMessages } from "@/hooks/useUnreadMessages";
+import { useAdminCounts } from "@/hooks/useAdminCounts";
 import { Switch } from "@/components/ui/switch";
 
 // Shared top navigation bar. Fixed at the top of the viewport. Shows the
@@ -16,6 +17,7 @@ export function SiteHeader() {
   const { isPremium } = useIsPremium();
   const { viewAsMember, setViewAsMember } = useViewAsMember();
   const unreadMessages = useUnreadMessages();
+  const { total: adminTotal } = useAdminCounts(isAdmin);
   // Stats link is visible to premium members and admins only.
   const canViewStats = isAdmin || isPremium;
 
@@ -38,10 +40,15 @@ export function SiteHeader() {
           {isAdmin && (
             <Link
               to="/admin"
-              className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
+              className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
             >
               <Shield className="h-4 w-4" />
               <span className="hidden sm:inline">Admin</span>
+              {adminTotal > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground ring-2 ring-white">
+                  {adminTotal > 9 ? "9+" : adminTotal}
+                </span>
+              )}
             </Link>
           )}
           {/* Admin-only "view as member" toggle. Lets an admin preview the
