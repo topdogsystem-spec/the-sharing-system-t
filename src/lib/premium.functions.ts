@@ -1,10 +1,13 @@
 // Premium entitlement check. Thin wrapper — the real work is a has_role RPC.
 // Protected by requireSupabaseAuth so the caller's identity is verified.
 //
-// Returns true if the signed-in member has either the 'premium' role (paying
-// subscriber OR a promotion grant) or the 'admin' role (admins always get full
-// access). Used to gate the Sharing Plus Link button and the My Share Stats
-// page.
+// Returns the signed-in member's premium-role and admin-role status
+// separately so the client hook can decide how "view as member" mode masks
+// them: the admin role is masked (so the owner previews the gated
+// experience), but the premium role (earned via subscription OR the 30-day
+// "watched all videos" promotion) is NOT masked — a member who earned the
+// promotion sees the Sharing Plus Link work even while an admin previews
+// the member layout.
 //
 // getSubscriptionStatus — returns the member's full subscription + promotion
 // status so the profile Subscription tab can distinguish a paid Stripe
@@ -28,7 +31,9 @@ export const getIsPremium = createServerFn({ method: "GET" })
     // so they revert to a non-premium member. No-op if no grant / still active.
     await revokeExpiredPromotionPremium(context.userId);
 
-    // Check both premium and admin roles. Admins always get access.
+    // Check both premium and admin roles separately. Admins always get
+    // access, but the client hook masks the admin role in "view as member"
+    // mode while keeping the premium role (promotion/subscription) visible.
     const [premiumRes, adminRes] = await Promise.all([
       admin.rpc("has_role", {
         _user_id: context.userId,
@@ -40,10 +45,10 @@ export const getIsPremium = createServerFn({ method: "GET" })
       }),
     ]);
 
-    const isPremium = !!premiumRes.data && !premiumRes.error;
-    const isAdmin = !!adminRes.data && !adminRes.error;
-
-    return isPremium || isAdmin;
+    return {
+      premium: !!premiumRes.data && !premiumRes.error,
+      admin: !!adminRes.data && !adminRes.error,
+    };
   });
 
 export const getSubscriptionStatus = createServerFn({ method: "GET" })
