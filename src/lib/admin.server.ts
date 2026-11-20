@@ -159,25 +159,39 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     watchedRes,
     premiumSubsRes,
     promotionGrantsRes,
-    sharePageEventsRes,
+    // Exact counts bypass the 1000-row default SELECT limit, so the overview
+    // totals stay accurate once an analytics table grows past 1,000 rows.
+    viewsCountRes,
+    favoritesCountRes,
+    reviewsCountRes,
+    copyClicksCountRes,
+    completionsCountRes,
+    sharePageViewsCountRes,
   ] = await Promise.all([
     admin
       .from("profiles")
       .select("id, first_name, last_name, phone, updated_at"),
     admin.from("sign_in_events").select("user_id, occurred_at"),
-    admin.from("video_views").select("youtube_id, video_name, category_badge"),
+    admin
+      .from("video_views")
+      .select("youtube_id, video_name, category_badge")
+      .limit(100000),
     admin
       .from("favorites")
-      .select("id, video_id, video_name, category_badge, user_id, created_at"),
+      .select("id, video_id, video_name, category_badge, user_id, created_at")
+      .limit(100000),
     admin
       .from("video_reviews")
-      .select("youtube_id, reviewer_name, rating, review, created_at"),
+      .select("youtube_id, reviewer_name, rating, review, created_at")
+      .limit(100000),
     admin
       .from("copy_link_clicks")
-      .select("youtube_id, video_name, category_badge, occurred_at"),
+      .select("youtube_id, video_name, category_badge, occurred_at")
+      .limit(100000),
     admin
       .from("video_completions")
-      .select("youtube_id, video_name, category_badge"),
+      .select("youtube_id, video_name, category_badge")
+      .limit(100000),
     admin.auth.admin.listUsers(),
     admin
       .from("agreement_acceptances")
@@ -185,10 +199,24 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     admin.from("watched_videos").select("user_id, video_id"),
     admin.from("premium_subscriptions").select("user_id, status"),
     admin.from("premium_promotion_grants").select("user_id, purged_at"),
-    // Prospect views: page views on shared links (sent to non-members).
+    // Exact counts for the overview totals (head: true returns no rows, so
+    // the 1000-row default limit never applies — the count is always exact).
+    admin
+      .from("video_views")
+      .select("youtube_id", { count: "exact", head: true }),
+    admin.from("favorites").select("id", { count: "exact", head: true }),
+    admin
+      .from("video_reviews")
+      .select("youtube_id", { count: "exact", head: true }),
+    admin
+      .from("copy_link_clicks")
+      .select("youtube_id", { count: "exact", head: true }),
+    admin
+      .from("video_completions")
+      .select("youtube_id", { count: "exact", head: true }),
     admin
       .from("share_page_events")
-      .select("event_type")
+      .select("event_type", { count: "exact", head: true })
       .eq("event_type", "view"),
   ]);
 
@@ -599,22 +627,25 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     })
     .sort((a, b) => b.sign_in_count - a.sign_in_count);
 
-  // Prospect views: page views on shared links (sent to non-members).
-  const totalSharePageViews = (
-    (sharePageEventsRes.data ?? []) as { event_type: string }[]
-  ).length;
+  // Prospect views: page views on shared links (sent to non-members). Use
+  // the exact count rather than the fetched row length, since the row fetch
+  // is still subject to PostgREST's default limit (now raised but still a
+  // ceiling). The head:true count query returns the true total.
+  const totalSharePageViews = sharePageViewsCountRes.count ?? 0;
 
   return {
     totals: {
       totalMembers,
       returningMembers,
       churnedMembers,
-      totalVideoViews: views.length,
+      // Use exact counts (head: true) so the overview totals are never
+      // capped by the PostgREST row limit.
+      totalVideoViews: viewsCountRes.count ?? 0,
       totalSharePageViews,
-      totalFavorites: favorites.length,
-      totalReviews: reviews.length,
-      totalCopyLinkClicks: copyClicks.length,
-      totalVideoCompletions: completions.length,
+      totalFavorites: favoritesCountRes.count ?? 0,
+      totalReviews: reviewsCountRes.count ?? 0,
+      totalCopyLinkClicks: copyClicksCountRes.count ?? 0,
+      totalVideoCompletions: completionsCountRes.count ?? 0,
     },
     topVideos,
     topCategories,
