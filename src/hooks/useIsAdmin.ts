@@ -9,8 +9,14 @@ import { useViewAsMember } from "@/hooks/useViewAsMember";
 // `isRealAdmin` is the un-overridden value (used to show the "view as
 // member" toggle). `isAdmin` is the EFFECTIVE value: false when an admin
 // has flipped on "view as member" mode so they see the member experience.
+//
+// `isSuperAdmin` is true only for the super_admin role — used to gate
+// owner-only controls (e.g. the "view as member" toggle). A super_admin
+// satisfies every admin check (the database has_role() function treats
+// super_admin as admin), so isAdmin/isRealAdmin are true for them too.
 export const useIsAdmin = () => {
   const [isRealAdmin, setIsRealAdmin] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const { viewAsMember } = useViewAsMember();
 
@@ -28,11 +34,11 @@ export const useIsAdmin = () => {
       const { data } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", user.id)
-        .eq("role", "admin")
-        .maybeSingle();
+        .eq("user_id", user.id);
       if (!active) return;
-      setIsRealAdmin(!!data);
+      const roles = (data ?? []).map((r) => r.role);
+      setIsRealAdmin(roles.includes("admin") || roles.includes("super_admin"));
+      setIsSuperAdmin(roles.includes("super_admin"));
       setLoaded(true);
     })();
     return () => {
@@ -40,5 +46,10 @@ export const useIsAdmin = () => {
     };
   }, []);
 
-  return { isAdmin: isRealAdmin && !viewAsMember, isRealAdmin, loaded };
+  return {
+    isAdmin: isRealAdmin && !viewAsMember,
+    isRealAdmin,
+    isSuperAdmin,
+    loaded,
+  };
 };

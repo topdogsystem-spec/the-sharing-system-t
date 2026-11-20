@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 // brand, an admin link (admins only), a My Profile link, and a Messages
 // link — matching the header used on the home page.
 export function SiteHeader() {
-  const { isAdmin, isRealAdmin } = useIsAdmin();
+  const { isAdmin, isSuperAdmin } = useIsAdmin();
   const { isPremium } = useIsPremium();
   const { viewAsMember, setViewAsMember } = useViewAsMember();
   const unreadMessages = useUnreadMessages();
@@ -51,12 +51,12 @@ export function SiteHeader() {
               )}
             </Link>
           )}
-          {/* Admin-only "view as member" toggle. Lets an admin preview the
-              exact experience a non-paying member sees (locked Sharing Plus
-              Link, no Admin link, upgrade checkout on stats). The toggle
-              itself keys off the real admin check so it stays visible when
-              the effective admin role is masked. */}
-          {isRealAdmin && (
+          {/* Super-admin-only "view as member" toggle. Lets the owner
+              preview the exact experience a non-paying member sees (locked
+              Sharing Plus Link, no Admin link, upgrade checkout on stats).
+              The toggle itself keys off the real super_admin check so it
+              stays visible when the effective admin role is masked. */}
+          {isSuperAdmin && (
             <label
               className="flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs font-medium text-primary cursor-pointer select-none"
               title={
