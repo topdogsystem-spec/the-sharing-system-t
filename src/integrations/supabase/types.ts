@@ -532,6 +532,7 @@ export type Database = {
           status: string
           subject: string
           updated_at: string
+          user_acknowledged: boolean
           user_id: string
         }
         Insert: {
@@ -546,6 +547,7 @@ export type Database = {
           status?: string
           subject: string
           updated_at?: string
+          user_acknowledged?: boolean
           user_id: string
         }
         Update: {
@@ -560,6 +562,7 @@ export type Database = {
           status?: string
           subject?: string
           updated_at?: string
+          user_acknowledged?: boolean
           user_id?: string
         }
         Relationships: []

@@ -36,6 +36,8 @@ export type SupportTicketRow = {
   authorEmail: string;
   replyCount: number;
   unreadReplyCount: number;
+  userAcknowledged: boolean; // member confirmed a resolved ticket (thumbs up)
+  userReplyCount?: number; // admin view: count of member follow-up replies
 };
 
 export type SupportReplyRow = {
@@ -106,6 +108,7 @@ export async function getAllSupportTickets(): Promise<SupportTicketRow[]> {
   }
 
   const replyCountByTicket = new Map<string, number>();
+  const userReplyCountByTicket = new Map<string, number>();
   for (const r of (repliesRes.data ?? []) as {
     ticket_id: string;
     author_role: string;
@@ -114,6 +117,12 @@ export async function getAllSupportTickets(): Promise<SupportTicketRow[]> {
       r.ticket_id,
       (replyCountByTicket.get(r.ticket_id) ?? 0) + 1,
     );
+    if (r.author_role === "user") {
+      userReplyCountByTicket.set(
+        r.ticket_id,
+        (userReplyCountByTicket.get(r.ticket_id) ?? 0) + 1,
+      );
+    }
   }
 
   const rows = (ticketsRes.data ?? []) as {
@@ -127,6 +136,7 @@ export async function getAllSupportTickets(): Promise<SupportTicketRow[]> {
     phone: string | null;
     status: string;
     assigned_to: string | null;
+    user_acknowledged: boolean | null;
     created_at: string;
     updated_at: string;
   }[];
@@ -154,6 +164,8 @@ export async function getAllSupportTickets(): Promise<SupportTicketRow[]> {
       authorEmail: r.email,
       replyCount: replyCountByTicket.get(r.id) ?? 0,
       unreadReplyCount: 0,
+      userAcknowledged: r.user_acknowledged ?? false,
+      userReplyCount: userReplyCountByTicket.get(r.id) ?? 0,
     }))
     .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
 }
@@ -485,6 +497,7 @@ export async function getUserTickets(
     phone: string | null;
     status: string;
     assigned_to: string | null;
+    user_acknowledged: boolean | null;
     created_at: string;
     updated_at: string;
   }[];
@@ -511,6 +524,7 @@ export async function getUserTickets(
       authorEmail: r.email,
       replyCount: replyCountByTicket.get(r.id) ?? 0,
       unreadReplyCount: unreadAdminByTicket.get(r.id) ?? 0,
+      userAcknowledged: r.user_acknowledged ?? false,
     }))
     .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
 }

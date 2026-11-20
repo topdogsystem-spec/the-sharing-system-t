@@ -8,12 +8,16 @@ import {
   CheckCircle2,
   Loader2,
   Mail,
+  ThumbsUp,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import {
   getMyTickets,
   getMyTicketReplies,
   markMyRepliesRead,
+  userReplyToTicket,
+  userAcknowledgeTicket,
 } from "@/lib/support.functions";
 import type {
   SupportTicketRow,
@@ -50,16 +54,20 @@ export function MessagesInbox() {
   const [loading, setLoading] = useState(true);
   const [loadingReplies, setLoadingReplies] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [replyBody, setReplyBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const [acknowledging, setAcknowledging] = useState(false);
 
   const fetchTickets = useServerFn(getMyTickets);
   const fetchReplies = useServerFn(getMyTicketReplies);
   const markRead = useServerFn(markMyRepliesRead);
+  const postReply = useServerFn(userReplyToTicket);
+  const acknowledge = useServerFn(userAcknowledgeTicket);
 
   const loadTickets = async () => {
     try {
       const data = await fetchTickets();
       setTickets(data);
-      // Use the server-computed unreadReplyCount per ticket.
       setUnreadCount(
         data.reduce((sum, t) => sum + (t.unreadReplyCount ?? 0), 0),
       );
@@ -75,9 +83,7 @@ export function MessagesInbox() {
     try {
       const data = await fetchReplies({ data: { ticketId } });
       setReplies(data);
-      // Mark admin replies as read so the badge clears.
       await markRead({ data: { ticketId } });
-      // Recompute unread from the freshly-loaded tickets list.
       setTickets((prev) =>
         prev.map((t) =>
           t.id === ticketId ? { ...t, unreadReplyCount: 0 } : t,
@@ -108,6 +114,38 @@ export function MessagesInbox() {
   }, [selectedTicketId]);
 
   const selectedTicket = tickets.find((t) => t.id === selectedTicketId);
+
+  const handleSendReply = async () => {
+    if (!selectedTicketId || !replyBody.trim()) return;
+    setSending(true);
+    try {
+      await postReply({
+        data: { ticketId: selectedTicketId, body: replyBody.trim() },
+      });
+      setReplyBody("");
+      await loadReplies(selectedTicketId);
+      await loadTickets();
+      toast.success("Reply sent.");
+    } catch {
+      toast.error("Could not send reply.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleAcknowledge = async () => {
+    if (!selectedTicketId) return;
+    setAcknowledging(true);
+    try {
+      await acknowledge({ data: { ticketId: selectedTicketId } });
+      await loadTickets();
+      toast.success("Thanks for confirming!");
+    } catch {
+      toast.error("Could not acknowledge ticket.");
+    } finally {
+      setAcknowledging(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background font-sans">
@@ -172,6 +210,14 @@ export function MessagesInbox() {
                           >
                             {style.label}
                           </span>
+                          {t.userAcknowledged && (
+                            <span
+                              title="You confirmed this is resolved"
+                              className="flex items-center gap-0.5 text-[10px] font-medium text-green-600"
+                            >
+                              <ThumbsUp className="h-3 w-3" />
+                            </span>
+                          )}
                         </span>
                         <span className="text-[10px] text-muted-foreground">
                           {new Date(t.createdAt).toLocaleDateString()}
@@ -273,18 +319,95 @@ export function MessagesInbox() {
                   )}
                 </div>
 
-                {/* Info footer */}
+                {/* Reply composer or acknowledge / resolved footer */}
                 {selectedTicket.status === "resolved" ? (
-                  <div className="border-t border-border p-3 text-center text-xs text-muted-foreground">
-                    <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-green-600" />
-                    This ticket is resolved. Need more help? Use Contact Us to
-                    start a new one.
+                  <div className="border-t border-border p-3">
+                    {selectedTicket.userAcknowledged ? (
+                      <div className="flex items-center justify-center gap-2 py-2 text-center text-xs text-green-600">
+                        <CheckCircle2 className="h-4 w-4" />
+                        You confirmed this is resolved.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <p className="text-center text-xs text-muted-foreground">
+                          An admin marked this as resolved. If you still need
+                          help, send a follow-up below.
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={handleAcknowledge}
+                            disabled={acknowledging}
+                            className="gap-1.5"
+                          >
+                            {acknowledging ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <ThumbsUp className="h-4 w-4" />
+                            )}
+                            Looks good
+                          </Button>
+                          <div className="flex flex-1 gap-2">
+                            <Textarea
+                              value={replyBody}
+                              onChange={(e) => setReplyBody(e.target.value)}
+                              placeholder="Still need help? Type a follow-up…"
+                              className="min-h-[40px] flex-1 resize-none text-sm"
+                              onKeyDown={(e) => {
+                                if (
+                                  e.key === "Enter" &&
+                                  (e.metaKey || e.ctrlKey)
+                                ) {
+                                  void handleSendReply();
+                                }
+                              }}
+                            />
+                            <Button
+                              size="sm"
+                              onClick={handleSendReply}
+                              disabled={sending || !replyBody.trim()}
+                              className="shrink-0"
+                            >
+                              {sending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Send className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : (
-                  <div className="border-t border-border p-3 text-center text-xs text-muted-foreground">
-                    <Clock className="mr-1 inline h-3.5 w-3.5" />
-                    An admin will reply here. You'll see a notification badge
-                    when they do.
+                  <div className="border-t border-border p-3">
+                    <Textarea
+                      value={replyBody}
+                      onChange={(e) => setReplyBody(e.target.value)}
+                      placeholder="Type a reply…"
+                      className="mb-2 min-h-[60px] resize-none text-sm"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                          void handleSendReply();
+                        }
+                      }}
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        size="sm"
+                        onClick={handleSendReply}
+                        disabled={sending || !replyBody.trim()}
+                        className="gap-1.5"
+                      >
+                        {sending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="h-4 w-4" />
+                        )}
+                        Send Reply
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>

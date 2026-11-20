@@ -30,6 +30,7 @@ import {
   type AdminChatMessageRow,
   type SupportTicketStatus,
 } from "./support.server";
+import { addUserReply, acknowledgeTicket } from "./support-user.server";
 
 // ---------------------------------------------------------------------------
 // PUBLIC — create a support ticket from the Contact Us form.
@@ -302,3 +303,29 @@ export type {
   AdminChatMessageRow,
   SupportTicketStatus,
 };
+
+// ---------------------------------------------------------------------------
+// USER — member follow-up reply + thumbs-up acknowledge.
+// Both scoped to the caller's user_id.
+// ---------------------------------------------------------------------------
+
+export const userReplyToTicket = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        ticketId: z.string().uuid(),
+        body: z.string().min(1).max(5000),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    return addUserReply(context.userId, data.ticketId, data.body);
+  });
+
+export const userAcknowledgeTicket = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) => z.object({ ticketId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    return acknowledgeTicket(context.userId, data.ticketId);
+  });

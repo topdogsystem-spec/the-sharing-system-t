@@ -9,6 +9,7 @@ import {
   Inbox,
   Loader2,
   X,
+  ThumbsUp,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -362,6 +363,15 @@ export function AdminSupportPortal({
                                   {t.assignedToName}
                                 </span>
                               )}
+                              {t.userAcknowledged && (
+                                <span
+                                  title="Member confirmed resolved"
+                                  className="flex items-center gap-0.5 rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-medium text-green-700"
+                                >
+                                  <ThumbsUp className="h-3 w-3" />
+                                  Acknowledged
+                                </span>
+                              )}
                             </span>
                             <span className="text-[10px] text-muted-foreground">
                               {new Date(t.createdAt).toLocaleDateString()}
@@ -373,12 +383,20 @@ export function AdminSupportPortal({
                           <p className="truncate text-xs text-muted-foreground">
                             {t.authorName} · {t.authorEmail}
                           </p>
-                          {t.replyCount > 0 && (
-                            <p className="mt-1 text-[10px] text-muted-foreground">
-                              {t.replyCount} repl
-                              {t.replyCount !== 1 ? "ies" : "y"}
-                            </p>
-                          )}
+                          <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
+                            {t.replyCount > 0 && (
+                              <span>
+                                {t.replyCount} repl
+                                {t.replyCount !== 1 ? "ies" : "y"}
+                              </span>
+                            )}
+                            {(t.userReplyCount ?? 0) > 0 && (
+                              <span className="text-primary">
+                                · {t.userReplyCount} member follow-up
+                                {(t.userReplyCount ?? 0) !== 1 ? "s" : ""}
+                              </span>
+                            )}
+                          </div>
                         </button>
                       );
                     })}
@@ -419,6 +437,15 @@ export function AdminSupportPortal({
                           >
                             {STATUS_STYLES[selectedTicket.status].label}
                           </span>
+                          {selectedTicket.userAcknowledged && (
+                            <span
+                              title="Member confirmed resolved"
+                              className="flex items-center gap-0.5 rounded bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700"
+                            >
+                              <ThumbsUp className="h-3 w-3" />
+                              Acknowledged
+                            </span>
+                          )}
                           <button
                             onClick={() => handleDelete(selectedTicket.id)}
                             className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
