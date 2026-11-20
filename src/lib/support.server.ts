@@ -47,6 +47,7 @@ export type SupportReplyRow = {
   authorRole: "admin" | "user";
   authorName: string;
   body: string;
+  isResolution: boolean;
   createdAt: string;
 };
 
@@ -178,7 +179,9 @@ export async function getTicketReplies(
   const [repliesRes, profilesRes] = await Promise.all([
     admin
       .from("support_replies")
-      .select("id, ticket_id, author_id, author_role, body, created_at")
+      .select(
+        "id, ticket_id, author_id, author_role, body, is_resolution, created_at",
+      )
       .eq("ticket_id", ticketId)
       .order("created_at", { ascending: true }),
     admin.from("profiles").select("id, first_name, last_name"),
@@ -199,6 +202,7 @@ export async function getTicketReplies(
     author_id: string;
     author_role: string;
     body: string;
+    is_resolution: boolean | null;
     created_at: string;
   }[];
   return rows.map((r) => ({
@@ -209,6 +213,7 @@ export async function getTicketReplies(
       "admin" | "user",
     authorName: nameById.get(r.author_id) ?? "Unknown",
     body: r.body,
+    isResolution: r.is_resolution ?? false,
     createdAt: r.created_at,
   }));
 }
@@ -237,6 +242,7 @@ export async function addAdminReply(
     author_id: adminId,
     author_role: "admin",
     body,
+    is_resolution: newStatus === "resolved",
   });
   if (replyErr) throw new Error("Could not post reply");
 

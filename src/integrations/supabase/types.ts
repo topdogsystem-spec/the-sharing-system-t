@@ -465,6 +465,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          is_resolution: boolean
           ticket_id: string
         }
         Insert: {
@@ -473,6 +474,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          is_resolution?: boolean
           ticket_id: string
         }
         Update: {
@@ -481,6 +483,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          is_resolution?: boolean
           ticket_id?: string
         }
         Relationships: [

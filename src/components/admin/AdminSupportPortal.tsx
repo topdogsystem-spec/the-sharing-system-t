@@ -501,8 +501,7 @@ export function AdminSupportPortal({
                         </div>
                       ) : (
                         replies.map((r) => {
-                          const isResolution = r.body === "Marked as resolved.";
-                          if (isResolution) {
+                          if (r.isResolution) {
                             return (
                               <div key={r.id} className="flex justify-center">
                                 <div className="flex max-w-[90%] flex-col items-center rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-center text-sm text-green-700">
