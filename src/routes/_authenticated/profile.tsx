@@ -22,6 +22,7 @@ import { useServerFn } from "@tanstack/react-start";
 
 import { supabase } from "@/integrations/supabase/client";
 import { trackSignup } from "@/lib/tracking";
+import { formatPhone, normalizePhone } from "@/lib/phone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -126,7 +127,7 @@ function ProfilePage() {
         if (data) {
           setFirstName(data.first_name ?? "");
           setLastName(data.last_name ?? "");
-          setPhone(data.phone ?? "");
+          setPhone(formatPhone(data.phone));
           setSmsConsent(data.sms_consent ?? false);
           setAffiliateId(data.affiliate_id ?? "");
         }
@@ -158,7 +159,7 @@ function ProfilePage() {
         id: user.id,
         first_name: firstName.trim(),
         last_name: lastName.trim(),
-        phone: phone.trim() || null,
+        phone: normalizePhone(phone) || null,
         sms_consent: smsConsent,
         affiliate_id: affiliateId.trim() || null,
       });
@@ -169,7 +170,7 @@ function ProfilePage() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: user.email ?? "",
-        phone: phone.trim(),
+        phone: normalizePhone(phone),
         smsConsent,
       });
 
@@ -326,7 +327,10 @@ function ProfilePage() {
                             autoComplete="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            placeholder="(555) 123-4567"
+                            onBlur={(e) =>
+                              setPhone(formatPhone(e.target.value))
+                            }
+                            placeholder="555-123-4567"
                             className="pl-9"
                           />
                         </div>

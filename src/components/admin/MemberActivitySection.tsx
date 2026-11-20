@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import type { AdminDashboardData } from "@/lib/admin.server";
+import { formatPhone } from "@/lib/phone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -226,7 +227,7 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                               href={`tel:${m.phone.replace(/[^+\d]/g, "")}`}
                               className="text-primary hover:underline"
                             >
-                              {m.phone}
+                              {formatPhone(m.phone)}
                             </a>
                           ) : (
                             "—"
