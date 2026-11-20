@@ -361,7 +361,7 @@ export const VideoCard = ({
                 : "No reviews yet"}
             </button>
           </div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center justify-center gap-8 mb-1.5">
             <label
               className={`flex items-center gap-2 text-xs select-none ${
                 hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
