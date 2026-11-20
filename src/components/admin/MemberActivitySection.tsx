@@ -209,10 +209,28 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                           {m.first_name} {m.last_name}
                         </td>
                         <td className="py-2 pr-4 text-muted-foreground">
-                          {m.email}
+                          {m.email ? (
+                            <a
+                              href={`mailto:${m.email}`}
+                              className="text-primary hover:underline"
+                            >
+                              {m.email}
+                            </a>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="py-2 pr-4 text-muted-foreground">
-                          {m.phone || "—"}
+                          {m.phone ? (
+                            <a
+                              href={`tel:${m.phone.replace(/[^+\d]/g, "")}`}
+                              className="text-primary hover:underline"
+                            >
+                              {m.phone}
+                            </a>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="py-2 pr-4 tabular-nums">
                           {m.sign_in_count}
