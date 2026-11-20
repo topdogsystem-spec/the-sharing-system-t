@@ -38,6 +38,7 @@ import {
 // CRM tracking event (existing behavior) and skips ticket creation.
 // ---------------------------------------------------------------------------
 export const createSupportTicket = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .validator((data) =>
     z
       .object({
@@ -51,17 +52,10 @@ export const createSupportTicket = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    // The ContactForm runs in the browser and only calls this when the
-    // user is signed in. The auth middleware attaches context.userId when
-    // present, but this is a public fn — we can't require it. Instead,
-    // read the session from the browser client inside the form and pass
-    // the userId as part of the data. We'll accept it via context if the
-    // middleware ran, otherwise the form passes it explicitly.
-    const userId = (context as { userId?: string } | undefined)?.userId;
-    if (!userId) {
-      // No signed-in user — the form should have skipped this call.
-      throw new Error("Not authenticated");
-    }
+    // requireSupabaseAuth attaches context.userId for the signed-in caller.
+    // The ContactForm only invokes this when a session exists, so the
+    // middleware guarantees a valid user_id for the ticket.
+    const userId = context.userId;
     await createTicket({
       userId,
       email: data.email,
