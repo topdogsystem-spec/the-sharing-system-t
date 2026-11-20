@@ -28,6 +28,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { MessageBody } from "@/components/MessageBody";
 
 const STATUS_STYLES: Record<
   SupportTicketStatus,
@@ -296,9 +297,11 @@ export function MessagesInbox() {
                           <div key={r.id} className="flex justify-center">
                             <div className="flex max-w-[90%] flex-col items-center rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-center text-sm text-green-700">
                               <CheckCircle2 className="mb-1 h-4 w-4 text-green-600" />
-                              <p className="whitespace-pre-wrap font-medium">
-                                {r.body}
-                              </p>
+                              <MessageBody
+                                body={r.body}
+                                allowHtml
+                                className="font-medium"
+                              />
                               <p className="mt-1 text-[10px] text-green-600/70">
                                 {new Date(r.createdAt).toLocaleString()}
                               </p>
@@ -327,7 +330,10 @@ export function MessagesInbox() {
                                 ? `Admin · ${r.authorName}`
                                 : "You"}
                             </p>
-                            <p className="whitespace-pre-wrap">{r.body}</p>
+                            <MessageBody
+                              body={r.body}
+                              allowHtml={r.authorRole === "admin"}
+                            />
                             <p className="mt-1 text-[10px] opacity-60">
                               {new Date(r.createdAt).toLocaleString()}
                             </p>

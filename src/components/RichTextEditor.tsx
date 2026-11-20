@@ -101,10 +101,12 @@ export function RichTextEditor({
   value,
   onChange,
   placeholder = "Write your announcement…",
+  compact = false,
 }: {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
+  compact?: boolean;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -137,8 +139,9 @@ export function RichTextEditor({
     content: value || "",
     editorProps: {
       attributes: {
-        class:
-          "prose prose-sm max-w-none min-h-[220px] focus:outline-none px-4 py-3 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg",
+        class: `prose prose-sm max-w-none ${
+          compact ? "min-h-[100px]" : "min-h-[220px]"
+        } focus:outline-none px-4 py-3 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg`,
       },
     },
     onUpdate: ({ editor }) => {

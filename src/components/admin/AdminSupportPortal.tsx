@@ -32,7 +32,8 @@ import type {
 } from "@/lib/support.functions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/RichTextEditor";
+import { MessageBody } from "@/components/MessageBody";
 import {
   Select,
   SelectContent,
@@ -66,6 +67,11 @@ const STATUS_STYLES: Record<
 // redundant noise on the ticket subject. Strip it for display.
 const cleanSubject = (s: string) =>
   s.replace(/^Contact Us\s*[—-]\s*/i, "").trim() || s;
+
+// The rich-text editor emits HTML; an "empty" draft is still a non-empty
+// string like "<p></p>", so strip tags before checking for content.
+const isHtmlEmpty = (html: string) =>
+  html.replace(/<[^>]*>/g, "").trim().length === 0;
 
 export function AdminSupportPortal({
   initialUnreadChat = 0,
@@ -165,7 +171,7 @@ export function AdminSupportPortal({
   }, [chatMessages]);
 
   const handleSendReply = async () => {
-    if (!selectedTicketId || !replyBody.trim()) return;
+    if (!selectedTicketId || isHtmlEmpty(replyBody)) return;
     setSending(true);
     try {
       await postReply({
@@ -192,7 +198,7 @@ export function AdminSupportPortal({
       await postReply({
         data: {
           ticketId: selectedTicketId,
-          body: replyBody.trim() || "Marked as resolved.",
+          body: isHtmlEmpty(replyBody) ? "Marked as resolved." : replyBody,
           newStatus: "resolved",
         },
       });
@@ -238,7 +244,7 @@ export function AdminSupportPortal({
   };
 
   const handleSendChat = async () => {
-    if (!chatBody.trim()) return;
+    if (isHtmlEmpty(chatBody)) return;
     setSendingChat(true);
     try {
       await postChat({ data: { body: chatBody.trim() } });
@@ -506,9 +512,11 @@ export function AdminSupportPortal({
                               <div key={r.id} className="flex justify-center">
                                 <div className="flex max-w-[90%] flex-col items-center rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-center text-sm text-green-700">
                                   <CheckCircle2 className="mb-1 h-4 w-4 text-green-600" />
-                                  <p className="whitespace-pre-wrap font-medium">
-                                    {r.body}
-                                  </p>
+                                  <MessageBody
+                                    body={r.body}
+                                    allowHtml
+                                    className="font-medium"
+                                  />
                                   <p className="mt-1 text-[10px] text-green-600/70">
                                     {new Date(r.createdAt).toLocaleString()}
                                   </p>
@@ -535,7 +543,10 @@ export function AdminSupportPortal({
                                 <p className="mb-1 text-[10px] font-medium opacity-70">
                                   {r.authorName}
                                 </p>
-                                <p className="whitespace-pre-wrap">{r.body}</p>
+                                <MessageBody
+                                  body={r.body}
+                                  allowHtml={r.authorRole === "admin"}
+                                />
                                 <p className="mt-1 text-[10px] opacity-60">
                                   {new Date(r.createdAt).toLocaleString()}
                                 </p>
@@ -548,17 +559,14 @@ export function AdminSupportPortal({
 
                     {/* Reply composer */}
                     <div className="border-t border-border p-3">
-                      <Textarea
-                        value={replyBody}
-                        onChange={(e) => setReplyBody(e.target.value)}
-                        placeholder="Type your reply…"
-                        className="mb-2 min-h-[60px] resize-none text-sm"
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                            void handleSendReply();
-                          }
-                        }}
-                      />
+                      <div className="mb-2">
+                        <RichTextEditor
+                          value={replyBody}
+                          onChange={setReplyBody}
+                          placeholder="Type your reply…"
+                          compact
+                        />
+                      </div>
                       <div className="flex items-center justify-between gap-2">
                         {selectedTicket.status !== "resolved" ? (
                           <Button
@@ -579,7 +587,7 @@ export function AdminSupportPortal({
                         <Button
                           size="sm"
                           onClick={handleSendReply}
-                          disabled={sending || !replyBody.trim()}
+                          disabled={sending || isHtmlEmpty(replyBody)}
                           className="gap-1.5"
                         >
                           {sending ? (
@@ -619,7 +627,7 @@ export function AdminSupportPortal({
                         <p className="mb-1 text-[10px] font-medium text-muted-foreground">
                           {m.authorName}
                         </p>
-                        <p className="whitespace-pre-wrap">{m.body}</p>
+                        <MessageBody body={m.body} allowHtml />
                         <p className="mt-1 text-[10px] text-muted-foreground/60">
                           {new Date(m.createdAt).toLocaleString()}
                         </p>
@@ -630,24 +638,19 @@ export function AdminSupportPortal({
                 <div ref={chatEndRef} />
               </div>
               <div className="border-t border-border p-3">
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={chatBody}
-                    onChange={(e) => setChatBody(e.target.value)}
-                    placeholder="Message other admins…"
-                    className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        void handleSendChat();
-                      }
-                    }}
-                  />
+                <div className="flex items-start gap-2">
+                  <div className="flex-1">
+                    <RichTextEditor
+                      value={chatBody}
+                      onChange={setChatBody}
+                      placeholder="Message other admins…"
+                      compact
+                    />
+                  </div>
                   <Button
                     size="sm"
                     onClick={handleSendChat}
-                    disabled={sendingChat || !chatBody.trim()}
+                    disabled={sendingChat || isHtmlEmpty(chatBody)}
                     className="gap-1.5"
                   >
                     {sendingChat ? (
