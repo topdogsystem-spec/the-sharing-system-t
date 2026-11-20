@@ -12,7 +12,12 @@ export function normalizePhone(input: string | null | undefined): string {
     const digits = trimmed.replace(/[^\d]/g, "");
     return `+${digits}`;
   }
-  return trimmed.replace(/[^\d]/g, "");
+  const digits = trimmed.replace(/[^\d]/g, "");
+  // Strip a leading US country code "1" when followed by a full 10-digit number.
+  if (digits.length === 11 && digits.startsWith("1")) {
+    return digits.slice(1);
+  }
+  return digits;
 }
 
 /**
