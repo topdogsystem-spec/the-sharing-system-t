@@ -199,9 +199,9 @@ export function AdminChatTab({
   };
 
   return (
-    <div className="flex h-[500px] flex-col rounded-lg border border-border">
+    <div className="flex h-[70vh] flex-col rounded-lg border border-border sm:h-[500px]">
       {/* Color picker + unread badge header */}
-      <div className="flex items-center justify-between border-b border-border px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
         <span className="text-xs font-medium text-muted-foreground">
           Admin Chat
         </span>
@@ -439,7 +439,7 @@ export function AdminChatTab({
 
       {/* Composer */}
       <div className="border-t border-border p-3">
-        <div className="flex items-start gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
           <div className="flex-1">
             <RichTextEditor
               value={chatBody}

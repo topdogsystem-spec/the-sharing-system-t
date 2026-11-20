@@ -277,7 +277,7 @@ export function AdminSupportPortal({
 
           {/* TICKETS TAB */}
           <TabsContent value="tickets">
-            <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+            <div className="grid gap-4 lg:grid-cols-[320px_1fr] max-lg:grid-cols-1">
               {/* Ticket list */}
               <div className="space-y-3">
                 <div className="flex gap-2">
@@ -315,7 +315,7 @@ export function AdminSupportPortal({
                     No tickets.
                   </p>
                 ) : (
-                  <div className="max-h-[500px] space-y-2 overflow-y-auto pr-1">
+                  <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1 lg:max-h-[500px]">
                     {filteredTickets.map((t) => {
                       const style = STATUS_STYLES[t.status];
                       const isSelected = t.id === selectedTicketId;
@@ -391,9 +391,9 @@ export function AdminSupportPortal({
               </div>
 
               {/* Ticket detail + reply */}
-              <div className="rounded-lg border border-border">
+              <div className="rounded-lg border border-border max-lg:min-h-[300px]">
                 {!selectedTicket ? (
-                  <div className="flex h-full min-h-[400px] flex-col items-center justify-center text-center text-muted-foreground">
+                  <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center text-muted-foreground lg:min-h-[400px]">
                     <Inbox className="mb-3 h-10 w-10" />
                     <p className="text-sm">
                       Select a ticket to view the conversation.
@@ -403,7 +403,7 @@ export function AdminSupportPortal({
                   <div className="flex h-full flex-col">
                     {/* Header */}
                     <div className="border-b border-border p-4">
-                      <div className="mb-2 flex items-start justify-between gap-2">
+                      <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
                         <div>
                           <h3 className="font-heading text-base font-semibold">
                             {cleanSubject(selectedTicket.subject)}
@@ -415,7 +415,7 @@ export function AdminSupportPortal({
                               ` · ${selectedTicket.phone}`}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={`rounded px-2 py-0.5 text-[10px] font-medium ${
                               STATUS_STYLES[selectedTicket.status].className
@@ -455,7 +455,7 @@ export function AdminSupportPortal({
                         </div>
                       </div>
                       {/* Assign dropdown */}
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <UserCog className="h-3.5 w-3.5 text-muted-foreground" />
                         <Select
                           value={selectedTicket.assignedTo ?? "unassigned"}
@@ -493,7 +493,7 @@ export function AdminSupportPortal({
                     </div>
 
                     {/* Replies */}
-                    <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                    <div className="flex-1 space-y-3 overflow-y-auto p-4 max-h-[50vh] lg:max-h-none">
                       {loadingReplies ? (
                         <div className="flex justify-center py-4">
                           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -653,7 +653,7 @@ export function AdminSupportPortal({
                           compact
                         />
                       </div>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
                         {selectedTicket.status !== "resolved" ? (
                           <Button
                             size="sm"
