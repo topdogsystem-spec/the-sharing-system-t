@@ -561,16 +561,22 @@ export function AdminSupportPortal({
                         }}
                       />
                       <div className="flex items-center justify-between gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={handleResolve}
-                          disabled={sending}
-                          className="gap-1.5"
-                        >
-                          <CheckCircle2 className="h-4 w-4" />
-                          Mark as Resolved
-                        </Button>
+                        {selectedTicket.status !== "resolved" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={handleResolve}
+                            disabled={sending}
+                            className="gap-1.5"
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                            Mark as Resolved
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            Ticket is resolved.
+                          </span>
+                        )}
                         <Button
                           size="sm"
                           onClick={handleSendReply}

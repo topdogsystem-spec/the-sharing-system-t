@@ -214,7 +214,8 @@ export async function getTicketReplies(
 }
 
 /** Insert an admin reply, bump ticket updated_at, and mark ticket as
- *  assigned/resolved as appropriate. */
+ *  assigned/resolved as appropriate. Never re-resolves an already-resolved
+ *  ticket (the UI hides the button, but the server guards too). */
 export async function addAdminReply(
   adminId: string,
   ticketId: string,
@@ -222,6 +223,15 @@ export async function addAdminReply(
   newStatus?: SupportTicketStatus,
 ): Promise<boolean> {
   const admin = supabaseAdmin;
+
+  // Read current status so we don't re-resolve a resolved ticket.
+  const { data: ticket, error: readErr } = await admin
+    .from("support_tickets")
+    .select("status")
+    .eq("id", ticketId)
+    .maybeSingle();
+  if (readErr || !ticket) throw new Error("Ticket not found");
+
   const { error: replyErr } = await admin.from("support_replies").insert({
     ticket_id: ticketId,
     author_id: adminId,
@@ -235,9 +245,9 @@ export async function addAdminReply(
     status?: string;
     assigned_to?: string;
   } = { updated_at: new Date().toISOString() };
-  if (newStatus === "resolved") {
+  if (newStatus === "resolved" && ticket.status !== "resolved") {
     update.status = "resolved";
-  } else {
+  } else if (ticket.status !== "resolved") {
     // Auto-assign to the replying admin if not already assigned.
     update.status = "assigned";
     update.assigned_to = adminId;

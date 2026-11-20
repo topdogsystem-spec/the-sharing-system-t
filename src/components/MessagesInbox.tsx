@@ -290,32 +290,52 @@ export function MessagesInbox() {
                       No replies yet. An admin will respond soon.
                     </p>
                   ) : (
-                    replies.map((r) => (
-                      <div
-                        key={r.id}
-                        className={`flex flex-col ${
-                          r.authorRole === "admin" ? "items-start" : "items-end"
-                        }`}
-                      >
+                    replies.map((r) => {
+                      const isResolution = r.body === "Marked as resolved.";
+                      if (isResolution) {
+                        return (
+                          <div key={r.id} className="flex justify-center">
+                            <div className="flex max-w-[90%] flex-col items-center rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-center text-sm text-green-700">
+                              <CheckCircle2 className="mb-1 h-4 w-4 text-green-600" />
+                              <p className="whitespace-pre-wrap font-medium">
+                                {r.body}
+                              </p>
+                              <p className="mt-1 text-[10px] text-green-600/70">
+                                {new Date(r.createdAt).toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      }
+                      return (
                         <div
-                          className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                          key={r.id}
+                          className={`flex flex-col ${
                             r.authorRole === "admin"
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-muted"
+                              ? "items-start"
+                              : "items-end"
                           }`}
                         >
-                          <p className="mb-1 text-[10px] font-medium opacity-70">
-                            {r.authorRole === "admin"
-                              ? `Admin · ${r.authorName}`
-                              : "You"}
-                          </p>
-                          <p className="whitespace-pre-wrap">{r.body}</p>
-                          <p className="mt-1 text-[10px] opacity-60">
-                            {new Date(r.createdAt).toLocaleString()}
-                          </p>
+                          <div
+                            className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                              r.authorRole === "admin"
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-muted"
+                            }`}
+                          >
+                            <p className="mb-1 text-[10px] font-medium opacity-70">
+                              {r.authorRole === "admin"
+                                ? `Admin · ${r.authorName}`
+                                : "You"}
+                            </p>
+                            <p className="whitespace-pre-wrap">{r.body}</p>
+                            <p className="mt-1 text-[10px] opacity-60">
+                              {new Date(r.createdAt).toLocaleString()}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
 
@@ -323,9 +343,13 @@ export function MessagesInbox() {
                 {selectedTicket.status === "resolved" ? (
                   <div className="border-t border-border p-3">
                     {selectedTicket.userAcknowledged ? (
-                      <div className="flex items-center justify-center gap-2 py-2 text-center text-xs text-green-600">
-                        <CheckCircle2 className="h-4 w-4" />
-                        You confirmed this is resolved.
+                      <div className="flex justify-center py-2">
+                        <div className="flex max-w-[90%] flex-col items-center rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-center text-sm text-green-700">
+                          <CheckCircle2 className="mb-1 h-4 w-4 text-green-600" />
+                          <p className="font-medium">
+                            You confirmed this is resolved.
+                          </p>
+                        </div>
                       </div>
                     ) : (
                       <div className="space-y-3">
