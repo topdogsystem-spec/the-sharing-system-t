@@ -31,7 +31,16 @@ const computeTimeLeft = (): TimeLeft => {
   return { days, hours, minutes, seconds };
 };
 
-export const PromotionBanner = ({ watched }: { watched: Set<string> }) => {
+export const PromotionBanner = ({
+  watched,
+  claimed,
+}: {
+  watched: Set<string>;
+  // True once the member has already claimed the 30-day promotion. Once
+  // claimed, the banner stays hidden even if they later uncheck a watched
+  // video — the free access was earned and the banner should not reappear.
+  claimed?: boolean;
+}) => {
   const [active, setActive] = useState(false);
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(() => computeTimeLeft());
 
@@ -60,8 +69,10 @@ export const PromotionBanner = ({ watched }: { watched: Set<string> }) => {
     return () => window.clearInterval(id);
   }, []);
 
-  // Hide once the window closes or all videos are watched.
-  if (!active || allWatched) return null;
+  // Hide once the window closes, all videos are watched, or the member has
+  // already claimed the promotion (they earned it — don't re-show the
+  // "watch all to earn" banner even if they later uncheck a video).
+  if (!active || allWatched || claimed) return null;
 
   return (
     <div className="fixed left-0 right-0 top-16 z-40 bg-primary text-primary-foreground shadow-md">

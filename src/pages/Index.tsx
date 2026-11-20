@@ -70,7 +70,11 @@ const Index = () => {
   const { toast } = useToast();
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
   const { isWatched, toggleWatched, watched } = useWatchedVideos();
-  const { justClaimed, dismissJustClaimed } = usePromotionClaim(watched);
+  const {
+    justClaimed,
+    dismissJustClaimed,
+    status: promotionStatus,
+  } = usePromotionClaim(watched);
   useAllVideosWatchedTrigger(watched);
   const { summaryFor: ratingSummaryFor, refetch: refetchReviews } =
     useAllVideoReviews();
@@ -186,7 +190,7 @@ const Index = () => {
       {/* Navigation */}
       <SiteHeader />
       <WelcomeBackBanner />
-      <PromotionBanner watched={watched} />
+      <PromotionBanner watched={watched} claimed={promotionStatus.claimed} />
       <AnnouncementAutoPopup />
 
       {/* Hero Section */}
