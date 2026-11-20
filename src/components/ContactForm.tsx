@@ -105,7 +105,7 @@ export const ContactForm = () => {
             firstName,
             lastName,
             phone,
-            subject: `Contact Us — ${firstName} ${lastName}`.trim(),
+            subject: `${firstName} ${lastName}`.trim() || "Contact Us",
             message: comments,
           },
         });

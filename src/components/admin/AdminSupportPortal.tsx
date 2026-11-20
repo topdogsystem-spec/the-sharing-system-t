@@ -60,6 +60,11 @@ const STATUS_STYLES: Record<
   },
 };
 
+// Contact Us is the only ticket source, so the "Contact Us — " prefix is
+// redundant noise on the ticket subject. Strip it for display.
+const cleanSubject = (s: string) =>
+  s.replace(/^Contact Us\s*[—-]\s*/i, "").trim() || s;
+
 export function AdminSupportPortal() {
   const [tickets, setTickets] = useState<SupportTicketRow[]>([]);
   const [admins, setAdmins] = useState<Admin[]>([]);
@@ -333,17 +338,24 @@ export function AdminSupportPortal() {
                           }`}
                         >
                           <div className="mb-1 flex items-center justify-between gap-2">
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${style.className}`}
-                            >
-                              {style.label}
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${style.className}`}
+                              >
+                                {style.label}
+                              </span>
+                              {t.assignedToName && (
+                                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                                  {t.assignedToName}
+                                </span>
+                              )}
                             </span>
                             <span className="text-[10px] text-muted-foreground">
                               {new Date(t.createdAt).toLocaleDateString()}
                             </span>
                           </div>
                           <p className="truncate text-sm font-medium">
-                            {t.subject}
+                            {cleanSubject(t.subject)}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
                             {t.authorName} · {t.authorEmail}
@@ -377,7 +389,7 @@ export function AdminSupportPortal() {
                       <div className="mb-2 flex items-start justify-between gap-2">
                         <div>
                           <h3 className="font-heading text-base font-semibold">
-                            {selectedTicket.subject}
+                            {cleanSubject(selectedTicket.subject)}
                           </h3>
                           <p className="text-xs text-muted-foreground">
                             From {selectedTicket.authorName} ·{" "}
@@ -448,32 +460,50 @@ export function AdminSupportPortal() {
                           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                         </div>
                       ) : (
-                        replies.map((r) => (
-                          <div
-                            key={r.id}
-                            className={`flex flex-col ${
-                              r.authorRole === "admin"
-                                ? "items-end"
-                                : "items-start"
-                            }`}
-                          >
+                        replies.map((r) => {
+                          const isResolution = r.body === "Marked as resolved.";
+                          if (isResolution) {
+                            return (
+                              <div key={r.id} className="flex justify-center">
+                                <div className="flex max-w-[90%] flex-col items-center rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-center text-sm text-green-700">
+                                  <CheckCircle2 className="mb-1 h-4 w-4 text-green-600" />
+                                  <p className="whitespace-pre-wrap font-medium">
+                                    {r.body}
+                                  </p>
+                                  <p className="mt-1 text-[10px] text-green-600/70">
+                                    {new Date(r.createdAt).toLocaleString()}
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          }
+                          return (
                             <div
-                              className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                              key={r.id}
+                              className={`flex flex-col ${
                                 r.authorRole === "admin"
-                                  ? "bg-primary text-primary-foreground"
-                                  : "bg-muted"
+                                  ? "items-end"
+                                  : "items-start"
                               }`}
                             >
-                              <p className="mb-1 text-[10px] font-medium opacity-70">
-                                {r.authorName}
-                              </p>
-                              <p className="whitespace-pre-wrap">{r.body}</p>
-                              <p className="mt-1 text-[10px] opacity-60">
-                                {new Date(r.createdAt).toLocaleString()}
-                              </p>
+                              <div
+                                className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                                  r.authorRole === "admin"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-muted"
+                                }`}
+                              >
+                                <p className="mb-1 text-[10px] font-medium opacity-70">
+                                  {r.authorName}
+                                </p>
+                                <p className="whitespace-pre-wrap">{r.body}</p>
+                                <p className="mt-1 text-[10px] opacity-60">
+                                  {new Date(r.createdAt).toLocaleString()}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        ))
+                          );
+                        })
                       )}
                     </div>
 
@@ -499,7 +529,7 @@ export function AdminSupportPortal() {
                           className="gap-1.5"
                         >
                           <CheckCircle2 className="h-4 w-4" />
-                          Resolve
+                          Mark as Resolved
                         </Button>
                         <Button
                           size="sm"
