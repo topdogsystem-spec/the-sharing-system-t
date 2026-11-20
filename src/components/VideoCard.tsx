@@ -351,11 +351,15 @@ export const VideoCard = ({
               value={hasRating ? ratingSummary!.average : 0}
               size={14}
             />
-            <span className="text-[11px] text-muted-foreground tabular-nums">
+            <button
+              type="button"
+              onClick={() => setShowReviews(true)}
+              className="text-[11px] text-muted-foreground tabular-nums underline-offset-2 hover:text-primary hover:underline focus:outline-none focus:text-primary"
+            >
               {hasRating
                 ? `${ratingSummary!.count} review${ratingSummary!.count !== 1 ? "s" : ""}`
                 : "No reviews yet"}
-            </span>
+            </button>
           </div>
           <label
             className={`flex items-center justify-center gap-2 text-xs select-none mb-1.5 ${
