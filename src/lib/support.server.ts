@@ -319,26 +319,64 @@ export async function sendAdminChatMessage(
   return true;
 }
 
-/** Admin counts for the Support tab badge: new (waiting) tickets + total
- *  admin-chat messages. Used by the Admin Dashboard Support tab badge and
- *  the inner Tickets / Admin Chat tab badges. */
-export async function getSupportCounts(): Promise<{
-  newTickets: number;
-  chatCount: number;
-}> {
+/** Mark every existing chat message as read by this admin (called when they
+ *  view the chat tab). Idempotent — PK is (message_id, user_id). */
+export async function markChatRead(userId: string): Promise<boolean> {
   const admin = supabaseAdmin;
-  const [ticketsRes, chatRes] = await Promise.all([
+  const { data: msgs, error: msgsErr } = await admin
+    .from("admin_chat_messages")
+    .select("id")
+    .neq("author_id", userId);
+  if (msgsErr) throw new Error("Could not fetch chat messages");
+  const ids = ((msgs ?? []) as { id: string }[]).map((m) => m.id);
+  if (ids.length === 0) return true;
+  const rows = ids.map((id) => ({ message_id: id, user_id: userId }));
+  const { error: readErr } = await admin
+    .from("admin_chat_reads")
+    .upsert(rows, { onConflict: "message_id,user_id" });
+  if (readErr) throw new Error("Could not mark chat as read");
+  return true;
+}
+
+/** Count of chat messages this admin has NOT yet read (excluding their own). */
+export async function getUnreadChatCount(userId: string): Promise<number> {
+  const admin = supabaseAdmin;
+  const { data: msgs, error: msgsErr } = await admin
+    .from("admin_chat_messages")
+    .select("id")
+    .neq("author_id", userId);
+  if (msgsErr || !msgs) return 0;
+  const ids = ((msgs ?? []) as { id: string }[]).map((m) => m.id);
+  if (ids.length === 0) return 0;
+  const { data: reads, error: readErr } = await admin
+    .from("admin_chat_reads")
+    .select("message_id")
+    .eq("user_id", userId)
+    .in("message_id", ids);
+  if (readErr || !reads) return ids.length;
+  const readIds = new Set(
+    ((reads ?? []) as { message_id: string }[]).map((r) => r.message_id),
+  );
+  return ids.filter((id) => !readIds.has(id)).length;
+}
+
+/** Admin counts for the Support tab badge: new (waiting) tickets + unread
+ *  admin-chat messages for this admin. Used by the Admin Dashboard Support
+ *  tab badge and the inner Tickets / Admin Chat tab badges. */
+export async function getSupportCounts(
+  userId: string,
+): Promise<{ newTickets: number; chatCount: number }> {
+  const admin = supabaseAdmin;
+  const [ticketsRes, unreadChat] = await Promise.all([
     admin
       .from("support_tickets")
       .select("id", { count: "exact", head: true })
       .eq("status", "new"),
-    admin
-      .from("admin_chat_messages")
-      .select("id", { count: "exact", head: true }),
+    getUnreadChatCount(userId),
   ]);
   return {
     newTickets: ticketsRes.count ?? 0,
-    chatCount: chatRes.count ?? 0,
+    chatCount: unreadChat,
   };
 }
 

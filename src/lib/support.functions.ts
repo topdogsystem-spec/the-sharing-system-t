@@ -19,6 +19,7 @@ import {
   getAdminList,
   getAdminChatMessages,
   sendAdminChatMessage,
+  markChatRead,
   getSupportCounts,
   getUserTickets,
   getUserTicketReplies,
@@ -229,8 +230,24 @@ export const adminSendChatMessage = createServerFn({ method: "POST" })
     return sendAdminChatMessage(context.userId, data.body);
   });
 
-// Count of new (waiting) support tickets + total admin-chat messages, for
-// the Support tab badge on the Admin Dashboard. Admin-gated.
+export const adminMarkChatRead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return markChatRead(context.userId);
+  });
+
+// Count of new (waiting) support tickets + unread admin-chat messages for
+// this admin, for the Support tab badge on the Admin Dashboard. Admin-gated.
 export const adminGetSupportCounts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -244,7 +261,7 @@ export const adminGetSupportCounts = createServerFn({ method: "GET" })
     if (!adminRes.data || adminRes.error) {
       throw new Error("Forbidden: admin access required");
     }
-    return getSupportCounts();
+    return getSupportCounts(context.userId);
   });
 
 // ---------------------------------------------------------------------------

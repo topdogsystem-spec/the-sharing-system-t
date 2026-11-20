@@ -324,7 +324,12 @@ function AdminDashboardPage() {
 
           {/* SUPPORT VIEW */}
           <TabsContent value="support">
-            <AdminSupportPortal />
+            <AdminSupportPortal
+              initialUnreadChat={supportCounts.chatCount}
+              onChatRead={() =>
+                setSupportCounts((c) => ({ ...c, chatCount: 0 }))
+              }
+            />
           </TabsContent>
 
           {/* MEMBERS VIEW */}

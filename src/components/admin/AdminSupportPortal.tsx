@@ -21,6 +21,7 @@ import {
   adminGetAdminList,
   adminGetChatMessages,
   adminSendChatMessage,
+  adminMarkChatRead,
 } from "@/lib/support.functions";
 import type {
   SupportTicketRow,
@@ -65,7 +66,13 @@ const STATUS_STYLES: Record<
 const cleanSubject = (s: string) =>
   s.replace(/^Contact Us\s*[—-]\s*/i, "").trim() || s;
 
-export function AdminSupportPortal() {
+export function AdminSupportPortal({
+  initialUnreadChat = 0,
+  onChatRead,
+}: {
+  initialUnreadChat?: number;
+  onChatRead?: () => void;
+}) {
   const [tickets, setTickets] = useState<SupportTicketRow[]>([]);
   const [admins, setAdmins] = useState<Admin[]>([]);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
@@ -82,6 +89,7 @@ export function AdminSupportPortal() {
   const [chatBody, setChatBody] = useState("");
   const [loadingChat, setLoadingChat] = useState(true);
   const [sendingChat, setSendingChat] = useState(false);
+  const [unreadChat, setUnreadChat] = useState(initialUnreadChat);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const fetchTickets = useServerFn(adminGetTickets);
@@ -92,6 +100,7 @@ export function AdminSupportPortal() {
   const postDelete = useServerFn(adminDeleteTicket);
   const fetchChat = useServerFn(adminGetChatMessages);
   const postChat = useServerFn(adminSendChatMessage);
+  const markRead = useServerFn(adminMarkChatRead);
 
   const loadTickets = async () => {
     try {
@@ -127,6 +136,10 @@ export function AdminSupportPortal() {
     setLoadingChat(true);
     try {
       setChatMessages(await fetchChat());
+      // Mark all messages as read and clear the unread badge.
+      await markRead();
+      setUnreadChat(0);
+      onChatRead?.();
     } catch {
       // Non-blocking
     } finally {
@@ -275,9 +288,9 @@ export function AdminSupportPortal() {
             <TabsTrigger value="chat" className="gap-1.5">
               <MessageSquare className="h-4 w-4" />
               Admin Chat
-              {chatMessages.length > 0 && (
+              {unreadChat > 0 && (
                 <span className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
-                  {chatMessages.length}
+                  {unreadChat}
                 </span>
               )}
             </TabsTrigger>
