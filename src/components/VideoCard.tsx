@@ -361,51 +361,58 @@ export const VideoCard = ({
                 : "No reviews yet"}
             </button>
           </div>
-          <label
-            className={`flex items-center justify-center gap-2 text-xs select-none mb-1.5 ${
-              hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
-            }`}
-            title={
-              hasViewed
-                ? "Mark this video as watched"
-                : "Watch the video first to enable this checkbox"
-            }
-          >
-            <Checkbox
-              checked={isWatched}
-              disabled={!hasViewed || flowActive}
-              onCheckedChange={(checked) => {
-                if (!hasViewed) return;
-                if (checked) {
-                  onToggleWatched?.(item.id, item.name);
-                } else {
-                  onToggleWatched?.(item.id, item.name);
-                }
-              }}
-              aria-label="Watched"
-            />
-            <span
-              className={
+          <div className="flex items-center justify-between mb-1.5">
+            <label
+              className={`flex items-center gap-2 text-xs select-none ${
+                hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
+              }`}
+              title={
                 hasViewed
-                  ? "text-foreground font-medium"
-                  : "text-muted-foreground"
+                  ? "Mark this video as watched"
+                  : "Watch the video first to enable this checkbox"
               }
             >
-              Watched
-            </span>
-          </label>
-          <Button
-            variant={isFavorite ? "youtube" : "secondary"}
-            size="sm"
-            className="w-full text-xs rounded-full"
-            onClick={handleFavoriteClick}
-            disabled={flowActive}
-          >
-            <Heart
-              className={`w-3 h-3 mr-2 ${isFavorite ? "fill-current" : ""}`}
-            />
-            {isFavorite ? "Saved Favorite" : "Favorite"}
-          </Button>
+              <Checkbox
+                checked={isWatched}
+                disabled={!hasViewed || flowActive}
+                onCheckedChange={(checked) => {
+                  if (!hasViewed) return;
+                  if (checked) {
+                    onToggleWatched?.(item.id, item.name);
+                  } else {
+                    onToggleWatched?.(item.id, item.name);
+                  }
+                }}
+                aria-label="Watched"
+              />
+              <span
+                className={
+                  hasViewed
+                    ? "text-foreground font-medium"
+                    : "text-muted-foreground"
+                }
+              >
+                Watched
+              </span>
+            </label>
+            <button
+              type="button"
+              onClick={handleFavoriteClick}
+              disabled={flowActive}
+              aria-label={
+                isFavorite ? "Remove from favorites" : "Add to favorites"
+              }
+              title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+              className="rounded-full p-1 transition-colors hover:bg-destructive/10 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Heart
+                className={`h-5 w-5 text-destructive transition-colors ${
+                  isFavorite ? "fill-destructive" : "fill-none"
+                }`}
+                strokeWidth={2}
+              />
+            </button>
+          </div>
           <Button
             variant="secondary"
             size="sm"
