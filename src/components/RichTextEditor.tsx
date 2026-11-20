@@ -186,7 +186,7 @@ export function RichTextEditor({
     content: value || "",
     editorProps: {
       attributes: {
-        class: `prose prose-sm max-w-none ${
+        class: `prose prose-sm max-w-none text-foreground ${
           compact ? "min-h-[100px]" : "min-h-[220px]"
         } focus:outline-none px-4 py-3 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg`,
       },
@@ -331,7 +331,7 @@ export function RichTextEditor({
   return (
     <div className="overflow-hidden rounded-md border border-border bg-card">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-border bg-secondary/30 p-2">
+      <div className="flex flex-wrap items-center gap-1 border-b border-border bg-secondary/30 p-2 text-foreground">
         <ToolbarButton
           title="Heading 1"
           onClick={() =>
