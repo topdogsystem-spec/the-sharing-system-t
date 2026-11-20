@@ -31,6 +31,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useIsPremium } from "@/hooks/useIsPremium";
 import { createPortalSession } from "@/lib/stripe-portal.functions";
@@ -252,274 +253,304 @@ function ProfilePage() {
               </div>
             ) : (
               <div className="space-y-6">
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-2">
-                      <Label htmlFor="first-name">First name</Label>
-                      <div className="relative">
-                        <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                          id="first-name"
-                          type="text"
-                          autoComplete="given-name"
-                          required
-                          value={firstName}
-                          onChange={(e) => setFirstName(e.target.value)}
-                          placeholder="Jane"
-                          className="pl-9"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="last-name">Last name</Label>
-                      <Input
-                        id="last-name"
-                        type="text"
-                        autoComplete="family-name"
-                        required
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        placeholder="Doe"
-                      />
-                    </div>
-                  </div>
+                <Tabs defaultValue="info" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="info">Profile</TabsTrigger>
+                    <TabsTrigger value="subscription">Subscription</TabsTrigger>
+                  </TabsList>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">
-                      Phone{" "}
-                      <span className="text-muted-foreground">(optional)</span>
-                    </Label>
-                    <div className="relative">
-                      <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                        id="phone"
-                        type="tel"
-                        autoComplete="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="(555) 123-4567"
-                        className="pl-9"
-                      />
-                    </div>
-                  </div>
-
-                  <label
-                    htmlFor="sms-consent"
-                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-3 text-sm text-muted-foreground"
-                  >
-                    <Checkbox
-                      id="sms-consent"
-                      checked={smsConsent}
-                      onCheckedChange={(v) => setSmsConsent(v === true)}
-                      className="mt-0.5"
-                    />
-                    <span>
-                      I consent to receive text messages about future
-                      enhancements and updates.
-                    </span>
-                  </label>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="affiliate-id">
-                      Life's Abundance rep ID
-                    </Label>
-                    <div className="relative">
-                      <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                        id="affiliate-id"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        value={affiliateId}
-                        onChange={(e) =>
-                          setAffiliateId(e.target.value.replace(/\s/g, ""))
-                        }
-                        placeholder="10037947"
-                        className="pl-9"
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Your realname ID from Life's Abundance. It's added to the
-                      Buy Now links on your shared video pages so you're
-                      credited for purchases.
-                    </p>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full font-semibold"
-                  >
-                    {loading ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="mr-2 h-4 w-4" />
-                    )}
-                    Save changes
-                  </Button>
-                </form>
-
-                {/* Sign-in email — kept separate from the profile form
-                     because changing it goes through a confirmation flow. */}
-                <div className="space-y-3 border-t border-border pt-4">
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">Sign-in email</p>
-                    <p className="text-xs text-muted-foreground">
-                      Your email is how you sign in. To change it, we'll send a
-                      confirmation link to the new address — your account,
-                      favorites, and profile stay intact.
-                    </p>
-                  </div>
-
-                  {emailSent ? (
-                    <div className="rounded-lg border border-border bg-secondary/60 p-3 text-sm text-secondary-foreground">
-                      <div className="flex items-start gap-2">
-                        <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                        <span>
-                          We sent a confirmation link to{" "}
-                          <span className="font-medium">{newEmail}</span>. Click
-                          the link in that email to confirm your new sign-in
-                          address. Until then, keep signing in with your current
-                          email.
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEmailSent(false);
-                          setNewEmail("");
-                        }}
-                        className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                      >
-                        Use a different address
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="relative">
-                        <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                          id="email"
-                          type="email"
-                          value={email}
-                          readOnly
-                          disabled
-                          className="pl-9 cursor-not-allowed opacity-70"
-                        />
-                      </div>
-
-                      {editingEmail ? (
-                        <div className="space-y-3 rounded-lg border border-border bg-secondary/40 p-3">
-                          <div className="space-y-2">
-                            <Label htmlFor="new-email">New email address</Label>
-                            <div className="relative">
-                              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                              <Input
-                                id="new-email"
-                                type="email"
-                                required
-                                value={newEmail}
-                                onChange={(e) => setNewEmail(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") {
-                                    e.preventDefault();
-                                    handleSendEmailUpdate();
-                                  }
-                                }}
-                                placeholder="you@example.com"
-                                className="pl-9"
-                                autoFocus
-                              />
-                            </div>
-                          </div>
-                          <div className="flex gap-2">
-                            <Button
-                              type="button"
-                              onClick={handleSendEmailUpdate}
-                              disabled={emailLoading}
-                              className="flex-1"
-                            >
-                              {emailLoading ? (
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              ) : (
-                                <MailCheck className="mr-2 h-4 w-4" />
-                              )}
-                              Send confirmation link
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={() => {
-                                setEditingEmail(false);
-                                setNewEmail("");
-                              }}
-                            >
-                              Cancel
-                            </Button>
+                  {/* ── Profile information tab ───────────────────────── */}
+                  <TabsContent value="info" className="space-y-4">
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label htmlFor="first-name">First name</Label>
+                          <div className="relative">
+                            <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              id="first-name"
+                              type="text"
+                              autoComplete="given-name"
+                              required
+                              value={firstName}
+                              onChange={(e) => setFirstName(e.target.value)}
+                              placeholder="Jane"
+                              className="pl-9"
+                            />
                           </div>
                         </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setEditingEmail(true)}
-                          className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          Update email
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="last-name">Last name</Label>
+                          <Input
+                            id="last-name"
+                            type="text"
+                            autoComplete="family-name"
+                            required
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                            placeholder="Doe"
+                          />
+                        </div>
+                      </div>
 
-                {/* Subscription management — only for paying premium members */}
-                {premiumLoaded && isPremium && (
-                  <div className="space-y-3 border-t border-border pt-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-primary" />
-                        <p className="text-sm font-medium">
-                          Sharing System Plus subscription
+                      <div className="space-y-2">
+                        <Label htmlFor="phone">
+                          Phone{" "}
+                          <span className="text-muted-foreground">
+                            (optional)
+                          </span>
+                        </Label>
+                        <div className="relative">
+                          <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                          <Input
+                            id="phone"
+                            type="tel"
+                            autoComplete="tel"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="(555) 123-4567"
+                            className="pl-9"
+                          />
+                        </div>
+                      </div>
+
+                      <label
+                        htmlFor="sms-consent"
+                        className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-3 text-sm text-muted-foreground"
+                      >
+                        <Checkbox
+                          id="sms-consent"
+                          checked={smsConsent}
+                          onCheckedChange={(v) => setSmsConsent(v === true)}
+                          className="mt-0.5"
+                        />
+                        <span>
+                          I consent to receive text messages about future
+                          enhancements and updates.
+                        </span>
+                      </label>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="affiliate-id">
+                          Life's Abundance rep ID
+                        </Label>
+                        <div className="relative">
+                          <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                          <Input
+                            id="affiliate-id"
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            value={affiliateId}
+                            onChange={(e) =>
+                              setAffiliateId(e.target.value.replace(/\s/g, ""))
+                            }
+                            placeholder="10037947"
+                            className="pl-9"
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Your realname ID from Life's Abundance. It's added to
+                          the Buy Now links on your shared video pages so you're
+                          credited for purchases.
                         </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        You're subscribed to Sharing System Plus. Manage your
-                        subscription, update payment, or cancel anytime through
-                        Stripe's secure portal.
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      disabled={portalLoading}
-                      onClick={handleManageSubscription}
-                    >
-                      {portalLoading ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <CreditCard className="mr-2 h-4 w-4" />
-                      )}
-                      Manage subscription
-                    </Button>
-                  </div>
-                )}
 
-                <Link
-                  to="/"
-                  className="inline-flex w-full items-center justify-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  Back to video library
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="inline-flex w-full items-center justify-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Sign out
-                </button>
+                      <Button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full font-semibold"
+                      >
+                        {loading ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="mr-2 h-4 w-4" />
+                        )}
+                        Save changes
+                      </Button>
+                    </form>
+
+                    {/* Sign-in email — kept separate from the profile form
+                         because changing it goes through a confirmation flow. */}
+                    <div className="space-y-3 border-t border-border pt-4">
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium">Sign-in email</p>
+                        <p className="text-xs text-muted-foreground">
+                          Your email is how you sign in. To change it, we'll
+                          send a confirmation link to the new address — your
+                          account, favorites, and profile stay intact.
+                        </p>
+                      </div>
+
+                      {emailSent ? (
+                        <div className="rounded-lg border border-border bg-secondary/60 p-3 text-sm text-secondary-foreground">
+                          <div className="flex items-start gap-2">
+                            <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            <span>
+                              We sent a confirmation link to{" "}
+                              <span className="font-medium">{newEmail}</span>.
+                              Click the link in that email to confirm your new
+                              sign-in address. Until then, keep signing in with
+                              your current email.
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEmailSent(false);
+                              setNewEmail("");
+                            }}
+                            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                          >
+                            Use a different address
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="relative">
+                            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              id="email"
+                              type="email"
+                              value={email}
+                              readOnly
+                              disabled
+                              className="pl-9 cursor-not-allowed opacity-70"
+                            />
+                          </div>
+
+                          {editingEmail ? (
+                            <div className="space-y-3 rounded-lg border border-border bg-secondary/40 p-3">
+                              <div className="space-y-2">
+                                <Label htmlFor="new-email">
+                                  New email address
+                                </Label>
+                                <div className="relative">
+                                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                  <Input
+                                    id="new-email"
+                                    type="email"
+                                    required
+                                    value={newEmail}
+                                    onChange={(e) =>
+                                      setNewEmail(e.target.value)
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        handleSendEmailUpdate();
+                                      }
+                                    }}
+                                    placeholder="you@example.com"
+                                    className="pl-9"
+                                    autoFocus
+                                  />
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button
+                                  type="button"
+                                  onClick={handleSendEmailUpdate}
+                                  disabled={emailLoading}
+                                  className="flex-1"
+                                >
+                                  {emailLoading ? (
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <MailCheck className="mr-2 h-4 w-4" />
+                                  )}
+                                  Send confirmation link
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setEditingEmail(false);
+                                    setNewEmail("");
+                                  }}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setEditingEmail(true)}
+                              className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Update email
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </TabsContent>
+
+                  {/* ── Manage subscription tab ────────────────────────── */}
+                  <TabsContent value="subscription" className="space-y-4">
+                    {premiumLoaded && isPremium ? (
+                      <div className="space-y-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <Sparkles className="h-4 w-4 text-primary" />
+                            <p className="text-sm font-medium">
+                              Sharing System Plus subscription
+                            </p>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            You're subscribed to Sharing System Plus. Manage
+                            your subscription, update payment, or cancel anytime
+                            through Stripe's secure portal.
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full"
+                          disabled={portalLoading}
+                          onClick={handleManageSubscription}
+                        >
+                          {portalLoading ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <CreditCard className="mr-2 h-4 w-4" />
+                          )}
+                          Manage subscription
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="space-y-3 rounded-lg border border-border bg-secondary/40 p-4 text-center">
+                        <Sparkles className="mx-auto h-6 w-6 text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground">
+                          {premiumLoaded
+                            ? "You don't have an active Sharing System Plus subscription."
+                            : "Loading your subscription…"}
+                        </p>
+                      </div>
+                    )}
+                  </TabsContent>
+                </Tabs>
+
+                {/* Separate menu items — always visible below the tabs */}
+                <div className="space-y-2 border-t border-border pt-4">
+                  <Link
+                    to="/"
+                    className="inline-flex w-full items-center justify-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Back to video library
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="inline-flex w-full items-center justify-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign out
+                  </button>
+                </div>
               </div>
             )}
           </CardContent>
