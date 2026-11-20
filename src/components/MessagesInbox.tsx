@@ -360,9 +360,13 @@ export function MessagesInbox() {
                               body={r.body}
                               allowHtml={r.authorRole === "admin"}
                               color={null}
-                              canEdit={r.authorId === myUserId && !r.isResolution}
+                              canEdit={
+                                r.authorId === myUserId && !r.isResolution
+                              }
                               editedAt={r.editedAt}
-                              onEdit={(newBody) => handleEditReply(r.id, newBody)}
+                              onEdit={(newBody) =>
+                                handleEditReply(r.id, newBody)
+                              }
                             />
                             <p className="mt-1 text-[10px] opacity-60">
                               {new Date(r.createdAt).toLocaleString()}

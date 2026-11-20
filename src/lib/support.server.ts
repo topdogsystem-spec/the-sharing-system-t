@@ -197,9 +197,7 @@ export async function getTicketReplies(
       )
       .eq("ticket_id", ticketId)
       .order("created_at", { ascending: true }),
-    admin
-      .from("profiles")
-      .select("id, first_name, last_name, chat_color"),
+    admin.from("profiles").select("id, first_name, last_name, chat_color"),
   ]);
   const profiles = (profilesRes.data ?? []) as {
     id: string;
@@ -346,9 +344,7 @@ export async function getAdminChatMessages(): Promise<AdminChatMessageRow[]> {
       .select("id, author_id, body, created_at, edited_at")
       .order("created_at", { ascending: true })
       .limit(200),
-    admin
-      .from("profiles")
-      .select("id, first_name, last_name, chat_color"),
+    admin.from("profiles").select("id, first_name, last_name, chat_color"),
   ]);
   const profiles = (profilesRes.data ?? []) as {
     id: string;

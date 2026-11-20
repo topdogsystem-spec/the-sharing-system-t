@@ -11,7 +11,9 @@ export { CHAT_COLOR_PALETTE } from "@/lib/support-shared";
 
 /** Validate that a color value is either null or a 7-char hex string from
  *  the palette. Prevents arbitrary CSS injection through the column. */
-export function normalizeChatColor(raw: string | null | undefined): string | null {
+export function normalizeChatColor(
+  raw: string | null | undefined,
+): string | null {
   if (!raw) return null;
   const v = raw.trim();
   if (!v) return null;
@@ -20,9 +22,7 @@ export function normalizeChatColor(raw: string | null | undefined): string | nul
 }
 
 /** Get the calling admin's chat bubble color preference. */
-export async function getMyChatColor(
-  userId: string,
-): Promise<string | null> {
+export async function getMyChatColor(userId: string): Promise<string | null> {
   const admin = supabaseAdmin;
   const { data, error } = await admin
     .from("profiles")

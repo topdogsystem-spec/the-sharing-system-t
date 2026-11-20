@@ -109,9 +109,7 @@ export function EditableMessage({
     <div className={className} style={style}>
       {children}
       <MessageBody body={body} allowHtml={allowHtml} />
-      {editedAt && (
-        <p className="mt-0.5 text-[10px] opacity-60">(edited)</p>
-      )}
+      {editedAt && <p className="mt-0.5 text-[10px] opacity-60">(edited)</p>}
       {canEdit && (
         <button
           type="button"
