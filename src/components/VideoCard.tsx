@@ -358,7 +358,7 @@ export const VideoCard = ({
             >
               {hasRating
                 ? `${ratingSummary!.count} review${ratingSummary!.count !== 1 ? "s" : ""}`
-                : "No reviews yet"}
+                : "Share Feedback"}
             </button>
           </div>
           <div className="flex items-center justify-center gap-8 mb-1.5">
