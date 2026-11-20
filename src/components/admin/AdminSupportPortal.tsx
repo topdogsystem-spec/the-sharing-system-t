@@ -341,6 +341,14 @@ export function AdminSupportPortal({
                                   {t.assignedToName}
                                 </span>
                               )}
+                              {t.participantAdminNames?.map((name) => (
+                                <span
+                                  key={name}
+                                  className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground"
+                                >
+                                  {name}
+                                </span>
+                              ))}
                               {t.userAcknowledged && (
                                 <span
                                   title="Member confirmed resolved"
@@ -415,6 +423,19 @@ export function AdminSupportPortal({
                           >
                             {STATUS_STYLES[selectedTicket.status].label}
                           </span>
+                          {selectedTicket.assignedToName && (
+                            <span className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                              {selectedTicket.assignedToName}
+                            </span>
+                          )}
+                          {selectedTicket.participantAdminNames?.map((name) => (
+                            <span
+                              key={name}
+                              className="rounded bg-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-foreground"
+                            >
+                              {name}
+                            </span>
+                          ))}
                           {selectedTicket.userAcknowledged && (
                             <span
                               title="Member confirmed resolved"
