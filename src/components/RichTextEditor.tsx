@@ -30,6 +30,8 @@ import {
   Redo2,
   Palette,
   Video,
+  Smile,
+  Paperclip,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -65,6 +67,49 @@ const PRESET_COLORS = [
   { label: "Amber Gold", value: "#f59e0b" },
   { label: "Purple", value: "#8b5cf6" },
   { label: "Dark Gray", value: "#4b5563" },
+];
+
+const EMOJIS = [
+  "😀",
+  "😄",
+  "😁",
+  "😊",
+  "😍",
+  "🤩",
+  "😎",
+  "🤔",
+  "👍",
+  "👎",
+  "👏",
+  "🙌",
+  "🙏",
+  "💪",
+  "🤝",
+  "🫶",
+  "❤️",
+  "🔥",
+  "✨",
+  "⭐",
+  "💯",
+  "🎉",
+  "🎊",
+  "📢",
+  "✅",
+  "❌",
+  "⚠️",
+  "💡",
+  "📌",
+  "📎",
+  "🎬",
+  "🎥",
+  "▶️",
+  "🚀",
+  "🌟",
+  "🌈",
+  "🐾",
+  "🐶",
+  "🐱",
+  "🦴",
 ];
 
 function ToolbarButton({
@@ -109,7 +154,9 @@ export function RichTextEditor({
   compact?: boolean;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const attachmentInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
 
   const editor = useEditor({
     extensions: [
@@ -225,6 +272,51 @@ export function RichTextEditor({
       toast.error("Could not parse YouTube video URL/embed.");
     }
   }, [editor]);
+
+  const handleEmoji = useCallback(
+    (emoji: string) => {
+      if (!editor) return;
+      editor.chain().focus().insertContent(emoji).run();
+      setEmojiOpen(false);
+    },
+    [editor],
+  );
+
+  const handleAttach = useCallback(
+    async (file: File) => {
+      if (!editor || !supabase) return;
+      setUploading(true);
+      try {
+        const ext = file.name.split(".").pop()?.toLowerCase() || "file";
+        const path = `${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2)}.${ext}`;
+        const { error } = await supabase.storage
+          .from("announcements")
+          .upload(path, file, {
+            contentType: file.type || "application/octet-stream",
+          });
+        if (error) throw error;
+        const { data: pub } = supabase.storage
+          .from("announcements")
+          .getPublicUrl(path);
+        editor
+          .chain()
+          .focus()
+          .insertContent(
+            `<a href="${pub.publicUrl}" download>${file.name}</a>&nbsp;`,
+          )
+          .run();
+        toast.success("Attachment added.");
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Upload failed.";
+        toast.error(msg);
+      } finally {
+        setUploading(false);
+      }
+    },
+    [editor],
+  );
 
   if (!editor) {
     return (
@@ -434,6 +526,48 @@ export function RichTextEditor({
 
         <span className="mx-1 h-6 w-px bg-border" />
 
+        {/* Emoji picker */}
+        <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              title="Insert emoji"
+              className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Smile className="h-4 w-4" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-64 p-3">
+            <p className="mb-2 text-xs font-semibold text-foreground">Emoji</p>
+            <div className="grid max-h-48 grid-cols-8 gap-1 overflow-y-auto">
+              {EMOJIS.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => handleEmoji(e)}
+                  className="flex h-7 w-7 items-center justify-center rounded text-base transition-transform hover:scale-110 hover:bg-muted"
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+
+        <ToolbarButton
+          title="Attach file"
+          onClick={() => attachmentInputRef.current?.click()}
+          disabled={uploading}
+        >
+          {uploading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Paperclip className="h-4 w-4" />
+          )}
+        </ToolbarButton>
+
+        <span className="mx-1 h-6 w-px bg-border" />
+
         <ToolbarButton
           title="Undo"
           onClick={() => editor.chain().focus().undo().run()}
@@ -461,6 +595,17 @@ export function RichTextEditor({
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) void handleUpload(file);
+          e.target.value = "";
+        }}
+      />
+
+      <input
+        ref={attachmentInputRef}
+        type="file"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void handleAttach(file);
           e.target.value = "";
         }}
       />
