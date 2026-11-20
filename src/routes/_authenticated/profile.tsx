@@ -255,8 +255,18 @@ function ProfilePage() {
               <div className="space-y-6">
                 <Tabs defaultValue="info" className="w-full">
                   <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="info">Profile</TabsTrigger>
-                    <TabsTrigger value="subscription">Subscription</TabsTrigger>
+                    <TabsTrigger
+                      value="info"
+                      className="data-[state=active]:bg-primary/15 data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                    >
+                      Profile
+                    </TabsTrigger>
+                    <TabsTrigger
+                      value="subscription"
+                      className="data-[state=active]:bg-primary/15 data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                    >
+                      Subscription
+                    </TabsTrigger>
                   </TabsList>
 
                   {/* ── Profile information tab ───────────────────────── */}
@@ -534,22 +544,27 @@ function ProfilePage() {
                 </Tabs>
 
                 {/* Separate menu items — always visible below the tabs */}
-                <div className="space-y-2 border-t border-border pt-4">
-                  <Link
-                    to="/"
-                    className="inline-flex w-full items-center justify-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    Back to video library
-                  </Link>
-                  <button
+                <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row">
+                  <Button
                     type="button"
-                    onClick={handleSignOut}
-                    className="inline-flex w-full items-center justify-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    variant="outline"
+                    asChild
+                    className="flex-1"
                   >
-                    <LogOut className="h-3.5 w-3.5" />
+                    <Link to="/">
+                      <ArrowLeft className="mr-2 h-4 w-4" />
+                      Back to video library
+                    </Link>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleSignOut}
+                    className="flex-1"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
                     Sign out
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
