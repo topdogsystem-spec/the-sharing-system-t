@@ -19,18 +19,21 @@ export type Database = {
           author_id: string
           body: string
           created_at: string
+          edited_at: string | null
           id: string
         }
         Insert: {
           author_id: string
           body: string
           created_at?: string
+          edited_at?: string | null
           id?: string
         }
         Update: {
           author_id?: string
           body?: string
           created_at?: string
+          edited_at?: string | null
           id?: string
         }
         Relationships: []
@@ -260,6 +263,7 @@ export type Database = {
       profiles: {
         Row: {
           affiliate_id: string | null
+          chat_color: string | null
           created_at: string
           first_name: string
           id: string
@@ -270,6 +274,7 @@ export type Database = {
         }
         Insert: {
           affiliate_id?: string | null
+          chat_color?: string | null
           created_at?: string
           first_name: string
           id: string
@@ -280,6 +285,7 @@ export type Database = {
         }
         Update: {
           affiliate_id?: string | null
+          chat_color?: string | null
           created_at?: string
           first_name?: string
           id?: string
@@ -464,6 +470,7 @@ export type Database = {
           author_role: string
           body: string
           created_at: string
+          edited_at: string | null
           id: string
           is_resolution: boolean
           ticket_id: string
@@ -473,6 +480,7 @@ export type Database = {
           author_role?: string
           body: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           is_resolution?: boolean
           ticket_id: string
@@ -482,6 +490,7 @@ export type Database = {
           author_role?: string
           body?: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           is_resolution?: boolean
           ticket_id?: string

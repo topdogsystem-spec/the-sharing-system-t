@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   MessageSquare,
@@ -18,17 +18,20 @@ import {
   markMyRepliesRead,
   userReplyToTicket,
   userAcknowledgeTicket,
+  editMyReply,
 } from "@/lib/support.functions";
 import type {
   SupportTicketRow,
   SupportReplyRow,
   SupportTicketStatus,
 } from "@/lib/support.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageBody } from "@/components/MessageBody";
+import { EditableMessage } from "@/components/EditableMessage";
 
 const STATUS_STYLES: Record<
   SupportTicketStatus,
@@ -58,12 +61,14 @@ export function MessagesInbox() {
   const [replyBody, setReplyBody] = useState("");
   const [sending, setSending] = useState(false);
   const [acknowledging, setAcknowledging] = useState(false);
+  const [myUserId, setMyUserId] = useState<string | null>(null);
 
   const fetchTickets = useServerFn(getMyTickets);
   const fetchReplies = useServerFn(getMyTicketReplies);
   const markRead = useServerFn(markMyRepliesRead);
   const postReply = useServerFn(userReplyToTicket);
   const acknowledge = useServerFn(userAcknowledgeTicket);
+  const editReply = useServerFn(editMyReply);
 
   const loadTickets = async () => {
     try {
@@ -106,6 +111,16 @@ export function MessagesInbox() {
 
   useEffect(() => {
     void loadTickets();
+    (async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) setMyUserId(user.id);
+      } catch {
+        // Non-blocking
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -145,6 +160,17 @@ export function MessagesInbox() {
       toast.error("Could not acknowledge ticket.");
     } finally {
       setAcknowledging(false);
+    }
+  };
+
+  const handleEditReply = async (replyId: string, newBody: string) => {
+    try {
+      await editReply({ data: { replyId, body: newBody } });
+      if (selectedTicketId) await loadReplies(selectedTicketId);
+      toast.success("Reply updated.");
+    } catch {
+      toast.error("Could not edit reply.");
+      throw new Error("edit failed");
     }
   };
 
@@ -330,9 +356,13 @@ export function MessagesInbox() {
                                 ? `Admin · ${r.authorName}`
                                 : "You"}
                             </p>
-                            <MessageBody
+                            <EditableMessage
                               body={r.body}
                               allowHtml={r.authorRole === "admin"}
+                              color={null}
+                              canEdit={r.authorId === myUserId && !r.isResolution}
+                              editedAt={r.editedAt}
+                              onEdit={(newBody) => handleEditReply(r.id, newBody)}
                             />
                             <p className="mt-1 text-[10px] opacity-60">
                               {new Date(r.createdAt).toLocaleString()}

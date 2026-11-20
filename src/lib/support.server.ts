@@ -49,6 +49,8 @@ export type SupportReplyRow = {
   body: string;
   isResolution: boolean;
   createdAt: string;
+  editedAt: string | null;
+  authorColor: string | null;
 };
 
 export type AdminChatMessageRow = {
@@ -57,34 +59,45 @@ export type AdminChatMessageRow = {
   authorName: string;
   body: string;
   createdAt: string;
+  editedAt: string | null;
+  authorColor: string | null;
 };
 
 // ---------------------------------------------------------------------------
 // Admin helpers — admin identity is verified by the calling server fn
 // ---------------------------------------------------------------------------
 
-/** All admins for the assign-to dropdown. */
-export async function getAdminList(): Promise<{ id: string; name: string }[]> {
+/** All admins for the assign-to dropdown (with their chat color). */
+export async function getAdminList(): Promise<
+  { id: string; name: string; chatColor: string | null }[]
+> {
   const admin = supabaseAdmin;
   const [rolesRes, profilesRes] = await Promise.all([
     admin.from("user_roles").select("user_id").eq("role", "admin"),
-    admin.from("profiles").select("id, first_name, last_name"),
+    admin.from("profiles").select("id, first_name, last_name, chat_color"),
   ]);
   const profiles = (profilesRes.data ?? []) as {
     id: string;
     first_name: string | null;
     last_name: string | null;
+    chat_color: string | null;
   }[];
   const nameById = new Map<string, string>();
+  const colorById = new Map<string, string | null>();
   for (const p of profiles) {
     const full = [p.first_name, p.last_name].filter(Boolean).join(" ");
     nameById.set(p.id, full || "Unknown");
+    colorById.set(p.id, p.chat_color ?? null);
   }
   const adminIds = ((rolesRes.data ?? []) as { user_id: string }[]).map(
     (r) => r.user_id,
   );
   return adminIds
-    .map((id) => ({ id, name: nameById.get(id) ?? "Unknown" }))
+    .map((id) => ({
+      id,
+      name: nameById.get(id) ?? "Unknown",
+      chatColor: colorById.get(id) ?? null,
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -180,21 +193,26 @@ export async function getTicketReplies(
     admin
       .from("support_replies")
       .select(
-        "id, ticket_id, author_id, author_role, body, is_resolution, created_at",
+        "id, ticket_id, author_id, author_role, body, is_resolution, created_at, edited_at",
       )
       .eq("ticket_id", ticketId)
       .order("created_at", { ascending: true }),
-    admin.from("profiles").select("id, first_name, last_name"),
+    admin
+      .from("profiles")
+      .select("id, first_name, last_name, chat_color"),
   ]);
   const profiles = (profilesRes.data ?? []) as {
     id: string;
     first_name: string | null;
     last_name: string | null;
+    chat_color: string | null;
   }[];
   const nameById = new Map<string, string>();
+  const colorById = new Map<string, string | null>();
   for (const p of profiles) {
     const full = [p.first_name, p.last_name].filter(Boolean).join(" ");
     nameById.set(p.id, full || "Unknown");
+    colorById.set(p.id, p.chat_color ?? null);
   }
   const rows = (repliesRes.data ?? []) as {
     id: string;
@@ -204,6 +222,7 @@ export async function getTicketReplies(
     body: string;
     is_resolution: boolean | null;
     created_at: string;
+    edited_at: string | null;
   }[];
   return rows.map((r) => ({
     id: r.id,
@@ -215,6 +234,8 @@ export async function getTicketReplies(
     body: r.body,
     isResolution: r.is_resolution ?? false,
     createdAt: r.created_at,
+    editedAt: r.edited_at ?? null,
+    authorColor: colorById.get(r.author_id) ?? null,
   }));
 }
 
@@ -322,26 +343,32 @@ export async function getAdminChatMessages(): Promise<AdminChatMessageRow[]> {
   const [msgsRes, profilesRes] = await Promise.all([
     admin
       .from("admin_chat_messages")
-      .select("id, author_id, body, created_at")
+      .select("id, author_id, body, created_at, edited_at")
       .order("created_at", { ascending: true })
       .limit(200),
-    admin.from("profiles").select("id, first_name, last_name"),
+    admin
+      .from("profiles")
+      .select("id, first_name, last_name, chat_color"),
   ]);
   const profiles = (profilesRes.data ?? []) as {
     id: string;
     first_name: string | null;
     last_name: string | null;
+    chat_color: string | null;
   }[];
   const nameById = new Map<string, string>();
+  const colorById = new Map<string, string | null>();
   for (const p of profiles) {
     const full = [p.first_name, p.last_name].filter(Boolean).join(" ");
     nameById.set(p.id, full || "Unknown");
+    colorById.set(p.id, p.chat_color ?? null);
   }
   const rows = (msgsRes.data ?? []) as {
     id: string;
     author_id: string;
     body: string;
     created_at: string;
+    edited_at: string | null;
   }[];
   return rows.map((r) => ({
     id: r.id,
@@ -349,6 +376,8 @@ export async function getAdminChatMessages(): Promise<AdminChatMessageRow[]> {
     authorName: nameById.get(r.author_id) ?? "Unknown",
     body: r.body,
     createdAt: r.created_at,
+    editedAt: r.edited_at ?? null,
+    authorColor: colorById.get(r.author_id) ?? null,
   }));
 }
 

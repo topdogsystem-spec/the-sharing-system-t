@@ -31,6 +31,12 @@ import {
   type SupportTicketStatus,
 } from "./support.server";
 import { addUserReply, acknowledgeTicket } from "./support-user.server";
+import {
+  getMyChatColor,
+  setMyChatColor,
+  editChatMessage,
+  editSupportReply,
+} from "./support-extras.server";
 
 // ---------------------------------------------------------------------------
 // PUBLIC — create a support ticket from the Contact Us form.
@@ -328,4 +334,97 @@ export const userAcknowledgeTicket = createServerFn({ method: "POST" })
   .validator((data) => z.object({ ticketId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     return acknowledgeTicket(context.userId, data.ticketId);
+  });
+
+// ---------------------------------------------------------------------------
+// CHAT COLOR — get/set the calling admin's chat bubble color preference.
+// Admin-gated.
+// ---------------------------------------------------------------------------
+
+export const adminGetMyChatColor = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return getMyChatColor(context.userId);
+  });
+
+export const adminSetMyChatColor = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        color: z.string().max(20).nullable(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return setMyChatColor(context.userId, data.color);
+  });
+
+// ---------------------------------------------------------------------------
+// EDIT — edit an admin's own chat message. Admin-gated.
+// ---------------------------------------------------------------------------
+
+export const adminEditChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        messageId: z.string().uuid(),
+        body: z.string().min(1).max(2000),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return editChatMessage(context.userId, data.messageId, data.body);
+  });
+
+// ---------------------------------------------------------------------------
+// EDIT REPLY — edit the caller's own support reply. Works for both admins
+// (editing their admin replies) and members (editing their user replies);
+// the helper verifies the reply belongs to the caller. No admin gate so
+// members can edit their own replies.
+// ---------------------------------------------------------------------------
+
+export const editMyReply = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        replyId: z.string().uuid(),
+        body: z.string().min(1).max(5000),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    return editSupportReply(context.userId, data.replyId, data.body);
   });

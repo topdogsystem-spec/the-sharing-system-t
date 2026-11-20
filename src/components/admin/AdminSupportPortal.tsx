@@ -1,14 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
   MessageSquare,
   Send,
   Trash2,
   UserCog,
   CheckCircle2,
-  Clock,
   Inbox,
   Loader2,
-  X,
   ThumbsUp,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
@@ -20,20 +18,19 @@ import {
   adminAssignTicket,
   adminDeleteTicket,
   adminGetAdminList,
-  adminGetChatMessages,
-  adminSendChatMessage,
-  adminMarkChatRead,
+  editMyReply,
 } from "@/lib/support.functions";
 import type {
   SupportTicketRow,
   SupportReplyRow,
-  AdminChatMessageRow,
   SupportTicketStatus,
 } from "@/lib/support.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { MessageBody } from "@/components/MessageBody";
+import { EditableMessage } from "@/components/EditableMessage";
 import {
   Select,
   SelectContent,
@@ -42,34 +39,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AdminChatTab } from "@/components/admin/AdminChatTab";
 
-type Admin = { id: string; name: string };
+type Admin = { id: string; name: string; chatColor: string | null };
 
 const STATUS_STYLES: Record<
   SupportTicketStatus,
   { label: string; className: string }
 > = {
-  new: {
-    label: "New",
-    className: "bg-blue-100 text-blue-700",
-  },
-  assigned: {
-    label: "Assigned",
-    className: "bg-amber-100 text-amber-700",
-  },
-  resolved: {
-    label: "Resolved",
-    className: "bg-green-100 text-green-700",
-  },
+  new: { label: "New", className: "bg-blue-100 text-blue-700" },
+  assigned: { label: "Assigned", className: "bg-amber-100 text-amber-700" },
+  resolved: { label: "Resolved", className: "bg-green-100 text-green-700" },
 };
 
-// Contact Us is the only ticket source, so the "Contact Us — " prefix is
-// redundant noise on the ticket subject. Strip it for display.
+// Contact Us is the only ticket source, so strip the redundant prefix.
 const cleanSubject = (s: string) =>
   s.replace(/^Contact Us\s*[—-]\s*/i, "").trim() || s;
 
-// The rich-text editor emits HTML; an "empty" draft is still a non-empty
-// string like "<p></p>", so strip tags before checking for content.
 const isHtmlEmpty = (html: string) =>
   html.replace(/<[^>]*>/g, "").trim().length === 0;
 
@@ -90,14 +76,7 @@ export function AdminSupportPortal({
   const [sending, setSending] = useState(false);
   const [filter, setFilter] = useState<"all" | SupportTicketStatus>("all");
   const [search, setSearch] = useState("");
-
-  // Chat state
-  const [chatMessages, setChatMessages] = useState<AdminChatMessageRow[]>([]);
-  const [chatBody, setChatBody] = useState("");
-  const [loadingChat, setLoadingChat] = useState(true);
-  const [sendingChat, setSendingChat] = useState(false);
-  const [unreadChat, setUnreadChat] = useState(initialUnreadChat);
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const [myUserId, setMyUserId] = useState<string | null>(null);
 
   const fetchTickets = useServerFn(adminGetTickets);
   const fetchReplies = useServerFn(adminGetTicketReplies);
@@ -105,14 +84,11 @@ export function AdminSupportPortal({
   const postReply = useServerFn(adminReplyToTicket);
   const postAssign = useServerFn(adminAssignTicket);
   const postDelete = useServerFn(adminDeleteTicket);
-  const fetchChat = useServerFn(adminGetChatMessages);
-  const postChat = useServerFn(adminSendChatMessage);
-  const markRead = useServerFn(adminMarkChatRead);
+  const editReply = useServerFn(editMyReply);
 
   const loadTickets = async () => {
     try {
-      const data = await fetchTickets();
-      setTickets(data);
+      setTickets(await fetchTickets());
     } catch {
       toast.error("Could not load support tickets.");
     } finally {
@@ -139,25 +115,19 @@ export function AdminSupportPortal({
     }
   };
 
-  const loadChat = async () => {
-    setLoadingChat(true);
-    try {
-      setChatMessages(await fetchChat());
-      // Mark all messages as read and clear the unread badge.
-      await markRead();
-      setUnreadChat(0);
-      onChatRead?.();
-    } catch {
-      // Non-blocking
-    } finally {
-      setLoadingChat(false);
-    }
-  };
-
   useEffect(() => {
     void loadTickets();
     void loadAdmins();
-    void loadChat();
+    (async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) setMyUserId(user.id);
+      } catch {
+        // Non-blocking
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -166,19 +136,12 @@ export function AdminSupportPortal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTicketId]);
 
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatMessages]);
-
   const handleSendReply = async () => {
     if (!selectedTicketId || isHtmlEmpty(replyBody)) return;
     setSending(true);
     try {
       await postReply({
-        data: {
-          ticketId: selectedTicketId,
-          body: replyBody.trim(),
-        },
+        data: { ticketId: selectedTicketId, body: replyBody.trim() },
       });
       setReplyBody("");
       await loadReplies(selectedTicketId);
@@ -216,10 +179,7 @@ export function AdminSupportPortal({
   const handleAssign = async (ticketId: string, adminId: string) => {
     try {
       await postAssign({
-        data: {
-          ticketId,
-          adminId: adminId === "unassigned" ? null : adminId,
-        },
+        data: { ticketId, adminId: adminId === "unassigned" ? null : adminId },
       });
       await loadTickets();
       toast.success("Ticket assigned.");
@@ -243,17 +203,14 @@ export function AdminSupportPortal({
     }
   };
 
-  const handleSendChat = async () => {
-    if (isHtmlEmpty(chatBody)) return;
-    setSendingChat(true);
+  const handleEditReply = async (replyId: string, newBody: string) => {
     try {
-      await postChat({ data: { body: chatBody.trim() } });
-      setChatBody("");
-      await loadChat();
+      await editReply({ data: { replyId, body: newBody } });
+      if (selectedTicketId) await loadReplies(selectedTicketId);
+      toast.success("Reply updated.");
     } catch {
-      toast.error("Could not send message.");
-    } finally {
-      setSendingChat(false);
+      toast.error("Could not edit reply.");
+      throw new Error("edit failed");
     }
   };
 
@@ -295,11 +252,6 @@ export function AdminSupportPortal({
             <TabsTrigger value="chat" className="gap-1.5">
               <MessageSquare className="h-4 w-4" />
               Admin Chat
-              {unreadChat > 0 && (
-                <span className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
-                  {unreadChat}
-                </span>
-              )}
             </TabsTrigger>
           </TabsList>
 
@@ -524,6 +476,8 @@ export function AdminSupportPortal({
                               </div>
                             );
                           }
+                          const isMine = r.authorId === myUserId;
+                          const color = r.authorColor;
                           return (
                             <div
                               key={r.id}
@@ -535,17 +489,33 @@ export function AdminSupportPortal({
                             >
                               <div
                                 className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
-                                  r.authorRole === "admin"
-                                    ? "bg-primary text-primary-foreground"
-                                    : "bg-muted"
+                                  color
+                                    ? ""
+                                    : r.authorRole === "admin"
+                                      ? "bg-primary text-primary-foreground"
+                                      : "bg-muted"
                                 }`}
+                                style={
+                                  color
+                                    ? {
+                                        backgroundColor: color,
+                                        color: "#ffffff",
+                                      }
+                                    : undefined
+                                }
                               >
                                 <p className="mb-1 text-[10px] font-medium opacity-70">
                                   {r.authorName}
                                 </p>
-                                <MessageBody
+                                <EditableMessage
                                   body={r.body}
                                   allowHtml={r.authorRole === "admin"}
+                                  color={null}
+                                  canEdit={isMine}
+                                  editedAt={r.editedAt}
+                                  onEdit={(newBody) =>
+                                    handleEditReply(r.id, newBody)
+                                  }
                                 />
                                 <p className="mt-1 text-[10px] opacity-60">
                                   {new Date(r.createdAt).toLocaleString()}
@@ -607,62 +577,10 @@ export function AdminSupportPortal({
 
           {/* ADMIN CHAT TAB */}
           <TabsContent value="chat">
-            <div className="flex h-[500px] flex-col rounded-lg border border-border">
-              <div className="flex-1 space-y-3 overflow-y-auto p-4">
-                {loadingChat ? (
-                  <div className="flex justify-center py-8">
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                  </div>
-                ) : chatMessages.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
-                    <MessageSquare className="mb-3 h-10 w-10" />
-                    <p className="text-sm">
-                      No messages yet. Start the conversation.
-                    </p>
-                  </div>
-                ) : (
-                  chatMessages.map((m) => (
-                    <div key={m.id} className="flex flex-col">
-                      <div className="max-w-[80%] rounded-lg bg-muted px-3 py-2 text-sm">
-                        <p className="mb-1 text-[10px] font-medium text-muted-foreground">
-                          {m.authorName}
-                        </p>
-                        <MessageBody body={m.body} allowHtml />
-                        <p className="mt-1 text-[10px] text-muted-foreground/60">
-                          {new Date(m.createdAt).toLocaleString()}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                )}
-                <div ref={chatEndRef} />
-              </div>
-              <div className="border-t border-border p-3">
-                <div className="flex items-start gap-2">
-                  <div className="flex-1">
-                    <RichTextEditor
-                      value={chatBody}
-                      onChange={setChatBody}
-                      placeholder="Message other admins…"
-                      compact
-                    />
-                  </div>
-                  <Button
-                    size="sm"
-                    onClick={handleSendChat}
-                    disabled={sendingChat || isHtmlEmpty(chatBody)}
-                    className="gap-1.5"
-                  >
-                    {sendingChat ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Send className="h-4 w-4" />
-                    )}
-                    Send
-                  </Button>
-                </div>
-              </div>
-            </div>
+            <AdminChatTab
+              initialUnreadChat={initialUnreadChat}
+              onChatRead={onChatRead}
+            />
           </TabsContent>
         </Tabs>
       </CardContent>
