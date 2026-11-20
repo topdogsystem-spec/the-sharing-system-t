@@ -250,19 +250,37 @@ export async function addAdminReply(
   return true;
 }
 
-/** Assign a ticket to a specific admin (or unassign with null). */
+/** Assign a ticket to a specific admin (or unassign with null).
+ *  Never downgrades a resolved ticket — assigning only moves a new/assigned
+ *  ticket to "assigned" (or back to "new" when unassigned). */
 export async function assignTicket(
   ticketId: string,
   adminId: string | null,
 ): Promise<boolean> {
   const admin = supabaseAdmin;
+  // Read current status so we don't clobber a resolved ticket.
+  const { data: ticket, error: readErr } = await admin
+    .from("support_tickets")
+    .select("status")
+    .eq("id", ticketId)
+    .maybeSingle();
+  if (readErr || !ticket) throw new Error("Could not assign ticket");
+
+  const update: {
+    assigned_to: string | null;
+    status?: string;
+    updated_at: string;
+  } = {
+    assigned_to: adminId,
+    updated_at: new Date().toISOString(),
+  };
+  if (ticket.status !== "resolved") {
+    update.status = adminId ? "assigned" : "new";
+  }
+
   const { error } = await admin
     .from("support_tickets")
-    .update({
-      assigned_to: adminId,
-      status: adminId ? "assigned" : "new",
-      updated_at: new Date().toISOString(),
-    })
+    .update(update)
     .eq("id", ticketId);
   if (error) throw new Error("Could not assign ticket");
   return true;
