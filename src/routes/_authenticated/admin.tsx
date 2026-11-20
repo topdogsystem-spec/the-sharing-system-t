@@ -188,9 +188,9 @@ function AdminDashboardPage() {
               <BarChart3 className="h-4 w-4" />
               Stats
             </TabsTrigger>
-            <TabsTrigger value="announcements" className="gap-1.5">
-              <Megaphone className="h-4 w-4" />
-              Announcements
+            <TabsTrigger value="members" className="gap-1.5">
+              <UsersRound className="h-4 w-4" />
+              Members
             </TabsTrigger>
             <TabsTrigger value="support" className="gap-1.5">
               <LifeBuoy className="h-4 w-4" />
@@ -201,9 +201,9 @@ function AdminDashboardPage() {
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="members" className="gap-1.5">
-              <UsersRound className="h-4 w-4" />
-              Members
+            <TabsTrigger value="announcements" className="gap-1.5">
+              <Megaphone className="h-4 w-4" />
+              Announcements
             </TabsTrigger>
           </TabsList>
 
