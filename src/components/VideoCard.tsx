@@ -552,16 +552,6 @@ export const VideoCard = ({
               Sharing Plus Link
             </Button>
           )}
-          <Button
-            variant="secondary"
-            size="sm"
-            className="w-full text-xs rounded-full"
-            onClick={() => setShowReviews(true)}
-            disabled={flowActive}
-          >
-            <Star className="w-3 h-3 mr-2" />
-            Share Feedback
-          </Button>
         </div>
       </div>
       <VideoReviewsDialog
