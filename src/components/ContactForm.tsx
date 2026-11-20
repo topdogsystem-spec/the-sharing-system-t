@@ -17,6 +17,7 @@ export const ContactForm = () => {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [subject, setSubject] = useState("");
   const [comments, setComments] = useState("");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const createTicket = useServerFn(createSupportTicket);
@@ -105,7 +106,10 @@ export const ContactForm = () => {
             firstName,
             lastName,
             phone,
-            subject: `${firstName} ${lastName}`.trim() || "Contact Us",
+            subject:
+              subject.trim() ||
+              `${firstName} ${lastName}`.trim() ||
+              "Contact Us",
             message: comments,
           },
         });
@@ -124,7 +128,8 @@ export const ContactForm = () => {
           <CheckCircle2 className="w-8 h-8 text-primary" />
         </div>
         <p className="text-lg font-medium text-foreground leading-relaxed">
-          Thank you for reaching out. We'll get in touch with you soon.
+          Thank you for reaching out. We'll reply in the Messages menu item at
+          the top of the page — look for a notification badge there.
         </p>
       </div>
     );
@@ -179,6 +184,19 @@ export const ContactForm = () => {
           name="phone"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
+          className="border-slate-300"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="subject">Subject</Label>
+        <Input
+          id="subject"
+          name="subject"
+          required
+          maxLength={120}
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="Briefly describe your question or comment"
           className="border-slate-300"
         />
       </div>
