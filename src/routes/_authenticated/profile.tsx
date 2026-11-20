@@ -651,7 +651,7 @@ function ProfilePage() {
                     type="button"
                     variant="outline"
                     asChild
-                    className="flex-1"
+                    className="flex-1 border-foreground/40 text-foreground hover:bg-foreground/10 hover:text-foreground"
                   >
                     <Link to="/">
                       <ArrowLeft className="mr-2 h-4 w-4" />
@@ -662,7 +662,7 @@ function ProfilePage() {
                     type="button"
                     variant="outline"
                     onClick={handleSignOut}
-                    className="flex-1"
+                    className="flex-1 border-foreground/40 text-foreground hover:bg-foreground/10 hover:text-foreground"
                   >
                     <LogOut className="mr-2 h-4 w-4" />
                     Sign out
