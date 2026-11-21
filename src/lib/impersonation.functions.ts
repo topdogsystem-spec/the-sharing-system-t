@@ -53,9 +53,9 @@ export const impersonateUser = createServerFn({ method: "POST" })
       throw new Error("Target user not found");
     }
 
-    // Mint an impersonation session for the target user. The Auth Admin API
-    // issues a real access/refresh token pair scoped to that user, so RLS
-    // and auth.uid() treat every subsequent client call as that user.
+    // Generate a magic link for the target user. The Admin API returns a
+    // hashed_token in properties; we then verify it via a regular (non-admin)
+    // client to mint a real access/refresh token pair scoped to that user.
     const { data: link, error: linkErr } = await admin.auth.admin.generateLink({
       type: "magiclink",
       email: targetUser.user.email ?? "",
@@ -66,22 +66,40 @@ export const impersonateUser = createServerFn({ method: "POST" })
       );
     }
 
-    const props = link.properties as {
-      access_token?: string;
-      refresh_token?: string;
-      expires_in?: number;
-      expires_at?: number;
-    };
+    const linkProps = link.properties as { hashed_token?: string };
+    if (!linkProps.hashed_token) {
+      throw new Error("Could not start impersonation: no token in link");
+    }
 
-    if (!props.access_token || !props.refresh_token) {
-      throw new Error("Could not start impersonation: no session tokens");
+    // Use a regular (publishable-key) client to verify the OTP and obtain a
+    // real session for the target user. The admin client bypasses auth, so
+    // verifyOtp must go through a normal client to issue session tokens.
+    const { createClient } = await import("@supabase/supabase-js");
+    const pubUrl = process.env.SUPABASE_URL;
+    const pubKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!pubUrl || !pubKey) {
+      throw new Error("Could not start impersonation: server config missing");
+    }
+    const pubClient = createClient(pubUrl, pubKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data: verifyData, error: verifyErr } =
+      await pubClient.auth.verifyOtp({
+        token_hash: linkProps.hashed_token,
+        type: "magiclink",
+      });
+    if (verifyErr || !verifyData.session) {
+      throw new Error(
+        `Could not start impersonation: ${verifyErr?.message ?? "no session"}`,
+      );
     }
 
     return {
-      access_token: props.access_token,
-      refresh_token: props.refresh_token,
-      expires_in: props.expires_in ?? 3600,
-      expires_at: props.expires_at ?? 0,
+      access_token: verifyData.session.access_token,
+      refresh_token: verifyData.session.refresh_token,
+      expires_in: verifyData.session.expires_in ?? 3600,
+      expires_at: verifyData.session.expires_at ?? 0,
       target_user_id: data.targetUserId,
       target_email: targetUser.user.email ?? "",
     } satisfies ImpersonationSession;
