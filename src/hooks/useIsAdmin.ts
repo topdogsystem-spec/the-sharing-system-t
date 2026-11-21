@@ -49,7 +49,9 @@ export const useIsAdmin = () => {
   return {
     isAdmin: isRealAdmin && !viewAsMember,
     isRealAdmin,
-    isSuperAdmin,
+    // When "view as member" is on, the super admin should see the plain
+    // member experience — no super-admin controls either.
+    isSuperAdmin: isSuperAdmin && !viewAsMember,
     loaded,
   };
 };
