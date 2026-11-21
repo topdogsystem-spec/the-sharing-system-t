@@ -81,7 +81,7 @@ export const UpgradeToPremium = () => {
   }
 
   return (
-    <div className="flex flex-col items-center gap-6 rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10 p-8 text-center">
+    <div className="flex flex-col items-center gap-6 rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10 p-4 sm:p-6 text-center w-full">
       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
         <Lock className="h-7 w-7" />
       </div>

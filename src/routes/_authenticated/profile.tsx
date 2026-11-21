@@ -245,7 +245,11 @@ function ProfilePage() {
       />
 
       <div className="flex min-h-screen flex-col items-center justify-center px-4 pt-28 pb-16">
-        <Card className="w-full max-w-md border-border/60 shadow-xl">
+        <Card
+          className={`w-full border-border/60 shadow-xl transition-all duration-300 ${
+            showUpgrade ? "max-w-2xl" : "max-w-md"
+          }`}
+        >
           <CardHeader className="space-y-1 text-center">
             <CardTitle className="font-heading text-2xl">My profile</CardTitle>
             <CardDescription>
