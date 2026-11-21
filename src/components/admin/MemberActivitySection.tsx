@@ -213,7 +213,14 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                      <th className="pb-2 pr-4 font-medium">Member</th>
+                      <th className="pb-2 pr-4 font-medium">
+                        <div className="flex items-center gap-1.5">
+                          Member
+                          <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
+                            {totalMembers}
+                          </span>
+                        </div>
+                      </th>
                       <th className="pb-2 pr-4 font-medium">Email</th>
                       <th className="pb-2 pr-4 font-medium">Phone</th>
                       <th className="pb-2 pr-4 font-medium">Sign-ins</th>
