@@ -443,67 +443,9 @@ const Index = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:auto-rows-[300px]">
-            {/* Large Card */}
-            <Card className="md:col-span-2 border-none shadow-lg overflow-hidden relative bg-white group">
-              <CardHeader className="relative z-10">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
-                  <Video className="w-6 h-6 text-primary" />
-                </div>
-                <CardTitle className="font-heading text-2xl">
-                  Let the Videos Do the Talking
-                </CardTitle>
-                <CardDescription className="text-base">
-                  We created the Get to Know Life's Abundance Video Library to
-                  make sharing simple and easy. The library has five categories:
-                  The Furry Fan Videos, Real Experience Videos, Why Switch
-                  Videos, Genuine Opportunity Videos, and The Pet Professional
-                  Corner Videos. Each one is designed to help people get to know
-                  Life's Abundance a little better in a simple, natural way.
-                </CardDescription>
-              </CardHeader>
-              <div className="absolute bottom-0 right-0 w-3/4 h-3/4 bg-gradient-to-tl from-primary/5 to-transparent rounded-tl-3xl border-t border-l border-primary/10 transition-transform duration-500 group-hover:scale-105 origin-bottom-right" />
-            </Card>
-
-            {/* Medium Card 1 */}
-            <Card className="border-none shadow-md overflow-hidden bg-white flex flex-col justify-center">
-              <CardHeader className="pb-2 flex flex-col items-center text-center">
-                <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center mb-3">
-                  <QrCode className="w-5 h-5 text-blue-600" />
-                </div>
-                <CardTitle className="font-heading text-xl">
-                  YouTube Video Library
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col items-center justify-center pb-6 pt-2 gap-2">
-                <img
-                  src="https://storage.googleapis.com/msgsndr/t98o5EUsVoAcuQFdUFRq/media/cbd2e9f6-833e-4509-8f18-a0f1cc4ef595.png"
-                  alt="YouTube Video Library QR Code"
-                  className="w-28 h-28 object-contain rounded-xl shadow-xs border border-border/50"
-                />
-                <p className="text-sm text-muted-foreground mt-1 text-center">
-                  Scan the QR code or{" "}
-                  <a
-                    href="https://www.youtube.com/channel/UCRvmakXG_FARO4K6E7n4r6Q"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    click this link
-                  </a>
-                  .
-                </p>
-              </CardContent>
-            </Card>
+          <div className="mx-auto w-full max-w-3xl">
+            <ShareVideoExperiences />
           </div>
-        </div>
-      </section>
-
-      {/* Share Video Experiences — recent member reviews, just under the
-          video library carousel. */}
-      <section className="pb-20 px-4">
-        <div className="container mx-auto max-w-3xl">
-          <ShareVideoExperiences />
         </div>
       </section>
 
