@@ -66,6 +66,18 @@ function YouTubeLink({ id }: { id: string }) {
 
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { tab?: string } => {
+    const tab = search.tab;
+    if (
+      tab === "stats" ||
+      tab === "members" ||
+      tab === "support" ||
+      tab === "announcements"
+    ) {
+      return { tab };
+    }
+    return {};
+  },
   head: () => ({
     meta: [
       { title: "Admin Dashboard — The Sharing System" },
@@ -91,10 +103,11 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function AdminDashboardPage() {
   const fetchDashboard = useServerFn(getDashboard);
   const fetchCounts = useServerFn(adminGetSupportCounts);
+  const { tab } = Route.useSearch();
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("stats");
+  const [activeTab, setActiveTab] = useState<string>(tab ?? "stats");
   const [supportCounts, setSupportCounts] = useState<{
     newTickets: number;
     chatCount: number;

@@ -1,5 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { Share2, User, Shield, BarChart3, Eye, Mail } from "lucide-react";
+import {
+  Share2,
+  User,
+  Shield,
+  BarChart3,
+  Eye,
+  Mail,
+  UsersRound,
+  LifeBuoy,
+  Megaphone,
+  ChevronDown,
+} from "lucide-react";
 
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useIsPremium } from "@/hooks/useIsPremium";
@@ -9,6 +20,14 @@ import { useUnreadMessages } from "@/hooks/useUnreadMessages";
 import { useAdminCounts } from "@/hooks/useAdminCounts";
 import { useImpersonation } from "@/hooks/useImpersonation";
 import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
 
 // Shared top navigation bar. Fixed at the top of the viewport. Shows the
 // brand, an admin link (admins only), a My Profile link, and a Messages
@@ -42,18 +61,66 @@ export function SiteHeader() {
         </Link>
         <div className="flex items-center gap-2 z-10">
           {isAdmin && (
-            <Link
-              to="/admin"
-              className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <Shield className="h-4 w-4" />
-              <span className="hidden sm:inline">Admin</span>
-              {adminTotal > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground ring-2 ring-white">
-                  {adminTotal > 9 ? "9+" : adminTotal}
-                </span>
-              )}
-            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground">
+                  <Shield className="h-4 w-4" />
+                  <span className="hidden sm:inline">Admin</span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                  {adminTotal > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground ring-2 ring-white">
+                      {adminTotal > 9 ? "9+" : adminTotal}
+                    </span>
+                  )}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel className="text-xs text-muted-foreground">
+                  Admin sections
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/admin"
+                    search={{ tab: "stats" }}
+                    className="flex items-center gap-2"
+                  >
+                    <BarChart3 className="h-4 w-4" />
+                    Stats
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/admin"
+                    search={{ tab: "members" }}
+                    className="flex items-center gap-2"
+                  >
+                    <UsersRound className="h-4 w-4" />
+                    Members
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/admin"
+                    search={{ tab: "support" }}
+                    className="flex items-center gap-2"
+                  >
+                    <LifeBuoy className="h-4 w-4" />
+                    Support
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/admin"
+                    search={{ tab: "announcements" }}
+                    className="flex items-center gap-2"
+                  >
+                    <Megaphone className="h-4 w-4" />
+                    Announcements
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           {/* Super-admin-only "view as member" toggle. Lets the owner
               preview the exact experience a non-paying member sees (locked
