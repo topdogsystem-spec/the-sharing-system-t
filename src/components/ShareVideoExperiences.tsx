@@ -1,11 +1,26 @@
 import { useState, useEffect, useCallback } from "react";
-import { ExternalLink, Activity } from "lucide-react";
+import { ExternalLink, Activity, Trash2, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { StarDisplay } from "@/components/StarRating";
 import { supabase } from "@/integrations/supabase/client";
 import { findVideoName } from "@/components/videoCategories";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { deleteReviewAdmin } from "@/lib/reviews-admin.functions";
 
 type ReviewRow = {
+  id: string;
   youtube_id: string;
   reviewer_name: string;
   rating: number;
@@ -20,16 +35,21 @@ const videoLabel = (rawId: string) =>
  * Public-facing "Share Video Experiences" card — mirrors the admin
  * Recent Reviews card. Loads the most recent reviews (readable by all
  * signed-in members via RLS) and shows the video name, reviewer, star
- * rating, date, and review text.
+ * rating, date, and review text. Super admins get a trash button on each
+ * review to remove unwanted entries.
  */
 export const ShareVideoExperiences = () => {
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const { isSuperAdmin } = useIsAdmin();
+  const deleteReview = useServerFn(deleteReviewAdmin);
 
   const fetchRecent = useCallback(async () => {
     const { data, error } = await supabase
       .from("video_reviews")
-      .select("youtube_id, reviewer_name, rating, review, created_at")
+      .select("id, youtube_id, reviewer_name, rating, review, created_at")
       .order("created_at", { ascending: false })
       .limit(12);
     if (!error && data) {
@@ -41,6 +61,23 @@ export const ShareVideoExperiences = () => {
   useEffect(() => {
     fetchRecent();
   }, [fetchRecent]);
+
+  const confirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    setDeleting(true);
+    try {
+      await deleteReview({ data: { reviewId: pendingDeleteId } });
+      setReviews((prev) => prev.filter((r) => r.id !== pendingDeleteId));
+      toast.success("Review removed.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Couldn't remove review.",
+      );
+    } finally {
+      setDeleting(false);
+      setPendingDeleteId(null);
+    }
+  };
 
   return (
     <Card className="border-border/60 shadow-lg">
@@ -63,9 +100,9 @@ export const ShareVideoExperiences = () => {
           </div>
         ) : (
           <ul className="space-y-3">
-            {reviews.map((r, i) => (
+            {reviews.map((r) => (
               <li
-                key={i}
+                key={r.id}
                 className="rounded-lg border border-border bg-secondary/40 p-3"
               >
                 <div className="mb-1 flex items-center justify-between gap-2">
@@ -93,6 +130,17 @@ export const ShareVideoExperiences = () => {
                     <span className="text-xs text-muted-foreground">
                       {new Date(r.created_at).toLocaleDateString()}
                     </span>
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => setPendingDeleteId(r.id)}
+                        className="text-muted-foreground/50 transition-colors hover:text-destructive"
+                        aria-label="Remove review"
+                        title="Remove review (super admin)"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 {r.review && (
@@ -103,6 +151,36 @@ export const ShareVideoExperiences = () => {
           </ul>
         )}
       </CardContent>
+
+      <AlertDialog
+        open={pendingDeleteId !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setPendingDeleteId(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove this review?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently deletes the review from the Share Video
+              Experiences card. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : null}
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 };
