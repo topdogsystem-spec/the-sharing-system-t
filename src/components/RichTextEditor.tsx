@@ -11,7 +11,7 @@ import Link from "@tiptap/extension-link";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Youtube from "@tiptap/extension-youtube";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useEffect } from "react";
 import {
   Bold,
   Italic,
@@ -195,6 +195,16 @@ export function RichTextEditor({
       onChange(editor.getHTML());
     },
   });
+
+  // Sync external value changes (e.g. clearing the editor after sending)
+  // into the editor without clobbering the cursor while typing.
+  useEffect(() => {
+    if (!editor) return;
+    const current = editor.getHTML();
+    if (value !== current) {
+      editor.commands.setContent(value || "");
+    }
+  }, [value, editor]);
 
   const setLink = useCallback(() => {
     if (!editor) return;
