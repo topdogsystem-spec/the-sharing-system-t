@@ -7,6 +7,7 @@ import { useViewAsMember } from "@/hooks/useViewAsMember";
 import { AnnouncementBell } from "@/components/AnnouncementBell";
 import { useUnreadMessages } from "@/hooks/useUnreadMessages";
 import { useAdminCounts } from "@/hooks/useAdminCounts";
+import { useImpersonation } from "@/hooks/useImpersonation";
 import { Switch } from "@/components/ui/switch";
 
 // Shared top navigation bar. Fixed at the top of the viewport. Shows the
@@ -18,11 +19,14 @@ export function SiteHeader() {
   const { viewAsMember, setViewAsMember } = useViewAsMember();
   const unreadMessages = useUnreadMessages();
   const { total: adminTotal } = useAdminCounts(isAdmin);
+  const { active: impersonating } = useImpersonation();
   // Stats link is visible to premium members and admins only.
   const canViewStats = isAdmin || isPremium;
 
   return (
-    <nav className="fixed top-0 w-full border-b bg-white z-50">
+    <nav
+      className={`fixed top-0 w-full border-b bg-white z-50 ${impersonating ? "top-10" : ""}`}
+    >
       <div className="container mx-auto px-4 h-16 flex items-center justify-between relative">
         <Link
           to="/"

@@ -350,19 +350,15 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                                 handleSwitchToUser(m.user_id, m.email)
                               }
                               disabled={switchingId === m.user_id}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+                              className="inline-flex items-center justify-center rounded-full border border-primary/30 bg-primary/5 p-1.5 text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
                               title={`Switch to ${m.email}`}
+                              aria-label={`Switch to ${m.email}`}
                             >
                               {switchingId === m.user_id ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                <Loader2 className="h-4 w-4 animate-spin" />
                               ) : (
-                                <UserCog className="h-3.5 w-3.5" />
+                                <UserCog className="h-4 w-4" />
                               )}
-                              <span className="hidden sm:inline">
-                                {switchingId === m.user_id
-                                  ? "Switching…"
-                                  : "Switch to user"}
-                              </span>
                             </button>
                           </td>
                         )}
