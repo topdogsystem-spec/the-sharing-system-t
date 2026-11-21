@@ -12,6 +12,7 @@ import { VideoCarousel } from "@/components/VideoCarousel";
 import { BundleSelectionBar } from "@/components/BundleSelectionBar";
 import { ShareDialog } from "@/components/ShareDialog";
 import { HomeLowerSections } from "@/components/HomeLowerSections";
+import { ShareVideoExperiences } from "@/components/ShareVideoExperiences";
 import {
   Dialog,
   DialogContent,
@@ -495,6 +496,14 @@ const Index = () => {
               </CardContent>
             </Card>
           </div>
+        </div>
+      </section>
+
+      {/* Share Video Experiences — recent member reviews, just under the
+          video library carousel. */}
+      <section className="pb-20 px-4">
+        <div className="container mx-auto max-w-3xl">
+          <ShareVideoExperiences />
         </div>
       </section>
 
