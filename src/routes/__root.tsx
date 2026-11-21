@@ -15,6 +15,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { reportVibeError } from "@/lib/vibe-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { trackSignIn } from "@/lib/analytics-tracking";
+import { ImpersonationBanner } from "@/components/ImpersonationBanner";
 import NotFound from "../pages/NotFound";
 import appCss from "../styles.css?url";
 
@@ -117,6 +118,7 @@ function RootComponent() {
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <ImpersonationBanner />
         <Outlet />
       </TooltipProvider>
     </QueryClientProvider>

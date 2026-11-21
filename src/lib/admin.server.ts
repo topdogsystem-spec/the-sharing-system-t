@@ -89,6 +89,7 @@ export type AdminDashboardData = {
   }[];
   // Last-active date per member (most recent sign-in or profile update).
   memberActivity: {
+    user_id: string;
     email: string;
     first_name: string | null;
     last_name: string | null;
@@ -610,6 +611,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       const watchedTotal = allLibraryIds.size;
       const watchedAll = watchedTotal > 0 && watchedCount === watchedTotal;
       return {
+        user_id: p.id,
         email: emailById.get(p.id) ?? "",
         first_name: p.first_name,
         last_name: p.last_name,

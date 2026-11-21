@@ -8,10 +8,18 @@ import {
   Search,
   X,
   ArrowDownUp,
+  UserCog,
+  Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { useNavigate } from "@tanstack/react-router";
 
 import type { AdminDashboardData } from "@/lib/admin.server";
 import { formatPhone } from "@/lib/phone";
+import { impersonateUser } from "@/lib/impersonation.functions";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useImpersonation } from "@/hooks/useImpersonation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -34,10 +42,39 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 ];
 
 export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
+  const { isSuperAdmin } = useIsAdmin();
+  const { impersonate } = useImpersonation();
+  const navigate = useNavigate();
+  const impersonateFn = useServerFn(impersonateUser);
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [search, setSearch] = useState("");
   const TOP_N = 10;
+
+  const handleSwitchToUser = async (userId: string, email: string) => {
+    setSwitchingId(userId);
+    try {
+      const session = await impersonateFn({ data: { targetUserId: userId } });
+      await impersonate({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+        target_email: session.target_email || email,
+      });
+      toast.success(`Now viewing as ${session.target_email || email}.`);
+      await navigate({ to: "/" });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not switch to that user.";
+      if (message.includes("Forbidden")) {
+        toast.error("Only super admins can switch to a user.");
+      } else {
+        toast.error(message);
+      }
+    } finally {
+      setSwitchingId(null);
+    }
+  };
 
   // Filter by name/email search, then sort.
   const filtered = useMemo(() => {
@@ -205,6 +242,9 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                         </div>
                       </th>
                       <th className="pb-2 font-medium">Last active</th>
+                      {isSuperAdmin && (
+                        <th className="pb-2 pl-4 font-medium">Switch</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -303,6 +343,29 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                             ? new Date(m.last_active).toLocaleDateString()
                             : "Never"}
                         </td>
+                        {isSuperAdmin && (
+                          <td className="py-2 pl-4">
+                            <button
+                              onClick={() =>
+                                handleSwitchToUser(m.user_id, m.email)
+                              }
+                              disabled={switchingId === m.user_id}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+                              title={`Switch to ${m.email}`}
+                            >
+                              {switchingId === m.user_id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <UserCog className="h-3.5 w-3.5" />
+                              )}
+                              <span className="hidden sm:inline">
+                                {switchingId === m.user_id
+                                  ? "Switching…"
+                                  : "Switch to user"}
+                              </span>
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
