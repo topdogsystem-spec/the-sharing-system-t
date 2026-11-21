@@ -1,3 +1,4 @@
+import { useState, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Share2,
@@ -39,6 +40,20 @@ export function SiteHeader() {
   const unreadMessages = useUnreadMessages();
   const { total: adminTotal } = useAdminCounts(isAdmin);
   const { active: impersonating } = useImpersonation();
+  // Hover-activated dropdown for the Admin menu on desktop. A short
+  // grace-period timer keeps the menu open while the cursor travels from
+  // the trigger to the (portaled) content; tap still toggles on mobile.
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const adminMenuTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const openAdminMenu = () => {
+    clearTimeout(adminMenuTimer.current);
+    setAdminMenuOpen(true);
+  };
+  const closeAdminMenu = () => {
+    adminMenuTimer.current = setTimeout(() => setAdminMenuOpen(false), 150);
+  };
   // Stats link is visible to premium members and admins only.
   const canViewStats = isAdmin || isPremium;
 
@@ -61,9 +76,13 @@ export function SiteHeader() {
         </Link>
         <div className="flex items-center gap-2 z-10">
           {isAdmin && (
-            <DropdownMenu>
+            <DropdownMenu open={adminMenuOpen} onOpenChange={setAdminMenuOpen}>
               <DropdownMenuTrigger asChild>
-                <button className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground">
+                <button
+                  onMouseEnter={openAdminMenu}
+                  onMouseLeave={closeAdminMenu}
+                  className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
+                >
                   <Shield className="h-4 w-4" />
                   <span className="hidden sm:inline">Admin</span>
                   <ChevronDown className="h-3.5 w-3.5 opacity-60" />
@@ -74,7 +93,12 @@ export function SiteHeader() {
                   )}
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuContent
+                align="end"
+                className="w-52"
+                onMouseEnter={openAdminMenu}
+                onMouseLeave={closeAdminMenu}
+              >
                 <DropdownMenuLabel className="text-xs text-muted-foreground">
                   Admin sections
                 </DropdownMenuLabel>

@@ -18,7 +18,7 @@ export function ImpersonationBanner() {
     try {
       await switchBack();
       toast.success("Switched back to your admin account.");
-      await navigate({ to: "/admin" });
+      await navigate({ to: "/admin", search: { tab: "stats" } });
     } catch {
       toast.error("Could not switch back. Try signing out and back in.");
     }
