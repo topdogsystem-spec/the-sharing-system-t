@@ -70,6 +70,9 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  // Spam protection: honeypot + timing
+  const [honeypot, setHoneypot] = useState("");
+  const [renderedAt] = useState(() => Date.now());
 
   // If a session already exists, skip the auth page.
   useEffect(() => {
@@ -81,6 +84,15 @@ function AuthPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (loading) return;
+    // Spam protection checks
+    if (honeypot.trim() !== "") {
+      // Bot filled the honeypot — silently reject without error
+      return;
+    }
+    if (Date.now() - renderedAt < 1500) {
+      toast.error("Please take a moment to review your information.");
+      return;
+    }
     setLoading(true);
 
     try {
@@ -262,6 +274,21 @@ function AuthPage() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Honeypot field — hidden from humans, bots fill it */}
+                <div
+                  aria-hidden
+                  className="absolute -left-[9999px] -top-0 h-0 w-0 overflow-hidden"
+                >
+                  <label htmlFor="company-website">Website (leave blank)</label>
+                  <input
+                    id="company-website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
                 {mode === "signup" && (
                   <>
                     <div className="grid grid-cols-2 gap-3">
