@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Share2,
@@ -164,14 +164,18 @@ function CompleteProfilePage() {
       />
 
       <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
-        <div className="mb-8 flex items-center gap-2">
+        <Link
+          to="/"
+          className="mb-8 flex items-center gap-2 transition-opacity hover:opacity-80"
+          aria-label="The Sharing System home"
+        >
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
             <Share2 className="h-6 w-6 text-primary-foreground" />
           </div>
           <span className="font-heading text-2xl font-bold tracking-tight">
             The Sharing System
           </span>
-        </div>
+        </Link>
 
         <Card className="w-full max-w-md border-border/60 shadow-xl">
           <CardHeader className="space-y-1 text-center">

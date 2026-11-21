@@ -164,14 +164,18 @@ function AdminDashboardPage() {
       {/* Header */}
       <header className="sticky top-0 z-40 border-b bg-white/95 backdrop-blur">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <div className="flex items-center gap-2">
+          <Link
+            to="/"
+            className="flex items-center gap-2 transition-opacity hover:opacity-80"
+            aria-label="The Sharing System home"
+          >
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
               <Share2 className="h-5 w-5 text-primary-foreground" />
             </div>
             <span className="font-heading text-lg font-bold tracking-tight">
               Admin Dashboard
             </span>
-          </div>
+          </Link>
           <Button asChild variant="outline" size="sm">
             <Link to="/">
               <ArrowLeft className="mr-2 h-4 w-4" />
