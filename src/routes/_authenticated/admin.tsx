@@ -17,6 +17,7 @@ import {
   Megaphone,
   LifeBuoy,
   UsersRound,
+  Gift,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -255,6 +256,22 @@ function AdminDashboardPage() {
                   value={data.totals.totalVideoCompletions}
                   hint="Watched to the end"
                 />
+                {(() => {
+                  const winners = data.memberActivity.filter(
+                    (m) => m.has_promotion_grant,
+                  ).length;
+                  const total = data.totals.totalMembers;
+                  const pct =
+                    total > 0 ? Math.round((winners / total) * 100) : 0;
+                  return (
+                    <StatCard
+                      icon={<Gift className="h-5 w-5" />}
+                      label="Promotion winners"
+                      value={`${pct}%`}
+                      hint={`${winners} of ${total} members earned the 30-day free Share Plus`}
+                    />
+                  );
+                })()}
               </div>
             </section>
 
@@ -359,7 +376,7 @@ function StatCard({
 }: {
   icon: ReactNode;
   label: string;
-  value: number;
+  value: number | string;
   hint?: string;
 }) {
   return (
