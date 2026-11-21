@@ -59,10 +59,14 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
         case "sign_ins":
           return b.sign_in_count - a.sign_in_count;
         case "share_plus": {
-          // Active premium OR earned the free promotion first, then
+          // Paid (active) accounts first, then promotion winners, then
           // canceled, then never subscribed.
-          const rank = (s: string | null, promo: boolean) =>
-            s === "active" || promo ? 0 : s === "canceled" ? 1 : 2;
+          const rank = (s: string | null, promo: boolean) => {
+            if (s === "active") return 0;
+            if (promo) return 1;
+            if (s === "canceled") return 2;
+            return 3;
+          };
           return (
             rank(a.premium_status, a.has_promotion_grant) -
             rank(b.premium_status, b.has_promotion_grant)
