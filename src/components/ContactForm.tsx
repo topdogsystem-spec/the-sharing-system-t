@@ -8,21 +8,28 @@ import { supabase } from "@/integrations/supabase/client";
 import { postTrackingEvent, getTrackingSessionId } from "@/lib/tracking";
 import { useServerFn } from "@tanstack/react-start";
 import { createSupportTicket } from "@/lib/support.functions";
+import { normalizePhone } from "@/lib/phone";
 
 const MAX_COMMENTS = 500;
 
 export const ContactForm = () => {
   const [submitted, setSubmitted] = useState(false);
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [subject, setSubject] = useState("");
   const [comments, setComments] = useState("");
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  // Silently pull the signed-in user's profile data so it can be sent to
+  // the CRM event and the support ticket without making the member re-type
+  // their name, email, and phone. The form itself only asks for Subject +
+  // Comments.
+  const [profile, setProfile] = useState<{
+    userId: string | null;
+    email: string;
+    firstName: string;
+    lastName: string;
+    phone: string;
+  }>({ userId: null, email: "", firstName: "", lastName: "", phone: "" });
   const createTicket = useServerFn(createSupportTicket);
 
-  // Pre-populate the contact fields with the signed-in user's profile.
   useEffect(() => {
     let active = true;
     (async () => {
@@ -30,19 +37,19 @@ export const ContactForm = () => {
         data: { user },
       } = await supabase.auth.getUser();
       if (!active || !user) return;
-      setCurrentUserId(user.id);
-      setEmail(user.email ?? "");
       const { data } = await supabase
         .from("profiles")
         .select("first_name, last_name, phone")
         .eq("id", user.id)
         .maybeSingle();
       if (!active) return;
-      if (data) {
-        setFirstName(data.first_name ?? "");
-        setLastName(data.last_name ?? "");
-        setPhone(data.phone ?? "");
-      }
+      setProfile({
+        userId: user.id,
+        email: user.email ?? "",
+        firstName: data?.first_name ?? "",
+        lastName: data?.last_name ?? "",
+        phone: normalizePhone(data?.phone ?? "") || "",
+      });
     })();
     return () => {
       active = false;
@@ -51,6 +58,9 @@ export const ContactForm = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!comments.trim()) return;
+
+    const { email, firstName, lastName, phone } = profile;
 
     const trackingPayload = {
       type: "external_form_submission",
@@ -98,7 +108,7 @@ export const ContactForm = () => {
 
     // If the user is signed in, also create a support ticket so the question
     // lands in the admin Support portal for assignment and reply.
-    if (currentUserId && comments.trim()) {
+    if (profile.userId && comments.trim()) {
       try {
         await createTicket({
           data: {
@@ -137,56 +147,9 @@ export const ContactForm = () => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 py-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="firstName">First Name</Label>
-          <Input
-            id="firstName"
-            name="firstName"
-            required
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-            className="border-slate-300"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="lastName">Last Name</Label>
-          <Input
-            id="lastName"
-            name="lastName"
-            required
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-            className="border-slate-300"
-          />
-        </div>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
-          id="email"
-          type="email"
-          name="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="border-slate-300"
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="phone">
-          Phone{" "}
-          <span className="text-muted-foreground font-normal">(optional)</span>
-        </Label>
-        <Input
-          id="phone"
-          type="tel"
-          name="phone"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          className="border-slate-300"
-        />
-      </div>
+      <p className="text-sm text-muted-foreground">
+        We'll use the name, email, and phone from your profile.
+      </p>
       <div className="space-y-2">
         <Label htmlFor="subject">Subject</Label>
         <Input
@@ -210,6 +173,7 @@ export const ContactForm = () => {
         <Textarea
           id="comments"
           name="comments"
+          required
           maxLength={MAX_COMMENTS}
           value={comments}
           onChange={(e) => setComments(e.target.value)}
