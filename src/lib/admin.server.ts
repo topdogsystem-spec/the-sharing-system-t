@@ -143,6 +143,27 @@ async function fetchYouTubeTitles(
   return titles;
 }
 
+// Fetch every auth user by paginating the admin listUsers endpoint. The
+// default call returns only the first page (a small page size), so without
+// pagination most members' emails never reach the dashboard and the Member
+// Activity card shows "—" for them. Page through until exhausted.
+async function listAllAuthUsers(
+  admin: typeof supabaseAdmin,
+): Promise<{ id: string; email?: string }[]> {
+  const PAGE_SIZE = 1000;
+  const all: { id: string; email?: string }[] = [];
+  let page = 1;
+  // Safety cap so a misbehaving API can't loop forever.
+  for (let i = 0; i < 100; i++) {
+    const res = await admin.auth.admin.listUsers({ page, perPage: PAGE_SIZE });
+    const users = (res.data?.users ?? []) as { id: string; email?: string }[];
+    all.push(...users);
+    if (users.length < PAGE_SIZE) break;
+    page += 1;
+  }
+  return all;
+}
+
 export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const admin = supabaseAdmin;
 
@@ -155,7 +176,6 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     reviewsRes,
     copyClicksRes,
     completionsRes,
-    usersRes,
     acceptancesRes,
     watchedRes,
     premiumSubsRes,
@@ -193,7 +213,6 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .from("video_completions")
       .select("youtube_id, video_name, category_badge")
       .limit(100000),
-    admin.auth.admin.listUsers(),
     admin
       .from("agreement_acceptances")
       .select("user_id, agreement_version, accepted_at"),
@@ -220,6 +239,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .select("event_type", { count: "exact", head: true })
       .eq("event_type", "view"),
   ]);
+
+  // Paginate the auth users list so every member's email is available to the
+  // Member Activity card (the default listUsers() call only returns page 1).
+  const allAuthUsers = await listAllAuthUsers(admin);
 
   const profiles = (profilesRes.data ?? []) as {
     id: string;
@@ -288,9 +311,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     set.add(w.video_id);
   }
 
-  // Build an email map from auth.users.
+  // Build an email map from auth.users (paginated above so every member
+  // is included, not just the first page).
   const emailById = new Map<string, string>();
-  for (const u of usersRes.data.users ?? []) {
+  for (const u of allAuthUsers) {
     emailById.set(u.id, u.email ?? "");
   }
 
