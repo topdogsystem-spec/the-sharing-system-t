@@ -30,6 +30,7 @@ import type {
 } from "@/lib/support.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SharingHubNav } from "@/components/SharingHubNav";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -202,7 +203,8 @@ export function MessagesInbox() {
   return (
     <div className="min-h-screen bg-background font-sans">
       <SiteHeader />
-      <main className="container mx-auto max-w-5xl px-4 pb-12 pt-24">
+      <SharingHubNav />
+      <main className="container mx-auto max-w-5xl px-4 pb-12 pt-8">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Mail className="h-6 w-6" />

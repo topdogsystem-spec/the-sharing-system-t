@@ -13,6 +13,7 @@ import {
   ChevronDown,
   GraduationCap,
   LayoutGrid,
+  FileText,
 } from "lucide-react";
 
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -128,6 +129,12 @@ export function SiteHeader() {
                 <Link to="/training" className="flex items-center gap-2">
                   <GraduationCap className="h-4 w-4" />
                   Training
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/documents" className="flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  Documents
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuContent>

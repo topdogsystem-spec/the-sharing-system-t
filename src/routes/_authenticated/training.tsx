@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Share2, ArrowLeft, GraduationCap, BookOpen } from "lucide-react";
 
 import { SiteHeader } from "@/components/SiteHeader";
+import { SharingHubNav } from "@/components/SharingHubNav";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -35,8 +36,9 @@ function TrainingPage() {
   return (
     <div className="min-h-screen bg-background font-sans">
       <SiteHeader />
+      <SharingHubNav />
 
-      <main className="container mx-auto max-w-5xl px-4 pt-28 pb-20">
+      <main className="container mx-auto max-w-5xl px-4 pt-8 pb-20">
         {/* Page heading */}
         <div className="mb-12 text-center">
           <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">

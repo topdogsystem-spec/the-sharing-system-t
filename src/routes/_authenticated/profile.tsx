@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SharingHubNav } from "@/components/SharingHubNav";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
 import { createPortalSession } from "@/lib/stripe-portal.functions";
 import { UpgradeToPremium } from "@/components/UpgradeToPremium";
@@ -229,6 +230,7 @@ function ProfilePage() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-background font-sans">
       <SiteHeader />
+      <SharingHubNav />
       {/* Ambient brand backdrop */}
       <div
         aria-hidden
@@ -244,7 +246,7 @@ function ProfilePage() {
         style={{ background: "var(--primary)" }}
       />
 
-      <div className="flex min-h-screen flex-col items-center justify-center px-4 pt-28 pb-16">
+      <div className="flex min-h-screen flex-col items-center justify-center px-4 pt-12 pb-16">
         <Card
           className={`w-full border-border/60 shadow-xl transition-all duration-300 ${
             showUpgrade ? "max-w-4xl" : "max-w-md"
