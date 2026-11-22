@@ -20,7 +20,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Video, QrCode, FileText, Search, X, Heart } from "lucide-react";
+import { Video, QrCode, Search, X, Heart } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import type { Category } from "@/components/videoCategories";
 import { ContactForm } from "@/components/ContactForm";
@@ -231,7 +232,7 @@ const Index = () => {
       <section className="pt-40 pb-20 md:pt-56 md:pb-32 px-4">
         <div className="container mx-auto max-w-5xl text-center">
           <h1 className="font-heading text-5xl md:text-7xl font-extrabold tracking-tight mb-8 text-balance leading-[1.1]">
-            Copy. Paste. Send. <span className="text-primary">Send.</span>
+            Copy. Paste. Send.
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-snug font-bold">
             The Get to Know Life's Abundance Sharing System
@@ -241,7 +242,7 @@ const Index = () => {
           </p>
 
           {/* Hero Video */}
-          <div className="mb-8 max-w-4xl mx-auto rounded-2xl shadow-2xl border overflow-hidden aspect-video bg-muted relative">
+          <div className="mb-6 max-w-4xl mx-auto rounded-2xl shadow-2xl border overflow-hidden aspect-video bg-muted relative">
             <iframe
               className="absolute inset-0 w-full h-full"
               src="https://www.youtube.com/embed/XULghgQLD-g?rel=0"
@@ -253,21 +254,18 @@ const Index = () => {
             ></iframe>
           </div>
 
-          <div className="flex flex-row items-center justify-center gap-3 md:gap-4 mb-12">
-            <Button
-              asChild
-              size="lg"
-              className="rounded-full px-4 md:px-8 text-sm md:text-base font-semibold w-auto"
-            >
-              <a
-                href="https://storage.googleapis.com/msgsndr/t98o5EUsVoAcuQFdUFRq/media/5733d6eb-48ec-46ab-bf89-e9391dbcd4f9.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <FileText className="mr-2 w-4 h-4" />
-                System Overview
-              </a>
-            </Button>
+          {/* Watched checkbox for the hero video */}
+          <div className="mb-12 flex items-center justify-center gap-2.5">
+            <Checkbox
+              checked={isWatched("XULghgQLD-g")}
+              onCheckedChange={() =>
+                toggleWatched("XULghgQLD-g", "Sharing System Overview")
+              }
+              aria-label="Watched"
+            />
+            <span className="text-sm text-muted-foreground">
+              After viewing this video, check the box to remove it from view.
+            </span>
           </div>
         </div>
       </section>
