@@ -1,5 +1,6 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { Link } from "@tanstack/react-router";
+import { categories } from "@/components/videoCategories";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,7 +22,6 @@ import {
 } from "@/components/ui/dialog";
 import { Video, QrCode, FileText, Search, X, Heart } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { categories } from "@/components/videoCategories";
 import type { Category } from "@/components/videoCategories";
 import { ContactForm } from "@/components/ContactForm";
 import { useFavorites } from "@/hooks/useFavorites";
@@ -108,6 +108,8 @@ const Index = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
+  const librarySectionRef = useRef<HTMLDivElement>(null);
 
   const isFavoritesCategory = activeCategory === "Favorites";
 
@@ -186,6 +188,40 @@ const Index = () => {
     setShowSuggestions(false);
   };
 
+  /**
+   * Jump from a Share Video Experiences review to the actual video in the
+   * carousel: switch to the owning category, clear any subcategory/search,
+   * then trigger a programmatic scroll to the video's slide.
+   */
+  const handleJumpToVideo = useCallback((youtubeId: string) => {
+    // Find the category badge that owns this video placement.
+    let ownerBadge: string | null = null;
+    for (const c of categories) {
+      if (c.videos.some((v) => v.id === youtubeId)) {
+        ownerBadge = c.badge;
+        break;
+      }
+      if (
+        c.subCategories?.some((s) => s.videos.some((v) => v.id === youtubeId))
+      ) {
+        ownerBadge = c.badge;
+        break;
+      }
+    }
+    if (ownerBadge) {
+      setActiveCategory(ownerBadge);
+      setActiveSubCategory(null);
+      setSearchQuery("");
+      setSearchActive(false);
+    }
+    setPendingScrollId(youtubeId);
+    // Scroll the library section into view.
+    librarySectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, []);
+
   return (
     <div className="min-h-screen bg-background font-sans selection:bg-primary/20">
       {/* Navigation */}
@@ -240,7 +276,11 @@ const Index = () => {
       </section>
 
       {/* Bento Grid Features Section */}
-      <section id="features" className="py-20 bg-secondary/80">
+      <section
+        id="features"
+        ref={librarySectionRef}
+        className="py-20 bg-secondary/80"
+      >
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="font-heading text-5xl md:text-5xl font-bold mb-4">
@@ -439,12 +479,14 @@ const Index = () => {
                 onStartBundleFromVideo={startFromVideo}
                 isWatched={isWatched}
                 onToggleWatched={toggleWatched}
+                scrollToVideoId={pendingScrollId}
+                onScrollDone={() => setPendingScrollId(null)}
               />
             </div>
           </div>
 
           <div className="mx-auto w-full max-w-3xl">
-            <ShareVideoExperiences />
+            <ShareVideoExperiences onJumpToVideo={handleJumpToVideo} />
           </div>
         </div>
       </section>

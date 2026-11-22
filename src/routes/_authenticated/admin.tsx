@@ -10,7 +10,6 @@ import {
   ArrowLeft,
   ShieldAlert,
   Loader2,
-  Activity,
   Link2,
   CircleCheck,
   BarChart3,
@@ -25,9 +24,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { getDashboard } from "@/lib/admin.functions";
 import type { AdminDashboardData } from "@/lib/admin.server";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { StarDisplay } from "@/components/StarRating";
-import { ExternalLink } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { MemberActivitySection } from "@/components/admin/MemberActivitySection";
 import { AdminSharedReleaseForms } from "@/components/admin/SharedReleaseForms";
 import {
@@ -40,29 +37,6 @@ import { AnnouncementManager } from "@/components/AnnouncementManager";
 import { AdminSupportPortal } from "@/components/admin/AdminSupportPortal";
 import { adminGetSupportCounts } from "@/lib/support.functions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
-// Resolve a display label for a video: prefer the real YouTube title, then
-// the library name, then fall back to the raw id.
-const videoLabel = (
-  videoName?: string | null,
-  youtubeTitle?: string | null,
-  rawId?: string | null,
-) => youtubeTitle || videoName || rawId || "Unknown video";
-
-// Small inline link to the actual YouTube video for the detailed lists.
-function YouTubeLink({ id }: { id: string }) {
-  return (
-    <a
-      href={`https://www.youtube.com/watch?v=${id}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-muted-foreground/60 transition-colors hover:text-primary"
-      aria-label="Open on YouTube"
-    >
-      <ExternalLink className="h-3.5 w-3.5" />
-    </a>
-  );
-}
 
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
@@ -294,59 +268,9 @@ function AdminDashboardPage() {
               <TopFavoritesSection data={data} />
             </div>
 
-            {/* Sharing link clicks + Recent reviews — two columns on desktop */}
+            {/* Sharing link clicks */}
             <div className="grid items-start gap-6 lg:grid-cols-2">
               <CopyLinkClicksSection data={data} />
-              <Card>
-                <CardHeader>
-                  <CardTitle className="font-heading text-lg">
-                    Recent reviews
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {data.recentReviews.length === 0 ? (
-                    <EmptyState text="No reviews submitted yet." />
-                  ) : (
-                    <ul className="space-y-3">
-                      {data.recentReviews.map((r, i) => (
-                        <li
-                          key={i}
-                          className="rounded-lg border border-border bg-secondary/40 p-3"
-                        >
-                          <div className="mb-1 flex items-center justify-between gap-2">
-                            <div className="flex min-w-0 items-center gap-2">
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-medium">
-                                  {videoLabel(
-                                    r.video_name,
-                                    r.youtube_title,
-                                    r.youtube_id,
-                                  )}
-                                </p>
-                                <p className="truncate text-xs text-muted-foreground">
-                                  by {r.reviewer_name}
-                                </p>
-                              </div>
-                              <YouTubeLink id={r.youtube_id} />
-                            </div>
-                            <div className="flex shrink-0 items-center gap-2">
-                              <StarDisplay value={r.rating} size={12} />
-                              <span className="text-xs text-muted-foreground">
-                                {new Date(r.created_at).toLocaleDateString()}
-                              </span>
-                            </div>
-                          </div>
-                          {r.review && (
-                            <p className="text-sm text-muted-foreground">
-                              {r.review}
-                            </p>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
             </div>
           </TabsContent>
 
@@ -405,14 +329,5 @@ function StatCard({
         )}
       </CardContent>
     </Card>
-  );
-}
-
-function EmptyState({ text }: { text: string }) {
-  return (
-    <div className="flex items-center gap-2 rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-      <Activity className="h-4 w-4" />
-      {text}
-    </div>
   );
 }

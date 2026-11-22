@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
-import { ExternalLink, Activity, Trash2, Loader2 } from "lucide-react";
+import {
+  ExternalLink,
+  Activity,
+  Trash2,
+  Loader2,
+  PlayCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +19,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { StarDisplay } from "@/components/StarRating";
 import { supabase } from "@/integrations/supabase/client";
 import { findVideoName } from "@/components/videoCategories";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -31,6 +36,12 @@ type ReviewRow = {
 const videoLabel = (rawId: string) =>
   findVideoName(rawId) || rawId || "Unknown video";
 
+type Props = {
+  /** Called when a user clicks the "view video" badge on a review. The
+   * parent switches the carousel to the right category and scrolls to it. */
+  onJumpToVideo?: (youtubeId: string) => void;
+};
+
 /**
  * Public-facing "Share Video Experiences" card — mirrors the admin
  * Recent Reviews card. Loads the most recent reviews (readable by all
@@ -38,7 +49,7 @@ const videoLabel = (rawId: string) =>
  * rating, date, and review text. Super admins get a trash button on each
  * review to remove unwanted entries.
  */
-export const ShareVideoExperiences = () => {
+export const ShareVideoExperiences = ({ onJumpToVideo }: Props = {}) => {
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -130,7 +141,6 @@ export const ShareVideoExperiences = () => {
                     </a>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <StarDisplay value={r.rating} size={12} />
                     <span className="text-xs text-muted-foreground">
                       {new Date(r.created_at).toLocaleDateString()}
                     </span>
@@ -149,6 +159,16 @@ export const ShareVideoExperiences = () => {
                 </div>
                 {r.review && (
                   <p className="text-sm text-muted-foreground">{r.review}</p>
+                )}
+                {onJumpToVideo && (
+                  <button
+                    type="button"
+                    onClick={() => onJumpToVideo(r.youtube_id)}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+                  >
+                    <PlayCircle className="h-3.5 w-3.5" />
+                    View this video
+                  </button>
                 )}
               </li>
             ))}

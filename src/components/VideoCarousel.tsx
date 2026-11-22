@@ -6,6 +6,7 @@ import {
   CarouselNext,
   CarouselPrevious,
   CarouselDots,
+  type CarouselApi,
 } from "@/components/ui/carousel";
 import { VideoCard } from "@/components/VideoCard";
 import { categories } from "@/components/videoCategories";
@@ -40,6 +41,12 @@ type Props = {
   ) => void;
   isWatched?: (videoId: string) => boolean;
   onToggleWatched?: (videoId: string, videoName?: string) => void;
+  /** Receives the Embla API once the carousel is mounted. */
+  onApiReady?: (api: CarouselApi) => void;
+  /** When set, the carousel scrolls to the slide index of this video id. */
+  scrollToVideoId?: string | null;
+  /** Called after a programmatic scroll completes (clears the trigger). */
+  onScrollDone?: () => void;
 };
 
 export const VideoCarousel = ({
@@ -65,6 +72,9 @@ export const VideoCarousel = ({
   onStartBundleFromVideo,
   isWatched,
   onToggleWatched,
+  onApiReady,
+  scrollToVideoId,
+  onScrollDone,
 }: Props) => {
   const showEmptySearch = searchActive && searchResults.length === 0;
   const showEmptyFavorites =
@@ -74,6 +84,7 @@ export const VideoCarousel = ({
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [arrowTop, setArrowTop] = useState<number | null>(null);
+  const [api, setApi] = useState<CarouselApi | null>(null);
 
   useEffect(() => {
     const wrapper = wrapperRef.current;
@@ -99,6 +110,21 @@ export const VideoCarousel = ({
       window.removeEventListener("resize", measure);
     };
   }, [displayVideos]);
+
+  // Forward the Embla API to the parent so it can trigger programmatic scrolls.
+  useEffect(() => {
+    if (api && onApiReady) onApiReady(api);
+  }, [api, onApiReady]);
+
+  // Scroll to the slide containing scrollToVideoId once the API is ready.
+  useEffect(() => {
+    if (!api || !scrollToVideoId) return;
+    const idx = displayVideos.findIndex((v) => v.id === scrollToVideoId);
+    if (idx >= 0) {
+      api.scrollTo(idx, true);
+    }
+    onScrollDone?.();
+  }, [api, scrollToVideoId, displayVideos, onScrollDone]);
 
   if (showEmptySearch) {
     return (
@@ -128,6 +154,7 @@ export const VideoCarousel = ({
     <Carousel
       opts={{ align: "start", dragFree: true }}
       className="w-full"
+      setApi={setApi}
       key={
         searchActive
           ? "search-" + searchQuery
