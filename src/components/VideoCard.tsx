@@ -359,11 +359,13 @@ export const VideoCard = ({
               #{num}
             </span>
           )}
-          <h3 className="text-primary font-heading font-semibold text-center text-sm leading-5 min-h-[2.25rem] line-clamp-2">
-            {item.name || `${category.badge} — ${item.id}`}
-          </h3>
+          <div className="min-h-[2.5rem] flex flex-col justify-end">
+            <h3 className="text-primary font-heading font-semibold text-center text-sm leading-tight line-clamp-2">
+              {item.name || `${category.badge} — ${item.id}`}
+            </h3>
+          </div>
           {ytTitle && (
-            <p className="-mt-1 text-center text-[11px] leading-tight text-muted-foreground/80 line-clamp-1">
+            <p className="text-center text-[11px] leading-tight text-muted-foreground/80 line-clamp-1 mt-0.5">
               {ytTitle}
             </p>
           )}
