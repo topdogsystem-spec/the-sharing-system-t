@@ -7,9 +7,10 @@
 // expires and the premium role is revoked (unless they subscribed). They then
 // get a 3-day grace window to upgrade before their free-period stats are purged.
 
-// Promotion window: starts 2026-11-16, active for 7 days (through 2026-11-23).
+// Promotion window: starts 2026-11-16, active for 7 days (through 2026-11-23
+// at midnight Pacific time = 08:00 UTC, since PST is UTC−8).
 export const PROMOTION_START = "2026-11-16T00:00:00Z";
-export const PROMOTION_END = "2026-11-23T00:00:00Z";
+export const PROMOTION_END = "2026-11-23T08:00:00Z";
 export const PROMOTION_DURATION_DAYS = 30;
 export const PROMOTION_GRACE_DAYS = 3;
 
