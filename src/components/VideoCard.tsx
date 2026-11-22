@@ -572,6 +572,7 @@ export const VideoCard = ({
       <VideoReviewsDialog
         youtubeId={item.id}
         videoName={item.name || `${category.badge} — ${item.id}`}
+        ytTitle={ytTitle}
         open={showReviews}
         onOpenChange={(v) => {
           setShowReviews(v);
