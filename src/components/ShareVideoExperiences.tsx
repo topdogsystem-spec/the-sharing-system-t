@@ -173,7 +173,7 @@ export const ShareVideoExperiences = ({ onJumpToVideo }: Props = {}) => {
                           <button
                             type="button"
                             onClick={() => onJumpToVideo(r.youtube_id)}
-                            className="shrink-0 rounded-full border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                            className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/25"
                             title={`Go to ${categoryBadge} category`}
                           >
                             {categoryBadge}

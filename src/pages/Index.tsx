@@ -108,6 +108,7 @@ const Index = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const carouselRef = useRef<HTMLDivElement>(null);
 
   const isFavoritesCategory = activeCategory === "Favorites";
 
@@ -210,6 +211,11 @@ const Index = () => {
       setActiveSubCategory(null);
       setSearchQuery("");
       setSearchActive(false);
+      // Scroll the carousel into view so the user can start navigating.
+      carouselRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
     }
   }, []);
 
@@ -436,7 +442,7 @@ const Index = () => {
               </div>
             )}
 
-            <div className="flex flex-col gap-6">
+            <div ref={carouselRef} className="flex flex-col gap-6 scroll-mt-24">
               {searchActive && (
                 <div className="text-center text-sm text-muted-foreground">
                   {searchResults.length > 0
