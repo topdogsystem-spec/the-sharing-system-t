@@ -107,6 +107,14 @@ function AuthPage() {
         if (!firstName.trim() || !lastName.trim()) {
           throw new Error("Please enter your first and last name.");
         }
+        if (!phone.trim()) {
+          throw new Error("Please enter your phone number.");
+        }
+        if (!smsConsent) {
+          throw new Error(
+            "Please consent to receiving text messages to continue.",
+          );
+        }
         if (!affiliateId.trim()) {
           throw new Error("Please enter your Life's Abundance rep ID.");
         }
@@ -323,18 +331,14 @@ function AuthPage() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="phone">
-                        Phone{" "}
-                        <span className="text-muted-foreground">
-                          (optional)
-                        </span>
-                      </Label>
+                      <Label htmlFor="phone">Phone</Label>
                       <div className="relative">
                         <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                           id="phone"
                           type="tel"
                           autoComplete="tel"
+                          required
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="(555) 123-4567"
@@ -349,13 +353,15 @@ function AuthPage() {
                     >
                       <Checkbox
                         id="sms-consent"
+                        required
                         checked={smsConsent}
                         onCheckedChange={(v) => setSmsConsent(v === true)}
                         className="mt-0.5"
                       />
                       <span>
                         I consent to receive text messages about future
-                        enhancements and updates.
+                        enhancements and updates.{" "}
+                        <span className="text-destructive">*</span>
                       </span>
                     </label>
 
