@@ -19,3 +19,20 @@ export const CHAT_COLOR_PALETTE: { label: string; value: string }[] = [
   { label: "Fuchsia", value: "#c026d3" },
   { label: "Slate", value: "#475569" },
 ];
+
+// Categories for the Contact Us / support ticket form. Stored as the raw
+// string in support_tickets.category.
+export const SUPPORT_CATEGORIES: { label: string; value: string }[] = [
+  { label: "Tech Support", value: "tech_support" },
+  { label: "My Account", value: "my_account" },
+  { label: "Suggestions", value: "suggestions" },
+  { label: "General", value: "general" },
+];
+
+export const SUPPORT_CATEGORY_LABELS: Record<string, string> =
+  Object.fromEntries(SUPPORT_CATEGORIES.map((c) => [c.value, c.label]));
+
+export function categoryLabel(value: string | null | undefined): string {
+  if (!value) return "General";
+  return SUPPORT_CATEGORY_LABELS[value] ?? value;
+}

@@ -35,6 +35,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageBody } from "@/components/MessageBody";
 import { RichTextEditor } from "@/components/RichTextEditor";
+import { TicketCategoryBadge } from "@/components/TicketCategoryBadge";
 
 const STATUS_STYLES: Record<
   SupportTicketStatus,
@@ -261,6 +262,7 @@ export function MessagesInbox() {
                           >
                             {style.label}
                           </span>
+                          <TicketCategoryBadge category={t.category} />
                           {t.userAcknowledged && (
                             <span
                               title="You confirmed this is resolved"
@@ -313,6 +315,7 @@ export function MessagesInbox() {
                     >
                       {STATUS_STYLES[selectedTicket.status].label}
                     </span>
+                    <TicketCategoryBadge category={selectedTicket.category} />
                   </div>
                   <p className="text-xs text-muted-foreground">
                     Submitted{" "}

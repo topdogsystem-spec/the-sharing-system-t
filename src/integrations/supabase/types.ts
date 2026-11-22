@@ -537,6 +537,7 @@ export type Database = {
       support_tickets: {
         Row: {
           assigned_to: string | null
+          category: string
           created_at: string
           email: string
           first_name: string | null
@@ -552,6 +553,7 @@ export type Database = {
         }
         Insert: {
           assigned_to?: string | null
+          category?: string
           created_at?: string
           email: string
           first_name?: string | null
@@ -567,6 +569,7 @@ export type Database = {
         }
         Update: {
           assigned_to?: string | null
+          category?: string
           created_at?: string
           email?: string
           first_name?: string | null

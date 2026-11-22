@@ -9,6 +9,14 @@ import { postTrackingEvent, getTrackingSessionId } from "@/lib/tracking";
 import { useServerFn } from "@tanstack/react-start";
 import { createSupportTicket } from "@/lib/support.functions";
 import { normalizePhone } from "@/lib/phone";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SUPPORT_CATEGORIES } from "@/lib/support-shared";
 
 const MAX_COMMENTS = 500;
 
@@ -16,6 +24,7 @@ export const ContactForm = () => {
   const [submitted, setSubmitted] = useState(false);
   const [subject, setSubject] = useState("");
   const [comments, setComments] = useState("");
+  const [category, setCategory] = useState("general");
 
   // Silently pull the signed-in user's profile data so it can be sent to
   // the CRM event and the support ticket without making the member re-type
@@ -121,6 +130,7 @@ export const ContactForm = () => {
               `${firstName} ${lastName}`.trim() ||
               "Contact Us",
             message: comments,
+            category,
           },
         });
       } catch {
@@ -147,9 +157,21 @@ export const ContactForm = () => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 py-4">
-      <p className="text-sm text-muted-foreground">
-        We'll use the name, email, and phone from your profile.
-      </p>
+      <div className="space-y-2">
+        <Label htmlFor="category">Category</Label>
+        <Select value={category} onValueChange={setCategory}>
+          <SelectTrigger id="category" className="border-slate-300">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {SUPPORT_CATEGORIES.map((c) => (
+              <SelectItem key={c.value} value={c.value}>
+                {c.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       <div className="space-y-2">
         <Label htmlFor="subject">Subject</Label>
         <Input

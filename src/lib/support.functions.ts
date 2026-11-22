@@ -57,6 +57,7 @@ export const createSupportTicket = createServerFn({ method: "POST" })
         phone: z.string().max(50).optional().default(""),
         subject: z.string().min(1).max(200),
         message: z.string().min(1).max(5000),
+        category: z.string().max(50).optional().default("general"),
       })
       .parse(data),
   )
@@ -73,6 +74,7 @@ export const createSupportTicket = createServerFn({ method: "POST" })
       phone: data.phone,
       subject: data.subject,
       message: data.message,
+      category: data.category,
     });
     return "ok";
   });
