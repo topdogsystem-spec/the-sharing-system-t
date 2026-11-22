@@ -369,12 +369,10 @@ export const VideoCard = ({
               {ytTitle}
             </p>
           )}
-          <div className="flex items-center justify-center gap-2 mb-1.5 -mt-0.5">
+          <div className="flex items-center justify-between gap-1.5 mb-1.5 -mt-0.5">
             <label
-              className={`inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-medium select-none transition-colors ${
-                hasViewed
-                  ? "cursor-pointer text-primary hover:bg-primary/20"
-                  : "cursor-not-allowed text-muted-foreground opacity-60"
+              className={`flex items-center gap-1.5 text-xs select-none ${
+                hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
               }`}
               title={
                 hasViewed
@@ -394,9 +392,16 @@ export const VideoCard = ({
                   }
                 }}
                 aria-label="Watched"
-                className="h-3 w-3"
               />
-              Watched
+              <span
+                className={
+                  hasViewed
+                    ? "text-foreground font-medium"
+                    : "text-muted-foreground"
+                }
+              >
+                Watched
+              </span>
             </label>
             <button
               type="button"
