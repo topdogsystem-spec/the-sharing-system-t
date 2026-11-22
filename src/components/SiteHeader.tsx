@@ -90,55 +90,6 @@ export function SiteHeader() {
           </span>
         </Link>
         <div className="flex items-center gap-2 z-10">
-          {/* Sharing Hub — visible to all signed-in members. */}
-          <DropdownMenu open={hubMenuOpen} onOpenChange={setHubMenuOpen}>
-            <DropdownMenuTrigger asChild>
-              <button
-                onMouseEnter={openHubMenu}
-                onMouseLeave={closeHubMenu}
-                className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <LayoutGrid className="h-4 w-4" />
-                <span className="hidden sm:inline">Sharing Hub</span>
-                <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="w-52"
-              onMouseEnter={openHubMenu}
-              onMouseLeave={closeHubMenu}
-            >
-              <DropdownMenuLabel className="text-xs text-muted-foreground">
-                Sharing Hub
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link to="/profile" className="flex items-center gap-2">
-                  <User className="h-4 w-4" />
-                  My Profile
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/my-stats" className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4" />
-                  Stats
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/training" className="flex items-center gap-2">
-                  <GraduationCap className="h-4 w-4" />
-                  Training
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/documents" className="flex items-center gap-2">
-                  <FileText className="h-4 w-4" />
-                  Documents
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
           {isAdmin && (
             <DropdownMenu open={adminMenuOpen} onOpenChange={setAdminMenuOpen}>
               <DropdownMenuTrigger asChild>
@@ -247,6 +198,55 @@ export function SiteHeader() {
               </span>
             )}
           </Link>
+          {/* Sharing Hub — visible to all signed-in members. */}
+          <DropdownMenu open={hubMenuOpen} onOpenChange={setHubMenuOpen}>
+            <DropdownMenuTrigger asChild>
+              <button
+                onMouseEnter={openHubMenu}
+                onMouseLeave={closeHubMenu}
+                className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <LayoutGrid className="h-4 w-4" />
+                <span className="hidden sm:inline">Sharing Hub</span>
+                <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-52"
+              onMouseEnter={openHubMenu}
+              onMouseLeave={closeHubMenu}
+            >
+              <DropdownMenuLabel className="text-xs text-muted-foreground">
+                Sharing Hub
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/profile" className="flex items-center gap-2">
+                  <User className="h-4 w-4" />
+                  My Profile
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/my-stats" className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4" />
+                  Stats
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/training" className="flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4" />
+                  Training
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/documents" className="flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  Documents
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </nav>
