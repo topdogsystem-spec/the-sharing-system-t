@@ -99,7 +99,7 @@ export const ShareVideoExperiences = () => {
             video!
           </div>
         ) : (
-          <ul className="space-y-3">
+          <ul className="max-h-[26rem] space-y-3 overflow-y-auto pr-1">
             {reviews.map((r) => (
               <li
                 key={r.id}
