@@ -369,18 +369,9 @@ export const VideoCard = ({
               {ytTitle}
             </p>
           )}
-          <div className="flex justify-center -mt-0.5">
-            <button
-              type="button"
-              onClick={() => setShowReviews(true)}
-              className="inline-flex items-center rounded-full bg-primary/10 px-3 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Share Feedback
-            </button>
-          </div>
-          <div className="flex items-center justify-center gap-8 mb-1.5">
+          <div className="flex items-center justify-between gap-1.5 mb-1.5 -mt-0.5">
             <label
-              className={`flex items-center gap-2 text-xs select-none ${
+              className={`flex items-center gap-1.5 text-xs select-none ${
                 hasViewed ? "cursor-pointer" : "cursor-not-allowed opacity-60"
               }`}
               title={
@@ -412,6 +403,13 @@ export const VideoCard = ({
                 Watched
               </span>
             </label>
+            <button
+              type="button"
+              onClick={() => setShowReviews(true)}
+              className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Share Feedback
+            </button>
             <button
               type="button"
               onClick={handleFavoriteClick}
