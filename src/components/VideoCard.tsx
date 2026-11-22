@@ -396,7 +396,7 @@ export const VideoCard = ({
               <span
                 className={
                   hasViewed
-                    ? "text-foreground font-medium"
+                    ? "text-primary font-medium"
                     : "text-muted-foreground"
                 }
               >
