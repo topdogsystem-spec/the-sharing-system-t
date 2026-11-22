@@ -85,6 +85,10 @@ export const ShareVideoExperiences = () => {
         <CardTitle className="font-heading text-lg">
           Share Video Experiences
         </CardTitle>
+        <p className="text-sm text-muted-foreground">
+          To share your experience, just go to the video library and click Share
+          Feedback on the video that worked for you.
+        </p>
       </CardHeader>
       <CardContent>
         {!loaded ? (
