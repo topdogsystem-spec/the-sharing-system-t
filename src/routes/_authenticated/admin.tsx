@@ -175,27 +175,39 @@ function AdminDashboardPage() {
 
       <main className="container mx-auto max-w-6xl px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="mb-6 flex h-auto flex-wrap gap-1">
-            <TabsTrigger value="stats" className="gap-1.5">
+          <TabsList className="mb-6 flex h-12 w-full justify-center gap-1 rounded-none border-b border-border bg-transparent p-0">
+            <TabsTrigger
+              value="stats"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+            >
               <BarChart3 className="h-4 w-4" />
-              Stats
+              <span className="hidden sm:inline">Stats</span>
             </TabsTrigger>
-            <TabsTrigger value="members" className="gap-1.5">
+            <TabsTrigger
+              value="members"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+            >
               <UsersRound className="h-4 w-4" />
-              Members
+              <span className="hidden sm:inline">Members</span>
             </TabsTrigger>
-            <TabsTrigger value="support" className="gap-1.5">
+            <TabsTrigger
+              value="support"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+            >
               <LifeBuoy className="h-4 w-4" />
-              Support
+              <span className="hidden sm:inline">Support</span>
               {supportCounts.newTickets > 0 && (
-                <span className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
+                <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground">
                   {supportCounts.newTickets}
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="announcements" className="gap-1.5">
+            <TabsTrigger
+              value="announcements"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+            >
               <Megaphone className="h-4 w-4" />
-              Announcements
+              <span className="hidden sm:inline">Announcements</span>
             </TabsTrigger>
           </TabsList>
 
