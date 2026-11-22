@@ -173,44 +173,50 @@ function AdminDashboardPage() {
         </div>
       </header>
 
-      <main className="container mx-auto max-w-6xl px-4 py-8">
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="mb-6 flex h-12 w-full justify-center gap-1 rounded-none border-b border-border bg-transparent p-0">
-            <TabsTrigger
-              value="stats"
-              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
-            >
-              <BarChart3 className="h-4 w-4" />
-              <span className="hidden sm:inline">Stats</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="members"
-              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
-            >
-              <UsersRound className="h-4 w-4" />
-              <span className="hidden sm:inline">Members</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="support"
-              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
-            >
-              <LifeBuoy className="h-4 w-4" />
-              <span className="hidden sm:inline">Support</span>
-              {supportCounts.newTickets > 0 && (
-                <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground">
-                  {supportCounts.newTickets}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger
-              value="announcements"
-              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
-            >
-              <Megaphone className="h-4 w-4" />
-              <span className="hidden sm:inline">Announcements</span>
-            </TabsTrigger>
-          </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        {/* Sticky tab bar — mirrors the Sharing Hub nav: full-width, sticky
+            just below the header, centered pill triggers, same height. */}
+        <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur">
+          <div className="container mx-auto max-w-6xl px-4">
+            <TabsList className="flex h-12 w-full justify-center gap-1 rounded-none border-b-0 bg-transparent p-0">
+              <TabsTrigger
+                value="stats"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+              >
+                <BarChart3 className="h-4 w-4" />
+                <span className="hidden sm:inline">Stats</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="members"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+              >
+                <UsersRound className="h-4 w-4" />
+                <span className="hidden sm:inline">Members</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="support"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+              >
+                <LifeBuoy className="h-4 w-4" />
+                <span className="hidden sm:inline">Support</span>
+                {supportCounts.newTickets > 0 && (
+                  <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground">
+                    {supportCounts.newTickets}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger
+                value="announcements"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+              >
+                <Megaphone className="h-4 w-4" />
+                <span className="hidden sm:inline">Announcements</span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+        </div>
 
+        <main className="container mx-auto max-w-6xl px-4 py-8">
           {/* STATS VIEW */}
           <TabsContent value="stats" className="space-y-10">
             {/* Totals */}
@@ -311,8 +317,8 @@ function AdminDashboardPage() {
               <AdminSharedReleaseForms />
             </section>
           </TabsContent>
-        </Tabs>
-      </main>
+        </main>
+      </Tabs>
     </div>
   );
 }
