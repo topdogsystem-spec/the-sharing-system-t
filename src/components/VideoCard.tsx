@@ -348,18 +348,18 @@ export const VideoCard = ({
         </div>
         {/* Action footer — info + controls grouped as one region */}
         <div className="flex flex-col gap-1 p-3 border-t border-border/40">
-          {num != null && (
-            <span
-              className={`text-center text-[11px] font-medium tabular-nums ${
-                PRODUCT_URLS[item.id]
-                  ? "text-primary"
-                  : "text-muted-foreground/70"
-              }`}
-            >
-              #{num}
-            </span>
-          )}
-          <div className="min-h-[2.5rem] flex flex-col justify-end">
+          <div className="flex flex-col">
+            {num != null && (
+              <span
+                className={`text-center text-[11px] font-medium tabular-nums ${
+                  PRODUCT_URLS[item.id]
+                    ? "text-primary"
+                    : "text-muted-foreground/70"
+                }`}
+              >
+                #{num}
+              </span>
+            )}
             <h3 className="text-primary font-heading font-semibold text-center text-sm leading-tight line-clamp-2">
               {item.name || `${category.badge} — ${item.id}`}
             </h3>
