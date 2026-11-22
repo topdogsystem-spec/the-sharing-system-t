@@ -20,6 +20,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedMyStatsRouteImport } from './routes/_authenticated/my-stats'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedTrainingRouteImport } from './routes/_authenticated/training'
 import { Route as ApiPaymentsWebhookRouteImport } from './routes/api/payments-webhook'
 import { Route as BTokenRouteImport } from './routes/b/$token'
 import { Route as VYoutubeIdRouteImport } from './routes/v/$youtubeId'
@@ -78,6 +79,11 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTrainingRoute = AuthenticatedTrainingRouteImport.update({
+  id: '/training',
+  path: '/training',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiPaymentsWebhookRoute = ApiPaymentsWebhookRouteImport.update({
   id: '/api/payments-webhook',
   path: '/api/payments-webhook',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof AuthenticatedMessagesRoute
   '/my-stats': typeof AuthenticatedMyStatsRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/training': typeof AuthenticatedTrainingRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/messages': typeof AuthenticatedMessagesRoute
   '/my-stats': typeof AuthenticatedMyStatsRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/training': typeof AuthenticatedTrainingRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/my-stats': typeof AuthenticatedMyStatsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/training': typeof AuthenticatedTrainingRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/my-stats'
     | '/profile'
+    | '/training'
     | '/api/payments-webhook'
     | '/b/$token'
     | '/v/$youtubeId'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/my-stats'
     | '/profile'
+    | '/training'
     | '/api/payments-webhook'
     | '/b/$token'
     | '/v/$youtubeId'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/_authenticated/messages'
     | '/_authenticated/my-stats'
     | '/_authenticated/profile'
+    | '/_authenticated/training'
     | '/api/payments-webhook'
     | '/b/$token'
     | '/v/$youtubeId'
@@ -281,6 +293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/training': {
+      id: '/_authenticated/training'
+      path: '/training'
+      fullPath: '/training'
+      preLoaderRoute: typeof AuthenticatedTrainingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/payments-webhook': {
       id: '/api/payments-webhook'
       path: '/api/payments-webhook'
@@ -310,6 +329,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedMyStatsRoute: typeof AuthenticatedMyStatsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedTrainingRoute: typeof AuthenticatedTrainingRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
 }
 
@@ -318,6 +338,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedMyStatsRoute: AuthenticatedMyStatsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedTrainingRoute: AuthenticatedTrainingRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
 }
 

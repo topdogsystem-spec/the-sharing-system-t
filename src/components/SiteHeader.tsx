@@ -11,10 +11,11 @@ import {
   LifeBuoy,
   Megaphone,
   ChevronDown,
+  GraduationCap,
+  LayoutGrid,
 } from "lucide-react";
 
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { useIsPremium } from "@/hooks/useIsPremium";
 import { useViewAsMember } from "@/hooks/useViewAsMember";
 import { AnnouncementBell } from "@/components/AnnouncementBell";
 import { useUnreadMessages } from "@/hooks/useUnreadMessages";
@@ -31,15 +32,30 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 // Shared top navigation bar. Fixed at the top of the viewport. Shows the
-// brand, an admin link (admins only), a My Profile link, and a Messages
-// link — matching the header used on the home page.
+// brand, a Sharing Hub dropdown (all members), an admin link (admins only),
+// a Messages link, and the announcement bell.
 export function SiteHeader() {
-  const { isAdmin, isSuperAdmin, isRealSuperAdmin } = useIsAdmin();
-  const { isPremium } = useIsPremium();
+  const { isAdmin, isRealSuperAdmin } = useIsAdmin();
   const { viewAsMember, setViewAsMember } = useViewAsMember();
   const unreadMessages = useUnreadMessages();
   const { total: adminTotal } = useAdminCounts(isAdmin);
   const { active: impersonating } = useImpersonation();
+
+  // Hover-activated dropdown for the Sharing Hub menu on desktop. A short
+  // grace-period timer keeps the menu open while the cursor travels from
+  // the trigger to the (portaled) content; tap still toggles on mobile.
+  const [hubMenuOpen, setHubMenuOpen] = useState(false);
+  const hubMenuTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const openHubMenu = () => {
+    clearTimeout(hubMenuTimer.current);
+    setHubMenuOpen(true);
+  };
+  const closeHubMenu = () => {
+    hubMenuTimer.current = setTimeout(() => setHubMenuOpen(false), 150);
+  };
+
   // Hover-activated dropdown for the Admin menu on desktop. A short
   // grace-period timer keeps the menu open while the cursor travels from
   // the trigger to the (portaled) content; tap still toggles on mobile.
@@ -54,8 +70,6 @@ export function SiteHeader() {
   const closeAdminMenu = () => {
     adminMenuTimer.current = setTimeout(() => setAdminMenuOpen(false), 150);
   };
-  // Stats link is visible to premium members and admins only.
-  const canViewStats = isAdmin || isPremium;
 
   return (
     <nav
@@ -75,6 +89,49 @@ export function SiteHeader() {
           </span>
         </Link>
         <div className="flex items-center gap-2 z-10">
+          {/* Sharing Hub — visible to all signed-in members. */}
+          <DropdownMenu open={hubMenuOpen} onOpenChange={setHubMenuOpen}>
+            <DropdownMenuTrigger asChild>
+              <button
+                onMouseEnter={openHubMenu}
+                onMouseLeave={closeHubMenu}
+                className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <LayoutGrid className="h-4 w-4" />
+                <span className="hidden sm:inline">Sharing Hub</span>
+                <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-52"
+              onMouseEnter={openHubMenu}
+              onMouseLeave={closeHubMenu}
+            >
+              <DropdownMenuLabel className="text-xs text-muted-foreground">
+                Sharing Hub
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/profile" className="flex items-center gap-2">
+                  <User className="h-4 w-4" />
+                  My Profile
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/my-stats" className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4" />
+                  Stats
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/training" className="flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4" />
+                  Training
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {isAdmin && (
             <DropdownMenu open={adminMenuOpen} onOpenChange={setAdminMenuOpen}>
               <DropdownMenuTrigger asChild>
@@ -171,15 +228,6 @@ export function SiteHeader() {
             </label>
           )}
           <AnnouncementBell />
-          {canViewStats && (
-            <Link
-              to="/my-stats"
-              className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <BarChart3 className="h-4 w-4" />
-              <span className="hidden sm:inline">Stats</span>
-            </Link>
-          )}
           <Link
             to="/messages"
             className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
@@ -191,13 +239,6 @@ export function SiteHeader() {
                 {unreadMessages > 9 ? "9+" : unreadMessages}
               </span>
             )}
-          </Link>
-          <Link
-            to="/profile"
-            className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <User className="h-4 w-4" />
-            <span className="hidden sm:inline">My Profile</span>
           </Link>
         </div>
       </div>
