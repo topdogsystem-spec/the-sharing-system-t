@@ -255,7 +255,7 @@ const Index = () => {
           </div>
 
           {/* Watched checkbox for the hero video */}
-          <div className="mb-12 flex items-center justify-center gap-2.5">
+          <div className="mb-12 flex items-center justify-center gap-1.5">
             <Checkbox
               checked={isWatched("XULghgQLD-g")}
               onCheckedChange={() =>
@@ -263,8 +263,11 @@ const Index = () => {
               }
               aria-label="Watched"
             />
-            <span className="text-sm text-muted-foreground">
-              After viewing this video, check the box to remove it from view.
+            <span className="text-primary font-medium text-[10px]">
+              Watched
+            </span>
+            <span className="text-sm text-muted-foreground ml-1.5">
+              — After viewing this video, check the box to remove it from view.
             </span>
           </div>
         </div>
