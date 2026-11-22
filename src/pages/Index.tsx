@@ -29,6 +29,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { useAllVideoReviews } from "@/hooks/useAllVideoReviews";
 import { useBundleSelection } from "@/hooks/useBundleSelection";
 import { useWatchedVideos } from "@/hooks/useWatchedVideos";
+import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AnnouncementAutoPopup } from "@/components/AnnouncementBell";
 import { WelcomeBackBanner } from "@/components/WelcomeBackBanner";
@@ -110,6 +111,16 @@ const Index = () => {
   const [contactOpen, setContactOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
+  const heroIframeRef = useRef<HTMLIFrameElement | null>(null);
+  // Gate the hero video's Watched checkbox on real playback (same pattern as
+  // the video library) so members can't pre-check without finishing the video.
+  const [heroViewed, setHeroViewed] = useState(false);
+  useYouTubeCompletion(
+    heroIframeRef,
+    "XULghgQLD-g",
+    () => setHeroViewed(true),
+    true,
+  );
 
   const isFavoritesCategory = activeCategory === "Favorites";
 
@@ -228,50 +239,59 @@ const Index = () => {
       <PromotionBanner watched={watched} claimed={promotionStatus.claimed} />
       <AnnouncementAutoPopup />
 
-      {/* Hero Section */}
-      <section className="pt-40 pb-20 md:pt-56 md:pb-32 px-4">
-        <div className="container mx-auto max-w-5xl text-center">
-          <h1 className="font-heading text-5xl md:text-7xl font-extrabold tracking-tight mb-8 text-balance leading-[1.1]">
-            Copy. Paste. Send.
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-snug font-bold">
-            The Get to Know Life's Abundance Sharing System
-          </p>
-          <p className="text-xl font-medium text-primary mb-10 max-w-2xl mx-auto leading-snug">
-            Simple. Authentic. Effective.
-          </p>
+      {/* Hero Section — hidden once the member marks the overview video watched */}
+      {!isWatched("XULghgQLD-g") && (
+        <section className="pt-40 pb-20 md:pt-56 md:pb-32 px-4">
+          <div className="container mx-auto max-w-5xl text-center">
+            <h1 className="font-heading text-5xl md:text-7xl font-extrabold tracking-tight mb-8 text-balance leading-[1.1]">
+              Copy. Paste. <span className="text-primary">Send.</span>
+            </h1>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-snug font-bold">
+              The Get to Know Life's Abundance Sharing System
+            </p>
+            <p className="text-xl font-medium text-primary mb-10 max-w-2xl mx-auto leading-snug">
+              Simple. Authentic. Effective.
+            </p>
 
-          {/* Hero Video */}
-          <div className="mb-6 max-w-4xl mx-auto rounded-2xl shadow-2xl border overflow-hidden aspect-video bg-muted relative">
-            <iframe
-              className="absolute inset-0 w-full h-full"
-              src="https://www.youtube.com/embed/XULghgQLD-g?rel=0"
-              title="YouTube video player"
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-            ></iframe>
-          </div>
+            {/* Hero Video */}
+            <div className="mb-6 max-w-4xl mx-auto rounded-2xl shadow-2xl border overflow-hidden aspect-video bg-muted relative">
+              <iframe
+                ref={heroIframeRef}
+                className="absolute inset-0 w-full h-full"
+                src="https://www.youtube.com/embed/XULghgQLD-g?rel=0&enablejsapi=1"
+                title="YouTube video player"
+                frameBorder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              ></iframe>
+            </div>
 
-          {/* Watched checkbox for the hero video */}
-          <div className="mb-12 flex items-center justify-center gap-1.5">
-            <Checkbox
-              checked={isWatched("XULghgQLD-g")}
-              onCheckedChange={() =>
-                toggleWatched("XULghgQLD-g", "Sharing System Overview")
-              }
-              aria-label="Watched"
-            />
-            <span className="text-primary font-medium text-[10px]">
-              Watched
-            </span>
-            <span className="text-sm text-muted-foreground ml-1.5">
-              — After viewing this video, check the box to remove it from view.
-            </span>
+            {/* Watched checkbox for the hero video — gated on full playback */}
+            <div className="mb-12 flex items-center justify-center gap-1.5">
+              <Checkbox
+                checked={isWatched("XULghgQLD-g")}
+                disabled={!heroViewed}
+                onCheckedChange={() => {
+                  if (!heroViewed) return;
+                  toggleWatched("XULghgQLD-g", "Sharing System Overview");
+                }}
+                aria-label="Watched"
+              />
+              <span
+                className={`font-medium text-[10px] ${heroViewed ? "text-primary" : "text-muted-foreground"}`}
+              >
+                Watched
+              </span>
+              <span className="text-sm text-muted-foreground ml-1.5">
+                {heroViewed
+                  ? "— After viewing this video, check the box to remove it from view."
+                  : "— Watch the full video to enable this checkbox."}
+              </span>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Bento Grid Features Section */}
       <section id="features" className="py-20 bg-secondary/80">
