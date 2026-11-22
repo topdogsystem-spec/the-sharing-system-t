@@ -18,7 +18,7 @@ export function SharingHubNav() {
   return (
     <div className="sticky top-16 z-30 mt-16 border-b border-border bg-background/95 backdrop-blur">
       <div className="container mx-auto max-w-6xl px-4">
-        <nav className="flex h-12 items-center gap-1 overflow-x-auto">
+        <nav className="flex h-12 items-center justify-center gap-1 overflow-x-auto">
           {hubLinks.map((link) => {
             const active = pathname === link.to;
             const Icon = link.icon;
