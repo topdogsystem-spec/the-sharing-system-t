@@ -396,8 +396,8 @@ export const VideoCard = ({
               <span
                 className={
                   hasViewed
-                    ? "text-primary font-medium"
-                    : "text-muted-foreground"
+                    ? "text-primary font-medium text-[10px]"
+                    : "text-muted-foreground text-[10px]"
                 }
               >
                 Watched
@@ -408,7 +408,7 @@ export const VideoCard = ({
               onClick={() => setShowReviews(true)}
               className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Share Feedback
+              Share Experience
             </button>
             <button
               type="button"
