@@ -1,10 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { FileText, ArrowLeft, Download } from "lucide-react";
+import {
+  FileText,
+  ArrowLeft,
+  Download,
+  Shield,
+  Smartphone,
+} from "lucide-react";
 
 import { SiteHeader } from "@/components/SiteHeader";
 import { SharingHubNav } from "@/components/SharingHubNav";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ReleaseFormsCard } from "@/components/ReleaseFormsCard";
 
 export const Route = createFileRoute("/_authenticated/documents")({
   ssr: false,
@@ -72,6 +79,71 @@ function DocumentsPage() {
                 </Link>
               </Button>
             </CardContent>
+          </Card>
+
+          {/* Compliance Guides */}
+          <Card className="border-border/60">
+            <CardHeader>
+              <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600">
+                <Shield className="h-5 w-5" />
+              </div>
+              <CardTitle className="font-heading text-lg">
+                Compliance Guides
+              </CardTitle>
+              <div className="text-sm text-muted-foreground pt-2">
+                <ul className="list-disc pl-5 space-y-1.5">
+                  <li>
+                    <a
+                      href="https://storage.googleapis.com/msgsndr/t98o5EUsVoAcuQFdUFRq/media/da972237-98cc-43d9-97f6-f1e6987c60cb.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      Product Guidelines
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://storage.googleapis.com/msgsndr/t98o5EUsVoAcuQFdUFRq/media/198f7c38-1255-4d75-bbf8-650668419aed.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      Opportunity Guidelines
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </CardHeader>
+          </Card>
+
+          {/* Release Forms */}
+          <ReleaseFormsCard />
+
+          {/* System Overview */}
+          <Card className="border-border/60">
+            <CardHeader>
+              <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-orange-100 text-orange-600">
+                <Smartphone className="h-5 w-5" />
+              </div>
+              <CardTitle className="font-heading text-lg">
+                System Overview
+              </CardTitle>
+              <div className="text-sm text-muted-foreground pt-2">
+                <ul className="list-disc pl-5 space-y-1.5">
+                  <li>
+                    <a
+                      href="https://storage.googleapis.com/msgsndr/t98o5EUsVoAcuQFdUFRq/media/5733d6eb-48ec-46ab-bf89-e9391dbcd4f9.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      System Overview
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </CardHeader>
           </Card>
 
           <Card className="border-dashed border-border/60 bg-secondary/30">
