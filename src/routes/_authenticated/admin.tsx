@@ -35,6 +35,7 @@ import {
 import { AnnouncementComposer } from "@/components/AnnouncementComposer";
 import { AnnouncementManager } from "@/components/AnnouncementManager";
 import { AdminSupportPortal } from "@/components/admin/AdminSupportPortal";
+import { SiteHeader } from "@/components/SiteHeader";
 import { adminGetSupportCounts } from "@/lib/support.functions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -149,34 +150,12 @@ function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-background font-sans">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b bg-white/95 backdrop-blur">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <Link
-            to="/"
-            className="flex items-center gap-2 transition-opacity hover:opacity-80"
-            aria-label="The Sharing System home"
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-              <Share2 className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="font-heading text-lg font-bold tracking-tight">
-              Admin Dashboard
-            </span>
-          </Link>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to library
-            </Link>
-          </Button>
-        </div>
-      </header>
+      <SiteHeader />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         {/* Sticky tab bar — mirrors the Sharing Hub nav: full-width, sticky
             just below the header, centered pill triggers, same height. */}
-        <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur">
+        <div className="sticky top-16 z-30 mt-16 border-b border-border bg-background/95 backdrop-blur">
           <div className="container mx-auto max-w-6xl px-4">
             <TabsList className="flex h-12 w-full justify-center gap-1 rounded-none border-b-0 bg-transparent p-0">
               <TabsTrigger
