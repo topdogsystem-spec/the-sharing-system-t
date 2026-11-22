@@ -39,7 +39,6 @@ import { useIsPremium } from "@/hooks/useIsPremium";
 import { useAffiliateId } from "@/hooks/useAffiliateId";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
 import { ShareDialog } from "@/components/ShareDialog";
-import { StarDisplay } from "@/components/StarRating";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
 
 // Videos the signed-in member has opened/played at least once during this
@@ -117,7 +116,6 @@ export const VideoCard = ({
   // functions enforce the same check, so this is defense-in-depth UX.
   const needsAffiliateId = affiliateLoaded && !affiliateId;
   const [showAffiliatePrompt, setShowAffiliatePrompt] = useState(false);
-  const hasRating = !!ratingSummary && ratingSummary.count > 0;
   // While a Sharing Plus Link bundle flow is active (prompt / build / naming),
   // disable the other card buttons so the rep doesn't accidentally trigger a
   // different action mid-selection. Buttons re-enable once the flow resolves
@@ -346,19 +344,13 @@ export const VideoCard = ({
           <h3 className="text-primary font-heading font-semibold text-center text-sm leading-5 min-h-[2.25rem] line-clamp-2">
             {item.name || `${category.badge} — ${item.id}`}
           </h3>
-          <div className="flex items-center justify-center gap-1.5 -mt-2">
-            <StarDisplay
-              value={hasRating ? ratingSummary!.average : 0}
-              size={14}
-            />
+          <div className="flex justify-center -mt-1">
             <button
               type="button"
               onClick={() => setShowReviews(true)}
-              className="text-[11px] text-muted-foreground tabular-nums underline-offset-2 hover:text-primary hover:underline focus:outline-none focus:text-primary"
+              className="inline-flex items-center rounded-full bg-primary/10 px-3 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {hasRating
-                ? `${ratingSummary!.count} review${ratingSummary!.count !== 1 ? "s" : ""}`
-                : "Share Feedback"}
+              Share Feedback
             </button>
           </div>
           <div className="flex items-center justify-center gap-8 mb-1.5">
