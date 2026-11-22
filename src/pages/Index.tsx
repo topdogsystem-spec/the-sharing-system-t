@@ -286,7 +286,7 @@ const Index = () => {
               <span className="text-sm text-muted-foreground ml-1.5">
                 {heroViewed
                   ? "— After viewing this video, check the box to remove it from view."
-                  : "— Watch the full video to enable this checkbox."}
+                  : "— Watch the full video to enable this checkbox. After viewing this entire video, check the box to remove it from view."}
               </span>
             </div>
           </div>
