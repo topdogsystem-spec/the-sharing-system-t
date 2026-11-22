@@ -108,8 +108,6 @@ const Index = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
-  const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
-  const librarySectionRef = useRef<HTMLDivElement>(null);
 
   const isFavoritesCategory = activeCategory === "Favorites";
 
@@ -189,12 +187,11 @@ const Index = () => {
   };
 
   /**
-   * Jump from a Share Video Experiences review to the actual video in the
-   * carousel: switch to the owning category, clear any subcategory/search,
-   * then trigger a programmatic scroll to the video's slide.
+   * Jump from a Share Video Experiences review to the owning category so the
+   * user can find the video by its number badge. Switches category only — no
+   * auto-scroll to the specific video.
    */
   const handleJumpToVideo = useCallback((youtubeId: string) => {
-    // Find the category badge that owns this video placement.
     let ownerBadge: string | null = null;
     for (const c of categories) {
       if (c.videos.some((v) => v.id === youtubeId)) {
@@ -214,12 +211,6 @@ const Index = () => {
       setSearchQuery("");
       setSearchActive(false);
     }
-    setPendingScrollId(youtubeId);
-    // Scroll the library section into view.
-    librarySectionRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
   }, []);
 
   return (
@@ -276,11 +267,7 @@ const Index = () => {
       </section>
 
       {/* Bento Grid Features Section */}
-      <section
-        id="features"
-        ref={librarySectionRef}
-        className="py-20 bg-secondary/80"
-      >
+      <section id="features" className="py-20 bg-secondary/80">
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="font-heading text-5xl md:text-5xl font-bold mb-4">
@@ -479,8 +466,6 @@ const Index = () => {
                 onStartBundleFromVideo={startFromVideo}
                 isWatched={isWatched}
                 onToggleWatched={toggleWatched}
-                scrollToVideoId={pendingScrollId}
-                onScrollDone={() => setPendingScrollId(null)}
               />
             </div>
           </div>
