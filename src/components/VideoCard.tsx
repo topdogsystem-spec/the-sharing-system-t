@@ -14,6 +14,7 @@ import { buildShareUrl, PRODUCT_URLS } from "@/lib/productLinks";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { mintShareToken } from "@/lib/share-tokens.functions";
+import { getYouTubeVideoMeta } from "@/lib/youtube-meta.functions";
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 import {
   Dialog,
@@ -131,9 +132,26 @@ export const VideoCard = ({
   // affiliate id — goes in the URL, so non-entitled reps can't self-credit by
   // editing the link. Minted lazily on first click and cached per card.
   const mintToken = useServerFn(mintShareToken);
+  const fetchMeta = useServerFn(getYouTubeVideoMeta);
+  const [ytTitle, setYtTitle] = useState<string | null>(null);
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [copyingPage, setCopyingPage] = useState(false);
   const [copyingLink, setCopyingLink] = useState(false);
+
+  // Fetch the real YouTube video title (via oEmbed) once per card so it can
+  // be shown squeezed under the library title. Fire-and-forget; on failure
+  // we simply omit it.
+  useEffect(() => {
+    let cancelled = false;
+    fetchMeta({ data: { youtubeId: item.id } })
+      .then((meta) => {
+        if (!cancelled && meta?.title) setYtTitle(meta.title);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [item.id, fetchMeta]);
   // Share dialog (YouTube-style: Text / Email / Copy). Holds the ready-to-share
   // URL once a token has been minted. When open, the dialog owns the copy/SMS/
   // email actions; the buttons below just mint the URL and open this dialog.
@@ -344,7 +362,12 @@ export const VideoCard = ({
           <h3 className="text-primary font-heading font-semibold text-center text-sm leading-5 min-h-[2.25rem] line-clamp-2">
             {item.name || `${category.badge} — ${item.id}`}
           </h3>
-          <div className="flex justify-center -mt-1">
+          {ytTitle && (
+            <p className="-mt-1 text-center text-[11px] leading-tight text-muted-foreground/80 line-clamp-1">
+              {ytTitle}
+            </p>
+          )}
+          <div className="flex justify-center -mt-0.5">
             <button
               type="button"
               onClick={() => setShowReviews(true)}
