@@ -52,6 +52,9 @@ export const useIsAdmin = () => {
     // When "view as member" is on, the super admin should see the plain
     // member experience — no super-admin controls either.
     isSuperAdmin: isSuperAdmin && !viewAsMember,
+    // The real, non-overridden super-admin check — used to keep the
+    // "view as member" toggle visible even while viewing as a member.
+    isRealSuperAdmin: isSuperAdmin,
     loaded,
   };
 };

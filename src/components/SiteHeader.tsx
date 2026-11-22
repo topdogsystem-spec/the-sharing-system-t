@@ -34,7 +34,7 @@ import {
 // brand, an admin link (admins only), a My Profile link, and a Messages
 // link — matching the header used on the home page.
 export function SiteHeader() {
-  const { isAdmin, isSuperAdmin } = useIsAdmin();
+  const { isAdmin, isSuperAdmin, isRealSuperAdmin } = useIsAdmin();
   const { isPremium } = useIsPremium();
   const { viewAsMember, setViewAsMember } = useViewAsMember();
   const unreadMessages = useUnreadMessages();
@@ -151,7 +151,7 @@ export function SiteHeader() {
               Sharing Plus Link, no Admin link, upgrade checkout on stats).
               The toggle itself keys off the real super_admin check so it
               stays visible when the effective admin role is masked. */}
-          {isSuperAdmin && (
+          {isRealSuperAdmin && (
             <label
               className="flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs font-medium text-primary cursor-pointer select-none"
               title={
