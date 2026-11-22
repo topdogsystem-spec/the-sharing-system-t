@@ -1,10 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowUp, Shield, Smartphone, Layers, Share2 } from "lucide-react";
-import { ReleaseFormsCard } from "@/components/ReleaseFormsCard";
+import { ArrowUp, Share2 } from "lucide-react";
 
-// Lower sections of the home page: Sharing System Training video, the
-// "Share Your Experience" pricing/guides grid, the CTA band, and the footer.
+// Lower sections of the home page: the CTA band and the footer.
 // Extracted so the Index route file stays manageable.
 
 export const HomeLowerSections = ({
@@ -14,106 +11,6 @@ export const HomeLowerSections = ({
 }) => {
   return (
     <>
-      {/* Sharing System Training Section */}
-      <section className="py-20 px-4">
-        <div className="container mx-auto max-w-5xl text-center">
-          <h2 className="font-heading text-5xl md:text-5xl font-bold mb-12">
-            Sharing System <span className="text-primary">Training</span>
-          </h2>
-          <div className="mb-8 max-w-4xl mx-auto rounded-2xl shadow-2xl border overflow-hidden aspect-video bg-muted relative">
-            <iframe
-              className="absolute inset-0 w-full h-full"
-              src="https://www.youtube.com/embed/v78JTL5Utpo?rel=0"
-              title="Sharing System Training"
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-            ></iframe>
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing Section */}
-      <section id="pricing" className="py-24 bg-secondary/80">
-        <div className="container mx-auto px-4 max-w-5xl">
-          <div className="text-center mb-16">
-            <h2 className="font-heading text-5xl md:text-5xl font-bold mb-4">
-              <span className="text-primary">Share</span> Your Experience.
-            </h2>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto mb-8">
-              The strength of our sharing system comes from authentic stories.
-              Every testimonial helps educate, inspire, and support others who
-              are learning about Life's Abundance.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <Card className="border-none shadow-md overflow-hidden bg-white">
-              <CardHeader>
-                <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center mb-3">
-                  <Shield className="w-5 h-5 text-emerald-600" />
-                </div>
-                <CardTitle className="font-heading text-xl">
-                  Compliance Guides
-                </CardTitle>
-                <div className="text-sm text-muted-foreground pt-2">
-                  <ul className="list-disc pl-5 space-y-1.5">
-                    <li>
-                      <a
-                        href="https://storage.googleapis.com/msgsndr/t98o5EUsVoAcuQFdUFRq/media/da972237-98cc-43d9-97f6-f1e6987c60cb.pdf"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        Product Guidelines
-                      </a>
-                    </li>
-                    <li>
-                      <a
-                        href="https://storage.googleapis.com/msgsndr/t98o5EUsVoAcuQFdUFRq/media/198f7c38-1255-4d75-bbf8-650668419aed.pdf"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        Opportunity Guidelines
-                      </a>
-                    </li>
-                  </ul>
-                </div>
-              </CardHeader>
-            </Card>
-
-            <ReleaseFormsCard />
-
-            <Card className="border-none shadow-md overflow-hidden bg-white">
-              <CardHeader>
-                <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center mb-3">
-                  <Smartphone className="w-5 h-5 text-orange-600" />
-                </div>
-                <CardTitle className="font-heading text-xl">
-                  System Overview
-                </CardTitle>
-                <div className="text-sm text-muted-foreground pt-2">
-                  <ul className="list-disc pl-5 space-y-1.5">
-                    <li>
-                      <a
-                        href="https://storage.googleapis.com/msgsndr/t98o5EUsVoAcuQFdUFRq/media/5733d6eb-48ec-46ab-bf89-e9391dbcd4f9.pdf"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        System Overview
-                      </a>
-                    </li>
-                  </ul>
-                </div>
-              </CardHeader>
-            </Card>
-          </div>
-        </div>
-      </section>
-
       {/* CTA Section */}
       <section className="py-24 bg-primary text-primary-foreground">
         <div className="container mx-auto px-4 max-w-4xl text-center">
