@@ -2,6 +2,11 @@
 // per-admin colored bubbles, an inline color picker for the current admin,
 // and inline editing/deletion of the admin's own messages.
 //
+// A recipient selector at the top lets the admin pick "All admins" (the
+// shared room) or a specific admin for a private 1-on-1 thread. Each thread
+// is its own conversation; private DMs are only visible to the two
+// participants (enforced by RLS).
+//
 // On first open, if the admin hasn't chosen a chat color yet, a modal Dialog
 // prompts them to pick one before they can start chatting. They can change it
 // later at any time via the header popover — no re-prompting.
@@ -16,6 +21,7 @@ import {
   Pencil,
   X,
   Check,
+  Users,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -27,8 +33,13 @@ import {
   adminSetMyChatColor,
   adminEditChatMessage,
   adminDeleteChatMessage,
+  adminGetDmThreads,
+  adminGetAdminList,
 } from "@/lib/support.functions";
-import type { AdminChatMessageRow } from "@/lib/support.functions";
+import type {
+  AdminChatMessageRow,
+  AdminDmThreadRow,
+} from "@/lib/support.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { CHAT_COLOR_PALETTE } from "@/lib/support-shared";
 import { Button } from "@/components/ui/button";
@@ -39,6 +50,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -53,6 +71,8 @@ const isHtmlEmpty = (html: string) =>
 // Only real colors for the forced first-time prompt (no "Default"/empty).
 const FORCED_COLORS = CHAT_COLOR_PALETTE.filter((c) => c.value !== "");
 
+const ALL_ADMINS = "__all__";
+
 export function AdminChatTab({
   initialUnreadChat = 0,
   onChatRead,
@@ -60,6 +80,8 @@ export function AdminChatTab({
   initialUnreadChat?: number;
   onChatRead?: () => void;
 }) {
+  // recipientId: null = shared "All admins" room; a uuid = 1-on-1 DM.
+  const [recipientId, setRecipientId] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<AdminChatMessageRow[]>([]);
   const [chatBody, setChatBody] = useState("");
   const [loadingChat, setLoadingChat] = useState(true);
@@ -75,6 +97,11 @@ export function AdminChatTab({
   const [editDraft, setEditDraft] = useState("");
   const [editSaving, setEditSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [threads, setThreads] = useState<AdminDmThreadRow[]>([]);
+  const [loadingThreads, setLoadingThreads] = useState(true);
+  const [adminList, setAdminList] = useState<
+    { id: string; name: string; chatColor: string | null }[]
+  >([]);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const fetchChat = useServerFn(adminGetChatMessages);
@@ -84,12 +111,14 @@ export function AdminChatTab({
   const saveColor = useServerFn(adminSetMyChatColor);
   const editChat = useServerFn(adminEditChatMessage);
   const deleteChat = useServerFn(adminDeleteChatMessage);
+  const fetchThreads = useServerFn(adminGetDmThreads);
+  const fetchAdminList = useServerFn(adminGetAdminList);
 
-  const loadChat = async () => {
+  const loadChat = async (rid: string | null) => {
     setLoadingChat(true);
     try {
-      setChatMessages(await fetchChat());
-      await markRead();
+      setChatMessages(await fetchChat({ data: { recipientId: rid } }));
+      await markRead({ data: { recipientId: rid } });
       setUnreadChat(0);
       onChatRead?.();
     } catch {
@@ -99,8 +128,30 @@ export function AdminChatTab({
     }
   };
 
+  const loadThreads = async () => {
+    setLoadingThreads(true);
+    try {
+      setThreads(await fetchThreads());
+    } catch {
+      // Non-blocking
+    } finally {
+      setLoadingThreads(false);
+    }
+  };
+
+  const loadAdminList = async () => {
+    try {
+      const list = await fetchAdminList();
+      setAdminList(list);
+    } catch {
+      // Non-blocking
+    }
+  };
+
   useEffect(() => {
-    void loadChat();
+    void loadChat(null);
+    void loadThreads();
+    void loadAdminList();
     (async () => {
       try {
         const {
@@ -117,8 +168,19 @@ export function AdminChatTab({
         // Non-blocking
       }
     })();
+    // Poll for new DM threads + refresh so unread badges stay current.
+    const interval = setInterval(() => {
+      void loadThreads();
+    }, 15_000);
+    return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Reload the thread when the selected recipient changes.
+  useEffect(() => {
+    void loadChat(recipientId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recipientId]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -133,9 +195,10 @@ export function AdminChatTab({
     }
     setSendingChat(true);
     try {
-      await postChat({ data: { body: chatBody.trim() } });
+      await postChat({ data: { body: chatBody.trim(), recipientId } });
       setChatBody("");
-      await loadChat();
+      await loadChat(recipientId);
+      void loadThreads();
     } catch {
       toast.error("Could not send message.");
     } finally {
@@ -176,7 +239,7 @@ export function AdminChatTab({
       await editChat({ data: { messageId, body: editDraft.trim() } });
       setEditingId(null);
       setEditDraft("");
-      await loadChat();
+      await loadChat(recipientId);
       toast.success("Message updated.");
     } catch {
       toast.error("Could not edit message.");
@@ -189,7 +252,8 @@ export function AdminChatTab({
     setDeletingId(messageId);
     try {
       await deleteChat({ data: { messageId } });
-      await loadChat();
+      await loadChat(recipientId);
+      void loadThreads();
       toast.success("Message deleted.");
     } catch {
       toast.error("Could not delete message.");
@@ -198,13 +262,60 @@ export function AdminChatTab({
     }
   };
 
+  const threadLabel =
+    recipientId === null
+      ? "All admins"
+      : (threads.find((t) => t.recipientId === recipientId)?.recipientName ??
+        adminList.find((a) => a.id === recipientId)?.name ??
+        "Direct message");
+
   return (
     <div className="flex h-[70vh] flex-col rounded-lg border border-border sm:h-[500px]">
-      {/* Color picker + unread badge header */}
+      {/* Recipient selector + color picker header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          Admin Chat
-        </span>
+        <div className="flex items-center gap-2">
+          <Select
+            value={recipientId ?? ALL_ADMINS}
+            onValueChange={(v) => setRecipientId(v === ALL_ADMINS ? null : v)}
+          >
+            <SelectTrigger className="h-8 w-44 gap-1.5 text-xs">
+              <Users className="h-3.5 w-3.5 text-muted-foreground" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_ADMINS}>All admins</SelectItem>
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Direct message
+              </div>
+              {adminList
+                .filter((a) => a.id !== myUserId)
+                .map((a) => {
+                  const thread = threads.find((t) => t.recipientId === a.id);
+                  return (
+                    <SelectItem key={a.id} value={a.id}>
+                      <span className="flex items-center gap-2">
+                        {a.name}
+                        {thread && thread.unreadCount > 0 && (
+                          <span className="rounded-full bg-primary px-1.5 text-[10px] font-bold leading-none text-primary-foreground">
+                            {thread.unreadCount}
+                          </span>
+                        )}
+                      </span>
+                    </SelectItem>
+                  );
+                })}
+              {loadingThreads &&
+                adminList.filter((a) => a.id !== myUserId).length === 0 && (
+                  <SelectItem value="__loading" disabled>
+                    Loading…
+                  </SelectItem>
+                )}
+            </SelectContent>
+          </Select>
+          <span className="text-xs font-medium text-muted-foreground">
+            {threadLabel}
+          </span>
+        </div>
         <div className="flex items-center gap-2">
           {unreadChat > 0 && (
             <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
@@ -309,7 +420,11 @@ export function AdminChatTab({
         ) : chatMessages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
             <MessageSquare className="mb-3 h-10 w-10" />
-            <p className="text-sm">No messages yet. Start the conversation.</p>
+            <p className="text-sm">
+              {recipientId === null
+                ? "No messages yet. Start the conversation."
+                : "No messages yet in this direct message."}
+            </p>
           </div>
         ) : (
           chatMessages.map((m) => {
@@ -444,7 +559,11 @@ export function AdminChatTab({
             <RichTextEditor
               value={chatBody}
               onChange={setChatBody}
-              placeholder="Message other admins…"
+              placeholder={
+                recipientId === null
+                  ? "Message all admins…"
+                  : `Message ${threadLabel}…`
+              }
               compact
             />
           </div>

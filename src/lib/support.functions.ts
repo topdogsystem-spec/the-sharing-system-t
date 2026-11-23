@@ -21,6 +21,7 @@ import {
   sendAdminChatMessage,
   markChatRead,
   getSupportCounts,
+  getDmThreads,
   getUserTickets,
   getUserTicketReplies,
   markTicketRepliesRead,
@@ -30,6 +31,7 @@ import {
   type AdminChatMessageRow,
   type SupportTicketStatus,
 } from "./support.server";
+import type { AdminDmThreadRow } from "./support.server";
 import { addUserReply, acknowledgeTicket } from "./support-user.server";
 import {
   getMyChatColor,
@@ -207,24 +209,12 @@ export const adminGetAdminList = createServerFn({ method: "GET" })
 
 export const adminGetChatMessages = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabaseAdmin } =
-      await import("@/integrations/supabase/client.server");
-    const admin = supabaseAdmin;
-    const adminRes = await admin.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (!adminRes.data || adminRes.error) {
-      throw new Error("Forbidden: admin access required");
-    }
-    return getAdminChatMessages();
-  });
-
-export const adminSendChatMessage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .validator((data) =>
-    z.object({ body: z.string().min(1).max(2000) }).parse(data),
+    z
+      .object({
+        recipientId: z.string().uuid().nullable().optional(),
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } =
@@ -237,10 +227,63 @@ export const adminSendChatMessage = createServerFn({ method: "POST" })
     if (!adminRes.data || adminRes.error) {
       throw new Error("Forbidden: admin access required");
     }
-    return sendAdminChatMessage(context.userId, data.body);
+    return getAdminChatMessages(context.userId, data.recipientId ?? null);
+  });
+
+export const adminSendChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        body: z.string().min(1).max(2000),
+        recipientId: z.string().uuid().nullable().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return sendAdminChatMessage(
+      context.userId,
+      data.body,
+      data.recipientId ?? null,
+    );
   });
 
 export const adminMarkChatRead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        recipientId: z.string().uuid().nullable().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return markChatRead(context.userId, data.recipientId ?? null);
+  });
+
+/** List the caller's 1-on-1 DM threads (with unread counts) for the
+ *  recipient selector. Admin-gated. */
+export const adminGetDmThreads = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } =
@@ -253,7 +296,7 @@ export const adminMarkChatRead = createServerFn({ method: "POST" })
     if (!adminRes.data || adminRes.error) {
       throw new Error("Forbidden: admin access required");
     }
-    return markChatRead(context.userId);
+    return getDmThreads(context.userId);
   });
 
 // Count of new (waiting) support tickets + unread admin-chat messages for
@@ -310,6 +353,7 @@ export type {
   SupportTicketRow,
   SupportReplyRow,
   AdminChatMessageRow,
+  AdminDmThreadRow,
   SupportTicketStatus,
 };
 

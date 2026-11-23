@@ -21,6 +21,7 @@ export type Database = {
           created_at: string
           edited_at: string | null
           id: string
+          recipient_id: string | null
         }
         Insert: {
           author_id: string
@@ -28,6 +29,7 @@ export type Database = {
           created_at?: string
           edited_at?: string | null
           id?: string
+          recipient_id?: string | null
         }
         Update: {
           author_id?: string
@@ -35,6 +37,7 @@ export type Database = {
           created_at?: string
           edited_at?: string | null
           id?: string
+          recipient_id?: string | null
         }
         Relationships: []
       }

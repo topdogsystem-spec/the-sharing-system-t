@@ -51,6 +51,15 @@ export type AdminChatMessageRow = {
   createdAt: string;
   editedAt: string | null;
   authorColor: string | null;
+  recipientId: string | null;
+};
+
+/** A DM thread summary for the recipient selector. */
+export type AdminDmThreadRow = {
+  recipientId: string;
+  recipientName: string;
+  lastMessageAt: string;
+  unreadCount: number;
 };
 
 // ---------------------------------------------------------------------------
@@ -242,14 +251,35 @@ export async function deleteTicket(ticketId: string): Promise<boolean> {
 // Admin chat
 // ---------------------------------------------------------------------------
 
-export async function getAdminChatMessages(): Promise<AdminChatMessageRow[]> {
+/** Load messages for a single thread.
+ *  - recipientId null → the shared "All admins" room (recipient_id is null).
+ *  - recipientId set  → the 1-on-1 DM between the caller and that admin
+ *    (messages where one party is the author and the other is the recipient).
+ *  Only messages the caller is a party to are returned; the RLS policy
+ *  enforces this at the DB too. */
+export async function getAdminChatMessages(
+  userId: string,
+  recipientId: string | null,
+): Promise<AdminChatMessageRow[]> {
   const admin = supabaseAdmin;
+  let query = admin
+    .from("admin_chat_messages")
+    .select("id, author_id, recipient_id, body, created_at, edited_at")
+    .order("created_at", { ascending: true })
+    .limit(200);
+  if (recipientId === null) {
+    // Shared room: messages with no recipient.
+    query = query.is("recipient_id", null);
+  } else {
+    // 1-on-1: messages between me and recipientId (either direction).
+    query = query
+      .not("recipient_id", "is", null)
+      .or(
+        `and(author_id.eq.${userId},recipient_id.eq.${recipientId}),and(author_id.eq.${recipientId},recipient_id.eq.${userId})`,
+      );
+  }
   const [msgsRes, profilesRes] = await Promise.all([
-    admin
-      .from("admin_chat_messages")
-      .select("id, author_id, body, created_at, edited_at")
-      .order("created_at", { ascending: true })
-      .limit(200),
+    query,
     admin.from("profiles").select("id, first_name, last_name, chat_color"),
   ]);
   const profiles = (profilesRes.data ?? []) as {
@@ -268,6 +298,7 @@ export async function getAdminChatMessages(): Promise<AdminChatMessageRow[]> {
   const rows = (msgsRes.data ?? []) as {
     id: string;
     author_id: string;
+    recipient_id: string | null;
     body: string;
     created_at: string;
     edited_at: string | null;
@@ -280,30 +311,44 @@ export async function getAdminChatMessages(): Promise<AdminChatMessageRow[]> {
     createdAt: r.created_at,
     editedAt: r.edited_at ?? null,
     authorColor: colorById.get(r.author_id) ?? null,
+    recipientId: r.recipient_id ?? null,
   }));
 }
 
 export async function sendAdminChatMessage(
   adminId: string,
   body: string,
+  recipientId: string | null,
 ): Promise<boolean> {
   const admin = supabaseAdmin;
   const { error } = await admin.from("admin_chat_messages").insert({
     author_id: adminId,
     body,
+    recipient_id: recipientId,
   });
   if (error) throw new Error("Could not send chat message");
   return true;
 }
 
-/** Mark every existing chat message as read by this admin (called when they
- *  view the chat tab). Idempotent — PK is (message_id, user_id). */
-export async function markChatRead(userId: string): Promise<boolean> {
+/** Mark every existing message in a thread as read by this admin. For the
+ *  shared room that's all messages not authored by them; for a DM it's the
+ *  messages from the other party. Idempotent — PK is (message_id, user_id). */
+export async function markChatRead(
+  userId: string,
+  recipientId: string | null,
+): Promise<boolean> {
   const admin = supabaseAdmin;
-  const { data: msgs, error: msgsErr } = await admin
+  let query = admin
     .from("admin_chat_messages")
     .select("id")
     .neq("author_id", userId);
+  if (recipientId === null) {
+    query = query.is("recipient_id", null);
+  } else {
+    // Only the other party's messages in this DM thread.
+    query = query.eq("recipient_id", userId).eq("author_id", recipientId);
+  }
+  const { data: msgs, error: msgsErr } = await query;
   if (msgsErr) throw new Error("Could not fetch chat messages");
   const ids = ((msgs ?? []) as { id: string }[]).map((m) => m.id);
   if (ids.length === 0) return true;
@@ -315,7 +360,8 @@ export async function markChatRead(userId: string): Promise<boolean> {
   return true;
 }
 
-/** Count of chat messages this admin has NOT yet read (excluding their own). */
+/** Count of chat messages this admin has NOT yet read across ALL threads
+ *  (shared room + every DM). Excludes their own messages. */
 export async function getUnreadChatCount(userId: string): Promise<number> {
   const admin = supabaseAdmin;
   const { data: msgs, error: msgsErr } = await admin
@@ -337,8 +383,99 @@ export async function getUnreadChatCount(userId: string): Promise<number> {
   return ids.filter((id) => !readIds.has(id)).length;
 }
 
+/** List the caller's DM threads (other admins they have exchanged messages
+ *  with), with the last message time and per-thread unread count. The
+ *  shared room is not included here — it's the default selector option. */
+export async function getDmThreads(
+  userId: string,
+): Promise<AdminDmThreadRow[]> {
+  const admin = supabaseAdmin;
+  // All DM messages where the caller is a party (not the shared room).
+  const { data: msgs, error } = await admin
+    .from("admin_chat_messages")
+    .select("id, author_id, recipient_id, created_at")
+    .not("recipient_id", "is", null)
+    .or(`author_id.eq.${userId},recipient_id.eq.${userId}`)
+    .order("created_at", { ascending: false });
+  if (error || !msgs) return [];
+  const rows = msgs as {
+    id: string;
+    author_id: string;
+    recipient_id: string;
+    created_at: string;
+  }[];
+
+  // Group by the "other" admin id.
+  const byOther = new Map<string, { lastAt: string; messageIds: string[] }>();
+  for (const m of rows) {
+    const other = m.author_id === userId ? m.recipient_id : m.author_id;
+    const existing = byOther.get(other);
+    if (!existing) {
+      byOther.set(other, { lastAt: m.created_at, messageIds: [m.id] });
+    } else {
+      existing.messageIds.push(m.id);
+      if (new Date(m.created_at) > new Date(existing.lastAt)) {
+        existing.lastAt = m.created_at;
+      }
+    }
+  }
+
+  if (byOther.size === 0) return [];
+
+  // Resolve names for the other admins.
+  const otherIds = [...byOther.keys()];
+  const { data: profiles } = await admin
+    .from("profiles")
+    .select("id, first_name, last_name")
+    .in("id", otherIds);
+  const nameById = new Map<string, string>();
+  for (const p of (profiles ?? []) as {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+  }[]) {
+    const full = [p.first_name, p.last_name].filter(Boolean).join(" ");
+    nameById.set(p.id, full || "Unknown");
+  }
+
+  // Compute unread counts per thread (messages from the other party not yet
+  // read by the caller).
+  const allInboundIds = rows
+    .filter((m) => m.author_id !== userId)
+    .map((m) => m.id);
+  const readSet = new Set<string>();
+  if (allInboundIds.length > 0) {
+    const { data: reads } = await admin
+      .from("admin_chat_reads")
+      .select("message_id")
+      .eq("user_id", userId)
+      .in("message_id", allInboundIds);
+    for (const r of (reads ?? []) as { message_id: string }[]) {
+      readSet.add(r.message_id);
+    }
+  }
+
+  const threads: AdminDmThreadRow[] = [];
+  for (const [otherId, info] of byOther.entries()) {
+    const unread = info.messageIds.filter(
+      (id) => !readSet.has(id) && allInboundIds.includes(id),
+    ).length;
+    threads.push({
+      recipientId: otherId,
+      recipientName: nameById.get(otherId) ?? "Unknown",
+      lastMessageAt: info.lastAt,
+      unreadCount: unread,
+    });
+  }
+  threads.sort(
+    (a, b) =>
+      new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime(),
+  );
+  return threads;
+}
+
 /** Admin counts for the Support tab badge: new (waiting) tickets + unread
- *  admin-chat messages for this admin. */
+ *  admin-chat messages for this admin (across all threads). */
 export async function getSupportCounts(
   userId: string,
 ): Promise<{ newTickets: number; chatCount: number }> {
