@@ -65,8 +65,11 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
-const isHtmlEmpty = (html: string) =>
-  html.replace(/<[^>]*>/g, "").trim().length === 0;
+const isHtmlEmpty = (html: string) => {
+  // An image, video, or other media counts as content even with no text.
+  if (/<(?:img|iframe|video|audio|source)[\s>]/i.test(html)) return false;
+  return html.replace(/<[^>]*>/g, "").trim().length === 0;
+};
 
 // Only real colors for the forced first-time prompt (no "Default"/empty).
 const FORCED_COLORS = CHAT_COLOR_PALETTE.filter((c) => c.value !== "");

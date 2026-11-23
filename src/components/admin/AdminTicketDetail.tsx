@@ -52,8 +52,11 @@ const STATUS_STYLES: Record<
 const cleanSubject = (s: string) =>
   s.replace(/^Contact Us\s*[—-]\s*/i, "").trim() || s;
 
-const isHtmlEmpty = (html: string) =>
-  html.replace(/<[^>]*>/g, "").trim().length === 0;
+const isHtmlEmpty = (html: string) => {
+  // An image, video, or other media counts as content even with no text.
+  if (/<(?:img|iframe|video|audio|source)[\s>]/i.test(html)) return false;
+  return html.replace(/<[^>]*>/g, "").trim().length === 0;
+};
 
 export function AdminTicketDetail({
   ticket,
