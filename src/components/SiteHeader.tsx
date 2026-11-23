@@ -39,7 +39,11 @@ export function SiteHeader() {
   const { isAdmin, isRealSuperAdmin } = useIsAdmin();
   const { viewAsMember, setViewAsMember } = useViewAsMember();
   const unreadMessages = useUnreadMessages();
-  const { total: adminTotal } = useAdminCounts(isAdmin);
+  const {
+    total: adminTotal,
+    newTickets: adminNewTickets,
+    chatCount: adminChatCount,
+  } = useAdminCounts(isAdmin);
   const { active: impersonating } = useImpersonation();
 
   // Hover-activated dropdown for the Sharing Hub menu on desktop. A short
@@ -146,6 +150,16 @@ export function SiteHeader() {
                   >
                     <LifeBuoy className="h-4 w-4" />
                     Support
+                    {adminNewTickets > 0 && (
+                      <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
+                        {adminNewTickets}
+                      </span>
+                    )}
+                    {adminChatCount > 0 && (
+                      <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary">
+                        {adminChatCount}
+                      </span>
+                    )}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
