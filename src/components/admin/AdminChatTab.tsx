@@ -626,19 +626,19 @@ export function AdminChatTab({
 
           {/* Composer */}
           <div className="border-t border-border p-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-              <div className="flex-1">
-                <RichTextEditor
-                  value={chatBody}
-                  onChange={setChatBody}
-                  placeholder={
-                    recipientId === null
-                      ? "Message all admins…"
-                      : `Message ${threadLabel}…`
-                  }
-                  compact
-                />
-              </div>
+            <div className="mb-2">
+              <RichTextEditor
+                value={chatBody}
+                onChange={setChatBody}
+                placeholder={
+                  recipientId === null
+                    ? "Message all admins…"
+                    : `Message ${threadLabel}…`
+                }
+                compact
+              />
+            </div>
+            <div className="flex justify-end">
               <Button
                 size="sm"
                 onClick={handleSendChat}
