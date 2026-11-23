@@ -66,10 +66,12 @@ export const PRODUCT_URLS: Record<string, string> = {
   NBkt_t1TEOg: "https://lifesabundance.com/Home.aspx",
   // Video #51 — Dream Wild Cat Food (Salmon & Trout)
   _sQx_94LpNo: "https://lifesabundance.com/Pets/Dreamwild/Cat/SalmonTrout.aspx",
-  // Videos #21, #37 — Companion Supplement
+  // Videos #21, #37, #53 — Companion Supplement
   CasRQOQ2w2A:
     "https://lifesabundance.com/Pets/Supplements/CompanionSupplements.aspx",
   zd7woAsYdy4:
+    "https://lifesabundance.com/Pets/Supplements/CompanionSupplements.aspx",
+  "-gukOE4ZPRk":
     "https://lifesabundance.com/Pets/Supplements/CompanionSupplements.aspx",
   // Video #35 — Core Body Spray (Balanced Axis)
   "6lSB4yDS8-g": "https://lifesabundance.com/BalancedAxis/CoreSpray.aspx",
