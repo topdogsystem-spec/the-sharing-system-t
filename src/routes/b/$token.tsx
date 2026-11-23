@@ -208,7 +208,7 @@ function BundleVideoBlock({
           asChild
           size="lg"
           variant="outline"
-          className="w-full border-primary/60 font-semibold text-base text-primary hover:bg-primary/10 md:flex-1"
+          className="w-full border-primary/60 bg-primary/10 font-semibold text-base text-primary hover:bg-primary/20 md:flex-1"
         >
           <a
             href={buyNowUrl}

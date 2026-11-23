@@ -167,19 +167,27 @@ function VideoPage() {
   const buyNowUrl = buildBuyNowUrl(youtubeId, creditId);
 
   const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";
+  // Cap portrait video width on desktop so its 9:16 height never exceeds the
+  // viewport (leaving room for the title + buttons below). Landscape videos
+  // fill the container width naturally.
+  const videoWrapClass = isLandscape
+    ? "w-full"
+    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-340px)*9/16))]";
 
   const videoSlide = (
-    <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
-      <div className={`${aspectClass} w-full`}>
-        <iframe
-          ref={videoIframeRef}
-          className="absolute inset-0 h-full w-full"
-          src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1&enablejsapi=1`}
-          title={displayTitle}
-          frameBorder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-        />
+    <div className={videoWrapClass}>
+      <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
+        <div className={`${aspectClass} w-full`}>
+          <iframe
+            ref={videoIframeRef}
+            className="absolute inset-0 h-full w-full"
+            src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1&enablejsapi=1`}
+            title={displayTitle}
+            frameBorder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        </div>
       </div>
     </div>
   );
@@ -251,7 +259,7 @@ function VideoPage() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="w-full border-primary/60 font-semibold text-base text-primary hover:bg-primary/10 md:flex-1"
+                className="w-full border-primary/60 bg-primary/10 font-semibold text-base text-primary hover:bg-primary/20 md:flex-1"
               >
                 <a
                   href={buyNowUrl}
