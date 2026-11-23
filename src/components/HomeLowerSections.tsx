@@ -18,7 +18,8 @@ export const HomeLowerSections = ({
             You've Got This.
           </h2>
           <p className="text-primary-foreground/80 text-xl mb-10 max-w-2xl mx-auto">
-            You will grow with your efforts.
+            Questions, account assistance, technical support, or feedback —
+            we're here to help.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Button
