@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { Link } from "@tanstack/react-router";
-import { categories } from "@/components/videoCategories";
+import { categories, groupByTitle } from "@/components/videoCategories";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -160,13 +160,15 @@ const Index = () => {
     return allVideos.filter((v) => v.name?.toLowerCase().includes(q));
   }, [searchQuery, searchActive]);
 
-  const displayVideos = searchActive
-    ? searchResults
-    : activeCategoryData.subCategories && activeSubCategory
-      ? activeCategoryData.subCategories.find(
-          (s) => s.name === activeSubCategory,
-        )?.videos || []
-      : activeCategoryData.videos;
+  const displayVideos = groupByTitle(
+    searchActive
+      ? searchResults
+      : activeCategoryData.subCategories && activeSubCategory
+        ? activeCategoryData.subCategories.find(
+            (s) => s.name === activeSubCategory,
+          )?.videos || []
+        : activeCategoryData.videos,
+  );
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

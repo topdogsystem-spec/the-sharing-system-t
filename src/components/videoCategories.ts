@@ -213,6 +213,30 @@ export const getAllDistinctVideoIds = (): string[] => {
 };
 
 /**
+ * Reorder a list of videos so that every video sharing the same title is
+ * placed next to its siblings, while keeping the first-occurrence group
+ * order (and the original order within each group). Used by the carousel
+ * so duplicate-titled placements read as a single cluster instead of being
+ * scattered across the row. Falls back to the YouTube id when a video has
+ * no name, so unnamed placements are never merged with named ones.
+ */
+export const groupByTitle = <T extends { name?: string; id: string }>(
+  videos: T[],
+): T[] => {
+  const groups = new Map<string, T[]>();
+  const order: string[] = [];
+  for (const v of videos) {
+    const key = (v.name ?? v.id).trim().toLowerCase() || v.id;
+    if (!groups.has(key)) {
+      groups.set(key, []);
+      order.push(key);
+    }
+    groups.get(key)!.push(v);
+  }
+  return order.flatMap((k) => groups.get(k)!);
+};
+
+/**
  * Resolve the human-readable name for a video from its YouTube id.
  * Searches every category and subcategory for a matching placement and
  * returns the first `name` found. Falls back to the `youtubeId` itself
