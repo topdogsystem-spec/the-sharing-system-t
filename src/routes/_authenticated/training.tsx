@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, GraduationCap } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { SiteHeader } from "@/components/SiteHeader";
 import { SharingHubNav } from "@/components/SharingHubNav";
@@ -40,9 +40,6 @@ function TrainingPage() {
       <main className="container mx-auto max-w-5xl px-4 pt-8 pb-20">
         {/* Page heading */}
         <div className="mb-12 text-center">
-          <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <GraduationCap className="h-6 w-6" />
-          </div>
           <h1 className="font-heading text-4xl md:text-5xl font-bold tracking-tight">
             Sharing Hub <span className="text-primary">Training</span>
           </h1>
