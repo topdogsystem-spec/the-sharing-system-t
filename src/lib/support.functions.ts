@@ -282,7 +282,8 @@ export const adminMarkChatRead = createServerFn({ method: "POST" })
   });
 
 /** List the caller's 1-on-1 DM threads (with unread counts) for the
- *  recipient selector. Admin-gated. */
+ *  recipient selector, plus the unread count for the shared "All admins"
+ *  room. Admin-gated. */
 export const adminGetDmThreads = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

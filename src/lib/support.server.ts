@@ -383,12 +383,38 @@ export async function getUnreadChatCount(userId: string): Promise<number> {
   return ids.filter((id) => !readIds.has(id)).length;
 }
 
+/** Count unread messages in the shared "All admins" room (recipient_id IS
+ *  NULL) that the caller hasn't authored and hasn't marked read. */
+async function getSharedRoomUnread(userId: string): Promise<number> {
+  const admin = supabaseAdmin;
+  const { data: msgs, error } = await admin
+    .from("admin_chat_messages")
+    .select("id")
+    .is("recipient_id", null)
+    .neq("author_id", userId);
+  if (error || !msgs) return 0;
+  const ids = (msgs as { id: string }[]).map((m) => m.id);
+  if (ids.length === 0) return 0;
+  const { data: reads, error: readErr } = await admin
+    .from("admin_chat_reads")
+    .select("message_id")
+    .eq("user_id", userId)
+    .in("message_id", ids);
+  if (readErr || !reads) return ids.length;
+  const readIds = new Set(
+    (reads as { message_id: string }[]).map((r) => r.message_id),
+  );
+  return ids.filter((id) => !readIds.has(id)).length;
+}
+
 /** List the caller's DM threads (other admins they have exchanged messages
- *  with), with the last message time and per-thread unread count. The
- *  shared room is not included here — it's the default selector option. */
+ *  with), with the last message time and per-thread unread count. Also
+ *  returns the unread count for the shared "All admins" room so the
+ *  sidebar can badge it. The shared room is the default selector option
+ *  so it's not a "thread" but needs its own badge. */
 export async function getDmThreads(
   userId: string,
-): Promise<AdminDmThreadRow[]> {
+): Promise<{ sharedRoomUnread: number; threads: AdminDmThreadRow[] }> {
   const admin = supabaseAdmin;
   // All DM messages where the caller is a party (not the shared room).
   const { data: msgs, error } = await admin
@@ -397,7 +423,8 @@ export async function getDmThreads(
     .not("recipient_id", "is", null)
     .or(`author_id.eq.${userId},recipient_id.eq.${userId}`)
     .order("created_at", { ascending: false });
-  if (error || !msgs) return [];
+  if (error || !msgs)
+    return { sharedRoomUnread: await getSharedRoomUnread(userId), threads: [] };
   const rows = msgs as {
     id: string;
     author_id: string;
@@ -420,7 +447,8 @@ export async function getDmThreads(
     }
   }
 
-  if (byOther.size === 0) return [];
+  if (byOther.size === 0)
+    return { sharedRoomUnread: await getSharedRoomUnread(userId), threads: [] };
 
   // Resolve names for the other admins.
   const otherIds = [...byOther.keys()];
@@ -471,7 +499,8 @@ export async function getDmThreads(
     (a, b) =>
       new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime(),
   );
-  return threads;
+  const sharedRoomUnread = await getSharedRoomUnread(userId);
+  return { sharedRoomUnread, threads };
 }
 
 /** Admin counts for the Support tab badge: new (waiting) tickets + unread
