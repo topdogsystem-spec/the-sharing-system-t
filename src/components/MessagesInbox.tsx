@@ -12,6 +12,7 @@ import {
   Pencil,
   X,
   Check,
+  MessageCircle,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -37,6 +38,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { MessageBody } from "@/components/MessageBody";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { TicketCategoryBadge } from "@/components/TicketCategoryBadge";
+import { ContactForm } from "@/components/ContactForm";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const STATUS_STYLES: Record<
   SupportTicketStatus,
@@ -70,6 +78,7 @@ export function MessagesInbox() {
   const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [editSaving, setEditSaving] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   const fetchTickets = useServerFn(getMyTickets);
   const fetchReplies = useServerFn(getMyTicketReplies);
@@ -215,11 +224,22 @@ export function MessagesInbox() {
               Replies to your support questions and comments.
             </p>
           </div>
-          {unreadCount > 0 && (
-            <span className="ml-auto rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
-              {unreadCount} unread
-            </span>
-          )}
+          <div className="ml-auto flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setContactOpen(true)}
+              className="gap-1.5"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Contact Us
+            </Button>
+            {unreadCount > 0 && (
+              <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
+                {unreadCount} unread
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
@@ -580,6 +600,21 @@ export function MessagesInbox() {
           </Button>
         </div>
       </main>
+
+      <Dialog
+        open={contactOpen}
+        onOpenChange={(open) => {
+          setContactOpen(open);
+          if (!open) void loadTickets();
+        }}
+      >
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Contact Us</DialogTitle>
+          </DialogHeader>
+          <ContactForm />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
