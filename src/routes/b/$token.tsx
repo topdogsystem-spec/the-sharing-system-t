@@ -170,7 +170,7 @@ function BundleVideoBlock({
   // stays visible.
   const wrapperClass = isLandscape
     ? "w-full"
-    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-220px)*9/16))]";
+    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-200px)*9/16))]";
 
   return (
     <div className={wrapperClass}>

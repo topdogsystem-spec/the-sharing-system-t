@@ -172,10 +172,10 @@ function VideoPage() {
   // fill the container width naturally.
   const videoWrapClass = isLandscape
     ? "w-full"
-    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-220px)*9/16))]";
+    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-200px)*9/16))]";
 
   const videoSlide = (
-    <div className={videoWrapClass}>
+    <div className="w-full">
       <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
         <div className={`${aspectClass} w-full`}>
           <iframe
@@ -204,133 +204,135 @@ function VideoPage() {
         }}
       />
 
-      <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-4 py-6 sm:py-10">
-        {/* Video — the centerpiece, loads first */}
-        {hasCarousel ? (
-          <Carousel opts={{ align: "start", loop: false }} className="w-full">
-            <CarouselContent>
-              <CarouselItem>{videoSlide}</CarouselItem>
-              {pageConfig.productImages!.map((src, i) => (
-                <CarouselItem key={i}>
-                  <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
-                    <div className={`${aspectClass} w-full`}>
-                      <img
-                        src={src}
-                        alt={`${displayTitle} — product image ${i + 1}`}
-                        className="absolute inset-0 h-full w-full object-contain"
-                        loading="lazy"
-                      />
+      <div className="mx-auto flex min-h-screen max-w-2xl flex-col items-center px-4 py-6 sm:py-10">
+        <div className={videoWrapClass}>
+          {/* Video — the centerpiece, loads first */}
+          {hasCarousel ? (
+            <Carousel opts={{ align: "start", loop: false }} className="w-full">
+              <CarouselContent>
+                <CarouselItem>{videoSlide}</CarouselItem>
+                {pageConfig.productImages!.map((src, i) => (
+                  <CarouselItem key={i}>
+                    <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
+                      <div className={`${aspectClass} w-full`}>
+                        <img
+                          src={src}
+                          alt={`${displayTitle} — product image ${i + 1}`}
+                          className="absolute inset-0 h-full w-full object-contain"
+                          loading="lazy"
+                        />
+                      </div>
                     </div>
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <div className="flex items-center justify-between gap-4 mt-4 md:hidden">
-              <CarouselPrevious
-                variant="default"
-                className="relative left-0 top-0 -translate-y-0"
-              />
-              <CarouselNext
-                variant="default"
-                className="relative right-0 top-0 -translate-y-0"
-              />
-            </div>
-            <div className="hidden md:block">
-              <CarouselPrevious variant="default" />
-              <CarouselNext variant="default" />
-            </div>
-            <CarouselDots />
-          </Carousel>
-        ) : (
-          videoSlide
-        )}
-
-        {/* Shop Now + Learn More */}
-        <div className="mt-4 space-y-3">
-          {ready ? (
-            <div className="flex flex-col gap-3">
-              {/* Learn More — same destination as Shop Now. First on mobile, left on desktop. */}
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="w-full border-primary/60 bg-primary/10 font-semibold text-base text-primary hover:bg-primary/20 md:flex-1"
-              >
-                <a
-                  href={buyNowUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Learn more about ${displayTitle} on Life's Abundance`}
-                  onClick={() => {
-                    if (shareToken) {
-                      trackLearnMore({
-                        token: shareToken,
-                        pageType: "video",
-                        youtubeId,
-                      });
-                    }
-                  }}
-                >
-                  <BookOpen className="mr-2 h-5 w-5" />
-                  Learn More
-                  <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
-                </a>
-              </Button>
-              {/* Shop Now (was Buy Now) */}
-              <Button
-                asChild
-                size="lg"
-                className="w-full font-semibold text-base md:flex-1"
-              >
-                <a
-                  href={buyNowUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Shop ${displayTitle} on Life's Abundance`}
-                  onClick={() => {
-                    if (shareToken) {
-                      trackBuyClick({
-                        token: shareToken,
-                        pageType: "video",
-                        youtubeId,
-                      });
-                    }
-                  }}
-                >
-                  <ShoppingBag className="mr-2 h-5 w-5" />
-                  Shop Now
-                  <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
-                </a>
-              </Button>
-            </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <div className="flex items-center justify-between gap-4 mt-4 md:hidden">
+                <CarouselPrevious
+                  variant="default"
+                  className="relative left-0 top-0 -translate-y-0"
+                />
+                <CarouselNext
+                  variant="default"
+                  className="relative right-0 top-0 -translate-y-0"
+                />
+              </div>
+              <div className="hidden md:block">
+                <CarouselPrevious variant="default" />
+                <CarouselNext variant="default" />
+              </div>
+              <CarouselDots />
+            </Carousel>
           ) : (
-            <Button
-              size="lg"
-              disabled
-              className="w-full font-semibold text-base"
-            >
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              Loading…
-            </Button>
+            videoSlide
           )}
 
-          {!creditId && ready && (
-            <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <span>
-                This link is not yet tied to a representative. If you're a rep,
-                add your Life's Abundance ID on your{" "}
-                <button
-                  type="button"
-                  onClick={() => navigate({ to: "/profile" })}
-                  className="font-medium text-primary hover:underline"
+          {/* Shop Now + Learn More */}
+          <div className="mt-4 space-y-3">
+            {ready ? (
+              <div className="flex flex-col gap-3">
+                {/* Learn More — same destination as Shop Now. First on mobile, left on desktop. */}
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="w-full border-primary/60 bg-primary/10 font-semibold text-base text-primary hover:bg-primary/20 md:flex-1"
                 >
-                  My Profile
-                </button>{" "}
-                page so purchases are credited to you.
-              </span>
-            </div>
-          )}
+                  <a
+                    href={buyNowUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Learn more about ${displayTitle} on Life's Abundance`}
+                    onClick={() => {
+                      if (shareToken) {
+                        trackLearnMore({
+                          token: shareToken,
+                          pageType: "video",
+                          youtubeId,
+                        });
+                      }
+                    }}
+                  >
+                    <BookOpen className="mr-2 h-5 w-5" />
+                    Learn More
+                    <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+                  </a>
+                </Button>
+                {/* Shop Now (was Buy Now) */}
+                <Button
+                  asChild
+                  size="lg"
+                  className="w-full font-semibold text-base md:flex-1"
+                >
+                  <a
+                    href={buyNowUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Shop ${displayTitle} on Life's Abundance`}
+                    onClick={() => {
+                      if (shareToken) {
+                        trackBuyClick({
+                          token: shareToken,
+                          pageType: "video",
+                          youtubeId,
+                        });
+                      }
+                    }}
+                  >
+                    <ShoppingBag className="mr-2 h-5 w-5" />
+                    Shop Now
+                    <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+                  </a>
+                </Button>
+              </div>
+            ) : (
+              <Button
+                size="lg"
+                disabled
+                className="w-full font-semibold text-base"
+              >
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Loading…
+              </Button>
+            )}
+
+            {!creditId && ready && (
+              <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>
+                  This link is not yet tied to a representative. If you're a
+                  rep, add your Life's Abundance ID on your{" "}
+                  <button
+                    type="button"
+                    onClick={() => navigate({ to: "/profile" })}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    My Profile
+                  </button>{" "}
+                  page so purchases are credited to you.
+                </span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Optional accordions — product description, ingredients, etc. */}
