@@ -107,13 +107,20 @@ function AdminDashboardPage() {
         if (active) setLoading(false);
       }
     })();
-    void fetchCounts()
-      .then((c) => {
-        if (active) setSupportCounts(c);
-      })
-      .catch(() => {});
+    const refreshCounts = () =>
+      fetchCounts()
+        .then((c) => {
+          if (active) setSupportCounts(c);
+        })
+        .catch(() => {});
+    void refreshCounts();
+    // Poll so the Support tab + Admin Chat tab badges stay current with the
+    // header badge (which polls on its own). Stops once the support tab is
+    // open and the chat has been marked read.
+    const interval = setInterval(refreshCounts, 15_000);
     return () => {
       active = false;
+      clearInterval(interval);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

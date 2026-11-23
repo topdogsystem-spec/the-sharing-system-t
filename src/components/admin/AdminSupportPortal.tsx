@@ -127,6 +127,11 @@ export function AdminSupportPortal({
             <TabsTrigger value="chat" className="gap-1.5">
               <MessageSquare className="h-4 w-4" />
               Admin Chat
+              {initialUnreadChat > 0 && (
+                <span className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
+                  {initialUnreadChat}
+                </span>
+              )}
             </TabsTrigger>
           </TabsList>
 
