@@ -64,6 +64,10 @@ export type BundleVideoStat = {
   buyClicks: number;
   learnMoreClicks: number;
   completions: number;
+  // Watched % = completions ÷ unique viewers (NOT ÷ total views), so a
+  // recipient refreshing the page adds to the view count but cannot
+  // change this percentage.
+  watchedPct: number;
 };
 
 export type RepPageRow = {
@@ -79,6 +83,10 @@ export type RepPageRow = {
   completions: number;
   purchased: boolean;
   uniqueVisitors: number;
+  // Watched % = completions ÷ unique viewers (NOT ÷ total views), so a
+  // recipient refreshing the page adds to the view count but cannot
+  // change this percentage.
+  watchedPct: number; // 0-100
   ctr: number; // 0-100
   createdAt: string;
   // For bundles: per-video stats. For single videos: a one-element array.
@@ -226,6 +234,10 @@ export async function getRepDashboardData(
   // per-video breakdown. Views are recorded per video (a view fires when the
   // visitor scrolls to each video in a bundle, not once on page load), so each
   // video in a bundle gets its own distinct view count.
+  // IMPORTANT: the watched percentage is computed as completions ÷ UNIQUE
+  // viewers (not ÷ total views), so a recipient refreshing the page adds to
+  // the view count but cannot change the percentage. We track unique viewers
+  // per token (and per token+video for the breakdown) for this purpose.
   const aggByToken = new Map<
     string,
     {
@@ -234,6 +246,8 @@ export async function getRepDashboardData(
       learnMoreClicks: number;
       completions: number;
       visitors: Set<string>;
+      // visitors who completed at least one video on this token
+      completionVisitors: Set<string>;
     }
   >();
   const aggByTokenVideo = new Map<
@@ -245,6 +259,8 @@ export async function getRepDashboardData(
         buyClicks: number;
         learnMoreClicks: number;
         completions: number;
+        visitors: Set<string>;
+        completionVisitors: Set<string>;
       }
     >
   >();
@@ -257,12 +273,14 @@ export async function getRepDashboardData(
       learnMoreClicks: 0,
       completions: 0,
       visitors: new Set<string>(),
+      completionVisitors: new Set<string>(),
     };
     if (e.event_type === "view") {
       a.views += 1;
       if (e.visitor_id) a.visitors.add(e.visitor_id);
     } else if (e.event_type === "completion") {
       a.completions += 1;
+      if (e.visitor_id) a.completionVisitors.add(e.visitor_id);
     } else if (e.event_type === "learn_more") {
       a.learnMoreClicks += 1;
     } else {
@@ -279,11 +297,20 @@ export async function getRepDashboardData(
         buyClicks: 0,
         learnMoreClicks: 0,
         completions: 0,
+        visitors: new Set<string>(),
+        completionVisitors: new Set<string>(),
       };
-      if (e.event_type === "view") v.views += 1;
-      else if (e.event_type === "completion") v.completions += 1;
-      else if (e.event_type === "learn_more") v.learnMoreClicks += 1;
-      else v.buyClicks += 1;
+      if (e.event_type === "view") {
+        v.views += 1;
+        if (e.visitor_id) v.visitors.add(e.visitor_id);
+      } else if (e.event_type === "completion") {
+        v.completions += 1;
+        if (e.visitor_id) v.completionVisitors.add(e.visitor_id);
+      } else if (e.event_type === "learn_more") {
+        v.learnMoreClicks += 1;
+      } else {
+        v.buyClicks += 1;
+      }
       byVid.set(e.youtube_id, v);
       aggByTokenVideo.set(tk, byVid);
     }
@@ -307,16 +334,24 @@ export async function getRepDashboardData(
       meta?.videoIds ?? (meta?.youtubeId ? [meta.youtubeId] : []);
     const videoBreakdown: BundleVideoStat[] = videoIds.map((id) => {
       const v = byVid?.get(id);
+      const vViews = v?.views ?? 0;
+      const vCompletions = v?.completions ?? 0;
+      const vUniqueViewers = v?.visitors.size ?? 0;
       return {
         youtubeId: id,
         videoName: titleByYoutubeId.get(id) ?? null,
-        views: v?.views ?? 0,
+        views: vViews,
         buyClicks: v?.buyClicks ?? 0,
         learnMoreClicks: v?.learnMoreClicks ?? 0,
-        completions: v?.completions ?? 0,
+        completions: vCompletions,
+        watchedPct:
+          vUniqueViewers > 0
+            ? Math.round((vCompletions / vUniqueViewers) * 100)
+            : 0,
       };
     });
 
+    const completionVisitors = a?.completionVisitors.size ?? 0;
     return {
       token,
       pageType: meta?.pageType ?? "video",
@@ -330,6 +365,10 @@ export async function getRepDashboardData(
       completions,
       purchased: meta?.purchased ?? false,
       uniqueVisitors,
+      watchedPct:
+        uniqueVisitors > 0
+          ? Math.round((completionVisitors / uniqueVisitors) * 100)
+          : 0,
       ctr: views > 0 ? Math.round((buyClicks / views) * 100) : 0,
       createdAt: meta?.createdAt ?? new Date().toISOString(),
       videoBreakdown,

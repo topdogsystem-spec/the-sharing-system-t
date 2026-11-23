@@ -60,18 +60,14 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
       watch_pct: data.watchPct ?? null,
     };
 
-    // Dedupe view & completion events per (token, youtube_id, visitor) at the
-    // DATABASE level using a unique partial index. The previous app-level
-    // SELECT-then-INSERT had a race condition: two concurrent requests both
-    // passed the "does it exist?" check and both inserted, inflating the view
-    // count and halving the watched percentage on refresh. The unique index
-    // makes the dedup atomic — the upsert's ON CONFLICT DO NOTHING ensures
-    // only one row ever exists per visitor+token+video for these events.
-    // Buy-click and learn-more are never deduped (multiple clicks are real).
-    if (
-      visitorId &&
-      (data.eventType === "view" || data.eventType === "completion")
-    ) {
+    // Views are recorded on EVERY visit and refresh — we want the page-view
+    // count to reflect revisits. Completions are deduped per visitor (via a
+    // unique partial index on completions only) so the completion count stays
+    // stable. The watched percentage on the dashboard is computed as
+    // completions ÷ unique viewers (not ÷ total views), so a refresh adds to
+    // the view count but cannot change the percentage. Buy-click and
+    // learn-more are never deduped (multiple clicks are a real signal).
+    if (visitorId && data.eventType === "completion") {
       await admin.from("share_page_events").upsert(row, {
         onConflict: "share_token,event_type,youtube_id,visitor_id",
         ignoreDuplicates: true,

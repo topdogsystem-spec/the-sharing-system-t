@@ -204,7 +204,7 @@ export function VideoSentRow({
         )}
       </td>
 
-      {/* Completions (with completion rate %) */}
+      {/* Completions (with watched % based on unique viewers, not total views) */}
       <td className="py-2 pr-4 tabular-nums align-top">
         {showBreakdown ? (
           <ul className="space-y-1.5">
@@ -212,11 +212,7 @@ export function VideoSentRow({
               <li key={v.youtubeId}>
                 <span>{v.completions}</span>
                 <span className="ml-1 text-xs text-muted-foreground">
-                  (
-                  {v.views > 0
-                    ? Math.round((v.completions / v.views) * 100)
-                    : 0}
-                  %)
+                  ({v.watchedPct}%)
                 </span>
               </li>
             ))}
@@ -225,7 +221,7 @@ export function VideoSentRow({
           <span>
             {p.completions}
             <span className="ml-1 text-xs text-muted-foreground">
-              ({p.views > 0 ? Math.round((p.completions / p.views) * 100) : 0}%)
+              ({p.watchedPct}%)
             </span>
           </span>
         )}
