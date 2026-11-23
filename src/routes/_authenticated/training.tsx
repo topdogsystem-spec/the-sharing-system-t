@@ -1,10 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Share2, ArrowLeft, GraduationCap, BookOpen } from "lucide-react";
+import { ArrowLeft, GraduationCap } from "lucide-react";
 
 import { SiteHeader } from "@/components/SiteHeader";
 import { SharingHubNav } from "@/components/SharingHubNav";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const Route = createFileRoute("/_authenticated/training")({
   ssr: false,
@@ -86,29 +85,6 @@ function TrainingPage() {
               referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen
             />
-          </div>
-        </section>
-
-        {/* Written guides — placeholder for future content */}
-        <section className="mb-12">
-          <h2 className="mb-6 font-heading text-2xl md:text-3xl font-bold text-center">
-            Written <span className="text-primary">Guides</span>
-          </h2>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            <Card className="border-dashed border-border/60 bg-secondary/30">
-              <CardHeader>
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <BookOpen className="h-5 w-5" />
-                </div>
-                <CardTitle className="font-heading text-lg text-muted-foreground">
-                  More guides coming soon
-                </CardTitle>
-                <p className="text-sm text-muted-foreground/70">
-                  Step-by-step written tutorials will appear here as the system
-                  grows.
-                </p>
-              </CardHeader>
-            </Card>
           </div>
         </section>
 
