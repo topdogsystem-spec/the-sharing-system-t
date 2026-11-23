@@ -564,7 +564,7 @@ export const VideoCard = ({
               }}
             >
               <Lock className="w-3 h-3 mr-2" />
-              Sharing Plus Link
+              Upgrade to Sharing Plus
             </Button>
           )}
         </div>
