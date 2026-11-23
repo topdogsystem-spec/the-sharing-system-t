@@ -48,35 +48,9 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
     // Unknown / invalid token — nothing to attribute, silently ignore.
     if (!userId) return;
 
-    // Dedupe per-visitor events so a single recipient refreshing the page
-    // (or re-watching the video) cannot inflate the counts. Without this, a
-    // refresh inserts a second "view" row while the "completion" count stays
-    // fixed, which halves the watched percentage (1/1 → 1/2). We dedupe both
-    // views and completions per (token, visitor, youtube_id) so the ratio
-    // stays stable. Buy-click and learn-more events are never deduped — a
-    // visitor can click those multiple times and each is a real signal.
     const visitorId = data.visitorId?.trim() || null;
-    if (
-      visitorId &&
-      (data.eventType === "view" || data.eventType === "completion")
-    ) {
-      let query = admin
-        .from("share_page_events")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("share_token", data.token)
-        .eq("event_type", data.eventType)
-        .eq("visitor_id", visitorId);
-      if (data.youtubeId) {
-        query = query.eq("youtube_id", data.youtubeId);
-      } else {
-        query = query.is("youtube_id", null);
-      }
-      const { data: existing } = await query.maybeSingle();
-      if (existing) return; // this visitor already recorded this event
-    }
 
-    await admin.from("share_page_events").insert({
+    const row = {
       user_id: userId,
       page_type: data.pageType,
       share_token: data.token,
@@ -84,5 +58,25 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
       youtube_id: data.youtubeId ?? null,
       visitor_id: visitorId,
       watch_pct: data.watchPct ?? null,
-    });
+    };
+
+    // Dedupe view & completion events per (token, youtube_id, visitor) at the
+    // DATABASE level using a unique partial index. The previous app-level
+    // SELECT-then-INSERT had a race condition: two concurrent requests both
+    // passed the "does it exist?" check and both inserted, inflating the view
+    // count and halving the watched percentage on refresh. The unique index
+    // makes the dedup atomic — the upsert's ON CONFLICT DO NOTHING ensures
+    // only one row ever exists per visitor+token+video for these events.
+    // Buy-click and learn-more are never deduped (multiple clicks are real).
+    if (
+      visitorId &&
+      (data.eventType === "view" || data.eventType === "completion")
+    ) {
+      await admin.from("share_page_events").upsert(row, {
+        onConflict: "share_token,event_type,youtube_id,visitor_id",
+        ignoreDuplicates: true,
+      });
+    } else {
+      await admin.from("share_page_events").insert(row);
+    }
   });
