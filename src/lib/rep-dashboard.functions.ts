@@ -12,8 +12,10 @@ import { getRepDashboardData } from "@/lib/rep-dashboard.server";
 export const getRepDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    // Verify entitlement: premium or admin. Non-paying members are blocked
-    // from loading share stats server-side (the UI also hides the page).
+    // For paying subscribers, admins, or users in a free promotional period,
+    // return their real stats. For non-subscribers who visit the stats page,
+    // return empty stats rather than throwing a 500/error so the stats page
+    // can render in preview/upsell mode with the UpgradeToPremium CTA.
     const { supabaseAdmin } =
       await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin;
@@ -25,7 +27,25 @@ export const getRepDashboard = createServerFn({ method: "GET" })
       (!!premiumRes.data && !premiumRes.error) ||
       (!!adminRes.data && !adminRes.error);
     if (!entitled) {
-      throw new Error("Forbidden: share stats are a premium feature");
+      // Return an empty stats payload so non-subscribers can see the page
+      // shell along with the upgrade / promo offer, rather than a hard crash.
+      return {
+        totals: {
+          singleShares: 0,
+          bundleShares: 0,
+          pageViews: 0,
+          buyClicks: 0,
+          learnMoreClicks: 0,
+          completions: 0,
+          uniqueVisitors: 0,
+          purchasedCount: 0,
+          totalLinks: 0,
+          conversionRate: 0,
+          ctr: 0,
+        },
+        topPages: [],
+        viewsOverTime: [],
+      };
     }
     return await getRepDashboardData(context.userId);
   });

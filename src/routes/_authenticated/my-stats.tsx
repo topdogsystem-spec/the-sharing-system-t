@@ -218,10 +218,35 @@ function RepStatsPage() {
         const result = await fetchStats();
         if (active) setData(result);
       } catch (err) {
-        if (active)
-          setError(
-            err instanceof Error ? err.message : "Failed to load your stats.",
-          );
+        if (active) {
+          const msg =
+            err instanceof Error ? err.message : "Failed to load your stats.";
+          if (
+            msg.toLowerCase().includes("forbidden") ||
+            msg.toLowerCase().includes("premium")
+          ) {
+            // Fallback for non-subscribers: render empty stats with upgrade option
+            setData({
+              totals: {
+                singleShares: 0,
+                bundleShares: 0,
+                pageViews: 0,
+                buyClicks: 0,
+                learnMoreClicks: 0,
+                completions: 0,
+                uniqueVisitors: 0,
+                purchasedCount: 0,
+                totalLinks: 0,
+                conversionRate: 0,
+                ctr: 0,
+              },
+              topPages: [],
+              viewsOverTime: [],
+            });
+          } else {
+            setError(msg);
+          }
+        }
       } finally {
         if (active) setLoading(false);
       }
