@@ -44,6 +44,7 @@ export const categories: Category[] = [
       { num: 12, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
       { num: 8, id: "csFw5Yzb_qs", name: "Bully Stick Treats" },
       { num: 13, id: "nWk40E-5YGE", name: "Bee Clear Dental" },
+      { num: 53, id: "-gukOE4ZPRk", name: "Companion Supplement" },
     ],
     subCategories: [
       { name: "People", videos: [] },
@@ -93,6 +94,7 @@ export const categories: Category[] = [
       { num: 45, id: "Q523e7G6bbs", name: "Wholesome Treats" },
       { num: 46, id: "_rb0E8CFMMk", name: "Firmtastic Digestive Health" },
       { num: 52, id: "YFSMfELMaeQ", name: "Bath Fresh Mist" },
+      { num: 53, id: "-gukOE4ZPRk", name: "Companion Supplement" },
     ],
     subCategories: [
       {
