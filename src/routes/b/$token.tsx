@@ -170,7 +170,7 @@ function BundleVideoBlock({
   // stays visible.
   const wrapperClass = isLandscape
     ? "w-full"
-    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-320px)*9/16))]";
+    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-220px)*9/16))]";
 
   return (
     <div className={wrapperClass}>
@@ -202,7 +202,7 @@ function BundleVideoBlock({
           </button>
         </div>
       </div>
-      <div className="mt-4 flex flex-col gap-3 md:flex-row">
+      <div className="mt-4 flex flex-col gap-3">
         {/* Learn More — same destination as Shop Now. First on mobile, left on desktop. */}
         <Button
           asChild
@@ -341,11 +341,6 @@ function BundlePage() {
         }}
       />
       <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
-        {data.title?.trim() && (
-          <h1 className="mb-6 text-center font-heading text-2xl font-bold text-primary sm:text-3xl">
-            {data.title.trim()}
-          </h1>
-        )}
         <Carousel
           opts={{ align: "start" }}
           setApi={setCarouselApi}

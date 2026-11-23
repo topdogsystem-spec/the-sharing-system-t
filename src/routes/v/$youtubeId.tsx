@@ -172,7 +172,7 @@ function VideoPage() {
   // fill the container width naturally.
   const videoWrapClass = isLandscape
     ? "w-full"
-    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-340px)*9/16))]";
+    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-220px)*9/16))]";
 
   const videoSlide = (
     <div className={videoWrapClass}>
@@ -245,15 +245,10 @@ function VideoPage() {
           videoSlide
         )}
 
-        {/* Title — uses the real YouTube video title */}
-        <h1 className="mt-5 font-heading text-xl font-bold text-primary sm:text-2xl">
-          {displayTitle}
-        </h1>
-
         {/* Shop Now + Learn More */}
         <div className="mt-4 space-y-3">
           {ready ? (
-            <div className="flex flex-col gap-3 md:flex-row">
+            <div className="flex flex-col gap-3">
               {/* Learn More — same destination as Shop Now. First on mobile, left on desktop. */}
               <Button
                 asChild
