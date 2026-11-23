@@ -310,14 +310,22 @@ export function RichTextEditor({
         const { data: pub } = supabase.storage
           .from("announcements")
           .getPublicUrl(path);
-        editor
-          .chain()
-          .focus()
-          .insertContent(
-            `<a href="${pub.publicUrl}" download>${file.name}</a>&nbsp;`,
-          )
-          .run();
-        toast.success("Attachment added.");
+        // Images render inline as a preview; everything else becomes a
+        // download link showing the file name.
+        const isImage = file.type.startsWith("image/");
+        if (isImage) {
+          editor.chain().focus().setImage({ src: pub.publicUrl }).run();
+          toast.success("Image added.");
+        } else {
+          editor
+            .chain()
+            .focus()
+            .insertContent(
+              `<a href="${pub.publicUrl}" download>${file.name}</a>&nbsp;`,
+            )
+            .run();
+          toast.success("Attachment added.");
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Upload failed.";
         toast.error(msg);
