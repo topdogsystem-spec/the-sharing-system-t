@@ -255,7 +255,7 @@ function VideoPage() {
                   asChild
                   size="lg"
                   variant="outline"
-                  className="w-full border-primary/60 bg-primary/10 font-semibold text-base text-primary hover:bg-primary/20 md:flex-1"
+                  className="h-14 w-full border-primary/60 bg-primary/10 font-semibold text-base text-primary hover:bg-primary/20 md:flex-1"
                 >
                   <a
                     href={buyNowUrl}
@@ -281,7 +281,7 @@ function VideoPage() {
                 <Button
                   asChild
                   size="lg"
-                  className="w-full font-semibold text-base md:flex-1"
+                  className="h-14 w-full font-semibold text-base md:flex-1"
                 >
                   <a
                     href={buyNowUrl}
