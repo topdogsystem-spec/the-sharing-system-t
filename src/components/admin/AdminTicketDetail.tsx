@@ -11,6 +11,7 @@ import {
   Pencil,
   X,
   Check,
+  CheckCheck,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -396,6 +397,15 @@ export function AdminTicketDetail({
                           </span>
                         )}
                       </p>
+                      {r.authorRole === "admin" && r.seenByUser && (
+                        <span
+                          className="flex items-center gap-0.5 text-[10px] font-medium text-green-600 dark:text-green-400"
+                          title="The member has opened this reply"
+                        >
+                          <CheckCheck className="h-3 w-3" />
+                          Seen
+                        </span>
+                      )}
                       {isMine && !r.isResolution && (
                         <button
                           type="button"

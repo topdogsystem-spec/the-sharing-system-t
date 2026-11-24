@@ -41,6 +41,9 @@ export type SupportReplyRow = {
   createdAt: string;
   editedAt: string | null;
   authorColor: string | null;
+  /** Whether the ticket owner has viewed this admin reply (from
+   *  support_reply_reads). Always false for user-authored replies. */
+  seenByUser: boolean;
 };
 
 export type AdminChatMessageRow = {
@@ -138,6 +141,22 @@ export async function getTicketReplies(
     created_at: string;
     edited_at: string | null;
   }[];
+
+  // Look up which admin replies the ticket owner has already viewed.
+  const adminReplyIds = rows
+    .filter((r) => r.author_role === "admin")
+    .map((r) => r.id);
+  const readReplyIds = new Set<string>();
+  if (adminReplyIds.length > 0) {
+    const { data: reads } = await admin
+      .from("support_reply_reads")
+      .select("reply_id")
+      .in("reply_id", adminReplyIds);
+    for (const r of (reads ?? []) as { reply_id: string }[]) {
+      readReplyIds.add(r.reply_id);
+    }
+  }
+
   return rows.map((r) => ({
     id: r.id,
     ticketId: r.ticket_id,
@@ -150,6 +169,7 @@ export async function getTicketReplies(
     createdAt: r.created_at,
     editedAt: r.edited_at ?? null,
     authorColor: colorById.get(r.author_id) ?? null,
+    seenByUser: r.author_role === "admin" ? readReplyIds.has(r.id) : false,
   }));
 }
 
