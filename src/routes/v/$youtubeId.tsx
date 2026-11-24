@@ -35,7 +35,8 @@ import {
 } from "@/components/ui/carousel";
 
 type YouTubeMeta = { title: string | null; authorName: string | null };
-type LoaderData = { title: string | null };
+type SearchParams = { t?: string };
+type LoaderData = { title: string | null; affiliateId: string | null };
 
 const youtubeMetaOptions = (youtubeId: string) =>
   queryOptions<YouTubeMeta>({
@@ -50,6 +51,9 @@ const youtubeMetaOptions = (youtubeId: string) =>
   });
 
 export const Route = createFileRoute("/v/$youtubeId")({
+  validateSearch: (search: Record<string, unknown>): SearchParams => ({
+    t: typeof search.t === "string" ? search.t : undefined,
+  }),
   head: ({ params, loaderData }) => {
     // Prefer the rep-chosen custom title (saved on the share_tokens row and
     // resolved server-side via the opaque ?t= token). Fall back to the
@@ -79,27 +83,26 @@ export const Route = createFileRoute("/v/$youtubeId")({
       ],
     };
   },
-  loader: async ({ params, context }) => {
+  loaderDeps: ({ search }) => ({ t: (search as SearchParams).t }),
+  loader: async ({ params, deps, context }) => {
+    const t = (deps as { t?: string }).t;
     await context.queryClient.ensureQueryData(
       youtubeMetaOptions(params.youtubeId),
     );
-    // Resolve the opaque share token server-side so the link preview (head)
-    // can use the rep-chosen custom title during SSR. The token is read from
-    // the URL query string; resolution is best-effort — a missing/invalid
-    // token simply yields no custom title.
+    // Resolve the opaque share token server-side during SSR so social crawlers,
+    // iMessage, SMS apps, etc. receive the rep-chosen custom title in og:title/meta.
     let title: string | null = null;
-    if (typeof window !== "undefined") {
-      const t = new URL(window.location.href).searchParams.get("t");
-      if (t) {
-        try {
-          const resolved = await resolveShareToken({ data: { token: t } });
-          title = resolved?.title ?? null;
-        } catch {
-          // invalid / unknown token — no custom title
-        }
+    let affiliateId: string | null = null;
+    if (t) {
+      try {
+        const resolved = await resolveShareToken({ data: { token: t } });
+        title = resolved?.title ?? null;
+        affiliateId = resolved?.affiliateId ?? null;
+      } catch {
+        // invalid / unknown token — no custom title
       }
     }
-    return { title };
+    return { title, affiliateId };
   },
   component: VideoPage,
 });

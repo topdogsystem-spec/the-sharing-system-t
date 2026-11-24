@@ -261,14 +261,18 @@ export const useBundleSelection = (toast: any) => {
     const type = namingType;
 
     if (token && (name || title)) {
-      updateName({
-        data: {
-          token,
-          pageType: type,
-          recipientName: name || undefined,
-          title: title || undefined,
-        },
-      }).catch(() => {});
+      try {
+        await updateName({
+          data: {
+            token,
+            pageType: type,
+            recipientName: name || undefined,
+            title: title || undefined,
+          },
+        });
+      } catch {
+        // fail open so user can still share
+      }
     }
 
     // Open the share dialog with the staged link. Closing it finalizes.
