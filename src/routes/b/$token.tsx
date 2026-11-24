@@ -152,13 +152,15 @@ function BundleVideoBlock({
   // identical to the single-video share page, which reliably fires ENDED.
   // The hook reports the fraction actually watched (0..1); we forward it.
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  useYouTubeCompletion(
+  const [hasStarted, setHasStarted] = useState(false);
+  const play = useYouTubeCompletion(
     iframeRef,
     youtubeId,
     (watchPct) => {
       onComplete(watchPct);
     },
     isActive,
+    () => setHasStarted(true),
   );
 
   // Wrap the title, video, and buttons in a single width-constrained,
@@ -175,15 +177,44 @@ function BundleVideoBlock({
       <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
         <div className={`${aspectClass} w-full`}>
           {isActive ? (
-            <iframe
-              ref={iframeRef}
-              className="absolute inset-0 h-full w-full"
-              src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1&enablejsapi=1`}
-              title={displayTitle}
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
+            <>
+              <iframe
+                ref={iframeRef}
+                className="absolute inset-0 h-full w-full"
+                src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1&enablejsapi=1`}
+                title={displayTitle}
+                frameBorder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+              {/* Tap-to-play overlay. A YouTube iframe swallows touch events
+                  inside its own document, which breaks the carousel's swipe.
+                  This transparent overlay sits ABOVE the iframe so touches
+                  land on the carousel (swipe works) until the visitor taps
+                  to play. On tap we start the video and hide the overlay so
+                  YouTube's native controls take over. */}
+              {!hasStarted && (
+                <button
+                  type="button"
+                  aria-label={`Play ${displayTitle}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    play();
+                  }}
+                  className="absolute inset-0 flex items-center justify-center bg-black/30 transition-opacity hover:bg-black/40"
+                >
+                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/70 text-white shadow-lg ring-1 ring-white/30">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="ml-1 h-8 w-8 fill-current"
+                      aria-hidden="true"
+                    >
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </span>
+                </button>
+              )}
+            </>
           ) : (
             <img
               src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}

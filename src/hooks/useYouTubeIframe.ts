@@ -31,13 +31,14 @@
 // Each fire is a distinct watch session, so re-watching the same video
 // records again (the count reflects total watch sessions).
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 // Minimal type for the subset of the YT API we use.
 type YTPlayer = {
   getCurrentTime: () => number;
   getDuration: () => number;
   getPlayerState: () => number;
+  playVideo: () => void;
   destroy: () => void;
 };
 type YTNamespace = {
@@ -110,6 +111,18 @@ export function useYouTubeCompletion(
   callbackRef.current = onComplete;
   const playingRef = useRef(onPlaying);
   playingRef.current = onPlaying;
+  // Expose a stable play() handle so a tap-to-play overlay can start the
+  // video without the caller needing direct access to the YT player.
+  const playerRef = useRef<YTPlayer | null>(null);
+  const playRef = useRef<() => void>(() => {});
+  playRef.current = () => {
+    try {
+      playerRef.current?.playVideo();
+    } catch {
+      /* not ready */
+    }
+  };
+  const play = useMemo(() => () => playRef.current(), []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -147,6 +160,7 @@ export function useYouTubeCompletion(
             events: {
               onReady: (e) => {
                 if (cancelled) return;
+                playerRef.current = player;
                 try {
                   duration = e.target.getDuration() || 0;
                 } catch {
@@ -237,7 +251,10 @@ export function useYouTubeCompletion(
         // clear references and stop our timers/listeners.
         player = null;
       }
+      playerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId, enabled]);
+
+  return play;
 }
