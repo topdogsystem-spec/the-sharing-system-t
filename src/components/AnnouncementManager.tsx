@@ -279,7 +279,7 @@ export function AnnouncementManager() {
 
       {/* Edit dialog */}
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
           <DialogHeader>
             <DialogTitle className="text-lg flex items-center gap-2">
               <Pencil className="h-5 w-5 text-primary" />
@@ -289,7 +289,7 @@ export function AnnouncementManager() {
               Update the title or message below.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="flex-1 space-y-4 overflow-y-auto pr-1">
             <div className="space-y-2">
               <Label htmlFor="edit-title">Title</Label>
               <Input
