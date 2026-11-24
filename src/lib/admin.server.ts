@@ -216,7 +216,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     admin
       .from("agreement_acceptances")
       .select("user_id, agreement_version, accepted_at"),
-    admin.from("watched_videos").select("user_id, video_id"),
+    admin.from("watched_videos").select("user_id, video_id").limit(100000),
     admin.from("premium_subscriptions").select("user_id, status"),
     admin.from("premium_promotion_grants").select("user_id, purged_at"),
     // Exact counts for the overview totals (head: true returns no rows, so
