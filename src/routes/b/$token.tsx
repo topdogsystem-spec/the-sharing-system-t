@@ -113,13 +113,13 @@ export const Route = createFileRoute("/b/$token")({
 
 // A single video block: title above, the video inline below, and the action
 // buttons under the video — matching the single-video share page (/v/$id).
-// The inline iframe mounts ONLY for the active carousel slide (isActive), so
-// a bundle with many videos doesn't load every player at once; inactive
-// slides show a static thumbnail. This mirrors the single-video page exactly
-// — the active video's iframe is always present with autoplay=0 and the
-// completion hook attaches unconditionally — which is the configuration that
-// reliably fires the YouTube ENDED event. The earlier thumbnail-tap +
-// autoPlay indirection broke completion tracking, so it was removed.
+// The inline iframe mounts for the active carousel slide AND for slides
+// recently swiped away (a 3s grace period), so a bundle with many videos
+// doesn't load every player at once while still catching a completion that
+// fires just after the user swipes to the next slide. Inactive slides show
+// a static thumbnail. The active video's iframe is always present with
+// autoplay=0 and the completion hook attaches unconditionally — which is the
+// configuration that reliably fires the YouTube ENDED event.
 function BundleVideoBlock({
   youtubeId,
   displayTitle,
@@ -242,6 +242,14 @@ function BundlePage() {
   const viewedRef = useRef(new Set<string>());
   const [carouselApi, setCarouselApi] = useState<CarouselApi | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  // Keep recently-swiped slides' iframes mounted briefly so a video
+  // completion that fires mid-transition (just after swiping away) still
+  // records. Without this, the active slide's iframe unmounts the instant
+  // the user swipes, and the ENDED event is lost.
+  const [recentlyActive, setRecentlyActive] = useState<Set<number>>(
+    () => new Set(),
+  );
+  const activeIndexRef = useRef(0);
 
   const trackVideoView = (youtubeId: string) => {
     if (viewedRef.current.has(youtubeId)) return;
@@ -261,11 +269,26 @@ function BundlePage() {
     if (!carouselApi) return;
     const onSelect = () => {
       const idx = carouselApi.selectedScrollSnap();
+      const prev = activeIndexRef.current;
+      activeIndexRef.current = idx;
       setActiveIndex(idx);
+      if (prev !== idx) {
+        // Keep the previous slide's iframe alive briefly so a completion
+        // that fires mid-transition still records.
+        setRecentlyActive((s) => new Set(s).add(prev));
+        window.setTimeout(() => {
+          setRecentlyActive((s) => {
+            const next = new Set(s);
+            next.delete(prev);
+            return next;
+          });
+        }, 3000);
+      }
       const id = videoIds[idx];
       if (id) trackVideoView(id);
     };
     // Sync the initial active index once the API is ready.
+    activeIndexRef.current = carouselApi.selectedScrollSnap();
     setActiveIndex(carouselApi.selectedScrollSnap());
     carouselApi.on("select", onSelect);
     return () => {
@@ -306,7 +329,7 @@ function BundlePage() {
                   youtubeId={youtubeId}
                   displayTitle={titleFor(youtubeId)}
                   buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
-                  isActive={index === activeIndex}
+                  isActive={index === activeIndex || recentlyActive.has(index)}
                   onComplete={() =>
                     trackCompletion({ token, pageType: "bundle", youtubeId })
                   }
