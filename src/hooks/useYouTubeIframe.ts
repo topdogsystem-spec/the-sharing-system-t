@@ -1,45 +1,88 @@
-// YouTube completion tracking via the IFrame postMessage protocol.
+// YouTube completion tracking via the OFFICIAL YouTube IFrame Player API.
 //
-// Instead of loading the YouTube IFrame API script and calling
-// `new YT.Player(iframe)` (which REPLACES the iframe element and conflicts
-// with React's ownership — breaking tracking when React re-renders or
-// conditionally mounts/unmounts the iframe, e.g. the bundle carousel), we
-// talk to the embed directly via window.postMessage. The embed (with
-// enablejsapi=1 in its src) responds with state-change and info-delivery
-// messages. No external script is loaded and the iframe element is never
-// replaced, so React keeps full ownership and tracking survives re-renders.
-//
-// PROTOCOL NOTE: every YouTube embed assigns itself a random `id` and
-// `channel` and includes them in every message it posts. To subscribe to
-// events you MUST send `{"event":"listening","id":<id>,"channel":<channel>}`
-// echoing those exact values back — a bare `{"event":"listening"}` is ignored
-// and the embed never emits onStateChange / infoDelivery, so completion
-// silently never fires. We capture id+channel from the embed's first message
-// (initialDelivery / onReady) and reuse them for the subscription and for
-// command polls.
+// This is the documented, supported way to observe a YouTube embed's playback
+// state. We load the IFrame API script once (globally), then attach a
+// `YT.Player` to the EXISTING <iframe> element (passing the element directly
+// reuses it — it is NOT replaced, so React keeps full ownership of the node).
 //
 // Completion is detected three ways (the first to fire wins):
-//   1. onStateChange with playerState === 0 (ENDED) — normal videos.
-//   2. Playhead reaches duration − 0.5s — works when the API reports a real
-//      duration.
+//   1. onStateChange === 0 (ENDED) — normal videos.
+//   2. Playhead reaches duration − 0.5s — polled via getCurrentTime/getDuration.
 //   3. Playhead jumps backward (lastTime > 1 → current < lastTime − 1) — the
 //      auto-loop restart of YouTube Shorts, which never fires ENDED.
+//
+// The polling fallback (strategies 2 + 3) is essential for Shorts, which are
+// short and auto-loop without emitting an ENDED event. The official API's
+// getCurrentTime()/getDuration() are reliable, unlike the fragile postMessage
+// approach that silently dropped completion events.
 
 import { useEffect, useRef } from "react";
 
-const YT_ORIGIN = "https://www.youtube.com";
+// Minimal self-contained typings for the subset of the YouTube IFrame Player
+// API we use. We intentionally do NOT depend on @types/youtube (not installed)
+// so this compiles standalone.
+type YTPlayer = {
+  getCurrentTime: () => number;
+  getDuration: () => number;
+  destroy: () => void;
+};
+type YTPlayerEvent = { target: YTPlayer; data: number };
+type YTPlayerOptions = {
+  events?: {
+    onReady?: (e: YTPlayerEvent) => void;
+    onStateChange?: (e: YTPlayerEvent) => void;
+  };
+};
+type YTConstructor = new (
+  el: HTMLIFrameElement | string,
+  opts: YTPlayerOptions,
+) => YTPlayer;
+
+declare global {
+  interface Window {
+    YT?: { Player: YTConstructor };
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+// Load the YouTube IFrame API script exactly once across the whole app, and
+// resolve once window.YT.Player is available. Multiple callers share the same
+// promise.
+let apiPromise: Promise<void> | null = null;
+
+function loadYouTubeAPI(): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  if (window.YT && typeof window.YT.Player === "function") {
+    return Promise.resolve();
+  }
+  if (apiPromise) return apiPromise;
+  apiPromise = new Promise<void>((resolve) => {
+    // Chain onto any previously-registered ready callback.
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      prev?.();
+      resolve();
+    };
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      tag.async = true;
+      document.head.appendChild(tag);
+    }
+  });
+  return apiPromise;
+}
 
 /**
- * Track when a YouTube video is watched to the end, via postMessage.
+ * Track when a YouTube video is watched to the end, via the official IFrame
+ * Player API.
  *
  * @param iframeRef   Ref to the <iframe> (must have enablejsapi=1 in src)
  * @param videoId     YouTube video id (re-attaches when it changes)
  * @param onComplete  Fires once when the video reaches the end
  * @param enabled     Only track when true (e.g. active carousel slide)
- * @param onPlaying   Fires once when playback actually starts (state 1)
- * @param _autoPlay   Unused — kept for API compatibility with callers that
- *                    previously passed it. Autoplay is controlled by the
- *                    iframe src, not this hook.
+ * @param onPlaying   Fires once when playback actually starts (state PLAYING)
+ * @param _autoPlay   Unused — kept for API compatibility with callers.
  */
 export function useYouTubeCompletion(
   iframeRef: React.RefObject<HTMLIFrameElement | null>,
@@ -56,27 +99,14 @@ export function useYouTubeCompletion(
 
   useEffect(() => {
     if (!enabled) return;
-    const iframe = iframeRef.current;
-    if (!iframe) return;
 
+    let cancelled = false;
+    let player: YTPlayer | null = null;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
     let fired = false;
     let playingFired = false;
-    let pollTimer: ReturnType<typeof setInterval> | null = null;
-    // Last observed playhead position (seconds). Used for loop-reset detection.
     let lastTime = -1;
-    // Reported video duration (seconds). 0 until the embed delivers it.
     let duration = 0;
-    // The embed-assigned player session id + channel. Captured from the
-    // embed's first message and echoed back to subscribe to events / send
-    // commands. Without these the embed ignores our messages.
-    let playerId: string | null = null;
-    let playerChannel: string | null = null;
-    // True once we've received ANY message from the embed (initialDelivery /
-    // onReady), meaning our listener is wired up and the embed is talking to
-    // us. Until then we keep re-sending the listening subscription on every
-    // poll, because a single send on mount can be lost if the iframe hasn't
-    // finished loading its embed script yet.
-    let heardFromEmbed = false;
 
     const fireCompletion = () => {
       if (fired) return;
@@ -88,132 +118,98 @@ export function useYouTubeCompletion(
       callbackRef.current();
     };
 
-    // Send a command/event object to the YouTube embed iframe.
-    const send = (obj: Record<string, unknown>) => {
+    const start = () => {
+      if (cancelled) return;
+      const iframe = iframeRef.current;
+      if (!iframe || !window.YT || typeof window.YT.Player !== "function")
+        return;
+
       try {
-        iframe.contentWindow?.postMessage(JSON.stringify(obj), YT_ORIGIN);
+        player = new window.YT.Player(iframe, {
+          events: {
+            onReady: (e: YTPlayerEvent) => {
+              try {
+                duration = e.target.getDuration() || 0;
+              } catch {
+                /* not ready yet */
+              }
+            },
+            onStateChange: (e: YTPlayerEvent) => {
+              const state = e.data;
+              // 1 = PLAYING
+              if (state === 1 && !playingFired) {
+                playingFired = true;
+                playingRef.current?.();
+              }
+              // 0 = ENDED
+              if (state === 0) {
+                fireCompletion();
+              }
+            },
+          },
+        });
       } catch {
-        // iframe gone or cross-origin blocked — ignore.
-      }
-    };
-
-    // (Re)subscribe to player events. Includes the id + channel the embed
-    // assigned once we know them; before that, sends a bare listening which
-    // the embed also accepts. Re-sending is harmless and idempotent.
-    const subscribe = () => {
-      const payload: Record<string, unknown> = { event: "listening" };
-      if (playerId) payload.id = playerId;
-      if (playerChannel) payload.channel = playerChannel;
-      send(payload);
-    };
-
-    // Check end-detection (strategy 2): playhead reached the duration.
-    const checkEnd = () => {
-      if (fired) return;
-      if (duration > 0 && lastTime > 0 && lastTime >= duration - 0.5) {
-        fireCompletion();
-      }
-    };
-
-    const onMessage = (e: MessageEvent) => {
-      // Only handle messages from OUR iframe (supports multiple iframes).
-      if (e.source !== iframe.contentWindow) return;
-      let data: any;
-      try {
-        data = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
-      } catch {
+        // Player construction can throw if the iframe was removed mid-attach.
         return;
       }
-      if (!data || typeof data !== "object") return;
 
-      // Capture the embed-assigned id + channel from any message. The embed
-      // includes these on initialDelivery / onReady / onStateChange / etc.
-      if (typeof data.id === "string") playerId = data.id;
-      if (typeof data.channel === "string") playerChannel = data.channel;
-      heardFromEmbed = true;
-
-      // The embed posts initialDelivery (and onReady) automatically on load.
-      // Subscribe as soon as we know the id + channel.
-      if (data.event === "initialDelivery" || data.event === "onReady") {
-        // initialDelivery carries an info blob with the starting state.
-        const info = data.info;
-        if (info && typeof info === "object") {
-          if (typeof info.duration === "number") duration = info.duration;
-          if (typeof info.currentTime === "number") lastTime = info.currentTime;
-        }
-        subscribe();
-      }
-
-      if (data.event === "onStateChange") {
-        const state = data.info?.playerState;
-        // 1 = PLAYING
-        if (state === 1 && !playingFired) {
-          playingFired = true;
-          playingRef.current?.();
-        }
-        // 0 = ENDED
-        if (state === 0) {
-          fireCompletion();
-        }
-      } else if (data.event === "infoDelivery") {
-        const info = data.info;
-        if (typeof info?.currentTime === "number") {
-          const t = info.currentTime;
+      // Poll the playhead + duration. This is the reliable fallback for
+      // YouTube Shorts, which auto-loop and never fire ENDED.
+      pollTimer = setInterval(() => {
+        if (fired || !player) return;
+        try {
+          const t = player.getCurrentTime();
+          if (!duration) duration = player.getDuration() || 0;
           // Strategy 3: playhead jumped backward (Shorts auto-loop restart).
           if (lastTime > 1 && t < lastTime - 1) {
             fireCompletion();
             return;
           }
           lastTime = t;
-          checkEnd();
+          // Strategy 2: playhead reached the duration.
+          if (duration > 0 && t > 0 && t >= duration - 0.5) {
+            fireCompletion();
+          }
+        } catch {
+          // Player not ready or gone — ignore this tick.
         }
-        if (typeof info?.duration === "number") {
-          duration = info.duration;
-          checkEnd();
-        }
-      }
+      }, 500);
     };
 
-    window.addEventListener("message", onMessage);
-
-    // Best-effort: send listening immediately. If the embed hasn't assigned
-    // an id/channel yet this is ignored; we re-send once we capture them.
-    send({ event: "listening" });
-
-    // Poll the playhead + duration every 500ms. The embed replies with
-    // infoDelivery messages that onMessage checks for completion. This is the
-    // fallback for Shorts that auto-loop without firing ENDED. We also
-    // re-attempt the subscription each tick in case the id/channel arrived
-    // since the last one.
-    pollTimer = setInterval(() => {
-      if (fired) return;
-      // Keep re-subscribing until the embed has actually talked to us — a
-      // single send on mount can be lost if the iframe hadn't loaded its
-      // embed script yet. Once heardFromEmbed is true the subscription is
-      // established and these re-sends are harmless no-ops.
-      if (!heardFromEmbed) subscribe();
-      send({
-        event: "command",
-        func: "getCurrentTime",
-        args: [],
-        id: playerId,
-        channel: playerChannel,
-      });
-      send({
-        event: "command",
-        func: "getDuration",
-        args: [],
-        id: playerId,
-        channel: playerChannel,
-      });
-    }, 500);
+    loadYouTubeAPI().then(() => {
+      if (cancelled) return;
+      // The iframe may not be committed to the DOM on the very first tick
+      // (e.g. a carousel slide that just became active). Retry briefly.
+      if (iframeRef.current && window.YT?.Player) {
+        start();
+      } else {
+        const retry = setInterval(() => {
+          if (cancelled) {
+            clearInterval(retry);
+            return;
+          }
+          if (iframeRef.current && window.YT?.Player) {
+            clearInterval(retry);
+            start();
+          }
+        }, 100);
+        // Give up the retry after 5s.
+        setTimeout(() => clearInterval(retry), 5000);
+      }
+    });
 
     return () => {
-      window.removeEventListener("message", onMessage);
+      cancelled = true;
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
       }
+      try {
+        player?.destroy();
+      } catch {
+        /* ignore */
+      }
+      player = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId, enabled]);
