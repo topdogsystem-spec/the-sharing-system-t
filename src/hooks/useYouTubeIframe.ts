@@ -115,15 +115,13 @@ export function useYouTubeCompletion(
       if (embedId == null && (data.id || data.channel)) {
         embedId = data.id ?? null;
         embedChannel = data.channel ?? null;
-        // Subscribe to events and request the current state.
+        // Subscribe to events. The embed will then post onStateChange,
+        // onReady, and infoDelivery messages automatically.
         send({ event: "listening" });
-        send({ event: "onStateChange" });
-        send({ event: "onReady" });
       }
 
       if (data.event === "onStateChange") {
-        // data.data is the state code for onStateChange; but the postMessage
-        // protocol delivers it as `info` for some events. Handle both.
+        // The postMessage protocol delivers the player state in `info`.
         const state =
           (data.info as unknown as number) ??
           (data as unknown as { data?: number }).data;
@@ -146,6 +144,9 @@ export function useYouTubeCompletion(
       if (data.event === "infoDelivery" && data.info) {
         const t = data.info.currentTime ?? data.info.currentTimeValue;
         const d = data.info.duration ?? data.info.durationValue;
+        // Duration may arrive in a separate message from currentTime, so
+        // update it independently.
+        if (typeof d === "number" && d > 0) duration = d;
         if (typeof t === "number") {
           // Strategy 3: playhead jumped backward (Shorts auto-loop restart) —
           // the loop means they watched the whole thing once.
@@ -155,7 +156,6 @@ export function useYouTubeCompletion(
             return;
           }
           lastTime = t;
-          if (typeof d === "number" && d > 0) duration = d;
           // Track the maximum progress reached (never decrease on seek back).
           if (duration > 0 && t > 0) {
             const progress = t / duration;
@@ -168,18 +168,17 @@ export function useYouTubeCompletion(
     window.addEventListener("message", onMessage);
 
     // Poll current time + duration so we capture watch depth even if the
-    // visitor pauses or leaves without the video ending.
+    // visitor pauses or leaves without the video ending. Once we subscribe
+    // (via "listening") the embed posts onStateChange + infoDelivery events
+    // automatically, so we only nudge for the initial subscription.
     pollTimer = setInterval(() => {
       if (cancelled) return;
       if (embedId == null) {
-        // Nudge the embed to emit its initialDelivery (id/channel).
+        // Nudge the embed to emit its initialDelivery (id/channel) so we can
+        // subscribe. The embed doesn't always emit it on its own.
         send({ event: "listening" });
-      } else {
-        send({ event: "getCurrentTime" });
-        send({ event: "getDuration" });
-        send({ event: "onStateChange" });
       }
-    }, 1000);
+    }, 2500);
 
     return () => {
       // Report the deepest point reached BEFORE we tear down, so a partial
