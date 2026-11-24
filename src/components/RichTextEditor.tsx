@@ -3,6 +3,7 @@
 // text color, image insertion, and video embedding (YouTube URLs & iframe embed codes).
 
 import { useEditor, EditorContent } from "@tiptap/react";
+import type { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import FontSize from "@tiptap/extension-font-size";
@@ -131,6 +132,7 @@ function ToolbarButton({
       title={title}
       onClick={onClick}
       disabled={disabled}
+      tabIndex={-1}
       className={`flex h-8 w-8 items-center justify-center rounded-md border transition-colors ${
         active
           ? "border-primary bg-primary text-primary-foreground"
@@ -147,11 +149,13 @@ export function RichTextEditor({
   onChange,
   placeholder = "Write your announcement…",
   compact = false,
+  editorRef,
 }: {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
   compact?: boolean;
+  editorRef?: React.MutableRefObject<Editor | null>;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
@@ -189,6 +193,7 @@ export function RichTextEditor({
         class: `prose prose-sm max-w-none text-foreground ${
           compact ? "min-h-[100px]" : "min-h-[220px]"
         } focus:outline-none px-4 py-3 [&_p]:my-3 [&_p:empty]:min-h-[1.25em] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg`,
+        tabindex: "0",
       },
     },
     onUpdate: ({ editor }) => {
@@ -205,6 +210,11 @@ export function RichTextEditor({
       editor.commands.setContent(value || "");
     }
   }, [value, editor]);
+
+  // Expose the editor instance to the parent so it can focus programmatically.
+  useEffect(() => {
+    if (editorRef) editorRef.current = editor;
+  }, [editor, editorRef]);
 
   const setLink = useCallback(() => {
     if (!editor) return;
@@ -403,6 +413,7 @@ export function RichTextEditor({
             <button
               type="button"
               title="Text color"
+              tabIndex={-1}
               className="flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <Palette className="h-4 w-4 text-foreground" />
@@ -501,7 +512,10 @@ export function RichTextEditor({
           }
           onValueChange={(v) => editor.chain().focus().setFontSize(v).run()}
         >
-          <SelectTrigger className="h-8 w-[110px] border-border bg-card text-xs">
+          <SelectTrigger
+            className="h-8 w-[110px] border-border bg-card text-xs"
+            tabIndex={-1}
+          >
             <SelectValue placeholder="Size" />
           </SelectTrigger>
           <SelectContent>
@@ -550,6 +564,7 @@ export function RichTextEditor({
             <button
               type="button"
               title="Insert emoji"
+              tabIndex={-1}
               className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Smile className="h-4 w-4" />

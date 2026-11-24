@@ -2,10 +2,11 @@
 // Drafts are shown with a badge and can be published (made visible to members)
 // or edited. Admin-only — server functions re-verify has_role('admin').
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Loader2, Trash2, X, Pencil, Send } from "lucide-react";
+import type { Editor } from "@tiptap/react";
 import { toast } from "sonner";
 
 import {
@@ -62,6 +63,7 @@ export function AnnouncementManager() {
   const [editBody, setEditBody] = useState("");
   const [saving, setSaving] = useState(false);
   const [publishingId, setPublishingId] = useState<string | null>(null);
+  const editorRef = useRef<Editor | null>(null);
 
   const handlePublish = async (a: Announcement) => {
     setPublishingId(a.id);
@@ -294,6 +296,12 @@ export function AnnouncementManager() {
                 id="edit-title"
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Tab" && !e.shiftKey) {
+                    e.preventDefault();
+                    editorRef.current?.commands.focus();
+                  }
+                }}
                 placeholder="Announcement title"
                 maxLength={200}
               />
@@ -303,6 +311,7 @@ export function AnnouncementManager() {
               <RichTextEditor
                 value={editBody}
                 onChange={setEditBody}
+                editorRef={editorRef}
                 placeholder="Write your announcement…"
               />
             </div>

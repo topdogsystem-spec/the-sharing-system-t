@@ -2,7 +2,9 @@
 // Admin-only — the createAnnouncement server fn re-verifies has_role('admin').
 // Supports saving as a draft (hidden from members) or publishing immediately.
 
-import { useState } from "react";
+import type { Editor } from "@tiptap/react";
+
+import { useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Loader2, Plus, X, Save } from "lucide-react";
@@ -25,6 +27,7 @@ export function AnnouncementComposer() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const editorRef = useRef<Editor | null>(null);
 
   const reset = () => {
     setTitle("");
@@ -110,6 +113,12 @@ export function AnnouncementComposer() {
               id="ann-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Tab" && !e.shiftKey) {
+                  e.preventDefault();
+                  editorRef.current?.commands.focus();
+                }
+              }}
               placeholder="e.g. New sharing tools available"
               maxLength={200}
             />
@@ -117,7 +126,11 @@ export function AnnouncementComposer() {
           <div className="space-y-2">
             <Label>Message</Label>
             {hydrated ? (
-              <RichTextEditor value={body} onChange={setBody} />
+              <RichTextEditor
+                value={body}
+                onChange={setBody}
+                editorRef={editorRef}
+              />
             ) : (
               <div className="flex h-40 items-center justify-center rounded-md border border-border bg-card">
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
