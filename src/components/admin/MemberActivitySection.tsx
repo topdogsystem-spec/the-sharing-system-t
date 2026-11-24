@@ -11,6 +11,7 @@ import {
   UserCog,
   Loader2,
   Download,
+  FileText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -53,12 +54,13 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
   const [search, setSearch] = useState("");
   const TOP_N = 10;
 
-  // Download a CSV of every member who watched every distinct video in the
-  // library (watched_all === true). Includes name, email, and phone so the
-  // admin can reach out outside the platform.
+  // Shared list of members who watched every distinct video in the library.
+  const watchedAllWinners = data.memberActivity.filter((m) => m.watched_all);
+
+  // Download a CSV of every watched-all member with name, email, and phone so
+  // the admin can reach out outside the platform.
   const downloadWatchedAllCsv = () => {
-    const winners = data.memberActivity.filter((m) => m.watched_all);
-    if (winners.length === 0) {
+    if (watchedAllWinners.length === 0) {
       toast.info("No members have watched all the videos yet.");
       return;
     }
@@ -69,7 +71,7 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
       return s;
     };
     const header = ["First name", "Last name", "Email", "Phone"].join(",");
-    const lines = winners.map((m) =>
+    const lines = watchedAllWinners.map((m) =>
       [
         escape(m.first_name),
         escape(m.last_name),
@@ -88,7 +90,32 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     toast.success(
-      `Exported ${winners.length} member${winners.length === 1 ? "" : "s"} who watched all videos.`,
+      `Exported ${watchedAllWinners.length} member${watchedAllWinners.length === 1 ? "" : "s"} who watched all videos.`,
+    );
+  };
+
+  // Download a plain text file with just the first and last name of each
+  // watched-all member.
+  const downloadWatchedAllNamesTxt = () => {
+    if (watchedAllWinners.length === 0) {
+      toast.info("No members have watched all the videos yet.");
+      return;
+    }
+    const lines = watchedAllWinners.map((m) =>
+      `${m.first_name ?? ""} ${m.last_name ?? ""}`.trim(),
+    );
+    const text = lines.join("\n");
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "watched-all-videos-names.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(
+      `Exported ${watchedAllWinners.length} name${watchedAllWinners.length === 1 ? "" : "s"} who watched all videos.`,
     );
   };
 
@@ -211,7 +238,18 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                 title="Download a CSV of everyone who watched all the videos"
               >
                 <Download className="h-4 w-4" />
-                <span className="hidden sm:inline">Export watched-all</span>
+                <span className="hidden sm:inline">Export CSV</span>
+              </Button>
+              {/* Export just the names as a plain text file. */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={downloadWatchedAllNamesTxt}
+                className="h-9 gap-1.5 text-sm"
+                title="Download a text file of just the names"
+              >
+                <FileText className="h-4 w-4" />
+                <span className="hidden sm:inline">Export names</span>
               </Button>
               {/* Search by name/email */}
               <div className="relative">
