@@ -40,6 +40,7 @@ import { useIsPremium } from "@/hooks/useIsPremium";
 import { useAffiliateId } from "@/hooks/useAffiliateId";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
 import { ShareDialog } from "@/components/ShareDialog";
+import { InlineVideoPlayer } from "@/components/InlineVideoPlayer";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
 
 // Videos the signed-in member has opened/played at least once during this
@@ -220,20 +221,20 @@ export const VideoCard = ({
     });
   };
 
-  // YouTube IFrame API refs for completion tracking. The inline iframe is
-  // tracked only when interactive (desktop) to avoid attaching to every
-  // carousel card at once. The fullscreen iframe is tracked while open.
-  // The PLAYING event (not the click) marks the video as viewed so the
-  // Watched checkbox only enables after real playback.
-  const inlineIframeRef = useRef<HTMLIFrameElement | null>(null);
+  // Stable callbacks ref for the memoized inline player so the latest
+  // recordCompletion / recordView closures are used without forcing the
+  // memoized player subtree to re-render (which would reconcile the iframe
+  // and remove the YouTube API's player). The inline player is memoized in
+  // its own module (InlineVideoPlayer) so parent re-renders never touch it.
+  const inlineCallbacksRef = useRef({
+    onComplete: recordCompletion,
+    onPlaying: recordView,
+  });
+  inlineCallbacksRef.current = {
+    onComplete: recordCompletion,
+    onPlaying: recordView,
+  };
   const fullscreenIframeRef = useRef<HTMLIFrameElement | null>(null);
-  useYouTubeCompletion(
-    inlineIframeRef,
-    item.id,
-    recordCompletion,
-    isInteractive && !isMobile,
-    recordView,
-  );
   useYouTubeCompletion(
     fullscreenIframeRef,
     item.id,
@@ -308,15 +309,13 @@ export const VideoCard = ({
               </span>
             </div>
           )}
-          <iframe
-            ref={inlineIframeRef}
-            className="absolute inset-0 w-full h-full"
+          <InlineVideoPlayer
+            videoId={item.id}
             src={`https://www.youtube.com/embed/${item.id}?rel=0&enablejsapi=1`}
             title={category.badge}
-            frameBorder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-          ></iframe>
+            enabled={isInteractive && !isMobile}
+            callbacksRef={inlineCallbacksRef}
+          />
           {/* Admin select-mode overlay: tap to add/remove this video from the
             current bundle selection (max 4). Shown only when select mode is on. */}
           {selectMode && (
