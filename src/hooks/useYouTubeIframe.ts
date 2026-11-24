@@ -39,6 +39,7 @@ type YTPlayer = {
   getDuration: () => number;
   getPlayerState: () => number;
   playVideo: () => void;
+  pauseVideo: () => void;
   destroy: () => void;
 };
 type YTNamespace = {
@@ -123,6 +124,15 @@ export function useYouTubeCompletion(
     }
   };
   const play = useMemo(() => () => playRef.current(), []);
+  const pauseRef = useRef<() => void>(() => {});
+  pauseRef.current = () => {
+    try {
+      playerRef.current?.pauseVideo();
+    } catch {
+      /* not ready */
+    }
+  };
+  const pause = useMemo(() => () => pauseRef.current(), []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -256,5 +266,5 @@ export function useYouTubeCompletion(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId, enabled]);
 
-  return play;
+  return { play, pause };
 }

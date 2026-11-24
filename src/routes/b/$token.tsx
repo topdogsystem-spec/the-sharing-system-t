@@ -152,22 +152,33 @@ function BundleVideoBlock({
   // identical to the single-video share page, which reliably fires ENDED.
   // The hook reports the fraction actually watched (0..1); we forward it.
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const [hasStarted, setHasStarted] = useState(false);
-  const play = useYouTubeCompletion(
+  const [isPlaying, setIsPlaying] = useState(false);
+  const { play, pause } = useYouTubeCompletion(
     iframeRef,
     youtubeId,
     (watchPct) => {
+      if (watchPct >= 1) setIsPlaying(false);
       onComplete(watchPct);
     },
     isActive,
-    () => setHasStarted(true),
+    () => setIsPlaying(true),
   );
 
-  // Reset the play overlay when this slide becomes active again (the
+  const togglePlayPause = () => {
+    if (isPlaying) {
+      pause();
+      setIsPlaying(false);
+    } else {
+      play();
+      setIsPlaying(true);
+    }
+  };
+
+  // Reset the play state when this slide becomes active again (the
   // user swiped away and came back). The iframe re-mounts as a fresh
-  // element so the video restarts and the play button should reappear.
+  // element so the video restarts.
   useEffect(() => {
-    if (isActive) setHasStarted(false);
+    if (isActive) setIsPlaying(false);
   }, [isActive]);
 
   // Wrap the title, video, and buttons in a single width-constrained,
@@ -207,17 +218,40 @@ function BundleVideoBlock({
                   centered play button starts the video; after playback
                   begins the div stays as an invisible swipe-capture
                   layer so the user can still swipe between videos. */}
+              {/* Swipe-capture + tap-to-toggle overlay. A YouTube iframe is a
+                  separate browsing context that swallows all touch events,
+                  which breaks the carousel swipe. This transparent div sits
+                  ABOVE the iframe with pointer-events-auto on mobile so
+                  touches land on it (enabling carousel swipes) instead of
+                  being swallowed by the iframe. On desktop it's
+                  pointer-events-none so the iframe's native controls work.
+                  The centered button toggles play/pause via the YT API so
+                  the user can both swipe between videos AND control playback
+                  without needing to reach YouTube's native controls (which
+                  are blocked by this overlay on mobile). A swipe starting on
+                  the button still bubbles to the carousel — embla's drag
+                  threshold distinguishes tap (toggle) from drag (navigate). */}
               <div className="absolute inset-0 z-10 pointer-events-auto md:pointer-events-none">
-                {!hasStarted && (
-                  <button
-                    type="button"
-                    aria-label={`Play ${displayTitle}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      play();
-                    }}
-                    className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white shadow-lg ring-1 ring-white/30 transition-opacity hover:bg-black/80 md:pointer-events-auto"
-                  >
+                <button
+                  type="button"
+                  aria-label={
+                    isPlaying ? `Pause ${displayTitle}` : `Play ${displayTitle}`
+                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    togglePlayPause();
+                  }}
+                  className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white shadow-lg ring-1 ring-white/20 transition-colors hover:bg-black/70 md:pointer-events-auto"
+                >
+                  {isPlaying ? (
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-7 w-7 fill-current"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
+                    </svg>
+                  ) : (
                     <svg
                       viewBox="0 0 24 24"
                       className="ml-1 h-8 w-8 fill-current"
@@ -225,8 +259,8 @@ function BundleVideoBlock({
                     >
                       <path d="M8 5v14l11-7z" />
                     </svg>
-                  </button>
-                )}
+                  )}
+                </button>
               </div>
             </>
           ) : (
