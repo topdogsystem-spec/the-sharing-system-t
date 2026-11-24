@@ -5,7 +5,6 @@ import {
   User,
   Shield,
   BarChart3,
-  Eye,
   Mail,
   UsersRound,
   LifeBuoy,
@@ -17,12 +16,10 @@ import {
 } from "lucide-react";
 
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { useViewAsMember } from "@/hooks/useViewAsMember";
 import { AnnouncementBell } from "@/components/AnnouncementBell";
 import { useUnreadMessages } from "@/hooks/useUnreadMessages";
 import { useAdminCounts } from "@/hooks/useAdminCounts";
 import { useImpersonation } from "@/hooks/useImpersonation";
-import { Switch } from "@/components/ui/switch";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -36,8 +33,7 @@ import {
 // brand, a Sharing Hub dropdown (all members), an admin link (admins only),
 // a Messages link, and the announcement bell.
 export function SiteHeader() {
-  const { isAdmin, isRealSuperAdmin } = useIsAdmin();
-  const { viewAsMember, setViewAsMember } = useViewAsMember();
+  const { isAdmin } = useIsAdmin();
   const unreadMessages = useUnreadMessages();
   const {
     total: adminTotal,
@@ -174,30 +170,6 @@ export function SiteHeader() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          )}
-          {/* Super-admin-only "view as member" toggle. Lets the owner
-              preview the exact experience a non-paying member sees (locked
-              Sharing Plus Link, no Admin link, upgrade checkout on stats).
-              The toggle itself keys off the real super_admin check so it
-              stays visible when the effective admin role is masked. */}
-          {isRealSuperAdmin && (
-            <label
-              className="flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs font-medium text-primary cursor-pointer select-none"
-              title={
-                viewAsMember
-                  ? "You are viewing the site as a regular member. Click to return to admin view."
-                  : "View the site as a regular (non-paying) member to test the gated features."
-              }
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">View as member</span>
-              <Switch
-                checked={viewAsMember}
-                onCheckedChange={setViewAsMember}
-                className="scale-90"
-                aria-label="Toggle view as member"
-              />
-            </label>
           )}
           <AnnouncementBell />
           <Link
