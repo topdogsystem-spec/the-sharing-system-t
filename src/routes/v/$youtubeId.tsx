@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/carousel";
 
 type YouTubeMeta = { title: string | null; authorName: string | null };
+type LoaderData = { title: string | null };
 
 const youtubeMetaOptions = (youtubeId: string) =>
   queryOptions<YouTubeMeta>({
@@ -49,12 +50,17 @@ const youtubeMetaOptions = (youtubeId: string) =>
   });
 
 export const Route = createFileRoute("/v/$youtubeId")({
-  head: ({ params }) => {
+  head: ({ params, loaderData }) => {
+    // Prefer the rep-chosen custom title (saved on the share_tokens row and
+    // resolved server-side via the opaque ?t= token). Fall back to the
+    // library video name, then the generic app name.
+    const customTitle = (loaderData as LoaderData | undefined)?.title;
     const descriptiveName = findVideoName(params.youtubeId);
     const pageName =
-      descriptiveName === params.youtubeId
+      customTitle?.trim() ||
+      (descriptiveName === params.youtubeId
         ? "The Sharing System"
-        : descriptiveName;
+        : descriptiveName);
     const title = `${pageName} — The Sharing System`;
     const description = `Watch "${pageName}" and learn about Life's Abundance.`;
     // hqdefault.jpg always exists for Shorts (maxresdefault often does not),
@@ -73,8 +79,28 @@ export const Route = createFileRoute("/v/$youtubeId")({
       ],
     };
   },
-  loader: ({ params, context }) =>
-    context.queryClient.ensureQueryData(youtubeMetaOptions(params.youtubeId)),
+  loader: async ({ params, context }) => {
+    await context.queryClient.ensureQueryData(
+      youtubeMetaOptions(params.youtubeId),
+    );
+    // Resolve the opaque share token server-side so the link preview (head)
+    // can use the rep-chosen custom title during SSR. The token is read from
+    // the URL query string; resolution is best-effort — a missing/invalid
+    // token simply yields no custom title.
+    let title: string | null = null;
+    if (typeof window !== "undefined") {
+      const t = new URL(window.location.href).searchParams.get("t");
+      if (t) {
+        try {
+          const resolved = await resolveShareToken({ data: { token: t } });
+          title = resolved?.title ?? null;
+        } catch {
+          // invalid / unknown token — no custom title
+        }
+      }
+    }
+    return { title };
+  },
   component: VideoPage,
 });
 
@@ -146,8 +172,9 @@ function VideoPage() {
       if (t) {
         setShareToken(t);
         try {
-          const aff = await resolveToken({ data: { token: t } });
-          if (active && aff) setTokenAffiliateId(aff);
+          const resolved = await resolveToken({ data: { token: t } });
+          if (active && resolved?.affiliateId)
+            setTokenAffiliateId(resolved.affiliateId);
         } catch {
           // invalid / unknown tokens resolve to no credit
         }

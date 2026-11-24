@@ -757,7 +757,7 @@ export type Database = {
         Returns: boolean
       }
       resolve_share_bundle: { Args: { _token: string }; Returns: Json }
-      resolve_share_token: { Args: { _token: string }; Returns: string }
+      resolve_share_token: { Args: { _token: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user" | "premium" | "super_admin"

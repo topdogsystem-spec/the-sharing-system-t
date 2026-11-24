@@ -120,7 +120,14 @@ export const resolveShareToken = createServerFn({ method: "GET" })
       _token: data.token,
     });
     if (error || !result) return null;
-    return result as string;
+    const parsed = result as {
+      affiliate_id?: string | null;
+      title?: string | null;
+    };
+    return {
+      affiliateId: parsed.affiliate_id ?? null,
+      title: parsed.title ?? null,
+    };
   });
 
 // Protected: tag a minted share token (or bundle) with the name of the person
