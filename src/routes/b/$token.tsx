@@ -150,6 +150,8 @@ function BundleVideoBlock({
     youtubeId,
     onComplete,
     isActive && userStarted,
+    undefined,
+    true, // autoPlay — start via the API instead of autoplay=1 in the src
   );
 
   // Wrap the title, video, and Buy Now button in a single width-constrained,
@@ -174,7 +176,7 @@ function BundleVideoBlock({
             <iframe
               ref={iframeRef}
               className="absolute inset-0 h-full w-full"
-              src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=1&playsinline=1&modestbranding=1&enablejsapi=1`}
+              src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1&enablejsapi=1`}
               title={displayTitle}
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

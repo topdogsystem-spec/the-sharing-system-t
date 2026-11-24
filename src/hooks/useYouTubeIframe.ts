@@ -50,6 +50,11 @@ function loadYouTubeAPI(): Promise<any> {
  * @param onPlaying   Fires once when the video actually starts playing (state 1).
  *                    Used to gate the "Watched" checkbox on real playback rather
  *                    than a mere click, so members can't pre-check without watching.
+ * @param autoPlay    When true, calls player.playVideo() on ready so the video
+ *                    starts automatically after the API takes over the iframe.
+ *                    Use this instead of autoplay=1 in the iframe src — the API
+ *                    replaces the iframe on attach, which can reset an autoplay=1
+ *                    player and break completion tracking.
  */
 export function useYouTubeCompletion(
   iframeRef: React.RefObject<HTMLIFrameElement | null>,
@@ -57,12 +62,15 @@ export function useYouTubeCompletion(
   onComplete: () => void,
   enabled = true,
   onPlaying?: () => void,
+  autoPlay = false,
 ) {
   // Keep the latest callbacks without re-triggering the effect.
   const callbackRef = useRef(onComplete);
   callbackRef.current = onComplete;
   const playingRef = useRef(onPlaying);
   playingRef.current = onPlaying;
+  const autoPlayRef = useRef(autoPlay);
+  autoPlayRef.current = autoPlay;
 
   useEffect(() => {
     if (!enabled) return;
@@ -91,6 +99,20 @@ export function useYouTubeCompletion(
         try {
           player = new YT.Player(iframeRef.current, {
             events: {
+              onReady: () => {
+                // Start playback programmatically when requested. This is used
+                // instead of autoplay=1 in the iframe src: the API replaces the
+                // iframe on attach, which can reset an autoplay=1 player and
+                // break completion tracking. Calling playVideo() here means the
+                // API fully owns the player and completion events fire reliably.
+                if (autoPlayRef.current) {
+                  try {
+                    player?.playVideo();
+                  } catch {
+                    // ignore — best-effort autoplay
+                  }
+                }
+              },
               onStateChange: (e: { data: number }) => {
                 // YT.PlayerState.PLAYING === 1
                 if (e.data === 1 && !playingFired) {
