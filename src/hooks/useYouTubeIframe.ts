@@ -1,4 +1,4 @@
-// YouTube completion tracking via the postMessage protocol — NO iframe
+// YouTube watch-depth tracking via the postMessage protocol — NO iframe
 // replacement.
 //
 // The official `new YT.Player(iframe, ...)` API REPLACES the <iframe> element
@@ -20,11 +20,17 @@
 //      playing, 2 paused, 3 buffering, 5 cued) and `infoDelivery`
 //      responses to our `getCurrentTime` / `getDuration` polls.
 //
-// Completion is detected three ways (first to fire wins):
-//   1. onStateChange data === 0 (ENDED) — normal videos.
-//   2. Playhead reaches duration − 0.5s — polled.
-//   3. Playhead jumps backward (lastTime > 1 → current < lastTime − 1) — the
-//      auto-loop restart of YouTube Shorts, which never fires ENDED.
+// Watch depth is reported as a fraction 0..1 of the video duration. We
+// report the MAXIMUM progress reached (never a lower value, since seeking
+// backward shouldn't reduce how much they've watched). The completion
+// callback fires:
+//   - On ENDED (state 0) with watchPct = 1.0 — a full watch.
+//   - On PAUSE (state 2) with the max progress so far — a partial watch.
+//   - On a backward playhead jump (Shorts auto-loop restart) with 1.0.
+//   - On cleanup (unmount/navigation) with the max progress so far — so a
+//     visitor who watches 60% then leaves still records 60%.
+// Each fire is a distinct watch session, so re-watching the same video
+// records again (the count reflects total watch sessions).
 
 import { useEffect, useRef } from "react";
 
@@ -44,7 +50,7 @@ type MessageData = {
 export function useYouTubeCompletion(
   iframeRef: React.RefObject<HTMLIFrameElement | null>,
   videoId: string,
-  onComplete: () => void,
+  onComplete: (watchPct: number) => void,
   enabled = true,
   onPlaying?: () => void,
   _autoPlay = false,
@@ -58,22 +64,22 @@ export function useYouTubeCompletion(
     if (!enabled) return;
 
     let cancelled = false;
-    let fired = false;
     let playingFired = false;
     let lastTime = -1;
     let duration = 0;
+    let maxProgress = 0; // highest fraction of the video reached (0..1)
     let embedId: string | null = null;
     let embedChannel: string | null = null;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
-    const fireCompletion = () => {
-      if (fired) return;
-      fired = true;
-      if (pollTimer) {
-        clearInterval(pollTimer);
-        pollTimer = null;
-      }
-      callbackRef.current();
+    // Report the current max progress as a watch session. Called on ENDED,
+    // PAUSE, loop-restart, and cleanup. Each call is a distinct session so
+    // re-watches count again.
+    const report = (pct: number) => {
+      if (cancelled) return;
+      const clamped = Math.max(0, Math.min(1, pct));
+      if (clamped <= 0) return; // nothing watched yet
+      callbackRef.current(Math.round(clamped * 100) / 100);
     };
 
     // Send a command to the embed via its contentWindow.
@@ -126,9 +132,14 @@ export function useYouTubeCompletion(
           playingFired = true;
           playingRef.current?.();
         }
-        // 0 = ENDED
+        // 0 = ENDED — full watch.
         if (state === 0) {
-          fireCompletion();
+          maxProgress = 1;
+          report(1);
+        }
+        // 2 = PAUSED — report the deepest point reached so far (partial watch).
+        if (state === 2) {
+          report(maxProgress);
         }
       }
 
@@ -136,16 +147,19 @@ export function useYouTubeCompletion(
         const t = data.info.currentTime ?? data.info.currentTimeValue;
         const d = data.info.duration ?? data.info.durationValue;
         if (typeof t === "number") {
-          // Strategy 3: playhead jumped backward (Shorts auto-loop restart).
+          // Strategy 3: playhead jumped backward (Shorts auto-loop restart) —
+          // the loop means they watched the whole thing once.
           if (lastTime > 1 && t < lastTime - 1) {
-            fireCompletion();
+            maxProgress = 1;
+            report(1);
             return;
           }
           lastTime = t;
           if (typeof d === "number" && d > 0) duration = d;
-          // Strategy 2: playhead reached the duration.
-          if (duration > 0 && t > 0 && t >= duration - 0.5) {
-            fireCompletion();
+          // Track the maximum progress reached (never decrease on seek back).
+          if (duration > 0 && t > 0) {
+            const progress = t / duration;
+            if (progress > maxProgress) maxProgress = progress;
           }
         }
       }
@@ -153,22 +167,19 @@ export function useYouTubeCompletion(
 
     window.addEventListener("message", onMessage);
 
-    // Kick the embed so it emits its initialDelivery (which gives us the
-    // id/channel). A fresh embed posts it on load; re-subscribing is safe.
+    // Poll current time + duration so we capture watch depth even if the
+    // visitor pauses or leaves without the video ending.
     pollTimer = setInterval(() => {
-      if (cancelled || fired) return;
-      // If we haven't captured the id yet, nudge by sending listening with no
-      // id — the embed will still post initialDelivery on load.
+      if (cancelled) return;
       if (embedId == null) {
+        // Nudge the embed to emit its initialDelivery (id/channel).
         send({ event: "listening" });
       } else {
-        // Poll current time + duration.
         send({ event: "getCurrentTime" });
         send({ event: "getDuration" });
-        // Re-request state in case we missed the initial onStateChange.
         send({ event: "onStateChange" });
       }
-    }, 500);
+    }, 1000);
 
     return () => {
       cancelled = true;
@@ -177,6 +188,9 @@ export function useYouTubeCompletion(
         clearInterval(pollTimer);
         pollTimer = null;
       }
+      // On unmount/navigation, report the deepest point reached so a partial
+      // watch (visitor leaves mid-video) still records.
+      report(maxProgress);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId, enabled]);

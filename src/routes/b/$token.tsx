@@ -133,7 +133,7 @@ function BundleVideoBlock({
   displayTitle: string;
   buyNowUrl: string;
   isActive: boolean;
-  onComplete: () => void;
+  onComplete: (watchPct: number) => void;
   onBuyClick: () => void;
   onLearnMore: () => void;
 }) {
@@ -144,8 +144,16 @@ function BundleVideoBlock({
   // Track completion (watched to the end) via the YouTube IFrame API. Gated
   // on isActive so only the mounted (active) slide's player is tracked —
   // identical to the single-video share page, which reliably fires ENDED.
+  // The hook reports the fraction actually watched (0..1); we forward it.
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  useYouTubeCompletion(iframeRef, youtubeId, onComplete, isActive);
+  useYouTubeCompletion(
+    iframeRef,
+    youtubeId,
+    (watchPct) => {
+      onComplete(watchPct);
+    },
+    isActive,
+  );
 
   // Wrap the title, video, and buttons in a single width-constrained,
   // centered container so all three share the same width on every screen.
@@ -330,8 +338,13 @@ function BundlePage() {
                   displayTitle={titleFor(youtubeId)}
                   buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
                   isActive={index === activeIndex || recentlyActive.has(index)}
-                  onComplete={() =>
-                    trackCompletion({ token, pageType: "bundle", youtubeId })
+                  onComplete={(watchPct) =>
+                    trackCompletion({
+                      token,
+                      pageType: "bundle",
+                      youtubeId,
+                      watchPct,
+                    })
                   }
                   onBuyClick={() =>
                     trackBuyClick({ token, pageType: "bundle", youtubeId })

@@ -61,27 +61,12 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
     };
 
     // Views are recorded on EVERY visit and refresh — we want the page-view
-    // count to reflect revisits. Completions are deduped per visitor (via a
-    // unique partial index on completions only) so the completion count stays
-    // stable. The watched percentage on the dashboard is computed as
-    // completions ÷ unique viewers (not ÷ total views), so a refresh adds to
-    // the view count but cannot change the percentage. Buy-click and
-    // learn-more are never deduped (multiple clicks are a real signal).
-    // Completions: plain insert. The unique partial index
-    // idx_share_events_completion_dedup rejects duplicates at the DB level
-    // (the actual dedup mechanism). We intentionally do NOT use upsert +
-    // onConflict here because PostgREST's onConflict cannot match a partial
-    // index (one with a WHERE clause), so the upsert would silently fail to
-    // dedup and either error or insert duplicates. A plain insert lets the
-    // partial unique index enforce exactly-once-per-visitor completion.
-    if (data.eventType === "completion") {
-      try {
-        await admin.from("share_page_events").insert(row);
-      } catch {
-        // Duplicate completion (same visitor+token+video) — the partial unique
-        // index rejected it. That's the expected dedup; swallow the error.
-      }
-    } else {
-      await admin.from("share_page_events").insert(row);
-    }
+    // count to reflect revisits. Completions are recorded on EVERY watch
+    // session (including partial watches and re-watches), each carrying the
+    // fraction of the video actually watched in watch_pct. The watched
+    // percentage on the dashboard is the average watch_pct across all
+    // completion sessions, so a partial watch lowers it and a re-watch adds
+    // another data point. Buy-click and learn-more are never deduped either
+    // (multiple clicks are a real signal).
+    await admin.from("share_page_events").insert(row);
   });

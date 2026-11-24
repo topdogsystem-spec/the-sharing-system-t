@@ -97,11 +97,18 @@ function VideoPage() {
   );
   const [ready, setReady] = useState(false);
 
-  // IFrame API ref for completion tracking on the share page.
+  // IFrame API ref for completion tracking on the share page. The hook
+  // reports the fraction of the video actually watched (0..1); we forward
+  // it so partial watches and re-watches both record.
   const videoIframeRef = useRef<HTMLIFrameElement | null>(null);
-  useYouTubeCompletion(videoIframeRef, youtubeId, () => {
+  useYouTubeCompletion(videoIframeRef, youtubeId, (watchPct) => {
     if (shareToken) {
-      trackCompletion({ token: shareToken, pageType: "video", youtubeId });
+      trackCompletion({
+        token: shareToken,
+        pageType: "video",
+        youtubeId,
+        watchPct,
+      });
     }
   });
 

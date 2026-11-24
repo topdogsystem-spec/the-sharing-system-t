@@ -118,6 +118,7 @@ type EventRow = {
   event_type: "view" | "buy_click" | "completion" | "learn_more";
   youtube_id: string | null;
   visitor_id: string | null;
+  watch_pct: number | null;
   occurred_at: string;
 };
 
@@ -162,7 +163,7 @@ export async function getRepDashboardData(
   const [eventsRes, tokensRes, bundlesRes] = await Promise.all([
     looseFrom(
       "share_page_events",
-      "page_type, share_token, event_type, youtube_id, visitor_id, occurred_at",
+      "page_type, share_token, event_type, youtube_id, visitor_id, watch_pct, occurred_at",
       userId,
     ),
     looseFrom(
@@ -246,8 +247,10 @@ export async function getRepDashboardData(
       learnMoreClicks: number;
       completions: number;
       visitors: Set<string>;
-      // visitors who completed at least one video on this token
-      completionVisitors: Set<string>;
+      // watch_pct of every completion session on this token (0..1). The
+      // watched % is the average of these, so a partial watch lowers it and
+      // a re-watch adds another data point.
+      watchPcts: number[];
     }
   >();
   const aggByTokenVideo = new Map<
@@ -260,7 +263,7 @@ export async function getRepDashboardData(
         learnMoreClicks: number;
         completions: number;
         visitors: Set<string>;
-        completionVisitors: Set<string>;
+        watchPcts: number[];
       }
     >
   >();
@@ -273,14 +276,20 @@ export async function getRepDashboardData(
       learnMoreClicks: 0,
       completions: 0,
       visitors: new Set<string>(),
-      completionVisitors: new Set<string>(),
+      watchPcts: [] as number[],
     };
     if (e.event_type === "view") {
       a.views += 1;
       if (e.visitor_id) a.visitors.add(e.visitor_id);
     } else if (e.event_type === "completion") {
       a.completions += 1;
-      if (e.visitor_id) a.completionVisitors.add(e.visitor_id);
+      if (e.visitor_id) a.visitors.add(e.visitor_id);
+      if (typeof e.watch_pct === "number" && e.watch_pct > 0) {
+        a.watchPcts.push(e.watch_pct);
+      } else {
+        // Legacy rows (pre-watch_pct) default to a full watch.
+        a.watchPcts.push(1);
+      }
     } else if (e.event_type === "learn_more") {
       a.learnMoreClicks += 1;
     } else {
@@ -298,14 +307,19 @@ export async function getRepDashboardData(
         learnMoreClicks: 0,
         completions: 0,
         visitors: new Set<string>(),
-        completionVisitors: new Set<string>(),
+        watchPcts: [] as number[],
       };
       if (e.event_type === "view") {
         v.views += 1;
         if (e.visitor_id) v.visitors.add(e.visitor_id);
       } else if (e.event_type === "completion") {
         v.completions += 1;
-        if (e.visitor_id) v.completionVisitors.add(e.visitor_id);
+        if (e.visitor_id) v.visitors.add(e.visitor_id);
+        if (typeof e.watch_pct === "number" && e.watch_pct > 0) {
+          v.watchPcts.push(e.watch_pct);
+        } else {
+          v.watchPcts.push(1);
+        }
       } else if (e.event_type === "learn_more") {
         v.learnMoreClicks += 1;
       } else {
@@ -336,7 +350,16 @@ export async function getRepDashboardData(
       const v = byVid?.get(id);
       const vViews = v?.views ?? 0;
       const vCompletions = v?.completions ?? 0;
-      const vUniqueViewers = v?.visitors.size ?? 0;
+      const vWatchPcts = v?.watchPcts ?? [];
+      // Watched % = average watch_pct across all watch sessions for this
+      // video. A partial watch lowers it; a re-watch adds another data
+      // point. No sessions yet → 0.
+      const vWatchedPct =
+        vWatchPcts.length > 0
+          ? Math.round(
+              (vWatchPcts.reduce((s, p) => s + p, 0) / vWatchPcts.length) * 100,
+            )
+          : 0;
       return {
         youtubeId: id,
         videoName: titleByYoutubeId.get(id) ?? null,
@@ -344,14 +367,18 @@ export async function getRepDashboardData(
         buyClicks: v?.buyClicks ?? 0,
         learnMoreClicks: v?.learnMoreClicks ?? 0,
         completions: vCompletions,
-        watchedPct:
-          vUniqueViewers > 0
-            ? Math.round((vCompletions / vUniqueViewers) * 100)
-            : 0,
+        watchedPct: vWatchedPct,
       };
     });
 
-    const completionVisitors = a?.completionVisitors.size ?? 0;
+    const watchPcts = a?.watchPcts ?? [];
+    // Watched % = average watch_pct across all watch sessions on this link.
+    const watchedPct =
+      watchPcts.length > 0
+        ? Math.round(
+            (watchPcts.reduce((s, p) => s + p, 0) / watchPcts.length) * 100,
+          )
+        : 0;
     return {
       token,
       pageType: meta?.pageType ?? "video",
@@ -365,10 +392,7 @@ export async function getRepDashboardData(
       completions,
       purchased: meta?.purchased ?? false,
       uniqueVisitors,
-      watchedPct:
-        uniqueVisitors > 0
-          ? Math.round((completionVisitors / uniqueVisitors) * 100)
-          : 0,
+      watchedPct,
       ctr: views > 0 ? Math.round((buyClicks / views) * 100) : 0,
       createdAt: meta?.createdAt ?? new Date().toISOString(),
       videoBreakdown,

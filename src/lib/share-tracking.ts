@@ -50,20 +50,22 @@ export function useShareTracking() {
     }).catch(() => {});
   };
 
-  // Record a video completion (watched to the end) on a share page, attributed
-  // to the sharing rep via their opaque token. Fired by the YouTube IFrame API
-  // onStateChange ENDED event. Best-effort — never blocks playback.
+  // Record a video watch session on a share page, attributed to the sharing
+  // rep via their opaque token. watchPct is the fraction of the video the
+  // visitor actually watched (0..1). Each call is a distinct watch session,
+  // so re-watching the same video records again. Best-effort — never blocks.
   const trackCompletion = (params: {
     token: string;
     pageType: "video" | "bundle";
     youtubeId?: string;
+    watchPct?: number;
   }) => {
     record({
       data: {
         ...params,
         eventType: "completion",
         visitorId: getVisitorId(),
-        watchPct: 1.0,
+        watchPct: params.watchPct ?? 1.0,
       },
     }).catch(() => {});
   };
