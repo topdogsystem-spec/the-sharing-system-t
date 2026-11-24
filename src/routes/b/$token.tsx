@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ShoppingBag, ExternalLink, Info, Play, BookOpen } from "lucide-react";
+import { ShoppingBag, ExternalLink, Info, BookOpen } from "lucide-react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
 import { resolveShareBundle } from "@/lib/share-bundles.functions";
@@ -111,12 +111,15 @@ export const Route = createFileRoute("/b/$token")({
   ),
 });
 
-// A single video block: title above, the video inline below, and Buy Now
-// under the video — matching the single-video share page. The inline iframe
-// only mounts for the active carousel slide (isActive), so a bundle with
-// many videos doesn't load every player at once; inactive slides show a
-// thumbnail with a play hint instead. This keeps scrolling smooth while
-// still playing the video right on the page like the /v page does.
+// A single video block: title above, the video inline below, and the action
+// buttons under the video — matching the single-video share page (/v/$id).
+// The inline iframe mounts ONLY for the active carousel slide (isActive), so
+// a bundle with many videos doesn't load every player at once; inactive
+// slides show a static thumbnail. This mirrors the single-video page exactly
+// — the active video's iframe is always present with autoplay=0 and the
+// completion hook attaches unconditionally — which is the configuration that
+// reliably fires the YouTube ENDED event. The earlier thumbnail-tap +
+// autoPlay indirection broke completion tracking, so it was removed.
 function BundleVideoBlock({
   youtubeId,
   displayTitle,
@@ -124,7 +127,6 @@ function BundleVideoBlock({
   isActive,
   onComplete,
   onBuyClick,
-  onView,
   onLearnMore,
 }: {
   youtubeId: string;
@@ -133,37 +135,26 @@ function BundleVideoBlock({
   isActive: boolean;
   onComplete: () => void;
   onBuyClick: () => void;
-  onView: () => void;
   onLearnMore: () => void;
 }) {
   const item = findVideoItem(youtubeId);
   const isLandscape = item?.isLandscape ?? false;
   const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";
-  const [userStarted, setUserStarted] = useState(false);
 
-  // Track completion (watched to the end) via the YouTube IFrame API. Only
-  // attaches while the inline player is mounted (active slide + user has
-  // tapped play). Best-effort: a failed track never blocks the video.
+  // Track completion (watched to the end) via the YouTube IFrame API. Gated
+  // on isActive so only the mounted (active) slide's player is tracked —
+  // identical to the single-video share page, which reliably fires ENDED.
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  useYouTubeCompletion(
-    iframeRef,
-    youtubeId,
-    onComplete,
-    isActive && userStarted,
-    undefined,
-    true, // autoPlay — start via the API instead of autoplay=1 in the src
-  );
+  useYouTubeCompletion(iframeRef, youtubeId, onComplete, isActive);
 
-  // Wrap the title, video, and Buy Now button in a single width-constrained,
+  // Wrap the title, video, and buttons in a single width-constrained,
   // centered container so all three share the same width on every screen.
   // On mobile the video fills the carousel slide (peeking the next video);
-  // on desktop portrait videos are capped by viewport height so the button
-  // stays visible.
+  // on desktop portrait videos are capped by viewport height so the buttons
+  // stay visible.
   const wrapperClass = isLandscape
     ? "w-full"
     : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-200px)*9/16))]";
-
-  const showInline = isActive && userStarted;
 
   return (
     <div className={wrapperClass}>
@@ -172,7 +163,7 @@ function BundleVideoBlock({
       </h2>
       <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
         <div className={`${aspectClass} w-full`}>
-          {showInline ? (
+          {isActive ? (
             <iframe
               ref={iframeRef}
               className="absolute inset-0 h-full w-full"
@@ -183,27 +174,12 @@ function BundleVideoBlock({
               allowFullScreen
             />
           ) : (
-            <button
-              type="button"
-              aria-label={`Play ${displayTitle}`}
-              className="absolute inset-0 h-full w-full cursor-pointer"
-              onClick={() => {
-                onView();
-                setUserStarted(true);
-              }}
-            >
-              <img
-                src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
-                alt={displayTitle}
-                className="absolute inset-0 h-full w-full object-cover"
-                loading="lazy"
-              />
-              <span className="absolute inset-0 flex items-center justify-center bg-black/30">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white shadow-lg ring-1 ring-white/20 backdrop-blur-sm">
-                  <Play className="ml-0.5 h-6 w-6 fill-current" />
-                </span>
-              </span>
-            </button>
+            <img
+              src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
+              alt={displayTitle}
+              className="absolute inset-0 h-full w-full object-cover"
+              loading="lazy"
+            />
           )}
         </div>
       </div>
@@ -337,7 +313,6 @@ function BundlePage() {
                   onBuyClick={() =>
                     trackBuyClick({ token, pageType: "bundle", youtubeId })
                   }
-                  onView={() => trackVideoView(youtubeId)}
                   onLearnMore={() =>
                     trackLearnMore({ token, pageType: "bundle", youtubeId })
                   }
