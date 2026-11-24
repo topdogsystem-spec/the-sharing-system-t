@@ -119,13 +119,19 @@ export function useYouTubeCompletion(
     let maxProgress = 0; // highest fraction of the video reached (0..1)
     let duration = 0;
     let lastTime = -1;
+    let lastReportedPct = 0;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
-    const report = (pct: number) => {
+    // Report watch progress. Only fires when progress actually advances or a new
+    // full watch completes, preventing runaway event loops.
+    const report = (pct: number, force = false) => {
       if (cancelled) return;
       const clamped = Math.max(0, Math.min(1, pct));
       if (clamped <= 0) return; // nothing watched yet
-      callbackRef.current(Math.round(clamped * 100) / 100);
+      const rounded = Math.round(clamped * 100) / 100;
+      if (!force && rounded <= lastReportedPct) return;
+      lastReportedPct = rounded;
+      callbackRef.current(rounded);
     };
 
     let active = false;
@@ -164,7 +170,7 @@ export function useYouTubeCompletion(
                 // 0 = ENDED — full watch.
                 if (state === 0) {
                   maxProgress = 1;
-                  report(1);
+                  report(1, true);
                 }
                 // 2 = PAUSED — report the deepest point reached so far.
                 if (state === 2) {
@@ -176,25 +182,30 @@ export function useYouTubeCompletion(
 
           // Poll current time so we capture watch depth even if the visitor
           // pauses or leaves without the video ending. This also catches
-          // Shorts (which auto-loop and never fire ENDED) via the backward
-          // playhead jump detection.
+          // Shorts (which auto-loop and never fire ENDED) via backward jump.
           pollTimer = setInterval(() => {
             if (cancelled || !player) return;
             try {
               if (!duration) duration = player.getDuration() || 0;
               const t = player.getCurrentTime();
               if (typeof t !== "number") return;
-              // Backward jump (Shorts auto-loop restart) => watched the whole
-              // thing once.
-              if (lastTime > 1 && t < lastTime - 1) {
+
+              // Backward jump (Shorts auto-loop restart) => watched the whole thing once.
+              // Require that the video was actually near the end (lastTime > 2) and
+              // jumped back to the start (t < 1) to avoid false triggers.
+              if (lastTime > 2 && t < 1) {
                 maxProgress = 1;
-                report(1);
+                report(1, true);
+                lastTime = t;
                 return;
               }
               lastTime = t;
+
               if (duration > 0 && t > 0) {
                 const progress = t / duration;
-                if (progress > maxProgress) maxProgress = progress;
+                if (progress > maxProgress) {
+                  maxProgress = progress;
+                }
               }
             } catch {
               /* player not ready */
@@ -212,17 +223,13 @@ export function useYouTubeCompletion(
     return () => {
       clearTimeout(startTimer);
       // Report the deepest point reached BEFORE we tear down, so a partial
-      // watch (visitor leaves mid-video) still records. Must call before
-      // flipping `cancelled`.
+      // watch (visitor leaves mid-video) still records.
       report(maxProgress);
       cancelled = true;
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
       }
-      // Destroy the player. The API detaches from the iframe but does NOT
-      // remove the DOM element when given an existing iframe — React owns
-      // the iframe and will remove it during its own cleanup.
       if (player) {
         try {
           player.destroy();
