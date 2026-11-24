@@ -188,7 +188,7 @@ export function RichTextEditor({
       attributes: {
         class: `prose prose-sm max-w-none text-foreground ${
           compact ? "min-h-[100px]" : "min-h-[220px]"
-        } focus:outline-none px-4 py-3 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg`,
+        } focus:outline-none px-4 py-3 [&_p]:my-3 [&_p:empty]:min-h-[1.25em] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg`,
       },
     },
     onUpdate: ({ editor }) => {
@@ -637,7 +637,7 @@ export function RichTextEditor({
 export function RichTextContent({ html }: { html: string }) {
   return (
     <div
-      className="prose prose-sm max-w-none [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold [&_a]:text-primary [&_a]:underline [&_ul]:list-disc [&_ol]:list-decimal [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg [&_div[data-youtube-video]]:my-4"
+      className="prose prose-sm max-w-none [&_p]:my-3 [&_p:empty]:min-h-[1.25em] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold [&_a]:text-primary [&_a]:underline [&_ul]:list-disc [&_ol]:list-decimal [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg [&_div[data-youtube-video]]:my-4"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
