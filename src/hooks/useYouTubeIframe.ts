@@ -9,6 +9,15 @@
 // messages. No external script is loaded and the iframe element is never
 // replaced, so React keeps full ownership and tracking survives re-renders.
 //
+// PROTOCOL NOTE: every YouTube embed assigns itself a random `id` and
+// `channel` and includes them in every message it posts. To subscribe to
+// events you MUST send `{"event":"listening","id":<id>,"channel":<channel>}`
+// echoing those exact values back — a bare `{"event":"listening"}` is ignored
+// and the embed never emits onStateChange / infoDelivery, so completion
+// silently never fires. We capture id+channel from the embed's first message
+// (initialDelivery / onReady) and reuse them for the subscription and for
+// command polls.
+//
 // Completion is detected three ways (the first to fire wins):
 //   1. onStateChange with playerState === 0 (ENDED) — normal videos.
 //   2. Playhead reaches duration − 0.5s — works when the API reports a real
@@ -57,6 +66,17 @@ export function useYouTubeCompletion(
     let lastTime = -1;
     // Reported video duration (seconds). 0 until the embed delivers it.
     let duration = 0;
+    // The embed-assigned player session id + channel. Captured from the
+    // embed's first message and echoed back to subscribe to events / send
+    // commands. Without these the embed ignores our messages.
+    let playerId: string | null = null;
+    let playerChannel: string | null = null;
+    // True once we've received ANY message from the embed (initialDelivery /
+    // onReady), meaning our listener is wired up and the embed is talking to
+    // us. Until then we keep re-sending the listening subscription on every
+    // poll, because a single send on mount can be lost if the iframe hasn't
+    // finished loading its embed script yet.
+    let heardFromEmbed = false;
 
     const fireCompletion = () => {
       if (fired) return;
@@ -77,6 +97,16 @@ export function useYouTubeCompletion(
       }
     };
 
+    // (Re)subscribe to player events. Includes the id + channel the embed
+    // assigned once we know them; before that, sends a bare listening which
+    // the embed also accepts. Re-sending is harmless and idempotent.
+    const subscribe = () => {
+      const payload: Record<string, unknown> = { event: "listening" };
+      if (playerId) payload.id = playerId;
+      if (playerChannel) payload.channel = playerChannel;
+      send(payload);
+    };
+
     // Check end-detection (strategy 2): playhead reached the duration.
     const checkEnd = () => {
       if (fired) return;
@@ -95,6 +125,24 @@ export function useYouTubeCompletion(
         return;
       }
       if (!data || typeof data !== "object") return;
+
+      // Capture the embed-assigned id + channel from any message. The embed
+      // includes these on initialDelivery / onReady / onStateChange / etc.
+      if (typeof data.id === "string") playerId = data.id;
+      if (typeof data.channel === "string") playerChannel = data.channel;
+      heardFromEmbed = true;
+
+      // The embed posts initialDelivery (and onReady) automatically on load.
+      // Subscribe as soon as we know the id + channel.
+      if (data.event === "initialDelivery" || data.event === "onReady") {
+        // initialDelivery carries an info blob with the starting state.
+        const info = data.info;
+        if (info && typeof info === "object") {
+          if (typeof info.duration === "number") duration = info.duration;
+          if (typeof info.currentTime === "number") lastTime = info.currentTime;
+        }
+        subscribe();
+      }
 
       if (data.event === "onStateChange") {
         const state = data.info?.playerState;
@@ -128,17 +176,36 @@ export function useYouTubeCompletion(
 
     window.addEventListener("message", onMessage);
 
-    // Tell the embed to start emitting events. The embed queues this if it
-    // isn't ready yet, so sending immediately is safe.
+    // Best-effort: send listening immediately. If the embed hasn't assigned
+    // an id/channel yet this is ignored; we re-send once we capture them.
     send({ event: "listening" });
 
     // Poll the playhead + duration every 500ms. The embed replies with
     // infoDelivery messages that onMessage checks for completion. This is the
-    // fallback for Shorts that auto-loop without firing ENDED.
+    // fallback for Shorts that auto-loop without firing ENDED. We also
+    // re-attempt the subscription each tick in case the id/channel arrived
+    // since the last one.
     pollTimer = setInterval(() => {
       if (fired) return;
-      send({ event: "command", func: "getCurrentTime", args: [] });
-      send({ event: "command", func: "getDuration", args: [] });
+      // Keep re-subscribing until the embed has actually talked to us — a
+      // single send on mount can be lost if the iframe hadn't loaded its
+      // embed script yet. Once heardFromEmbed is true the subscription is
+      // established and these re-sends are harmless no-ops.
+      if (!heardFromEmbed) subscribe();
+      send({
+        event: "command",
+        func: "getCurrentTime",
+        args: [],
+        id: playerId,
+        channel: playerChannel,
+      });
+      send({
+        event: "command",
+        func: "getDuration",
+        args: [],
+        id: playerId,
+        channel: playerChannel,
+      });
     }, 500);
 
     return () => {
