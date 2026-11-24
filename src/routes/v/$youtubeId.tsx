@@ -13,12 +13,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
-import { useServerFn } from "@tanstack/react-start";
 import { resolveShareToken } from "@/lib/share-tokens.functions";
 import { getYouTubeVideoMeta } from "@/lib/youtube-meta.functions";
 import { getVideoPageConfig } from "@/lib/videoPageConfig";
 import { useShareTracking } from "@/lib/share-tracking";
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
+import { useServerFn } from "@tanstack/react-start";
+import { getVideoTestimonials } from "@/lib/video-testimonials.functions";
+import { TestimonialList } from "@/components/TestimonialsDialog";
+import type { VideoTestimonial } from "@/lib/video-testimonials.functions";
 import {
   Accordion,
   AccordionItem,
@@ -121,6 +124,8 @@ function VideoPage() {
   const { data: meta } = useSuspenseQuery(youtubeMetaOptions(youtubeId));
 
   const resolveToken = useServerFn(resolveShareToken);
+  const fetchTestimonials = useServerFn(getVideoTestimonials);
+  const [testimonials, setTestimonials] = useState<VideoTestimonial[]>([]);
   const { trackView, trackBuyClick, trackCompletion, trackLearnMore } =
     useShareTracking();
   const [tokenAffiliateId, setTokenAffiliateId] = useState<string | null>(null);
@@ -213,6 +218,19 @@ function VideoPage() {
       active = false;
     };
   }, []);
+
+  // Load this video's admin-curated testimonials (fire-and-forget).
+  useEffect(() => {
+    let active = true;
+    fetchTestimonials({ data: { youtubeId } })
+      .then((rows) => {
+        if (active) setTestimonials(rows);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [youtubeId, fetchTestimonials]);
 
   // Token credit always wins; the profile id is only a fallback for a rep
   // viewing their own page directly (no share token in the URL).
@@ -367,6 +385,9 @@ function VideoPage() {
                 Loading…
               </Button>
             )}
+
+            {/* Admin-curated testimonials for this video */}
+            <TestimonialList testimonials={testimonials} />
 
             {!creditId && ready && (
               <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">

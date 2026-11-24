@@ -672,6 +672,36 @@ export type Database = {
         }
         Relationships: []
       }
+      video_testimonials: {
+        Row: {
+          created_at: string
+          first_name: string
+          id: string
+          position: number
+          rating: number
+          testimonial: string
+          youtube_id: string
+        }
+        Insert: {
+          created_at?: string
+          first_name: string
+          id?: string
+          position?: number
+          rating?: number
+          testimonial: string
+          youtube_id: string
+        }
+        Update: {
+          created_at?: string
+          first_name?: string
+          id?: string
+          position?: number
+          rating?: number
+          testimonial?: string
+          youtube_id?: string
+        }
+        Relationships: []
+      }
       video_views: {
         Row: {
           category_badge: string | null

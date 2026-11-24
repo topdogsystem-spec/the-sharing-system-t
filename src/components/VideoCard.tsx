@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Check, Copy, Heart, Lock, Play, Star, X } from "lucide-react";
+import { Check, Copy, Heart, Lock, Play, Quote, Star, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
@@ -41,6 +41,7 @@ import { useAffiliateId } from "@/hooks/useAffiliateId";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
 import { ShareDialog } from "@/components/ShareDialog";
 import { InlineVideoPlayer } from "@/components/InlineVideoPlayer";
+import { AdminTestimonialsButton } from "@/components/AdminTestimonialsButton";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
 
 // Videos the signed-in member has opened/played at least once during this
@@ -566,6 +567,15 @@ export const VideoCard = ({
               <Lock className="w-3 h-3 mr-2" />
               Upgrade to Sharing Plus
             </Button>
+          )}
+          {/* Admin-only: manage the testimonials shown on this video's
+              Sharing Plus page (max 4 per video). */}
+          {isAdmin && (
+            <AdminTestimonialsButton
+              youtubeId={item.id}
+              videoName={item.name || `${category.badge} — ${item.id}`}
+              disabled={flowBlocking}
+            />
           )}
         </div>
       </div>

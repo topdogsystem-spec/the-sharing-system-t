@@ -19,6 +19,10 @@ import {
 } from "@/components/ui/carousel";
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 import { useShareTracking } from "@/lib/share-tracking";
+import { useServerFn } from "@tanstack/react-start";
+import { getVideoTestimonialsBulk } from "@/lib/video-testimonials.functions";
+import { TestimonialList } from "@/components/TestimonialsDialog";
+import type { VideoTestimonial } from "@/lib/video-testimonials.functions";
 
 type BundleData = {
   affiliateId: string | null;
@@ -128,6 +132,7 @@ function BundleVideoBlock({
   onComplete,
   onBuyClick,
   onLearnMore,
+  testimonials,
 }: {
   youtubeId: string;
   displayTitle: string;
@@ -136,6 +141,7 @@ function BundleVideoBlock({
   onComplete: (watchPct: number) => void;
   onBuyClick: () => void;
   onLearnMore: () => void;
+  testimonials: VideoTestimonial[];
 }) {
   const item = findVideoItem(youtubeId);
   const isLandscape = item?.isLandscape ?? false;
@@ -227,6 +233,8 @@ function BundleVideoBlock({
           </a>
         </Button>
       </div>
+      {/* Admin-curated testimonials for this video */}
+      <TestimonialList testimonials={testimonials} />
     </div>
   );
 }
@@ -239,6 +247,10 @@ function BundlePage() {
   const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
   const { trackView, trackBuyClick, trackCompletion, trackLearnMore } =
     useShareTracking();
+  const fetchTestimonials = useServerFn(getVideoTestimonialsBulk);
+  const [testimonialsByVideo, setTestimonialsByVideo] = useState<
+    Record<string, VideoTestimonial[]>
+  >({});
 
   // Track which videos have been viewed during this page visit so each video
   // only registers one view (not one per scroll back-and-forth). A view now
@@ -267,6 +279,21 @@ function BundlePage() {
     if (videoIds[0]) trackVideoView(videoIds[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  // Load the admin-curated testimonials for every video in the bundle.
+  useEffect(() => {
+    if (!videoIds.length) return;
+    let active = true;
+    fetchTestimonials({ data: { youtubeIds: videoIds } })
+      .then((map) => {
+        if (active) setTestimonialsByVideo(map);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, videoIds.join(",")]);
 
   // Record a view for each subsequent video as the visitor scrolls to it,
   // and track the active slide so only that video's inline player mounts.
@@ -349,6 +376,7 @@ function BundlePage() {
                   onLearnMore={() =>
                     trackLearnMore({ token, pageType: "bundle", youtubeId })
                   }
+                  testimonials={testimonialsByVideo[youtubeId] ?? []}
                 />
               </CarouselItem>
             ))}
