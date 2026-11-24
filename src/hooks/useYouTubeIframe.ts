@@ -230,11 +230,11 @@ export function useYouTubeCompletion(
         pollTimer = null;
       }
       if (player) {
-        try {
-          player.destroy();
-        } catch {
-          /* ignore */
-        }
+        // Do NOT call player.destroy()! The YouTube IFrame API's destroy()
+        // method removes the <iframe> DOM element entirely (node.parentNode.removeChild),
+        // which deletes the React-rendered iframe element from the DOM and leaves
+        // an empty card behind. React owns the iframe lifecycle; we only need to
+        // clear references and stop our timers/listeners.
         player = null;
       }
     };

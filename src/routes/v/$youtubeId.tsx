@@ -83,9 +83,17 @@ export const Route = createFileRoute("/v/$youtubeId")({
       ],
     };
   },
-  loaderDeps: ({ search }) => ({ t: (search as SearchParams).t }),
-  loader: async ({ params, deps, context }) => {
-    const t = (deps as { t?: string }).t;
+  loaderDeps: ({ search }: { search: SearchParams }) => ({ t: search.t }),
+  loader: async ({
+    params,
+    deps,
+    context,
+  }: {
+    params: { youtubeId: string };
+    deps: { t?: string };
+    context: any;
+  }) => {
+    const t = deps.t;
     await context.queryClient.ensureQueryData(
       youtubeMetaOptions(params.youtubeId),
     );

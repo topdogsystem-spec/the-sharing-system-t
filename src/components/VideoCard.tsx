@@ -263,9 +263,10 @@ export const VideoCard = ({
         <div
           data-video-thumb
           className={`w-full ${item.isLandscape ? "aspect-video" : "aspect-[9/16]"} overflow-hidden bg-muted relative`}
-          onMouseLeave={() => setIsInteractive(false)}
         >
-          {/* Desktop: click overlay to make the iframe interactive (preserves carousel drag). */}
+          {/* Desktop: click overlay to make the iframe interactive (preserves carousel drag).
+              Once clicked/interactive, it stays interactive so mouse movement doesn't
+              tear down or pause the playing video. */}
           {!isInteractive && !isMobile && (
             <div
               className="absolute inset-0 z-10 cursor-grab active:cursor-grabbing"
