@@ -10,6 +10,7 @@ import {
   ArrowDownUp,
   UserCog,
   Loader2,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -51,6 +52,45 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [search, setSearch] = useState("");
   const TOP_N = 10;
+
+  // Download a CSV of every member who watched every distinct video in the
+  // library (watched_all === true). Includes name, email, and phone so the
+  // admin can reach out outside the platform.
+  const downloadWatchedAllCsv = () => {
+    const winners = data.memberActivity.filter((m) => m.watched_all);
+    if (winners.length === 0) {
+      toast.info("No members have watched all the videos yet.");
+      return;
+    }
+    const escape = (val: string | null | undefined) => {
+      if (val == null) return "";
+      const s = String(val);
+      if (/["\n,]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    };
+    const header = ["First name", "Last name", "Email", "Phone"].join(",");
+    const lines = winners.map((m) =>
+      [
+        escape(m.first_name),
+        escape(m.last_name),
+        escape(m.email),
+        escape(m.phone),
+      ].join(","),
+    );
+    const csv = [header, ...lines].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "watched-all-videos.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(
+      `Exported ${winners.length} member${winners.length === 1 ? "" : "s"} who watched all videos.`,
+    );
+  };
 
   const handleSwitchToUser = async (userId: string, email: string) => {
     setSwitchingId(userId);
@@ -162,6 +202,17 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
               Member activity
             </CardTitle>
             <div className="flex flex-wrap items-center gap-2">
+              {/* Export everyone who watched all videos as a downloadable CSV. */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={downloadWatchedAllCsv}
+                className="h-9 gap-1.5 text-sm"
+                title="Download a CSV of everyone who watched all the videos"
+              >
+                <Download className="h-4 w-4" />
+                <span className="hidden sm:inline">Export watched-all</span>
+              </Button>
               {/* Search by name/email */}
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
