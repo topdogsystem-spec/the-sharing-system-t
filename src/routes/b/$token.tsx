@@ -163,6 +163,13 @@ function BundleVideoBlock({
     () => setHasStarted(true),
   );
 
+  // Reset the play overlay when this slide becomes active again (the
+  // user swiped away and came back). The iframe re-mounts as a fresh
+  // element so the video restarts and the play button should reappear.
+  useEffect(() => {
+    if (isActive) setHasStarted(false);
+  }, [isActive]);
+
   // Wrap the title, video, and buttons in a single width-constrained,
   // centered container so all three share the same width on every screen.
   // On mobile the video fills the carousel slide (peeking the next video);
@@ -187,23 +194,30 @@ function BundleVideoBlock({
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
-              {/* Tap-to-play overlay. A YouTube iframe swallows touch events
-                  inside its own document, which breaks the carousel's swipe.
-                  This transparent overlay sits ABOVE the iframe so touches
-                  land on the carousel (swipe works) until the visitor taps
-                  to play. On tap we start the video and hide the overlay so
-                  YouTube's native controls take over. */}
-              {!hasStarted && (
-                <button
-                  type="button"
-                  aria-label={`Play ${displayTitle}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    play();
-                  }}
-                  className="absolute inset-0 flex items-center justify-center bg-black/30 transition-opacity hover:bg-black/40"
-                >
-                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/70 text-white shadow-lg ring-1 ring-white/30">
+              {/* Swipe-capture overlay. A YouTube iframe is a separate
+                  browsing context that captures all touch events inside
+                  its own document. Without this layer on top, touches on
+                  the video never reach the carousel's drag handler and
+                  swiping stops working once a video starts playing.
+                  This transparent div sits ABOVE the iframe so touches
+                  land on it (enabling carousel swipes) instead of being
+                  swallowed by the iframe. On mobile it captures touches;
+                  on desktop it's pointer-events-none so the iframe
+                  controls work and the arrows handle navigation. A
+                  centered play button starts the video; after playback
+                  begins the div stays as an invisible swipe-capture
+                  layer so the user can still swipe between videos. */}
+              <div className="absolute inset-0 z-10 pointer-events-auto md:pointer-events-none">
+                {!hasStarted && (
+                  <button
+                    type="button"
+                    aria-label={`Play ${displayTitle}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      play();
+                    }}
+                    className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/70 text-white shadow-lg ring-1 ring-white/30 transition-opacity hover:bg-black/80 md:pointer-events-auto"
+                  >
                     <svg
                       viewBox="0 0 24 24"
                       className="ml-1 h-8 w-8 fill-current"
@@ -211,9 +225,9 @@ function BundleVideoBlock({
                     >
                       <path d="M8 5v14l11-7z" />
                     </svg>
-                  </span>
-                </button>
-              )}
+                  </button>
+                )}
+              </div>
             </>
           ) : (
             <img
