@@ -49,18 +49,14 @@ const youtubeMetaOptions = (youtubeId: string) =>
   });
 
 export const Route = createFileRoute("/v/$youtubeId")({
-  head: ({ params, loaderData }) => {
+  head: ({ params }) => {
     const descriptiveName = findVideoName(params.youtubeId);
-    const actualTitle =
-      (loaderData as { title?: string | null } | undefined)?.title ?? null;
-    const title = actualTitle
-      ? `${actualTitle} — The Sharing System`
-      : descriptiveName === params.youtubeId
-        ? "The Sharing System — Video"
-        : `${descriptiveName} — The Sharing System`;
-    const description = actualTitle
-      ? `Watch "${actualTitle}" and learn about Life's Abundance.`
-      : `Watch "${descriptiveName}" and learn about Life's Abundance.`;
+    const pageName =
+      descriptiveName === params.youtubeId
+        ? "The Sharing System"
+        : descriptiveName;
+    const title = `${pageName} — The Sharing System`;
+    const description = `Watch "${pageName}" and learn about Life's Abundance.`;
     // hqdefault.jpg always exists for Shorts (maxresdefault often does not),
     // so every share link reliably gets a preview thumbnail in texts & social.
     const image = `https://img.youtube.com/vi/${params.youtubeId}/hqdefault.jpg`;

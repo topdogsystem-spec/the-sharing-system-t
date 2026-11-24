@@ -166,9 +166,6 @@ function BundleVideoBlock({
 
   return (
     <div className={wrapperClass}>
-      <h2 className="mb-3 text-center font-heading text-lg font-bold text-primary">
-        {displayTitle}
-      </h2>
       <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
         <div className={`${aspectClass} w-full`}>
           {isActive ? (
