@@ -92,14 +92,18 @@ export function useYouTubeCompletion(
     const onMessage = (e: MessageEvent) => {
       if (cancelled) return;
       if (typeof e.data !== "string") return;
+      // Only handle messages from OUR iframe — the carousel loads many iframes
+      // simultaneously, and without this filter the hook would capture the
+      // first message from ANY embed (wrong id/channel), causing it to ignore
+      // the actual video being watched and never detect completion.
+      const iframe = iframeRef.current;
+      if (!iframe || e.source !== iframe.contentWindow) return;
       let data: MessageData;
       try {
         data = JSON.parse(e.data);
       } catch {
         return;
       }
-      // Only handle messages from our embed (same id once known).
-      if (embedId != null && data.id != null && data.id !== embedId) return;
 
       // Capture the embed's assigned id + channel from its first message.
       if (embedId == null && (data.id || data.channel)) {
