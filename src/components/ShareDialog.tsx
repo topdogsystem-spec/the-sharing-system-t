@@ -6,8 +6,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Copy, Mail, MessageSquare, Check, Link2 } from "lucide-react";
+import { Copy, Mail, MessageSquare, Check } from "lucide-react";
 
 // YouTube-style share dialog. Given a ready-to-share URL, lets the user pick
 // how to share it: Text message (sms:), Email (mailto:), or Copy to clipboard.
@@ -123,33 +122,6 @@ export const ShareDialog = ({
               {copied ? "Copied!" : "Copy"}
             </span>
           </button>
-        </div>
-
-        {/* Link display + copy button */}
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 p-2">
-          <Link2 className="ml-1 h-4 w-4 shrink-0 text-muted-foreground" />
-          <input
-            readOnly
-            value={url}
-            onFocus={(e) => e.currentTarget.select()}
-            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
-          />
-          <Button
-            size="sm"
-            variant={copied ? "secondary" : "default"}
-            className="shrink-0"
-            onClick={handleCopy}
-          >
-            {copied ? (
-              <>
-                <Check className="mr-1 h-3.5 w-3.5" /> Copied
-              </>
-            ) : (
-              <>
-                <Copy className="mr-1 h-3.5 w-3.5" /> Copy
-              </>
-            )}
-          </Button>
         </div>
       </DialogContent>
     </Dialog>
