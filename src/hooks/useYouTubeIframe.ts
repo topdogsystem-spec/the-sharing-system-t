@@ -182,15 +182,17 @@ export function useYouTubeCompletion(
     }, 1000);
 
     return () => {
+      // Report the deepest point reached BEFORE we tear down, so a partial
+      // watch (visitor leaves mid-video) still records. The guard inside
+      // `report` checks `cancelled`, so we must call it before flipping the
+      // flag — otherwise the "leave at 50%" case silently drops to 0%.
+      report(maxProgress);
       cancelled = true;
       window.removeEventListener("message", onMessage);
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
       }
-      // On unmount/navigation, report the deepest point reached so a partial
-      // watch (visitor leaves mid-video) still records.
-      report(maxProgress);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId, enabled]);
