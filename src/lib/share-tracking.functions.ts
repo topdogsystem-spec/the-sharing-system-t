@@ -67,11 +67,20 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
     // completions ÷ unique viewers (not ÷ total views), so a refresh adds to
     // the view count but cannot change the percentage. Buy-click and
     // learn-more are never deduped (multiple clicks are a real signal).
-    if (visitorId && data.eventType === "completion") {
-      await admin.from("share_page_events").upsert(row, {
-        onConflict: "share_token,event_type,youtube_id,visitor_id",
-        ignoreDuplicates: true,
-      });
+    // Completions: plain insert. The unique partial index
+    // idx_share_events_completion_dedup rejects duplicates at the DB level
+    // (the actual dedup mechanism). We intentionally do NOT use upsert +
+    // onConflict here because PostgREST's onConflict cannot match a partial
+    // index (one with a WHERE clause), so the upsert would silently fail to
+    // dedup and either error or insert duplicates. A plain insert lets the
+    // partial unique index enforce exactly-once-per-visitor completion.
+    if (data.eventType === "completion") {
+      try {
+        await admin.from("share_page_events").insert(row);
+      } catch {
+        // Duplicate completion (same visitor+token+video) — the partial unique
+        // index rejected it. That's the expected dedup; swallow the error.
+      }
     } else {
       await admin.from("share_page_events").insert(row);
     }
