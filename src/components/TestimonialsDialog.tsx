@@ -269,6 +269,7 @@ export const TestimonialsDialog = ({
                       <button
                         key={n}
                         type="button"
+                        tabIndex={-1}
                         aria-label={`${n} star${n > 1 ? "s" : ""}`}
                         onClick={() => setRating(n)}
                         className="focus:outline-none"
