@@ -389,6 +389,28 @@ function VideoPage() {
             {/* Admin-curated testimonials for this video */}
             <TestimonialList testimonials={testimonials} />
 
+            {/* See More Reviews — same destination as Learn More */}
+            <div className="pt-1 text-center">
+              <a
+                href={buyNowUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                onClick={() => {
+                  if (shareToken) {
+                    trackLearnMore({
+                      token: shareToken,
+                      pageType: "video",
+                      youtubeId,
+                    });
+                  }
+                }}
+              >
+                See More Reviews
+                <ExternalLink className="h-3.5 w-3.5 opacity-80" />
+              </a>
+            </div>
+
             {!creditId && ready && (
               <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
