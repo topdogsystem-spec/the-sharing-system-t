@@ -194,3 +194,67 @@ export const deleteVideoTestimonial = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+/** Public read: count of testimonials for one video (lightweight, for the badge). */
+export const getVideoTestimonialsCount = createServerFn({ method: "GET" })
+  .validator((data) =>
+    z.object({ youtubeId: z.string().min(1).max(64) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const { count } = await supabaseAdmin
+      .from("video_testimonials")
+      .select("id", { count: "exact", head: true })
+      .eq("youtube_id", data.youtubeId);
+    return count ?? 0;
+  });
+
+/** Admin-only: update an existing testimonial (first name, rating, text). */
+export const updateVideoTestimonial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        firstName: z.string().trim().min(1).max(60),
+        rating: z.number().int().min(1).max(5),
+        testimonial: z.string().trim().min(1).max(600),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const { data: isAdmin } = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    const { data: isSuperAdmin } = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "super_admin",
+    });
+    if (!isAdmin && !isSuperAdmin) {
+      throw new Error("Forbidden: admin access required");
+    }
+    const { data: row, error } = await admin
+      .from("video_testimonials")
+      .update({
+        first_name: data.firstName,
+        rating: data.rating,
+        testimonial: data.testimonial,
+      })
+      .eq("id", data.id)
+      .select("id, youtube_id, first_name, rating, testimonial, position")
+      .single();
+    if (error) throw new Error(error.message);
+    return {
+      id: row.id,
+      youtubeId: row.youtube_id,
+      firstName: row.first_name,
+      rating: row.rating,
+      testimonial: row.testimonial,
+      position: row.position,
+    } as VideoTestimonial;
+  });

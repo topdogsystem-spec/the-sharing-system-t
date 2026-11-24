@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, Plus, Star, Trash2, Quote } from "lucide-react";
+import { Loader2, Plus, Star, Trash2, Quote, Pencil } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,7 @@ import {
   listVideoTestimonialsAdmin,
   addVideoTestimonial,
   deleteVideoTestimonial,
+  updateVideoTestimonial,
   type VideoTestimonial,
 } from "@/lib/video-testimonials.functions";
 
@@ -24,7 +25,8 @@ const MAX_TESTIMONIALS = 4;
 /**
  * Admin-only dialog to manage the testimonials shown beneath the buttons on
  * a video's Sharing Plus page. Up to 4 per video; each has a first name,
- * 1-5 star rating, and short text.
+ * 1-5 star rating, and short text. Testimonials can be added, edited
+ * (click the pencil to load one into the form), and removed.
  */
 export const TestimonialsDialog = ({
   youtubeId,
@@ -40,6 +42,7 @@ export const TestimonialsDialog = ({
   const listFn = useServerFn(listVideoTestimonialsAdmin);
   const addFn = useServerFn(addVideoTestimonial);
   const deleteFn = useServerFn(deleteVideoTestimonial);
+  const updateFn = useServerFn(updateVideoTestimonial);
 
   const [items, setItems] = useState<VideoTestimonial[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -48,9 +51,17 @@ export const TestimonialsDialog = ({
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      // Reset the form when the dialog closes.
+      setFirstName("");
+      setRating(5);
+      setText("");
+      setEditingId(null);
+      return;
+    }
     let active = true;
     (async () => {
       setLoaded(false);
@@ -69,6 +80,14 @@ export const TestimonialsDialog = ({
   }, [open, youtubeId, listFn]);
 
   const atMax = items.length >= MAX_TESTIMONIALS;
+  const isEditing = editingId !== null;
+
+  const resetForm = () => {
+    setFirstName("");
+    setRating(5);
+    setText("");
+    setEditingId(null);
+  };
 
   const handleAdd = async () => {
     if (!firstName.trim() || !text.trim()) return;
@@ -94,11 +113,41 @@ export const TestimonialsDialog = ({
     }
   };
 
+  const handleEdit = (t: VideoTestimonial) => {
+    setEditingId(t.id);
+    setFirstName(t.firstName);
+    setRating(t.rating);
+    setText(t.testimonial);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingId || !firstName.trim() || !text.trim()) return;
+    setSaving(true);
+    try {
+      const updated = await updateFn({
+        data: {
+          id: editingId,
+          firstName: firstName.trim(),
+          rating,
+          testimonial: text.trim(),
+        },
+      });
+      setItems((prev) => prev.map((t) => (t.id === editingId ? updated : t)));
+      resetForm();
+      toast.success("Testimonial updated");
+    } catch (e: any) {
+      toast.error(e?.message ?? "Couldn't update testimonial");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     setDeletingId(id);
     try {
       await deleteFn({ data: { id } });
       setItems((prev) => prev.filter((t) => t.id !== id));
+      if (editingId === id) resetForm();
       toast.success("Testimonial removed");
     } catch (e: any) {
       toast.error(e?.message ?? "Couldn't remove testimonial");
@@ -137,13 +186,17 @@ export const TestimonialsDialog = ({
                   {items.map((t) => (
                     <li
                       key={t.id}
-                      className="rounded-xl border border-border p-3 space-y-1"
+                      className={`rounded-xl border p-3 space-y-1 transition-colors ${
+                        editingId === t.id
+                          ? "border-primary/60 bg-primary/5"
+                          : "border-border"
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-medium text-foreground">
                           {t.firstName}
                         </span>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1">
                           <span className="flex items-center gap-0.5">
                             {Array.from({ length: 5 }).map((_, i) => (
                               <Star
@@ -158,10 +211,23 @@ export const TestimonialsDialog = ({
                           </span>
                           <button
                             type="button"
+                            aria-label="Edit testimonial"
+                            disabled={deletingId === t.id || saving}
+                            onClick={() =>
+                              isEditing && editingId === t.id
+                                ? resetForm()
+                                : handleEdit(t)
+                            }
+                            className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus:outline-none disabled:opacity-50"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
                             aria-label="Remove testimonial"
-                            disabled={deletingId === t.id}
+                            disabled={deletingId === t.id || saving}
                             onClick={() => handleDelete(t.id)}
-                            className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus:outline-none"
+                            className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus:outline-none disabled:opacity-50"
                           >
                             {deletingId === t.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -179,15 +245,15 @@ export const TestimonialsDialog = ({
                 </ul>
               )}
 
-              {atMax ? (
+              {atMax && !isEditing ? (
                 <p className="text-xs text-muted-foreground">
-                  Maximum of {MAX_TESTIMONIALS} testimonials reached. Remove one
-                  to add another.
+                  Maximum of {MAX_TESTIMONIALS} testimonials reached. Remove or
+                  edit one to make changes.
                 </p>
               ) : (
                 <div className="space-y-2 rounded-xl border border-border p-3">
                   <p className="text-xs font-medium text-foreground">
-                    Add a testimonial
+                    {isEditing ? "Edit testimonial" : "Add a testimonial"}
                   </p>
                   <Input
                     value={firstName}
@@ -228,19 +294,34 @@ export const TestimonialsDialog = ({
                     <span className="text-[11px] text-muted-foreground tabular-nums">
                       {text.length}/600
                     </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={saving || !firstName.trim() || !text.trim()}
-                      onClick={handleAdd}
-                    >
-                      {saving ? (
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Plus className="mr-1.5 h-3.5 w-3.5" />
+                    <div className="flex items-center gap-2">
+                      {isEditing && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={saving}
+                          onClick={resetForm}
+                        >
+                          Cancel
+                        </Button>
                       )}
-                      Add
-                    </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={saving || !firstName.trim() || !text.trim()}
+                        onClick={isEditing ? handleSaveEdit : handleAdd}
+                      >
+                        {saving ? (
+                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        ) : isEditing ? (
+                          <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                        ) : (
+                          <Plus className="mr-1.5 h-3.5 w-3.5" />
+                        )}
+                        {isEditing ? "Save changes" : "Add"}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               )}
