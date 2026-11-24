@@ -50,6 +50,45 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
 
     const visitorId = data.visitorId?.trim() || null;
 
+    // For video completions on share pages, upsert per (share_token, youtube_id, visitor_id)
+    // so we record the VISITOR'S MAXIMUM PROGRESS on that video, not creating duplicate
+    // completion events for each pause.
+    if (data.eventType === "completion") {
+      const incomingPct = data.watchPct ?? 1.0;
+      // Look for an existing completion row for this visitor & video
+      let query = admin
+        .from("share_page_events")
+        .select("id, watch_pct")
+        .eq("user_id", userId)
+        .eq("share_token", data.token)
+        .eq("event_type", "completion");
+
+      if (data.youtubeId) {
+        query = query.eq("youtube_id", data.youtubeId);
+      }
+      if (visitorId) {
+        query = query.eq("visitor_id", visitorId);
+      }
+
+      const { data: existingRows } = await query;
+      const existing = (
+        existingRows as Array<{ id: string; watch_pct: number | null }> | null
+      )?.[0];
+
+      if (existing) {
+        // Keep the HIGHEST watch percentage reached (e.g. 100% wins over 57%)
+        const maxPct = Math.max(existing.watch_pct ?? 0, incomingPct);
+        await admin
+          .from("share_page_events")
+          .update({
+            watch_pct: maxPct,
+            occurred_at: new Date().toISOString(),
+          })
+          .eq("id", existing.id);
+        return;
+      }
+    }
+
     const row = {
       user_id: userId,
       page_type: data.pageType,
@@ -60,13 +99,5 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
       watch_pct: data.watchPct ?? null,
     };
 
-    // Views are recorded on EVERY visit and refresh — we want the page-view
-    // count to reflect revisits. Completions are recorded on EVERY watch
-    // session (including partial watches and re-watches), each carrying the
-    // fraction of the video actually watched in watch_pct. The watched
-    // percentage on the dashboard is the average watch_pct across all
-    // completion sessions, so a partial watch lowers it and a re-watch adds
-    // another data point. Buy-click and learn-more are never deduped either
-    // (multiple clicks are a real signal).
     await admin.from("share_page_events").insert(row);
   });

@@ -122,15 +122,14 @@ export function useYouTubeCompletion(
     let lastReportedPct = 0;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
-    // Report watch progress. Only fires when progress actually advances or a new
-    // full watch completes, preventing runaway event loops.
+    // Report watch progress.
     const report = (pct: number, force = false) => {
       if (cancelled) return;
       const clamped = Math.max(0, Math.min(1, pct));
       if (clamped <= 0) return; // nothing watched yet
       const rounded = Math.round(clamped * 100) / 100;
       if (!force && rounded <= lastReportedPct) return;
-      lastReportedPct = rounded;
+      lastReportedPct = Math.max(lastReportedPct, rounded);
       callbackRef.current(rounded);
     };
 

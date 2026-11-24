@@ -284,12 +284,9 @@ export async function getRepDashboardData(
     } else if (e.event_type === "completion") {
       a.completions += 1;
       if (e.visitor_id) a.visitors.add(e.visitor_id);
-      if (typeof e.watch_pct === "number" && e.watch_pct > 0) {
-        a.watchPcts.push(e.watch_pct);
-      } else {
-        // Legacy rows (pre-watch_pct) default to a full watch.
-        a.watchPcts.push(1);
-      }
+      const pct =
+        typeof e.watch_pct === "number" && e.watch_pct > 0 ? e.watch_pct : 1;
+      a.watchPcts.push(pct);
     } else if (e.event_type === "learn_more") {
       a.learnMoreClicks += 1;
     } else {
@@ -351,15 +348,10 @@ export async function getRepDashboardData(
       const vViews = v?.views ?? 0;
       const vCompletions = v?.completions ?? 0;
       const vWatchPcts = v?.watchPcts ?? [];
-      // Watched % = average watch_pct across all watch sessions for this
-      // video. A partial watch lowers it; a re-watch adds another data
-      // point. No sessions yet → 0.
+      // Watched % represents the highest progress reached on this video across
+      // viewing sessions (or 100% if completed), rather than averaging partial pause events.
       const vWatchedPct =
-        vWatchPcts.length > 0
-          ? Math.round(
-              (vWatchPcts.reduce((s, p) => s + p, 0) / vWatchPcts.length) * 100,
-            )
-          : 0;
+        vWatchPcts.length > 0 ? Math.round(Math.max(...vWatchPcts) * 100) : 0;
       return {
         youtubeId: id,
         videoName: titleByYoutubeId.get(id) ?? null,
@@ -372,13 +364,9 @@ export async function getRepDashboardData(
     });
 
     const watchPcts = a?.watchPcts ?? [];
-    // Watched % = average watch_pct across all watch sessions on this link.
+    // Watched % represents the highest progress reached on this link (up to 100%).
     const watchedPct =
-      watchPcts.length > 0
-        ? Math.round(
-            (watchPcts.reduce((s, p) => s + p, 0) / watchPcts.length) * 100,
-          )
-        : 0;
+      watchPcts.length > 0 ? Math.round(Math.max(...watchPcts) * 100) : 0;
     return {
       token,
       pageType: meta?.pageType ?? "video",

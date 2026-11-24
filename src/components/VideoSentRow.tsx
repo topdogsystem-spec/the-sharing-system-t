@@ -204,25 +204,29 @@ export function VideoSentRow({
         )}
       </td>
 
-      {/* Completions (with watched % based on unique viewers, not total views) */}
+      {/* Watched progress percentage (and sessions if > 1) */}
       <td className="py-2 pr-4 tabular-nums align-top">
         {showBreakdown ? (
           <ul className="space-y-1.5">
             {breakdown.map((v) => (
               <li key={v.youtubeId}>
-                <span>{v.completions}</span>
-                <span className="ml-1 text-xs text-muted-foreground">
-                  ({v.watchedPct}%)
-                </span>
+                <span className="font-medium">{v.watchedPct}%</span>
+                {v.completions > 1 && (
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    ({v.completions} {v.completions === 1 ? "view" : "views"})
+                  </span>
+                )}
               </li>
             ))}
           </ul>
         ) : (
           <span>
-            {p.completions}
-            <span className="ml-1 text-xs text-muted-foreground">
-              ({p.watchedPct}%)
-            </span>
+            <span className="font-medium">{p.watchedPct}%</span>
+            {p.completions > 1 && (
+              <span className="ml-1 text-xs text-muted-foreground">
+                ({p.completions} {p.completions === 1 ? "view" : "views"})
+              </span>
+            )}
           </span>
         )}
       </td>
