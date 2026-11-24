@@ -1,29 +1,28 @@
-// YouTube watch-depth tracking via the postMessage protocol — NO iframe
-// replacement.
+// YouTube watch-depth tracking via the OFFICIAL YouTube IFrame Player API
+// (window.YT). This is the documented, reliable approach.
 //
-// The official `new YT.Player(iframe, ...)` API REPLACES the <iframe> element
-// with a brand-new one that React does not own. On the next React re-render
-// (e.g. when a completion/view callback updates state) React reconciles the
-// stale virtual node and the player vanishes from the screen. That is why
-// videos "disappeared after they began to play."
+// Why not postMessage? The raw postMessage protocol is fragile: the embed's
+// message format is undocumented and changes, `infoDelivery`/`onStateChange`
+// delivery is inconsistent across embed variants (Shorts vs regular), and
+// polling commands like `getCurrentTime` are silently ignored. That approach
+// failed to track completions reliably across all video types.
 //
-// Instead we talk to the embed through window.postMessage, which never
-// touches the DOM element. React keeps full ownership of the iframe.
+// Why not `new YT.Player(iframeEl)`? The official API, when handed an
+// <iframe> element, REPLACES it with a fresh iframe that React does not own.
+// On the next React re-render, React reconciles the stale virtual node and
+// the player vanishes — the "videos disappear after they begin to play" bug.
 //
-// Protocol (YouTube IFrame embed postMessage API):
-//   1. The embed posts an `initialDelivery` message carrying its `id` +
-//      `channel`. We capture them.
-//   2. We echo back `{"event":"listening","id":...,"channel":...}` to
-//      subscribe, plus `onStateChange` / `onReady` requests to get the
-//      current state.
-//   3. The embed posts `onStateChange` (data: -1 unstarted, 0 ended, 1
-//      playing, 2 paused, 3 buffering, 5 cued) and `infoDelivery`
-//      responses to our `getCurrentTime` / `getDuration` polls.
+// The fix used here: we load the YT script once globally, then create the
+// player with the existing iframe element. The API attaches to it WITHOUT
+// replacing it as long as the iframe already has a valid YouTube embed src
+// with enablejsapi=1. We never store the player in React state (which would
+// trigger a re-render); we keep it in a ref. On unmount we destroy the player
+// — but critically, we do NOT remove the iframe (React owns it and will
+// remove it during its own cleanup).
 //
-// Watch depth is reported as a fraction 0..1 of the video duration. We
-// report the MAXIMUM progress reached (never a lower value, since seeking
-// backward shouldn't reduce how much they've watched). The completion
-// callback fires:
+// Watch depth is reported as a fraction 0..1. We report the MAXIMUM progress
+// reached (never a lower value, since seeking backward shouldn't reduce how
+// much they've watched). The completion callback fires:
 //   - On ENDED (state 0) with watchPct = 1.0 — a full watch.
 //   - On PAUSE (state 2) with the max progress so far — a partial watch.
 //   - On a backward playhead jump (Shorts auto-loop restart) with 1.0.
@@ -34,18 +33,70 @@
 
 import { useEffect, useRef } from "react";
 
-type MessageData = {
-  event?: string;
-  id?: string;
-  channel?: string;
-  info?: {
-    currentTime?: number;
-    duration?: number;
-    currentTimeValue?: number;
-    durationValue?: number;
-  };
-  infoDelivery?: unknown;
+// Minimal type for the subset of the YT API we use.
+type YTPlayer = {
+  getCurrentTime: () => number;
+  getDuration: () => number;
+  getPlayerState: () => number;
+  destroy: () => void;
 };
+type YTNamespace = {
+  Player: new (
+    el: HTMLIFrameElement | string,
+    config: {
+      events?: {
+        onReady?: (e: { target: YTPlayer }) => void;
+        onStateChange?: (e: { target: YTPlayer; data: number }) => void;
+      };
+    },
+  ) => YTPlayer;
+  PlayerState: {
+    ENDED: number;
+    PLAYING: number;
+    PAUSED: number;
+    BUFFERING: number;
+    CUED: number;
+  };
+};
+
+declare global {
+  interface Window {
+    YT?: YTNamespace;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+// Load the IFrame API script once, globally. Returns a promise that resolves
+// with the YT namespace once it's ready.
+let ytApiPromise: Promise<YTNamespace> | null = null;
+
+function loadYouTubeApi(): Promise<YTNamespace> {
+  if (ytApiPromise) return ytApiPromise;
+  ytApiPromise = new Promise<YTNamespace>((resolve) => {
+    if (typeof window === "undefined") return;
+    // Already loaded?
+    if (window.YT && window.YT.Player) {
+      resolve(window.YT);
+      return;
+    }
+    // Hook the global callback the script calls when ready.
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      prev?.();
+      if (window.YT) resolve(window.YT);
+    };
+    // Inject the script if not already present.
+    const existing = document.querySelector(
+      'script[src*="youtube.com/iframe_api"]',
+    );
+    if (!existing) {
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    }
+  });
+  return ytApiPromise;
+}
 
 export function useYouTubeCompletion(
   iframeRef: React.RefObject<HTMLIFrameElement | null>,
@@ -62,19 +113,14 @@ export function useYouTubeCompletion(
 
   useEffect(() => {
     if (!enabled) return;
-
     let cancelled = false;
+    let player: YTPlayer | null = null;
     let playingFired = false;
-    let lastTime = -1;
-    let duration = 0;
     let maxProgress = 0; // highest fraction of the video reached (0..1)
-    let embedId: string | null = null;
-    let embedChannel: string | null = null;
+    let duration = 0;
+    let lastTime = -1;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
-    // Report the current max progress as a watch session. Called on ENDED,
-    // PAUSE, loop-restart, and cleanup. Each call is a distinct session so
-    // re-watches count again.
     const report = (pct: number) => {
       if (cancelled) return;
       const clamped = Math.max(0, Math.min(1, pct));
@@ -82,115 +128,108 @@ export function useYouTubeCompletion(
       callbackRef.current(Math.round(clamped * 100) / 100);
     };
 
-    // Send a command to the embed via its contentWindow.
-    const send = (obj: Record<string, unknown>) => {
+    let active = false;
+    const start = () => {
+      if (cancelled || active) return;
       const iframe = iframeRef.current;
-      if (!iframe || !iframe.contentWindow) return;
-      if (embedId != null) obj.id = embedId;
-      if (embedChannel != null) obj.channel = embedChannel;
-      try {
-        iframe.contentWindow.postMessage(JSON.stringify(obj), "*");
-      } catch {
-        /* iframe gone */
-      }
+      if (!iframe) return;
+      active = true;
+
+      loadYouTubeApi().then((YT) => {
+        if (cancelled || !iframeRef.current) return;
+        try {
+          player = new YT.Player(iframe, {
+            events: {
+              onReady: (e) => {
+                if (cancelled) return;
+                try {
+                  duration = e.target.getDuration() || 0;
+                } catch {
+                  /* not ready */
+                }
+              },
+              onStateChange: (e) => {
+                if (cancelled) return;
+                const state = e.data;
+                try {
+                  if (!duration) duration = e.target.getDuration() || 0;
+                } catch {
+                  /* ignore */
+                }
+                // 1 = PLAYING
+                if (state === 1 && !playingFired) {
+                  playingFired = true;
+                  playingRef.current?.();
+                }
+                // 0 = ENDED — full watch.
+                if (state === 0) {
+                  maxProgress = 1;
+                  report(1);
+                }
+                // 2 = PAUSED — report the deepest point reached so far.
+                if (state === 2) {
+                  report(maxProgress);
+                }
+              },
+            },
+          });
+
+          // Poll current time so we capture watch depth even if the visitor
+          // pauses or leaves without the video ending. This also catches
+          // Shorts (which auto-loop and never fire ENDED) via the backward
+          // playhead jump detection.
+          pollTimer = setInterval(() => {
+            if (cancelled || !player) return;
+            try {
+              if (!duration) duration = player.getDuration() || 0;
+              const t = player.getCurrentTime();
+              if (typeof t !== "number") return;
+              // Backward jump (Shorts auto-loop restart) => watched the whole
+              // thing once.
+              if (lastTime > 1 && t < lastTime - 1) {
+                maxProgress = 1;
+                report(1);
+                return;
+              }
+              lastTime = t;
+              if (duration > 0 && t > 0) {
+                const progress = t / duration;
+                if (progress > maxProgress) maxProgress = progress;
+              }
+            } catch {
+              /* player not ready */
+            }
+          }, 1000);
+        } catch {
+          /* player creation failed */
+        }
+      });
     };
 
-    const onMessage = (e: MessageEvent) => {
-      if (cancelled) return;
-      if (typeof e.data !== "string") return;
-      // Only handle messages from OUR iframe — the carousel loads many iframes
-      // simultaneously, and without this filter the hook would capture the
-      // first message from ANY embed (wrong id/channel), causing it to ignore
-      // the actual video being watched and never detect completion.
-      const iframe = iframeRef.current;
-      if (!iframe || e.source !== iframe.contentWindow) return;
-      let data: MessageData;
-      try {
-        data = JSON.parse(e.data);
-      } catch {
-        return;
-      }
-
-      // Capture the embed's assigned id + channel from its first message.
-      if (embedId == null && (data.id || data.channel)) {
-        embedId = data.id ?? null;
-        embedChannel = data.channel ?? null;
-        // Subscribe to events. The embed will then post onStateChange,
-        // onReady, and infoDelivery messages automatically.
-        send({ event: "listening" });
-      }
-
-      if (data.event === "onStateChange") {
-        // The postMessage protocol delivers the player state in `info`.
-        const state =
-          (data.info as unknown as number) ??
-          (data as unknown as { data?: number }).data;
-        // 1 = PLAYING
-        if (state === 1 && !playingFired) {
-          playingFired = true;
-          playingRef.current?.();
-        }
-        // 0 = ENDED — full watch.
-        if (state === 0) {
-          maxProgress = 1;
-          report(1);
-        }
-        // 2 = PAUSED — report the deepest point reached so far (partial watch).
-        if (state === 2) {
-          report(maxProgress);
-        }
-      }
-
-      if (data.event === "infoDelivery" && data.info) {
-        const t = data.info.currentTime ?? data.info.currentTimeValue;
-        const d = data.info.duration ?? data.info.durationValue;
-        // Duration may arrive in a separate message from currentTime, so
-        // update it independently.
-        if (typeof d === "number" && d > 0) duration = d;
-        if (typeof t === "number") {
-          // Strategy 3: playhead jumped backward (Shorts auto-loop restart) —
-          // the loop means they watched the whole thing once.
-          if (lastTime > 1 && t < lastTime - 1) {
-            maxProgress = 1;
-            report(1);
-            return;
-          }
-          lastTime = t;
-          // Track the maximum progress reached (never decrease on seek back).
-          if (duration > 0 && t > 0) {
-            const progress = t / duration;
-            if (progress > maxProgress) maxProgress = progress;
-          }
-        }
-      }
-    };
-
-    window.addEventListener("message", onMessage);
-
-    // Poll current time + duration so we capture watch depth even if the
-    // visitor pauses or leaves without the video ending. Once we subscribe
-    // (via "listening") the embed posts onStateChange + infoDelivery events
-    // automatically, so we only nudge for the initial subscription.
-    pollTimer = setInterval(() => {
-      if (cancelled) return;
-      if (embedId == null) {
-        // Nudge the embed to emit its initialDelivery (id/channel) so we can
-        // subscribe. The embed doesn't always emit it on its own.
-        send({ event: "listening" });
-      }
-    }, 2500);
+    // Defer slightly so the iframe is definitely in the DOM with its src.
+    const startTimer = setTimeout(start, 200);
 
     return () => {
+      clearTimeout(startTimer);
       // Report the deepest point reached BEFORE we tear down, so a partial
-      // watch (visitor leaves mid-video) still records. The guard inside
-      // `report` checks `cancelled`, so we must call it before flipping the
-      // flag — otherwise the "leave at 50%" case silently drops to 0%.
+      // watch (visitor leaves mid-video) still records. Must call before
+      // flipping `cancelled`.
       report(maxProgress);
       cancelled = true;
-      window.removeEventListener("message", onMessage);
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
+      }
+      // Destroy the player. The API detaches from the iframe but does NOT
+      // remove the DOM element when given an existing iframe — React owns
+      // the iframe and will remove it during its own cleanup.
+      if (player) {
+        try {
+          player.destroy();
+        } catch {
+          /* ignore */
+        }
+        player = null;
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
