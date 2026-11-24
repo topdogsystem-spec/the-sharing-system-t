@@ -91,7 +91,14 @@ function VideoPage() {
   const { trackView, trackBuyClick, trackCompletion, trackLearnMore } =
     useShareTracking();
   const [tokenAffiliateId, setTokenAffiliateId] = useState<string | null>(null);
-  const [shareToken, setShareToken] = useState<string | null>(null);
+  // Read token synchronously on initial render so it's immediately available
+  // to completion handlers and avoid closure staleness.
+  const [shareToken, setShareToken] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URL(window.location.href).searchParams.get("t");
+  });
+  const shareTokenRef = useRef<string | null>(shareToken);
+  shareTokenRef.current = shareToken;
   const [profileAffiliateId, setProfileAffiliateId] = useState<string | null>(
     null,
   );
@@ -102,9 +109,14 @@ function VideoPage() {
   // it so partial watches and re-watches both record.
   const videoIframeRef = useRef<HTMLIFrameElement | null>(null);
   useYouTubeCompletion(videoIframeRef, youtubeId, (watchPct) => {
-    if (shareToken) {
+    const currentToken =
+      shareTokenRef.current ||
+      (typeof window !== "undefined"
+        ? new URL(window.location.href).searchParams.get("t")
+        : null);
+    if (currentToken) {
       trackCompletion({
-        token: shareToken,
+        token: currentToken,
         pageType: "video",
         youtubeId,
         watchPct,
