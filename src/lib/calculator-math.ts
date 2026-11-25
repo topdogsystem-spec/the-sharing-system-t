@@ -1,9 +1,10 @@
-// Pure math logic for the Dog Food Advisor Calculator. Extracted so the
-// component stays small and the calculations are independently testable.
+// Pure math logic for the enhanced inline Dog Food Advisor Calculator.
+// Food + supplement are always combined (no food-only/supplement/both radio).
+// Competitor comparison uses lbs*2 for servings (a quirk of the original).
 
 export const CUPS_PER_LB = 4;
 export const DAYS_PER_MONTH = 30;
-export const KG_PER_LB = 0.453592;
+export const KG_PER_LB = 2.20462;
 
 export const ACTIVITY_MULTIPLIERS: Record<string, number> = {
   inactive: 0.8,
@@ -43,20 +44,15 @@ export type SupplementContainer = {
 
 export type CalculatorResults = {
   dailyCalories: number;
-  dailyServings: number;
   dailyCost: number;
   monthlyCost: number;
-  premiumDailyCost: number;
-  premiumMonthlyCost: number;
-  activePrice: number;
+  daysBagWillLast: number;
+  foodDailyCost: number;
+  suppDailyCost: number;
+  totalDailyCost: number;
+  totalMonthlyCost: number;
   chewsPerDay: number;
   containerUsed: SupplementContainer | null;
-  displaySuppDailyCost: number;
-  displaySuppMonthlyCost: number;
-  premiumFoodDailyCost: number;
-  displayFoodDailyCost: number;
-  savingsMonthly: number;
-  daysBagWillLast: number;
 };
 
 export function recommendSize(weightLbs: number): string | null {
@@ -67,177 +63,170 @@ export function recommendSize(weightLbs: number): string | null {
   return null;
 }
 
-export function fallbackBagWeight(size: string): number {
-  if (size === "XL") return 40;
-  if (size === "Large") return 20;
-  return 8;
-}
-
+/**
+ * Supplement dosage. Enhanced inline version: 45 for Small, 90 for everything
+ * else (Large AND XL). Does NOT combine 45+90 for XL.
+ */
 export function calcSupplementDailyCost(
   weightLbs: number,
   containers: SupplementContainer[],
   selectedSizeLabel: string,
 ): {
   dailyCost: number;
+  monthlyCost: number;
   chewsPerDay: number;
   containerUsed: SupplementContainer | null;
 } {
   if (!containers || containers.length === 0) {
-    return { dailyCost: 0, chewsPerDay: 0, containerUsed: null };
+    return {
+      dailyCost: 0,
+      monthlyCost: 0,
+      chewsPerDay: 0,
+      containerUsed: null,
+    };
   }
   const chewsPerDay = weightLbs < 60 ? 1 : weightLbs < 100 ? 2 : 3;
-
-  let containerUsed: SupplementContainer | null = null;
-  let costPerChew = 0;
-
-  if (selectedSizeLabel === "XL" && containers.length >= 2) {
-    const c45 = containers.find((c) => c.count === 45) ?? containers[0];
-    const c90 = containers.find((c) => c.count === 90) ?? containers[1];
-    const combinedPrice = c45.unitPrice + c90.unitPrice;
-    costPerChew = combinedPrice / 135;
-    containerUsed = { count: 135, unitPrice: combinedPrice };
-  } else if (selectedSizeLabel === "Small") {
-    containerUsed = containers.find((c) => c.count === 45) ?? containers[0];
-    costPerChew = containerUsed.unitPrice / containerUsed.count;
-  } else {
-    containerUsed =
-      containers.find((c) => c.count === 90) ??
-      containers[containers.length - 1];
-    costPerChew = containerUsed.unitPrice / containerUsed.count;
+  const targetCount = selectedSizeLabel.toLowerCase().includes("small")
+    ? 45
+    : 90;
+  const container =
+    containers.find((c) => c.count === targetCount) ??
+    containers.reduce((prev, curr) =>
+      Math.abs(curr.count - targetCount) < Math.abs(prev.count - targetCount)
+        ? curr
+        : prev,
+    );
+  if (!container || container.count === 0) {
+    return { dailyCost: 0, monthlyCost: 0, chewsPerDay, containerUsed: null };
   }
-
-  return { dailyCost: costPerChew * chewsPerDay, chewsPerDay, containerUsed };
+  const costPerChew = container.unitPrice / container.count;
+  const dailyCost = costPerChew * chewsPerDay;
+  return {
+    dailyCost,
+    monthlyCost: dailyCost * DAYS_PER_MONTH,
+    chewsPerDay,
+    containerUsed: container,
+  };
 }
 
-export type CalcInputs = {
-  hasWeight: boolean;
-  weightKg: number;
-  weightLbs: number;
-  activityLevel: string;
-  compareCalories: string;
-  comparePrice: string;
-  compareBagWeight: string;
-  currentKcalCup: number;
-  currentBagWeight: number;
-  currentBagPrice: number;
-  supplementContainers: SupplementContainer[];
-  selectedSize: string;
-  includeSupplement: "food_only" | "with_supplement" | "both";
-  premiumSystemPrice: number;
-};
+/**
+ * Main cost: food + supplement always combined.
+ * Waltham MER: 110 * kg^0.75 * multiplier.
+ * Fallback bag weights by size: productId===1 (All Life Stage) uses 8/20/40,
+ * others use 6.6/17.6/35.3.
+ */
+export function calculateDailyCost(
+  weight: string,
+  activityLevel: string,
+  premiumKcalCup: number,
+  premiumBagWeightLbs: number,
+  premiumBagPrice: number,
+  premiumSystemPrice: number,
+  selectedSizeLabel: string,
+  supplementContainers: SupplementContainer[],
+  productId?: number,
+): CalculatorResults | null {
+  const w = parseFloat(weight);
+  if (isNaN(w) || w <= 0 || !activityLevel) return null;
 
-export function computeResults(input: CalcInputs): CalculatorResults | null {
-  const {
-    hasWeight,
-    weightKg,
-    weightLbs,
-    activityLevel,
-    compareCalories,
-    comparePrice,
-    compareBagWeight,
-    currentKcalCup,
-    currentBagWeight,
-    currentBagPrice,
-    supplementContainers,
-    selectedSize,
-    includeSupplement,
-    premiumSystemPrice,
-  } = input;
-
-  if (!hasWeight) return null;
-  const multiplier = ACTIVITY_MULTIPLIERS[activityLevel] ?? 1.0;
+  const weightLbs = w;
+  const weightKg = w / KG_PER_LB;
+  const multiplier = ACTIVITY_MULTIPLIERS[activityLevel] || 1.0;
   const dailyCalories = 110 * Math.pow(weightKg, 0.75) * multiplier;
 
-  const compKcal = parseFloat(compareCalories);
-  const compPrice = parseFloat(comparePrice);
-  const compLbs = parseFloat(compareBagWeight);
-  const hasCompetitor =
-    !isNaN(compKcal) &&
-    compKcal > 0 &&
-    !isNaN(compPrice) &&
-    compPrice > 0 &&
-    !isNaN(compLbs) &&
-    compLbs > 0;
+  let premiumFoodDailyCost = 0;
+  let daysBagWillLast = 0;
 
-  const currentKcal = hasCompetitor ? compKcal : currentKcalCup;
-  const dailyServings = dailyCalories / currentKcal;
-
-  let dailyCost = 0;
-  let monthlyCost = 0;
-  if (hasCompetitor) {
-    const totalServingsInBag = compLbs * CUPS_PER_LB;
-    const costPerServing = compPrice / totalServingsInBag;
-    dailyCost = dailyServings * costPerServing;
-    monthlyCost = dailyCost * DAYS_PER_MONTH;
+  if (premiumBagWeightLbs > 0 && premiumKcalCup > 0 && premiumBagPrice > 0) {
+    const premiumDailyServings = dailyCalories / premiumKcalCup;
+    const premiumTotalServingsInBag = premiumBagWeightLbs * CUPS_PER_LB;
+    const premiumCostPerServing = premiumBagPrice / premiumTotalServingsInBag;
+    premiumFoodDailyCost = premiumDailyServings * premiumCostPerServing;
+    daysBagWillLast = premiumTotalServingsInBag / premiumDailyServings;
+  } else {
+    const lbl = (selectedSizeLabel || "").toLowerCase();
+    let fallbackBagWeight = productId === 1 ? 8 : 6.6;
+    if (lbl.includes("xl")) fallbackBagWeight = productId === 1 ? 40 : 35.3;
+    else if (lbl.includes("large"))
+      fallbackBagWeight = productId === 1 ? 20 : 17.6;
+    const fallbackBagPrice =
+      premiumSystemPrice > 0 ? premiumSystemPrice * 0.65 : 26.25;
+    const fallbackServings = fallbackBagWeight * CUPS_PER_LB;
+    const kcal = premiumKcalCup > 0 ? premiumKcalCup : 458;
+    const premiumDailyServings = dailyCalories / kcal;
+    premiumFoodDailyCost =
+      premiumDailyServings * (fallbackBagPrice / fallbackServings);
+    daysBagWillLast = (fallbackBagWeight * CUPS_PER_LB) / premiumDailyServings;
   }
-
-  const premiumDailyServings = dailyCalories / currentKcalCup;
-  const premiumTotalServings = currentBagWeight * CUPS_PER_LB;
-  const premiumCostPerServing = currentBagPrice / premiumTotalServings;
-  const premiumFoodDailyCost = premiumDailyServings * premiumCostPerServing;
-  const daysBagWillLast = premiumTotalServings / premiumDailyServings;
 
   const supp = calcSupplementDailyCost(
     weightLbs,
     supplementContainers,
-    selectedSize,
+    selectedSizeLabel,
   );
   const suppDailyCost = supp.dailyCost;
-  const suppMonthlyCost = suppDailyCost * DAYS_PER_MONTH;
-
-  let activePrice = currentBagPrice;
-  let premiumDailyCost = 0;
-  let premiumMonthlyCost = 0;
-  let displayFoodDailyCost = 0;
-  let displaySuppDailyCost = 0;
-  let displaySuppMonthlyCost = 0;
-  let savingsMonthly = 0;
-
-  if (includeSupplement === "food_only") {
-    activePrice = currentBagPrice;
-    premiumDailyCost = premiumFoodDailyCost;
-    premiumMonthlyCost = premiumFoodDailyCost * DAYS_PER_MONTH;
-    displayFoodDailyCost = premiumFoodDailyCost;
-  } else if (includeSupplement === "with_supplement") {
-    const containerPrice = supp.containerUsed?.unitPrice ?? 0;
-    activePrice = containerPrice;
-    premiumDailyCost = suppDailyCost;
-    premiumMonthlyCost = suppMonthlyCost;
-    displaySuppDailyCost = suppDailyCost;
-    displaySuppMonthlyCost = suppMonthlyCost;
-  } else {
-    const totalDailyCost = premiumFoodDailyCost + suppDailyCost;
-    activePrice = premiumSystemPrice || currentBagPrice;
-    premiumDailyCost = totalDailyCost;
-    premiumMonthlyCost = totalDailyCost * DAYS_PER_MONTH;
-    displayFoodDailyCost = premiumFoodDailyCost;
-    displaySuppDailyCost = suppDailyCost;
-    displaySuppMonthlyCost = suppMonthlyCost;
-
-    const containerPrice = supp.containerUsed?.unitPrice ?? 0;
-    const individualTotalPrice = currentBagPrice + containerPrice;
-    if (premiumSystemPrice > 0 && individualTotalPrice > premiumSystemPrice) {
-      const ratio = premiumSystemPrice / individualTotalPrice;
-      savingsMonthly =
-        (totalDailyCost - totalDailyCost * ratio) * DAYS_PER_MONTH;
-    }
-  }
+  const totalDailyCost = premiumFoodDailyCost + suppDailyCost;
 
   return {
     dailyCalories,
-    dailyServings,
-    dailyCost,
-    monthlyCost,
-    premiumDailyCost,
-    premiumMonthlyCost,
-    activePrice,
+    dailyCost: totalDailyCost,
+    monthlyCost: totalDailyCost * DAYS_PER_MONTH,
+    daysBagWillLast,
+    foodDailyCost: premiumFoodDailyCost,
+    suppDailyCost,
+    totalDailyCost,
+    totalMonthlyCost: totalDailyCost * DAYS_PER_MONTH,
     chewsPerDay: supp.chewsPerDay,
     containerUsed: supp.containerUsed,
-    displaySuppDailyCost,
-    displaySuppMonthlyCost,
-    premiumFoodDailyCost,
-    displayFoodDailyCost,
-    savingsMonthly,
-    daysBagWillLast,
   };
+}
+
+export type CompetitorResult = {
+  dailyCost: number | null;
+  monthlyCost: number | null;
+  savingsDaily: number | null;
+  savingsMonthly: number | null;
+};
+
+/**
+ * Competitor comparison. Reproduce the quirk: competitor uses lbs*2 for total
+ * servings (NOT CUPS_PER_LB *4).
+ */
+export function calculateCompetitorCost(
+  weight: string,
+  activityLevel: string,
+  competitorKcal: number,
+  competitorPrice: number,
+  competitorLbs: number,
+  ourDailyCost: number,
+): CompetitorResult {
+  const w = parseFloat(weight);
+  if (isNaN(w) || w <= 0 || !activityLevel) {
+    return {
+      dailyCost: null,
+      monthlyCost: null,
+      savingsDaily: null,
+      savingsMonthly: null,
+    };
+  }
+  const weightKg = w / KG_PER_LB;
+  const multiplier = ACTIVITY_MULTIPLIERS[activityLevel] || 1.0;
+  const dailyCalories = 110 * Math.pow(weightKg, 0.75) * multiplier;
+
+  let dailyCost: number | null = null;
+  let monthlyCost: number | null = null;
+  if (competitorKcal > 0 && competitorPrice > 0 && competitorLbs > 0) {
+    const dailyServings = dailyCalories / competitorKcal;
+    const totalServingsInBag = competitorLbs * 2; // quirk: competitor uses *2
+    const costPerServing = competitorPrice / totalServingsInBag;
+    dailyCost = dailyServings * costPerServing;
+    monthlyCost = dailyCost * DAYS_PER_MONTH;
+  }
+
+  const ourMonthlyCost = ourDailyCost * DAYS_PER_MONTH;
+  const savingsDaily = dailyCost !== null ? dailyCost - ourDailyCost : null;
+  const savingsMonthly =
+    monthlyCost !== null ? monthlyCost - ourMonthlyCost : null;
+
+  return { dailyCost, monthlyCost, savingsDaily, savingsMonthly };
 }

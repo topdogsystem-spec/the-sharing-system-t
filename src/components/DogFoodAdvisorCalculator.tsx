@@ -1,18 +1,17 @@
-// Dog Food Advisor Calculator — self-contained two-step component.
-// Step 1: calculator + live results. Step 2: comparison / buy page.
+// Dog Food Advisor Calculator — enhanced inline version.
+// Renders inline (not a modal). Food + supplement always combined.
+// Live daily-cost readout, 4-container results grid, inline compare section
+// with 3-card comparison + benefits + share dialog, pet profiles.
 
 import { useMemo, useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   Calculator as CalculatorIcon,
   Info,
-  ArrowRight,
-  ArrowLeft,
-  Check,
   PawPrint,
   Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,91 +28,135 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { usePetProfiles, type PetProfile } from "@/hooks/usePetProfiles";
 import {
-  computeResults,
+  calculateDailyCost,
+  calculateCompetitorCost,
   recommendSize,
-  fallbackBagWeight,
   ACTIVITY_LABELS,
   ACTIVITY_DESCRIPTIONS,
   type SizeOption,
   type SupplementContainer,
-  type CalculatorResults,
 } from "@/lib/calculator-math";
+import { CalculatorCompareSection } from "@/components/CalculatorCompareSection";
+import { CalculatorResultsGrid } from "@/components/CalculatorResultsGrid";
+import { CalculatorPrintSheet } from "@/components/CalculatorPrintSheet";
 
 export type DogFoodAdvisorCalculatorProps = {
   productImage?: string;
+  productName?: string;
+  supplementLookupKey?: string;
+  availableSizes?: SizeOption[];
+  supplementContainers?: SupplementContainer[];
   premiumKcalCup?: number;
   premiumBagWeightLbs?: number;
   premiumBagPrice?: number;
   premiumSystemPrice?: number;
-  productName?: string;
   selectedSize?: string;
-  supplementContainers?: SupplementContainer[];
-  availableSizes?: SizeOption[];
-  initialWeight?: string;
-  initialActivityLevel?: string;
+  fieldRepId?: string;
+  productId?: number;
   competitorBrands?: {
     brand: string;
     caloriesPerCup: string;
     bagWeightLbs: string;
     pricePerBag: string;
+    owner?: string | null;
   }[];
   buyNowUrl?: string;
+  initialWeight?: string;
+  initialActivityLevel?: string;
   className?: string;
+  embeddedMode?: boolean;
+  isPuppyTheme?: boolean;
 };
 
-const KG_PER_LB = 0.453592;
+const fmt = (n: number, d = 2) =>
+  n.toLocaleString("en-US", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
 
 export function DogFoodAdvisorCalculator({
   productImage,
+  productName = "All Life Stage Dog Food",
+  supplementLookupKey,
+  availableSizes = [],
+  supplementContainers = [],
   premiumKcalCup = 458,
   premiumBagWeightLbs = 8,
   premiumBagPrice = 26.25,
   premiumSystemPrice = 0,
-  productName = "All Life Stage Dog Food",
   selectedSize: initialSelectedSize = "Small",
-  supplementContainers = [],
-  availableSizes = [],
-  initialWeight = "",
-  initialActivityLevel = "typical",
+  fieldRepId = "REPLACE_WITH_REP_ID",
+  productId,
   competitorBrands = [],
   buyNowUrl = "#",
+  initialWeight = "",
+  initialActivityLevel = "typical",
   className,
+  embeddedMode = false,
+  isPuppyTheme = false,
 }: DogFoodAdvisorCalculatorProps) {
-  const [step, setStep] = useState<1 | 2>(1);
   const [weight, setWeight] = useState(initialWeight);
-  const [unit, setUnit] = useState<"Pounds" | "Kilograms">("Pounds");
   const [activityLevel, setActivityLevel] = useState(initialActivityLevel);
-  const [includeSupplement, setIncludeSupplement] = useState<
-    "food_only" | "with_supplement" | "both"
-  >("both");
   const [selectedSize, setSelectedSize] = useState(initialSelectedSize);
+  const [showInlineCompare, setShowInlineCompare] = useState(embeddedMode);
+  const [pulseSize, setPulseSize] = useState<string | null>(null);
+  const [printSheet, setPrintSheet] = useState(false);
+  const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [compareBrand, setCompareBrand] = useState("");
+  const [compareOwner, setCompareOwner] = useState("");
   const [compareCalories, setCompareCalories] = useState("");
   const [comparePrice, setComparePrice] = useState("");
   const [compareBagWeight, setCompareBagWeight] = useState("");
-  const [pulseSize, setPulseSize] = useState<string | null>(null);
-  const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { profiles } = usePetProfiles();
 
   const weightNum = parseFloat(weight);
   const hasWeight = !isNaN(weightNum) && weightNum > 0;
-  const weightLbs = hasWeight
-    ? unit === "Kilograms"
-      ? weightNum / KG_PER_LB
-      : weightNum
-    : 0;
-  const weightKg = weightLbs * KG_PER_LB;
 
+  // Read share params from URL on mount.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const w = params.get("w");
+    const a = params.get("a");
+    const s = params.get("s");
+    const cb = params.get("cb");
+    const co = params.get("co");
+    const cc = params.get("cc");
+    const cp = params.get("cp");
+    const cw = params.get("cw");
+    if (w) setWeight(w);
+    if (a) setActivityLevel(a);
+    if (s) setSelectedSize(s);
+    if (cb) setCompareBrand(cb);
+    if (co) setCompareOwner(co);
+    if (cc) setCompareCalories(cc);
+    if (cp) setComparePrice(cp);
+    if (cw) setCompareBagWeight(cw);
+    if (w || a || s || cb) {
+      params.delete("w");
+      params.delete("a");
+      params.delete("s");
+      params.delete("cb");
+      params.delete("co");
+      params.delete("cc");
+      params.delete("cp");
+      params.delete("cw");
+      params.delete("p");
+      params.delete("picks");
+      const qs = params.toString();
+      window.history.replaceState(
+        {},
+        "",
+        `${window.location.pathname}${qs ? `?${qs}` : ""}`,
+      );
+    }
+  }, []);
+
+  // Auto-fill competitor fields on brand match.
   useEffect(() => {
     const match = competitorBrands.find(
       (b) => b.brand.toLowerCase() === compareBrand.toLowerCase(),
@@ -122,12 +165,14 @@ export function DogFoodAdvisorCalculator({
       if (match.caloriesPerCup) setCompareCalories(match.caloriesPerCup);
       if (match.pricePerBag) setComparePrice(match.pricePerBag);
       if (match.bagWeightLbs) setCompareBagWeight(match.bagWeightLbs);
+      if (match.owner) setCompareOwner(match.owner);
     }
   }, [compareBrand, competitorBrands]);
 
+  // Size recommendation pulse.
   useEffect(() => {
     if (!hasWeight || availableSizes.length === 0) return;
-    const rec = recommendSize(weightLbs);
+    const rec = recommendSize(weightNum);
     if (!rec) return;
     const hasRec = availableSizes.some((s) => s.label === rec);
     const finalRec = hasRec ? rec : rec === "XL" ? "Large" : null;
@@ -137,576 +182,410 @@ export function DogFoodAdvisorCalculator({
       pulseTimer.current = setTimeout(() => setPulseSize(null), 5000);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weightLbs, hasWeight]);
+  }, [weightNum, hasWeight]);
 
   const currentSize = availableSizes.find((s) => s.label === selectedSize);
   const currentKcalCup = currentSize?.kcalCup || premiumKcalCup;
-  const currentBagWeight =
-    currentSize?.bagWeightLbs ||
-    fallbackBagWeight(selectedSize) ||
-    premiumBagWeightLbs;
+  const currentBagWeight = currentSize?.bagWeightLbs || premiumBagWeightLbs;
   const currentBagPrice = currentSize?.bagPrice || premiumBagPrice;
+  const currentRetail = currentSize?.retailPrice ?? 0;
 
-  const results = useMemo<CalculatorResults | null>(
+  const results = useMemo<ReturnType<typeof calculateDailyCost>>(
     () =>
-      computeResults({
-        hasWeight,
-        weightKg,
-        weightLbs,
+      calculateDailyCost(
+        weight,
         activityLevel,
-        compareCalories,
-        comparePrice,
-        compareBagWeight,
         currentKcalCup,
         currentBagWeight,
         currentBagPrice,
-        supplementContainers,
-        selectedSize,
-        includeSupplement,
         premiumSystemPrice,
-      }),
+        selectedSize,
+        supplementContainers,
+        productId,
+      ),
     [
-      hasWeight,
-      weightKg,
-      weightLbs,
+      weight,
       activityLevel,
-      compareCalories,
-      comparePrice,
-      compareBagWeight,
       currentKcalCup,
       currentBagWeight,
       currentBagPrice,
-      supplementContainers,
-      selectedSize,
-      includeSupplement,
       premiumSystemPrice,
+      selectedSize,
+      supplementContainers,
+      productId,
     ],
   );
 
-  const fmt = (n: number, d = 2) =>
-    n.toLocaleString("en-US", {
-      minimumFractionDigits: d,
-      maximumFractionDigits: d,
-    });
+  const competitor = useMemo(() => {
+    if (!hasWeight) {
+      return {
+        dailyCost: null,
+        monthlyCost: null,
+        savingsDaily: null,
+        savingsMonthly: null,
+      } as ReturnType<typeof calculateCompetitorCost>;
+    }
+    return calculateCompetitorCost(
+      weight,
+      activityLevel,
+      parseFloat(compareCalories) || 0,
+      parseFloat(comparePrice) || 0,
+      parseFloat(compareBagWeight) || 0,
+      results?.dailyCost ?? 0,
+    );
+  }, [
+    hasWeight,
+    weight,
+    activityLevel,
+    compareCalories,
+    comparePrice,
+    compareBagWeight,
+    results,
+  ]);
+
+  const dailyCups =
+    results && currentKcalCup > 0 ? results.dailyCalories / currentKcalCup : 0;
+  const autoshipDays = results ? Math.round(results.daysBagWillLast) : 0;
+
+  const includesCount = selectedSize.toLowerCase().includes("small")
+    ? 45
+    : selectedSize.toLowerCase().includes("xl")
+      ? 135
+      : 90;
 
   function fillFromProfile(p: PetProfile) {
     setWeight(p.weight);
-    setUnit("Pounds");
     setActivityLevel(p.activityLevel || "typical");
     if (p.currentFood) setCompareBrand(p.currentFood);
     if (p.size) setSelectedSize(p.size);
   }
 
-  function openPetProfile() {
-    window.dispatchEvent(new CustomEvent("open-pet-profile", { detail: null }));
+  function openPetProfile(detail: unknown) {
+    window.dispatchEvent(
+      new CustomEvent("open-pet-profile", { detail: detail ?? null }),
+    );
   }
+
+  function saveProfileFromCalc() {
+    openPetProfile({
+      weight,
+      activityLevel,
+      size: selectedSize,
+      nutritionalSystem: productName,
+      dailyCost: results?.dailyCost,
+      dailyCups,
+      autoshipDays,
+    });
+  }
+
+  const shareUrl = useMemo(() => {
+    if (typeof window === "undefined") return "";
+    const params = new URLSearchParams();
+    if (weight) params.set("w", weight);
+    if (activityLevel) params.set("a", activityLevel);
+    if (selectedSize) params.set("s", selectedSize);
+    if (compareBrand) params.set("cb", compareBrand);
+    if (compareOwner) params.set("co", compareOwner);
+    if (compareCalories) params.set("cc", compareCalories);
+    if (comparePrice) params.set("cp", comparePrice);
+    if (compareBagWeight) params.set("cw", compareBagWeight);
+    if (productId != null) params.set("p", String(productId));
+    return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+  }, [
+    weight,
+    activityLevel,
+    selectedSize,
+    compareBrand,
+    compareOwner,
+    compareCalories,
+    comparePrice,
+    compareBagWeight,
+    productId,
+  ]);
+
+  const themeBg = isPuppyTheme ? "bg-[#00525E]" : "bg-[#1b2e30]";
+  const accentColor = isPuppyTheme ? "#7dd3c0" : "#7dd3fc";
 
   return (
     <div className={className}>
-      <div className="overflow-hidden">
-        <div
-          className="flex transition-transform duration-300 ease-out"
-          style={{ transform: `translateX(-${(step - 1) * 100}%)` }}
-        >
-          {/* STEP 1 */}
-          <div className="w-full shrink-0">
-            <Card className="overflow-hidden border-border/60">
-              <CardHeader className="bg-primary/10">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                    <CalculatorIcon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <CardTitle className="font-heading text-lg">
-                      Free Dog Food Calculator
-                    </CardTitle>
-                    <p className="text-sm font-medium text-primary">
-                      {productName} — {selectedSize}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Determine your pet's daily caloric needs and estimated
-                      feeding costs.
-                    </p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="grid gap-6 md:grid-cols-2">
-                  <div className="space-y-5 p-5">
-                    {profiles.length > 0 ? (
-                      <div className="space-y-2">
-                        <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          Pet Profiles
-                        </Label>
-                        <div className="flex flex-wrap gap-2">
-                          {profiles.map((p) => (
-                            <Button
-                              key={p.id}
-                              variant="outline"
-                              size="sm"
-                              onClick={() => fillFromProfile(p)}
-                              className="gap-1.5"
-                            >
-                              <PawPrint className="h-3.5 w-3.5" />
-                              {p.petName}
-                            </Button>
-                          ))}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setWeight("");
-                              setCompareBrand("");
-                              setCompareCalories("");
-                              setComparePrice("");
-                              setCompareBagWeight("");
-                            }}
-                          >
-                            Clear
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={openPetProfile}
-                            className="gap-1.5"
-                          >
-                            <Plus className="h-3.5 w-3.5" /> Add Pet
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={openPetProfile}
-                        className="gap-1.5"
-                      >
-                        <PawPrint className="h-4 w-4" /> Create Your Pet's
-                        Profile
-                      </Button>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="weight">Weight</Label>
-                        <Input
-                          id="weight"
-                          type="number"
-                          inputMode="decimal"
-                          max={999}
-                          value={weight}
-                          onChange={(e) => setWeight(e.target.value)}
-                          placeholder="0"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label>Unit</Label>
-                        <Select
-                          value={unit}
-                          onValueChange={(v) =>
-                            setUnit(v as "Pounds" | "Kilograms")
-                          }
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Pounds">Pounds</SelectItem>
-                            <SelectItem value="Kilograms">Kilograms</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-1.5">
-                        <Label>Activity Level</Label>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <button
-                                type="button"
-                                className="text-muted-foreground hover:text-foreground"
-                              >
-                                <Info className="h-3.5 w-3.5" />
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent className="max-w-xs">
-                              <ul className="space-y-1 text-xs">
-                                {Object.entries(ACTIVITY_DESCRIPTIONS).map(
-                                  ([k, v]) => (
-                                    <li key={k}>
-                                      <strong>{ACTIVITY_LABELS[k]}:</strong> {v}
-                                    </li>
-                                  ),
-                                )}
-                              </ul>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </div>
-                      <Select
-                        value={activityLevel}
-                        onValueChange={setActivityLevel}
-                      >
-                        <SelectTrigger>
-                          <SelectValue>
-                            {ACTIVITY_LABELS[activityLevel]}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Object.entries(ACTIVITY_LABELS).map(([k, v]) => (
-                            <SelectItem key={k} value={k}>
-                              {v}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Estimate Daily Cost</Label>
-                      <RadioGroup
-                        value={includeSupplement}
-                        onValueChange={(v) =>
-                          setIncludeSupplement(v as typeof includeSupplement)
-                        }
-                        className="flex flex-wrap gap-4"
-                      >
-                        <div className="flex items-center gap-2">
-                          <RadioGroupItem value="food_only" id="food_only" />
-                          <Label
-                            htmlFor="food_only"
-                            className="cursor-pointer font-normal"
-                          >
-                            Food Only
-                          </Label>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <RadioGroupItem
-                            value="with_supplement"
-                            id="with_supplement"
-                          />
-                          <Label
-                            htmlFor="with_supplement"
-                            className="cursor-pointer font-normal"
-                          >
-                            Supplement
-                          </Label>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <RadioGroupItem value="both" id="both" />
-                          <Label
-                            htmlFor="both"
-                            className="cursor-pointer font-normal"
-                          >
-                            Both
-                          </Label>
-                        </div>
-                      </RadioGroup>
-                    </div>
-
-                    <div className="space-y-3 rounded-lg border border-border/60 p-4">
-                      <p className="text-sm font-semibold">
-                        Compare to Your Brand (optional)
-                      </p>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="brand">Brand</Label>
-                        <Input
-                          id="brand"
-                          list="competitor-brands"
-                          value={compareBrand}
-                          onChange={(e) => setCompareBrand(e.target.value)}
-                          placeholder="Start typing your current brand…"
-                        />
-                        <datalist id="competitor-brands">
-                          {competitorBrands.map((b) => (
-                            <option key={b.brand} value={b.brand} />
-                          ))}
-                        </datalist>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-1">
-                            <Label htmlFor="kcal">Calories</Label>
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <button
-                                  type="button"
-                                  className="text-muted-foreground hover:text-foreground"
-                                >
-                                  <Info className="h-3 w-3" />
-                                </button>
-                              </DialogTrigger>
-                              <DialogContent>
-                                <DialogHeader>
-                                  <DialogTitle>
-                                    Where to find calories per cup
-                                  </DialogTitle>
-                                </DialogHeader>
-                                <p className="text-sm text-muted-foreground">
-                                  Look for the "kcal/cup" or "calories per cup"
-                                  value printed on the back or side of your dog
-                                  food bag, usually in the feeding guidelines or
-                                  guaranteed analysis section.
-                                </p>
-                              </DialogContent>
-                            </Dialog>
-                          </div>
-                          <Input
-                            id="kcal"
-                            type="number"
-                            value={compareCalories}
-                            onChange={(e) => setCompareCalories(e.target.value)}
-                            placeholder="kcal/cup"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="price">Price / Bag</Label>
-                          <Input
-                            id="price"
-                            type="number"
-                            value={comparePrice}
-                            onChange={(e) => setComparePrice(e.target.value)}
-                            placeholder="$"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="baglbs">Bag Weight</Label>
-                          <Input
-                            id="baglbs"
-                            type="number"
-                            value={compareBagWeight}
-                            onChange={(e) =>
-                              setCompareBagWeight(e.target.value)
-                            }
-                            placeholder="lbs"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4 border-t border-border/60 p-5 md:border-l md:border-t-0">
-                    {productImage && (
-                      <img
-                        src={productImage}
-                        alt={productName}
-                        className="h-32 w-full rounded-lg object-contain"
-                        loading="lazy"
-                      />
-                    )}
-                    {availableSizes.length > 0 && (
-                      <div className="space-y-2">
-                        <Label>Bag Size</Label>
-                        <RadioGroup
-                          value={selectedSize}
-                          onValueChange={setSelectedSize}
-                          className="flex flex-wrap gap-3"
-                        >
-                          {availableSizes.map((s) => (
-                            <div
-                              key={s.label}
-                              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 transition ${pulseSize === s.label ? "border-primary ring-2 ring-primary/40 animate-pulse" : "border-border/60"}`}
-                            >
-                              <RadioGroupItem
-                                value={s.label}
-                                id={`size-${s.label}`}
-                              />
-                              <Label
-                                htmlFor={`size-${s.label}`}
-                                className="cursor-pointer font-normal"
-                              >
-                                {s.label}
-                              </Label>
-                            </div>
-                          ))}
-                        </RadioGroup>
-                      </div>
-                    )}
-                    {!results ? (
-                      <div className="flex min-h-[200px] items-center justify-center text-center text-sm text-muted-foreground">
-                        Enter your dog's weight and activity level to see
-                        results.
-                      </div>
-                    ) : (
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3">
-                          <ResultStat
-                            label="Daily Food Servings"
-                            value={`${fmt(results.dailyServings)} cups`}
-                          />
-                          <ResultStat
-                            label="Autoship Every"
-                            value={`${Math.round(results.daysBagWillLast)} days`}
-                          />
-                        </div>
-                        {includeSupplement !== "food_only" &&
-                          results.chewsPerDay > 0 &&
-                          results.containerUsed && (
-                            <p className="text-sm text-muted-foreground">
-                              {results.chewsPerDay} chews/day ·{" "}
-                              {results.containerUsed.count}-count container · $
-                              {fmt(results.containerUsed.unitPrice)}
-                            </p>
-                          )}
-                        {includeSupplement === "both" && (
-                          <div className="grid grid-cols-2 gap-3">
-                            <ResultStat
-                              label="Food Daily"
-                              value={`$${fmt(results.displayFoodDailyCost)}`}
-                            />
-                            <ResultStat
-                              label="Supp. Daily"
-                              value={`$${fmt(results.displaySuppDailyCost)}`}
-                            />
-                          </div>
-                        )}
-                        <div className="grid grid-cols-2 gap-3">
-                          <ResultStat
-                            label="Daily Cost"
-                            value={`$${fmt(results.premiumDailyCost)}`}
-                          />
-                          <ResultStat
-                            label={
-                              includeSupplement === "both"
-                                ? "Total Daily Cost"
-                                : "30 Day Cost"
-                            }
-                            value={`$${fmt(includeSupplement === "both" ? results.premiumDailyCost : results.premiumMonthlyCost)}`}
-                          />
-                          <ResultStat
-                            label="30 Day Cost"
-                            value={`$${fmt(results.premiumMonthlyCost)}`}
-                          />
-                          {includeSupplement === "both" && (
-                            <ResultStat
-                              label="Total 30 Day Cost"
-                              value={`$${fmt(results.premiumMonthlyCost)}`}
-                            />
-                          )}
-                        </div>
-                        {results.monthlyCost > 0 && (
-                          <div className="rounded-lg border border-border/60 p-3">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                              The Cost of Your Brand
-                            </p>
-                            <div className="mt-1 grid grid-cols-2 gap-2 text-sm">
-                              <span>Daily: ${fmt(results.dailyCost)}</span>
-                              <span>30-Day: ${fmt(results.monthlyCost)}</span>
-                            </div>
-                          </div>
-                        )}
-                        {results.premiumDailyCost > 0 && (
-                          <Button
-                            className="w-full gap-2"
-                            onClick={() => setStep(2)}
-                          >
-                            Let's Compare to You!
-                            <ArrowRight className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+      <div className={`rounded-2xl ${themeBg} p-4 text-white sm:p-6`}>
+        {/* Header */}
+        <div className="mb-4 flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10">
+            <CalculatorIcon className="h-5 w-5" />
           </div>
-
-          {/* STEP 2 */}
-          <div className="w-full shrink-0">
-            <Card className="border-border/60">
-              <CardContent className="space-y-6 p-6">
-                {productImage && (
-                  <img
-                    src={productImage}
-                    alt={productName}
-                    className="mx-auto h-40 rounded-lg object-contain"
-                    loading="lazy"
-                  />
-                )}
-                {results && (
-                  <div className="text-center">
-                    {results.monthlyCost > 0 &&
-                    results.premiumMonthlyCost > results.monthlyCost ? (
-                      <p className="font-heading text-xl font-bold">
-                        Feed your pet {productName} for just $
-                        {fmt(results.premiumMonthlyCost - results.monthlyCost)}{" "}
-                        more per month
-                      </p>
-                    ) : results.monthlyCost > 0 ? (
-                      <p className="font-heading text-xl font-bold text-primary">
-                        Save $
-                        {fmt(results.monthlyCost - results.premiumMonthlyCost)}{" "}
-                        per month with {productName}
-                      </p>
-                    ) : (
-                      <p className="font-heading text-xl font-bold">
-                        Feed your pet {productName} for $
-                        {fmt(results.premiumMonthlyCost)}/month
-                      </p>
-                    )}
-                  </div>
-                )}
-                <p className="text-sm text-muted-foreground">
-                  Our premium nutritional system is crafted with high-quality
-                  ingredients to support your dog's health at every life stage.
-                  No fillers, no artificial additives — just wholesome nutrition
-                  designed for optimal wellness.
-                </p>
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {[
-                    "No artificial flavors or colors",
-                    "No corn or wheat",
-                    "Proprietary vitamin blend",
-                    "Chicken meal protein",
-                    "Antioxidant vitamins C & E",
-                    "Prebiotic fiber + probiotics",
-                    "Omega-3 fatty acids",
-                    "Calcium & phosphorus for strong bones",
-                    "Dietary fiber for digestion",
-                  ].map((b) => (
-                    <li key={b} className="flex items-start gap-2 text-sm">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
-                      {b}
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <Button asChild className="gap-2">
-                    <a
-                      href={buyNowUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Buy Now
-                      <ArrowRight className="h-4 w-4" />
-                    </a>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setStep(1)}
-                    className="gap-2"
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                    Back to Calculator
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+          <div>
+            <h2 className="font-heading text-lg font-bold">
+              Free Dog Food Calculator
+            </h2>
+            <p className="text-sm font-medium text-white/80">
+              {productName} — {selectedSize}
+            </p>
+            <p className="mt-0.5 text-xs text-white/60">
+              Determine your pet's daily caloric needs and estimated feeding
+              costs.
+            </p>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
 
-function ResultStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg bg-muted/50 p-3">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="text-lg font-bold tabular-nums">{value}</p>
+        {/* Pet profile row */}
+        {!embeddedMode && (
+          <div className="mb-4">
+            {profiles.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-white/60">
+                  Auto-fill from Pet Profile
+                </span>
+                {profiles.map((p) => (
+                  <Button
+                    key={p.id}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fillFromProfile(p)}
+                    className="gap-1.5 border-white/20 bg-white/5 text-white hover:bg-white/10"
+                  >
+                    <PawPrint className="h-3.5 w-3.5" />
+                    {p.petName}
+                  </Button>
+                ))}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setWeight("");
+                    setCompareBrand("");
+                    setCompareCalories("");
+                    setComparePrice("");
+                    setCompareBagWeight("");
+                  }}
+                  className="text-white/70 hover:text-white"
+                >
+                  Clear
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => openPetProfile(null)}
+                  className="gap-1.5 text-white/70 hover:text-white"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Pet
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => openPetProfile(null)}
+                className="gap-1.5 border-white/20 bg-white/5 text-white hover:bg-white/10"
+              >
+                <PawPrint className="h-4 w-4" /> Create Your Pet's Profile
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Main grid: Daily Cost + Inputs */}
+        <div className="grid gap-4 lg:grid-cols-4">
+          <div className="lg:col-span-1">
+            <div className="flex h-full flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-5 text-center">
+              <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
+                Daily Cost Food + Supplement
+              </p>
+              <p className="mt-2 font-heading text-4xl font-bold tabular-nums">
+                ${results ? fmt(results.dailyCost) : "0.00"}
+              </p>
+              <p className="mt-1 text-xs text-white/50">
+                {results ? `${fmt(results.totalMonthlyCost)} / month` : "—"}
+              </p>
+            </div>
+          </div>
+
+          <div className="lg:col-span-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="space-y-2">
+                <Label className="text-white/80">Select Size</Label>
+                <RadioGroup
+                  value={selectedSize}
+                  onValueChange={setSelectedSize}
+                  className="flex flex-wrap gap-2"
+                >
+                  {availableSizes.map((s) => (
+                    <div
+                      key={s.label}
+                      className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition ${
+                        pulseSize === s.label
+                          ? "border-orange-400 ring-2 ring-orange-400/40 animate-pulse"
+                          : "border-white/20"
+                      }`}
+                    >
+                      <RadioGroupItem
+                        value={s.label}
+                        id={`size-${s.label}`}
+                        className="border-white/40 text-white"
+                      />
+                      <Label
+                        htmlFor={`size-${s.label}`}
+                        className="cursor-pointer font-normal text-white"
+                      >
+                        {s.label}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="weight" className="text-white/80">
+                  Dog's Weight
+                </Label>
+                <Input
+                  id="weight"
+                  type="number"
+                  inputMode="decimal"
+                  max={999}
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                  placeholder="e.g. 50"
+                  className="border-white/20 bg-white/5 text-white placeholder:text-white/40"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <Label className="text-white/80">Activity Level</Label>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          className="text-white/50 hover:text-white"
+                        >
+                          <Info className="h-3.5 w-3.5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        <ul className="space-y-1 text-xs">
+                          {Object.entries(ACTIVITY_DESCRIPTIONS).map(
+                            ([k, v]) => (
+                              <li key={k}>
+                                <strong>{ACTIVITY_LABELS[k]}:</strong> {v}
+                              </li>
+                            ),
+                          )}
+                        </ul>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+                <Select value={activityLevel} onValueChange={setActivityLevel}>
+                  <SelectTrigger className="border-white/20 bg-white/5 text-white">
+                    <SelectValue>{ACTIVITY_LABELS[activityLevel]}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(ACTIVITY_LABELS).map(([k, v]) => (
+                      <SelectItem key={k} value={k}>
+                        {v}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-end">
+                <Button
+                  onClick={saveProfileFromCalc}
+                  className="w-full gap-1.5"
+                  style={{ backgroundColor: "#e86c1c" }}
+                >
+                  <PawPrint className="h-4 w-4" /> Save Profile
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Results grid */}
+        {hasWeight && activityLevel && (
+          <CalculatorResultsGrid
+            selectedSize={selectedSize}
+            bagWeight={currentBagWeight}
+            includesCount={includesCount}
+            retailPrice={currentRetail}
+            wholesalePrice={currentBagPrice}
+            dailyCups={dailyCups}
+            autoshipDays={autoshipDays}
+          />
+        )}
+
+        {/* Compare button */}
+        {hasWeight && !embeddedMode && (
+          <div className="mt-4">
+            <Button
+              onClick={() => setShowInlineCompare((v) => !v)}
+              className="gap-2"
+              style={{ backgroundColor: "#f0ebe3", color: "#000" }}
+            >
+              Compare to Your Dog Food
+            </Button>
+          </div>
+        )}
+
+        {/* Inline compare section */}
+        {showInlineCompare && (
+          <CalculatorCompareSection
+            state={{
+              compareBrand,
+              compareOwner,
+              compareCalories,
+              comparePrice,
+              compareBagWeight,
+            }}
+            handlers={{
+              setCompareBrand,
+              setCompareOwner,
+              setCompareCalories,
+              setComparePrice,
+              setCompareBagWeight,
+            }}
+            competitorBrands={competitorBrands}
+            hasWeight={hasWeight}
+            competitor={competitor}
+            ourDailyCost={results?.dailyCost ?? 0}
+            accentColor={accentColor}
+            shareUrl={shareUrl}
+            buyNowUrl={buyNowUrl}
+            fieldRepId={fieldRepId}
+            onPrint={() => setPrintSheet(true)}
+          />
+        )}
+      </div>
+
+      {printSheet &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <CalculatorPrintSheet
+            productName={productName}
+            productImage={productImage}
+            selectedSize={selectedSize}
+            wholesalePrice={currentBagPrice}
+            retailPrice={currentRetail}
+            bagWeight={currentBagWeight}
+            includesCount={includesCount}
+            autoshipDays={autoshipDays}
+            compareBrand={compareBrand}
+            compareOwner={compareOwner}
+            comparePrice={comparePrice}
+            compareLbs={compareBagWeight}
+            ourDailyCost={results?.dailyCost ?? 0}
+            savingsDaily={competitor.savingsDaily}
+            weight={weight}
+            activityLevel={activityLevel}
+            dailyCups={dailyCups}
+            shareUrl={shareUrl}
+            onClose={() => setPrintSheet(false)}
+          />,
+          document.body,
+        )}
     </div>
   );
 }
