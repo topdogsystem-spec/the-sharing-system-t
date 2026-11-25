@@ -37,13 +37,14 @@ import { PromotionBanner } from "@/components/PromotionBanner";
 import { PromotionClaimedDialog } from "@/components/PromotionClaimedDialog";
 import { usePromotionClaim } from "@/hooks/usePromotionClaim";
 import { useAllVideosWatchedTrigger } from "@/hooks/useAllVideosWatchedTrigger";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 
 /** Distinct YouTube ids shown for a category (main list + all subcategories). */
 const categoryVideoIds = (c: Category): Set<string> => {
   const ids = new Set<string>();
-  for (const v of c.videos) ids.add(v.id);
+  for (const v of c.videos) if (!v.special) ids.add(v.id);
   for (const sub of c.subCategories ?? []) {
-    for (const v of sub.videos) ids.add(v.id);
+    for (const v of sub.videos) if (!v.special) ids.add(v.id);
   }
   return ids;
 };
@@ -57,7 +58,9 @@ type FlatVideo = {
 };
 
 const allVideos: FlatVideo[] = categories.flatMap((c) =>
-  c.videos.map((v) => ({ ...v, categoryBadge: c.badge })),
+  c.videos
+    .filter((v) => !v.special) // special cards aren't real YouTube videos
+    .map((v) => ({ ...v, categoryBadge: c.badge })),
 );
 
 // Unique heading names for autocomplete suggestions
@@ -71,6 +74,7 @@ const allHeadingNames = Array.from(
 
 const Index = () => {
   const { toast } = useToast();
+  const { isAdmin } = useIsAdmin();
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
   const { isWatched, toggleWatched, watched } = useWatchedVideos();
   const {
@@ -366,6 +370,9 @@ const Index = () => {
             {/* Main category buttons */}
             <div className="flex flex-wrap items-start justify-center gap-2 md:gap-4">
               {categories.map((category, i) => {
+                // The "Testing" category is admin-only — hide it from
+                // non-admins so the calculator test page stays internal.
+                if (category.badge === "Testing" && !isAdmin) return null;
                 const ids = categoryVideoIds(category);
                 const total = ids.size;
                 const done = [...ids].filter((id) => watched.has(id)).length;

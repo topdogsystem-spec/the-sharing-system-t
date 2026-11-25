@@ -10,6 +10,12 @@ export type VideoItem = {
   id: string;
   name?: string;
   isLandscape?: boolean;
+  /**
+   * Marks a special (non-YouTube) card. When set, the carousel renders a
+   * custom component for this item instead of a normal video card. Used by
+   * the admin-only "Testing" category to embed the calculator test page.
+   */
+  special?: "calculator";
 };
 
 export type SubCategory = {
@@ -157,6 +163,23 @@ export const categories: Category[] = [
     badge: "Pet Professional Corner",
     videos: [{ num: 34, id: "DHfCCfu3tjM", name: "Dog Breeder" }],
   },
+  // Admin-only category for previewing in-progress features before they go
+  // live to members. The category button + its cards are only rendered when
+  // the signed-in user is an admin (see Index.tsx). The single item here is
+  // a special calculator card — not a YouTube video — that opens a Sharing
+  // Plus-style page featuring the Dog Food Advisor Calculator with the All
+  // Life Stage Dog Food Nutritional System sizes selectable.
+  {
+    badge: "Testing",
+    videos: [
+      {
+        num: 55,
+        id: "calculator-all-life-stage",
+        name: "Calculator Test — All Life Stage",
+        special: "calculator",
+      },
+    ],
+  },
 ];
 
 /**
@@ -206,9 +229,9 @@ export const findVideoItem = (youtubeId: string): VideoItem | undefined => {
 export const getAllDistinctVideoIds = (): string[] => {
   const ids = new Set<string>();
   for (const c of categories) {
-    for (const v of c.videos) ids.add(v.id);
+    for (const v of c.videos) if (!v.special) ids.add(v.id);
     for (const sub of c.subCategories ?? []) {
-      for (const v of sub.videos) ids.add(v.id);
+      for (const v of sub.videos) if (!v.special) ids.add(v.id);
     }
   }
   return Array.from(ids);

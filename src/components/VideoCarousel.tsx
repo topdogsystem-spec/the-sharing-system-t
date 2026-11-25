@@ -9,6 +9,7 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 import { VideoCard } from "@/components/VideoCard";
+import { CalculatorTestCard } from "@/components/CalculatorTestCard";
 import { categories } from "@/components/videoCategories";
 import type { Category, VideoItem } from "@/components/videoCategories";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
@@ -187,31 +188,35 @@ export const VideoCarousel = ({
                 key={j}
                 className="basis-[85%] md:basis-1/3 lg:basis-1/4"
               >
-                <VideoCard
-                  item={item}
-                  category={searchCategory}
-                  toast={toast}
-                  isFavorite={isFavorite(itemCategoryBadge, item.id)}
-                  onToggleFavorite={() =>
-                    toggleFavorite(itemCategoryBadge, item)
-                  }
-                  ratingSummary={ratingSummaryFor(item.id)}
-                  onReviewsChanged={onReviewsChanged}
-                  selectMode={selectMode}
-                  selected={selectedIds.includes(item.id)}
-                  onToggleSelect={
-                    onToggleSelect ? () => onToggleSelect(item.id) : undefined
-                  }
-                  bundlePhase={bundlePhase}
-                  onStartBundleFromVideo={
-                    onStartBundleFromVideo
-                      ? (videoId: string, token?: string, name?: string) =>
-                          onStartBundleFromVideo(videoId, token, name)
-                      : undefined
-                  }
-                  isWatched={isWatched ? isWatched(item.id) : false}
-                  onToggleWatched={onToggleWatched}
-                />
+                {item.special === "calculator" ? (
+                  <CalculatorTestCard name={item.name} num={item.num} />
+                ) : (
+                  <VideoCard
+                    item={item}
+                    category={searchCategory}
+                    toast={toast}
+                    isFavorite={isFavorite(itemCategoryBadge, item.id)}
+                    onToggleFavorite={() =>
+                      toggleFavorite(itemCategoryBadge, item)
+                    }
+                    ratingSummary={ratingSummaryFor(item.id)}
+                    onReviewsChanged={onReviewsChanged}
+                    selectMode={selectMode}
+                    selected={selectedIds.includes(item.id)}
+                    onToggleSelect={
+                      onToggleSelect ? () => onToggleSelect(item.id) : undefined
+                    }
+                    bundlePhase={bundlePhase}
+                    onStartBundleFromVideo={
+                      onStartBundleFromVideo
+                        ? (videoId: string, token?: string, name?: string) =>
+                            onStartBundleFromVideo(videoId, token, name)
+                        : undefined
+                    }
+                    isWatched={isWatched ? isWatched(item.id) : false}
+                    onToggleWatched={onToggleWatched}
+                  />
+                )}
               </CarouselItem>
             );
           })}
