@@ -157,7 +157,7 @@ export const ContactForm = () => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 py-4">
-      <div className="space-y-2">
+      <div className="space-y-2 pt-2">
         <Label htmlFor="category">Area of concern?</Label>
         <Select value={category} onValueChange={setCategory}>
           <SelectTrigger id="category" className="border-slate-300">
@@ -172,7 +172,7 @@ export const ContactForm = () => {
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-2 pt-2">
         <Label htmlFor="subject">Subject</Label>
         <Input
           id="subject"
