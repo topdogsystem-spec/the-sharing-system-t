@@ -18,7 +18,8 @@ export const HomeLowerSections = ({
             You've Got This.
           </h2>
           <p className="text-primary-foreground/80 text-xl mb-10 max-w-2xl mx-auto">
-            Got questions, need account assistance, technical support, or have feedback? We're here to help.
+            Got questions, need account assistance, technical support, or have
+            feedback? We're here to help.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Button
@@ -27,7 +28,7 @@ export const HomeLowerSections = ({
               className="rounded-full px-8 text-base font-semibold text-primary hover:bg-white/90"
               onClick={onContactOpen}
             >
-              Contact Us
+              Message Us
             </Button>
             <Button
               size="lg"

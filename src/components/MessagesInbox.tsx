@@ -235,7 +235,7 @@ export function MessagesInbox() {
               className="gap-1.5"
             >
               <MessageCircle className="h-4 w-4" />
-              Contact Us
+              Message Us
             </Button>
             {unreadCount > 0 && (
               <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
