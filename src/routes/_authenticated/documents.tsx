@@ -73,7 +73,7 @@ function DocumentsPage() {
             </CardHeader>
             <CardContent>
               <Button asChild variant="outline" size="sm">
-                <Link to="/accept-agreement">
+                <Link to="/accept-agreement" search={{ view: "1" }}>
                   <Download className="mr-2 h-4 w-4" />
                   View agreement
                 </Link>

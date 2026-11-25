@@ -1,6 +1,17 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  useNavigate,
+  useSearch,
+  Link,
+} from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { Share2, Loader2, ShieldCheck, ArrowRight } from "lucide-react";
+import {
+  Share2,
+  Loader2,
+  ShieldCheck,
+  ArrowRight,
+  ArrowLeft,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -78,13 +89,21 @@ const AGREEMENT_POINTS: { title: string; body: string }[] = [
 
 function AcceptAgreementPage() {
   const navigate = useNavigate();
+  const search = useSearch({ strict: false }) as { view?: string } | undefined;
+  const viewOnly = search?.view === "1";
   const [ready, setReady] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
 
   // Ensure the visitor is signed in. If they already accepted this version
-  // of the agreement, send them straight to the library.
+  // of the agreement, send them straight to the library — unless they opened
+  // the page in read-only "view" mode (from the Documents page), in which
+  // case we show the agreement without redirecting.
   useEffect(() => {
+    if (viewOnly) {
+      setReady(true);
+      return;
+    }
     let active = true;
     (async () => {
       const {
@@ -114,7 +133,7 @@ function AcceptAgreementPage() {
     return () => {
       active = false;
     };
-  }, [navigate]);
+  }, [navigate, viewOnly]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -219,7 +238,7 @@ function AcceptAgreementPage() {
                 Loading…
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="space-y-6">
                 <div className="rounded-xl border border-border bg-secondary/30 p-5">
                   <h2 className="mb-4 font-heading text-lg font-semibold">
                     Responsible Sharing Agreement
@@ -251,41 +270,55 @@ function AcceptAgreementPage() {
                   </div>
                 </div>
 
-                <label
-                  htmlFor="agreement-accept"
-                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-4 text-sm"
-                >
-                  <Checkbox
-                    id="agreement-accept"
-                    checked={accepted}
-                    onCheckedChange={(v) => setAccepted(v === true)}
-                    className="mt-0.5"
-                  />
-                  <span className="text-muted-foreground">
-                    I have read and agree to the Responsible Sharing Agreement.
-                    I understand that my electronic acceptance constitutes my
-                    signature and agreement to follow these guidelines.
-                  </span>
-                </label>
+                {viewOnly ? (
+                  <div className="flex justify-center">
+                    <Button asChild variant="outline">
+                      <Link to="/documents">
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Back to documents
+                      </Link>
+                    </Button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} className="space-y-6">
+                    <label
+                      htmlFor="agreement-accept"
+                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-4 text-sm"
+                    >
+                      <Checkbox
+                        id="agreement-accept"
+                        checked={accepted}
+                        onCheckedChange={(v) => setAccepted(v === true)}
+                        className="mt-0.5"
+                      />
+                      <span className="text-muted-foreground">
+                        I have read and agree to the Responsible Sharing
+                        Agreement. I understand that my electronic acceptance
+                        constitutes my signature and agreement to follow these
+                        guidelines.
+                      </span>
+                    </label>
 
-                <Button
-                  type="submit"
-                  disabled={!accepted || loading}
-                  className="w-full font-semibold"
-                >
-                  {loading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <ArrowRight className="mr-2 h-4 w-4" />
-                  )}
-                  I Agree & Continue
-                </Button>
+                    <Button
+                      type="submit"
+                      disabled={!accepted || loading}
+                      className="w-full font-semibold"
+                    >
+                      {loading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <ArrowRight className="mr-2 h-4 w-4" />
+                      )}
+                      I Agree & Continue
+                    </Button>
 
-                <p className="text-center text-xs text-muted-foreground">
-                  You must accept the agreement to access the video library and
-                  sharing tools.
-                </p>
-              </form>
+                    <p className="text-center text-xs text-muted-foreground">
+                      You must accept the agreement to access the video library
+                      and sharing tools.
+                    </p>
+                  </form>
+                )}
+              </div>
             )}
           </CardContent>
         </Card>
