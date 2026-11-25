@@ -231,7 +231,7 @@ export function MessagesInbox() {
             <Button
               size="sm"
               onClick={() => setContactOpen(true)}
-              className="gap-1.5 bg-info text-info-foreground hover:bg-info/90"
+              className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
             >
               <MessageCircle className="h-4 w-4" />
               Message Us
@@ -594,7 +594,11 @@ export function MessagesInbox() {
         </div>
 
         <div className="mt-6">
-          <Button asChild variant="outline" size="sm">
+          <Button
+            asChild
+            size="sm"
+            className="bg-primary text-primary-foreground hover:bg-primary/90"
+          >
             <Link to="/">
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to library
