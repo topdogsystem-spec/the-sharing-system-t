@@ -149,6 +149,8 @@
   --font-heading: "Sora", ui-sans-serif, system-ui, sans-serif;
   --color-youtube: var(--youtube);
   --color-youtube-foreground: var(--youtube-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
 }
 
 :root {
@@ -170,6 +172,8 @@
   --destructive-foreground: oklch(0.985 0.008 247);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
+  --info: oklch(0.88 0.06 250);
+  --info-foreground: oklch(0.4 0.15 255);
   --border: oklch(0.94 0.013 250);
   --input: oklch(0.94 0.013 250);
   --ring: oklch(0.64 0.19 255);
@@ -203,6 +207,8 @@
   --destructive-foreground: oklch(0.985 0.008 247);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
+  --info: oklch(0.3 0.08 255);
+  --info-foreground: oklch(0.88 0.06 250);
   --border: oklch(0.274 0.043 260);
   --input: oklch(0.274 0.043 260);
   --ring: oklch(0.842 0.023 250);

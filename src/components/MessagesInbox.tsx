@@ -229,10 +229,9 @@ export function MessagesInbox() {
           </div>
           <div className="ml-auto flex items-center gap-2">
             <Button
-              variant="outline"
               size="sm"
               onClick={() => setContactOpen(true)}
-              className="gap-1.5"
+              className="gap-1.5 bg-info text-info-foreground hover:bg-info/90"
             >
               <MessageCircle className="h-4 w-4" />
               Message Us

@@ -323,7 +323,9 @@
       "sidebar-border": "oklch(0.929 0.013 255.508)",
       "sidebar-ring": "oklch(0.704 0.04 256.788)",
       "youtube": "var(--youtube)",
-      "youtube-foreground": "var(--youtube-foreground)"
+      "youtube-foreground": "var(--youtube-foreground)",
+      "info": "var(--info)",
+      "info-foreground": "var(--info-foreground)"
     },
     "screens": {
       "sm": "40rem",
