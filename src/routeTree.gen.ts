@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AcceptAgreementRouteImport } from './routes/accept-agreement'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CalculatorRouteImport } from './routes/calculator'
 import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VideoReleaseRouteImport } from './routes/video-release'
@@ -38,6 +39,11 @@ const AcceptAgreementRoute = AcceptAgreementRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalculatorRoute = CalculatorRouteImport.update({
+  id: '/calculator',
+  path: '/calculator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompleteProfileRoute = CompleteProfileRouteImport.update({
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/accept-agreement': typeof AcceptAgreementRoute
   '/auth': typeof AuthRoute
+  '/calculator': typeof CalculatorRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/video-release': typeof VideoReleaseRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/accept-agreement': typeof AcceptAgreementRoute
   '/auth': typeof AuthRoute
+  '/calculator': typeof CalculatorRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/video-release': typeof VideoReleaseRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/accept-agreement': typeof AcceptAgreementRoute
   '/auth': typeof AuthRoute
+  '/calculator': typeof CalculatorRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/reset-password': typeof ResetPasswordRoute
   '/video-release': typeof VideoReleaseRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/'
     | '/accept-agreement'
     | '/auth'
+    | '/calculator'
     | '/complete-profile'
     | '/reset-password'
     | '/video-release'
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
   to:
     | '/accept-agreement'
     | '/auth'
+    | '/calculator'
     | '/complete-profile'
     | '/reset-password'
     | '/video-release'
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/accept-agreement'
     | '/auth'
+    | '/calculator'
     | '/complete-profile'
     | '/reset-password'
     | '/video-release'
@@ -218,6 +230,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AcceptAgreementRoute: typeof AcceptAgreementRoute
   AuthRoute: typeof AuthRoute
+  CalculatorRoute: typeof CalculatorRoute
   CompleteProfileRoute: typeof CompleteProfileRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   VideoReleaseRoute: typeof VideoReleaseRoute
@@ -247,6 +260,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calculator': {
+      id: '/calculator'
+      path: '/calculator'
+      fullPath: '/calculator'
+      preLoaderRoute: typeof CalculatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/complete-profile': {
@@ -370,6 +390,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AcceptAgreementRoute: AcceptAgreementRoute,
   AuthRoute: AuthRoute,
+  CalculatorRoute: CalculatorRoute,
   CompleteProfileRoute: CompleteProfileRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   VideoReleaseRoute: VideoReleaseRoute,

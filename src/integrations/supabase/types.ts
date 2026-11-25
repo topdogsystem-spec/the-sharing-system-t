@@ -167,6 +167,39 @@ export type Database = {
         }
         Relationships: []
       }
+      competitor_brands: {
+        Row: {
+          bag_weight_lbs: number | null
+          brand: string
+          calories_per_cup: number | null
+          created_at: string | null
+          id: string
+          owner: string | null
+          price_per_bag: number | null
+          sort_order: number | null
+        }
+        Insert: {
+          bag_weight_lbs?: number | null
+          brand: string
+          calories_per_cup?: number | null
+          created_at?: string | null
+          id?: string
+          owner?: string | null
+          price_per_bag?: number | null
+          sort_order?: number | null
+        }
+        Update: {
+          bag_weight_lbs?: number | null
+          brand?: string
+          calories_per_cup?: number | null
+          created_at?: string | null
+          id?: string
+          owner?: string | null
+          price_per_bag?: number | null
+          sort_order?: number | null
+        }
+        Relationships: []
+      }
       copy_link_clicks: {
         Row: {
           category_badge: string | null
@@ -218,6 +251,57 @@ export type Database = {
           user_id?: string
           video_id?: string
           video_name?: string | null
+        }
+        Relationships: []
+      }
+      food_products: {
+        Row: {
+          bag_price: number | null
+          bag_weight_lbs: number | null
+          brand: string
+          chews_per_container: number | null
+          created_at: string | null
+          id: string
+          kcal_cup: number | null
+          kcal_kg: number | null
+          product_group: string
+          retail_price: number | null
+          size: string | null
+          sort_order: number | null
+          system_price: number | null
+          wholesale_price: number | null
+        }
+        Insert: {
+          bag_price?: number | null
+          bag_weight_lbs?: number | null
+          brand: string
+          chews_per_container?: number | null
+          created_at?: string | null
+          id?: string
+          kcal_cup?: number | null
+          kcal_kg?: number | null
+          product_group: string
+          retail_price?: number | null
+          size?: string | null
+          sort_order?: number | null
+          system_price?: number | null
+          wholesale_price?: number | null
+        }
+        Update: {
+          bag_price?: number | null
+          bag_weight_lbs?: number | null
+          brand?: string
+          chews_per_container?: number | null
+          created_at?: string | null
+          id?: string
+          kcal_cup?: number | null
+          kcal_kg?: number | null
+          product_group?: string
+          retail_price?: number | null
+          size?: string | null
+          sort_order?: number | null
+          system_price?: number | null
+          wholesale_price?: number | null
         }
         Relationships: []
       }

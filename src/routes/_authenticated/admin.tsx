@@ -17,6 +17,7 @@ import {
   LifeBuoy,
   UsersRound,
   Gift,
+  Calculator as CalculatorIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -35,6 +36,7 @@ import {
 import { AnnouncementComposer } from "@/components/AnnouncementComposer";
 import { AnnouncementManager } from "@/components/AnnouncementManager";
 import { AdminSupportPortal } from "@/components/admin/AdminSupportPortal";
+import { CalculatorAdminSection } from "@/components/admin/CalculatorAdminSection";
 import { SiteHeader } from "@/components/SiteHeader";
 import { adminGetSupportCounts } from "@/lib/support.functions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -47,7 +49,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
       tab === "stats" ||
       tab === "members" ||
       tab === "support" ||
-      tab === "announcements"
+      tab === "announcements" ||
+      tab === "calculator"
     ) {
       return { tab };
     }
@@ -198,6 +201,13 @@ function AdminDashboardPage() {
                 <Megaphone className="h-4 w-4" />
                 <span className="hidden sm:inline">Announcements</span>
               </TabsTrigger>
+              <TabsTrigger
+                value="calculator"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+              >
+                <CalculatorIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">Calculator</span>
+              </TabsTrigger>
             </TabsList>
           </div>
         </div>
@@ -302,6 +312,11 @@ function AdminDashboardPage() {
             <section>
               <AdminSharedReleaseForms />
             </section>
+          </TabsContent>
+
+          {/* CALCULATOR VIEW */}
+          <TabsContent value="calculator" className="space-y-6">
+            <CalculatorAdminSection />
           </TabsContent>
         </main>
       </Tabs>
