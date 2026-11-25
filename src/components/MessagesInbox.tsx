@@ -318,7 +318,7 @@ export function MessagesInbox() {
           {/* Conversation view */}
           <div className="rounded-lg border border-border">
             {!selectedTicket ? (
-              <div className="flex h-full min-h-[400px] flex-col items-center justify-center text-center text-muted-foreground">
+              <div className="flex h-full min-h-[400px] flex-col items-center justify-center rounded-lg bg-card text-center text-muted-foreground">
                 <Mail className="mb-3 h-10 w-10" />
                 <p className="text-sm">
                   Select a message to view the conversation.
