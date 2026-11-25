@@ -45,6 +45,7 @@ export const categories: Category[] = [
       { num: 8, id: "csFw5Yzb_qs", name: "Bully Stick Treats" },
       { num: 13, id: "nWk40E-5YGE", name: "Bee Clear Dental" },
       { num: 53, id: "-gukOE4ZPRk", name: "Companion Supplement" },
+      { num: 54, id: "_-xbAa4RO0c", name: "Performance Dog Food" },
     ],
     subCategories: [
       { name: "People", videos: [] },
@@ -56,6 +57,7 @@ export const categories: Category[] = [
           { num: 16, id: "2p60kroeNHY", name: "Performance Dog Food" },
           { num: 17, id: "fZXYv5Po5RA", name: "Performance Dog Food" },
           { num: 18, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
+          { num: 55, id: "_-xbAa4RO0c", name: "Performance Dog Food" },
         ],
       },
       {
