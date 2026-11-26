@@ -43,7 +43,7 @@ export function CalculatorResultsGrid({
         </p>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
         <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
           Purchase Price
         </p>
@@ -55,7 +55,7 @@ export function CalculatorResultsGrid({
         <p className="font-heading text-2xl font-bold tabular-nums">
           ${fmt(wholesalePrice)}
         </p>
-        <div className="mt-1 flex items-center gap-1">
+        <div className="mt-1 flex items-center justify-center gap-1">
           <span className="text-xs text-white/60">Wholesale</span>
           <TooltipProvider>
             <Tooltip>
@@ -76,7 +76,7 @@ export function CalculatorResultsGrid({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
         <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
           Daily Cups
         </p>
@@ -88,7 +88,7 @@ export function CalculatorResultsGrid({
         </p>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
         <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
           Autoship Days
         </p>
