@@ -82,10 +82,8 @@ export function CalculatorResultsGrid({
         </p>
         <p className="mt-2 font-heading text-2xl font-bold tabular-nums">
           {dailyCups > 0 ? `${fmt(dailyCups)}` : "0"}
-          <span className="ml-1 text-sm font-normal text-white/60">
-            cups/day
-          </span>
         </p>
+        <p className="mt-1 text-sm font-normal text-white/60">cups/day</p>
       </div>
 
       <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
@@ -94,8 +92,8 @@ export function CalculatorResultsGrid({
         </p>
         <p className="mt-2 font-heading text-2xl font-bold tabular-nums">
           {autoshipDays > 0 ? autoshipDays : "0"}
-          <span className="ml-1 text-sm font-normal text-white/60">Days</span>
         </p>
+        <p className="mt-1 text-sm font-normal text-white/60">Days</p>
       </div>
     </div>
   );
