@@ -147,7 +147,8 @@ function FoodProductsAdmin() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{r.brand}</p>
                   <p className="text-xs text-muted-foreground">
-                    {r.product_group} · {r.size || "—"} · ${r.wholesale_price}
+                    {r.product_group} · {r.size || "—"} · {r.retail_price}{" "}
+                    retail / {r.wholesale_price} wholesale
                   </p>
                 </div>
                 <div className="flex gap-1">
@@ -242,12 +243,12 @@ function FoodProductsAdmin() {
               onChange={(v) => set("chews_per_container", v)}
             />
             <NumField
-              label="Retail Price"
+              label="Retail System Price (Food + Supplement)"
               value={form.retail_price}
               onChange={(v) => set("retail_price", v)}
             />
             <NumField
-              label="Wholesale Price"
+              label="Wholesale System Price (Food + Supplement)"
               value={form.wholesale_price}
               onChange={(v) => set("wholesale_price", v)}
             />
