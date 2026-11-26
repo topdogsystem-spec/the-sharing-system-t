@@ -14,7 +14,6 @@ export type PrintSheetProps = {
   selectedSize: string;
   wholesalePrice: number;
   retailPrice: number;
-  bagPriceRetail: number;
   bagWeight: number;
   includesCount: number;
   autoshipDays: number;
@@ -37,7 +36,6 @@ export function CalculatorPrintSheet({
   selectedSize,
   wholesalePrice,
   retailPrice,
-  bagPriceRetail,
   bagWeight,
   includesCount,
   autoshipDays,
@@ -91,16 +89,11 @@ export function CalculatorPrintSheet({
         )}
         <div className="mb-4 grid grid-cols-2 gap-3 text-sm">
           <div>
-            <strong>Wholesale Price:</strong> ${fmt(wholesalePrice)}
+            <strong>Wholesale System Price:</strong> ${fmt(wholesalePrice)}
           </div>
-          {bagPriceRetail > 0 && (
-            <div>
-              <strong>Retail Bag Price:</strong> ${fmt(bagPriceRetail)}
-            </div>
-          )}
           {retailPrice > 0 && (
             <div>
-              <strong>Retail Price:</strong> ${fmt(retailPrice)}
+              <strong>Retail System Price:</strong> ${fmt(retailPrice)}
             </div>
           )}
           <div>

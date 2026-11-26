@@ -189,7 +189,6 @@ export function DogFoodAdvisorCalculator({
   const currentBagWeight = currentSize?.bagWeightLbs || premiumBagWeightLbs;
   const currentBagPrice = currentSize?.bagPrice || premiumBagPrice;
   const currentRetail = currentSize?.retailPrice ?? 0;
-  const currentBagPriceRetail = currentSize?.bagPriceRetail ?? 0;
 
   const results = useMemo<ReturnType<typeof calculateDailyCost>>(
     () =>
@@ -512,8 +511,7 @@ export function DogFoodAdvisorCalculator({
             bagWeight={currentBagWeight}
             includesCount={includesCount}
             retailPrice={currentRetail}
-            wholesalePrice={currentBagPrice}
-            bagPriceRetail={currentBagPriceRetail}
+            wholesalePrice={currentSize?.price ?? 0}
             dailyCups={dailyCups}
             autoshipDays={autoshipDays}
           />
@@ -569,9 +567,8 @@ export function DogFoodAdvisorCalculator({
             productName={productName}
             productImage={productImage}
             selectedSize={selectedSize}
-            wholesalePrice={currentBagPrice}
+            wholesalePrice={currentSize?.price ?? 0}
             retailPrice={currentRetail}
-            bagPriceRetail={currentBagPriceRetail}
             bagWeight={currentBagWeight}
             includesCount={includesCount}
             autoshipDays={autoshipDays}

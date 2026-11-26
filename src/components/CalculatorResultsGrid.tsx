@@ -19,7 +19,6 @@ export function CalculatorResultsGrid({
   includesCount,
   retailPrice,
   wholesalePrice,
-  bagPriceRetail,
   dailyCups,
   autoshipDays,
 }: {
@@ -28,7 +27,6 @@ export function CalculatorResultsGrid({
   includesCount: number;
   retailPrice: number;
   wholesalePrice: number;
-  bagPriceRetail: number;
   dailyCups: number;
   autoshipDays: number;
 }) {
@@ -48,9 +46,9 @@ export function CalculatorResultsGrid({
         <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
           Purchase Price
         </p>
-        {bagPriceRetail > 0 && (
+        {retailPrice > 0 && (
           <p className="mt-1 text-sm text-white/50 line-through">
-            ${fmt(bagPriceRetail)}
+            ${fmt(retailPrice)}
           </p>
         )}
         <p className="font-heading text-2xl font-bold tabular-nums">
