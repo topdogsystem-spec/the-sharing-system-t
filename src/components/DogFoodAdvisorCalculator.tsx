@@ -370,146 +370,141 @@ export function DogFoodAdvisorCalculator({
                 >
                   <Plus className="h-3.5 w-3.5" /> Add Pet
                 </Button>
+                {hasWeight && (
+                  <Button
+                    onClick={saveProfileFromCalc}
+                    size="sm"
+                    className="gap-1.5"
+                    style={{ backgroundColor: "#e86c1c" }}
+                  >
+                    <PawPrint className="h-3.5 w-3.5" /> Save Profile
+                  </Button>
+                )}
               </div>
             ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => openPetProfile(null)}
-                className="gap-1.5 border-white/20 bg-white/5 text-white hover:bg-white/10"
-              >
-                <PawPrint className="h-4 w-4" /> Create Your Pet's Profile
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openPetProfile(null)}
+                  className="gap-1.5 border-white/20 bg-white/5 text-white hover:bg-white/10"
+                >
+                  <PawPrint className="h-4 w-4" /> Create Your Pet's Profile
+                </Button>
+                {hasWeight && (
+                  <Button
+                    onClick={saveProfileFromCalc}
+                    size="sm"
+                    className="gap-1.5"
+                    style={{ backgroundColor: "#e86c1c" }}
+                  >
+                    <PawPrint className="h-3.5 w-3.5" /> Save Profile
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         )}
 
-        {/* Main grid: Daily Cost + Inputs */}
-        <div className="grid gap-4 lg:grid-cols-4">
-          <div className="lg:col-span-1">
-            <div className="flex h-full flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-5 text-center">
-              <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
-                Daily Cost Food + Supplement
-              </p>
-              <p className="mt-2 font-heading text-4xl font-bold tabular-nums">
-                ${results ? fmt(results.dailyCost) : "0.00"}
-              </p>
-              <p className="mt-1 text-xs text-white/50">
-                {results ? `${fmt(results.totalMonthlyCost)} / month` : "—"}
-              </p>
-            </div>
+        {/* Inputs: size radios (inline) + includes text + weight + activity */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-2 sm:col-span-2 lg:col-span-3">
+            <Label className="text-white/80">Select Size</Label>
+            <RadioGroup
+              value={selectedSize}
+              onValueChange={setSelectedSize}
+              className="flex flex-nowrap gap-2"
+            >
+              {availableSizes.map((s) => (
+                <div
+                  key={s.label}
+                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition ${
+                    pulseSize === s.label
+                      ? "border-orange-400 ring-2 ring-orange-400/40 animate-pulse"
+                      : "border-white/20"
+                  }`}
+                >
+                  <RadioGroupItem
+                    value={s.label}
+                    id={`size-${s.label}`}
+                    className="border-white/40 text-white"
+                  />
+                  <Label
+                    htmlFor={`size-${s.label}`}
+                    className="cursor-pointer font-normal text-white"
+                  >
+                    {s.label}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+            <p className="text-sm text-white/60">
+              Includes {currentBagWeight || "—"}lb bag & {includesCount} ct
+              Companion Supplement
+            </p>
           </div>
 
-          <div className="lg:col-span-3">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="space-y-2">
-                <Label className="text-white/80">Select Size</Label>
-                <RadioGroup
-                  value={selectedSize}
-                  onValueChange={setSelectedSize}
-                  className="flex flex-wrap gap-2"
-                >
-                  {availableSizes.map((s) => (
-                    <div
-                      key={s.label}
-                      className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition ${
-                        pulseSize === s.label
-                          ? "border-orange-400 ring-2 ring-orange-400/40 animate-pulse"
-                          : "border-white/20"
-                      }`}
+          <div className="space-y-2">
+            <Label htmlFor="weight" className="text-white/80">
+              Dog's Weight
+            </Label>
+            <Input
+              id="weight"
+              type="number"
+              inputMode="decimal"
+              max={999}
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              placeholder="e.g. 50"
+              className="border-white/20 bg-white/5 text-white placeholder:text-white/40"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5">
+              <Label className="text-white/80">Activity Level</Label>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="text-white/50 hover:text-white"
                     >
-                      <RadioGroupItem
-                        value={s.label}
-                        id={`size-${s.label}`}
-                        className="border-white/40 text-white"
-                      />
-                      <Label
-                        htmlFor={`size-${s.label}`}
-                        className="cursor-pointer font-normal text-white"
-                      >
-                        {s.label}
-                      </Label>
-                    </div>
-                  ))}
-                </RadioGroup>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="weight" className="text-white/80">
-                  Dog's Weight
-                </Label>
-                <Input
-                  id="weight"
-                  type="number"
-                  inputMode="decimal"
-                  max={999}
-                  value={weight}
-                  onChange={(e) => setWeight(e.target.value)}
-                  placeholder="e.g. 50"
-                  className="border-white/20 bg-white/5 text-white placeholder:text-white/40"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5">
-                  <Label className="text-white/80">Activity Level</Label>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          className="text-white/50 hover:text-white"
-                        >
-                          <Info className="h-3.5 w-3.5" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-xs">
-                        <ul className="space-y-1 text-xs">
-                          {Object.entries(ACTIVITY_DESCRIPTIONS).map(
-                            ([k, v]) => (
-                              <li key={k}>
-                                <strong>{ACTIVITY_LABELS[k]}:</strong> {v}
-                              </li>
-                            ),
-                          )}
-                        </ul>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </div>
-                <Select value={activityLevel} onValueChange={setActivityLevel}>
-                  <SelectTrigger className="border-white/20 bg-white/5 text-white">
-                    <SelectValue>{ACTIVITY_LABELS[activityLevel]}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(ACTIVITY_LABELS).map(([k, v]) => (
-                      <SelectItem key={k} value={k}>
-                        {v}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex items-end">
-                <Button
-                  onClick={saveProfileFromCalc}
-                  className="w-full gap-1.5"
-                  style={{ backgroundColor: "#e86c1c" }}
-                >
-                  <PawPrint className="h-4 w-4" /> Save Profile
-                </Button>
-              </div>
+                      <Info className="h-3.5 w-3.5" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <ul className="space-y-1 text-xs">
+                      {Object.entries(ACTIVITY_DESCRIPTIONS).map(([k, v]) => (
+                        <li key={k}>
+                          <strong>{ACTIVITY_LABELS[k]}:</strong> {v}
+                        </li>
+                      ))}
+                    </ul>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
+            <Select value={activityLevel} onValueChange={setActivityLevel}>
+              <SelectTrigger className="border-white/20 bg-white/5 text-white">
+                <SelectValue>{ACTIVITY_LABELS[activityLevel]}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(ACTIVITY_LABELS).map(([k, v]) => (
+                  <SelectItem key={k} value={k}>
+                    {v}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
-        {/* Results grid */}
+        {/* Bottom row: Daily Cost + results */}
         {hasWeight && activityLevel && (
           <CalculatorResultsGrid
-            selectedSize={selectedSize}
-            bagWeight={currentBagWeight}
-            includesCount={includesCount}
+            dailyCost={results?.dailyCost ?? 0}
+            monthlyCost={results?.totalMonthlyCost ?? 0}
             retailPrice={currentRetail}
             wholesalePrice={currentSize?.price ?? 0}
             dailyCups={dailyCups}

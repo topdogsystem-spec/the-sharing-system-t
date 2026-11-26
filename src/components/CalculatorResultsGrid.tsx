@@ -1,4 +1,5 @@
 // 4-container results grid for the inline calculator.
+// Bottom row: Daily Cost, Purchase Price, Daily Cups, Autoship Days.
 import { Info } from "lucide-react";
 import {
   Tooltip,
@@ -14,17 +15,15 @@ const fmt = (n: number, d = 2) =>
   });
 
 export function CalculatorResultsGrid({
-  selectedSize,
-  bagWeight,
-  includesCount,
+  dailyCost,
+  monthlyCost,
   retailPrice,
   wholesalePrice,
   dailyCups,
   autoshipDays,
 }: {
-  selectedSize: string;
-  bagWeight: number;
-  includesCount: number;
+  dailyCost: number;
+  monthlyCost: number;
   retailPrice: number;
   wholesalePrice: number;
   dailyCups: number;
@@ -32,13 +31,15 @@ export function CalculatorResultsGrid({
 }) {
   return (
     <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
         <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
-          {selectedSize} System
+          Daily Cost Food + Supplement
         </p>
-        <p className="mt-2 text-sm text-white/80">
-          Includes {bagWeight || "—"}lb bag & {includesCount} ct Companion
-          Supplement
+        <p className="mt-2 font-heading text-2xl font-bold tabular-nums">
+          ${fmt(dailyCost)}
+        </p>
+        <p className="mt-1 text-xs text-white/50">
+          ${fmt(monthlyCost)} / month
         </p>
       </div>
 
