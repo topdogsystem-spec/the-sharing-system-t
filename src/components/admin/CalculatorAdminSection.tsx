@@ -51,7 +51,6 @@ const emptyFood: Omit<FoodProduct, "id"> = {
   bag_weight_lbs: 0,
   bag_price: 0,
   bag_price_retail: 0,
-  system_price: 0,
   sort_order: 0,
 };
 
@@ -266,11 +265,6 @@ function FoodProductsAdmin() {
               label="Bag Price (Retail)"
               value={form.bag_price_retail}
               onChange={(v) => set("bag_price_retail", v)}
-            />
-            <NumField
-              label="System Price"
-              value={form.system_price}
-              onChange={(v) => set("system_price", v)}
             />
             <NumField
               label="Sort Order"
