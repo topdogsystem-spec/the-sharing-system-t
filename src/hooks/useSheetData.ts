@@ -18,6 +18,7 @@ export type FoodProductRow = {
   wholesale_price: number;
   bag_weight_lbs: number;
   bag_price: number;
+  bag_price_retail: number;
   system_price: number;
   sort_order: number;
 };
@@ -29,6 +30,7 @@ export type SizeOption = {
   kcalCup: number;
   bagWeightLbs: number;
   bagPrice: number;
+  bagPriceRetail: number;
 };
 
 export type SupplementContainer = {
@@ -62,7 +64,7 @@ export function useSheetData(): SheetData {
         const { data: rows, error: err } = await supabase
           .from("food_products")
           .select(
-            "id, brand, size, product_group, kcal_kg, kcal_cup, chews_per_container, retail_price, wholesale_price, bag_weight_lbs, bag_price, system_price, sort_order",
+            "id, brand, size, product_group, kcal_kg, kcal_cup, chews_per_container, retail_price, wholesale_price, bag_weight_lbs, bag_price, bag_price_retail, system_price, sort_order",
           )
           .order("product_group", { ascending: true })
           .order("sort_order", { ascending: true });
@@ -95,6 +97,7 @@ export function useSheetData(): SheetData {
           kcalCup: r.kcal_cup,
           bagWeightLbs: r.bag_weight_lbs,
           bagPrice: r.bag_price,
+          bagPriceRetail: r.bag_price_retail,
         }));
     },
     [data],

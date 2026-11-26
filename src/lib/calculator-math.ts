@@ -35,6 +35,7 @@ export type SizeOption = {
   kcalCup: number;
   bagWeightLbs: number;
   bagPrice: number;
+  bagPriceRetail?: number;
 };
 
 export type SupplementContainer = {

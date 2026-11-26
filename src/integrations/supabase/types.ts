@@ -257,6 +257,7 @@ export type Database = {
       food_products: {
         Row: {
           bag_price: number | null
+          bag_price_retail: number | null
           bag_weight_lbs: number | null
           brand: string
           chews_per_container: number | null
@@ -273,6 +274,7 @@ export type Database = {
         }
         Insert: {
           bag_price?: number | null
+          bag_price_retail?: number | null
           bag_weight_lbs?: number | null
           brand: string
           chews_per_container?: number | null
@@ -289,6 +291,7 @@ export type Database = {
         }
         Update: {
           bag_price?: number | null
+          bag_price_retail?: number | null
           bag_weight_lbs?: number | null
           brand?: string
           chews_per_container?: number | null
