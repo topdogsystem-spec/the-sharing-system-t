@@ -33,6 +33,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 import {
   listFoodProducts,
@@ -110,17 +116,37 @@ export function FoodProductsAdmin() {
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [activeSize, setActiveSize] = useState(0);
 
-  const groups = useMemo(() => {
+  // Group rows into product families: a food system and its companion
+  // supplement share the same base key (companion_supplement_<base> → <base>).
+  const families = useMemo(() => {
+    const baseKey = (g: string) =>
+      g.startsWith("companion_supplement_")
+        ? g.slice("companion_supplement_".length)
+        : g;
     const map = new Map<string, FoodProduct[]>();
     for (const r of rows) {
-      const arr = map.get(r.product_group) ?? [];
+      const key = baseKey(r.product_group);
+      const arr = map.get(key) ?? [];
       arr.push(r);
-      map.set(r.product_group, arr);
+      map.set(key, arr);
     }
-    return Array.from(map.entries()).map(([group, items]) => ({
-      group,
-      items: items.sort((a, b) => a.sort_order - b.sort_order),
-    }));
+    return Array.from(map.entries()).map(([key, items]) => {
+      const sorted = items.sort((a, b) => a.sort_order - b.sort_order);
+      const food = sorted.find(
+        (r) => !r.product_group.startsWith("companion_supplement_"),
+      );
+      return {
+        key,
+        label: food ? food.brand : sorted[0].brand,
+        items: sorted,
+        foodItems: sorted.filter(
+          (r) => !r.product_group.startsWith("companion_supplement_"),
+        ),
+        supplementItems: sorted.filter((r) =>
+          r.product_group.startsWith("companion_supplement_"),
+        ),
+      };
+    });
   }, [rows]);
 
   const refresh = useCallback(async () => {
@@ -243,68 +269,53 @@ export function FoodProductsAdmin() {
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : (
-          <div className="max-h-[420px] space-y-2 overflow-y-auto">
-            {groups.map(({ group, items }) => (
-              <div
-                key={group}
-                className="flex items-center justify-between gap-2 rounded-lg border border-border/60 p-2 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{items[0].brand}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {group} · {items.map((i) => i.size || "—").join(" / ")}
-                  </p>
-                </div>
-                <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => startEditGroup(items)}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>
-                          Delete this product?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Deletes all sizes for this system. This cannot be
-                          undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={async () => {
-                            try {
-                              for (const i of items)
-                                await remove({ data: { id: i.id } });
-                              toast.success("Deleted.");
-                              await refresh();
-                            } catch (e) {
-                              toast.error(
-                                e instanceof Error
-                                  ? e.message
-                                  : "Delete failed.",
-                              );
-                            }
-                          }}
-                        >
-                          Delete
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </div>
-            ))}
+          <div className="max-h-[420px] overflow-y-auto pr-1">
+            <Accordion type="multiple" className="w-full">
+              {families.map(({ key, label, foodItems, supplementItems }) => (
+                <AccordionItem
+                  key={key}
+                  value={key}
+                  className="rounded-lg border border-border/60 px-2 first:rounded-t-md last:rounded-b-md [&[data-state=open]]:bg-muted/30"
+                >
+                  <AccordionTrigger className="py-3 text-sm hover:no-underline">
+                    <span className="flex min-w-0 items-center gap-2 text-left">
+                      <span className="truncate font-medium">{label}</span>
+                      <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        {foodItems.length + supplementItems.length} rows
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="space-y-2">
+                    {foodItems.length > 0 && (
+                      <ProductGroupBlock
+                        title="Food System"
+                        items={foodItems}
+                        onEdit={startEditGroup}
+                        onDelete={async (items) => {
+                          for (const i of items)
+                            await remove({ data: { id: i.id } });
+                          toast.success("Deleted.");
+                          await refresh();
+                        }}
+                      />
+                    )}
+                    {supplementItems.length > 0 && (
+                      <ProductGroupBlock
+                        title="Companion Supplement"
+                        items={supplementItems}
+                        onEdit={startEditGroup}
+                        onDelete={async (items) => {
+                          for (const i of items)
+                            await remove({ data: { id: i.id } });
+                          toast.success("Deleted.");
+                          await refresh();
+                        }}
+                      />
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
           </div>
         )}
       </CardContent>
@@ -489,5 +500,70 @@ function ProductEditBody({
         </Button>
       </div>
     </>
+  );
+}
+
+function ProductGroupBlock({
+  title,
+  items,
+  onEdit,
+  onDelete,
+}: {
+  title: string;
+  items: FoodProduct[];
+  onEdit: (items: FoodProduct[]) => void;
+  onDelete: (items: FoodProduct[]) => Promise<void>;
+}) {
+  return (
+    <div className="rounded-md border border-border/40 bg-background/40 p-2">
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+      </p>
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <div className="min-w-0">
+          <p className="truncate font-medium">{items[0].brand}</p>
+          <p className="text-xs text-muted-foreground">
+            {items[0].product_group} ·{" "}
+            {items.map((i) => i.size || "—").join(" / ")}
+          </p>
+        </div>
+        <div className="flex gap-1">
+          <Button variant="ghost" size="icon" onClick={() => onEdit(items)}>
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this product?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Deletes all sizes for this system. This cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={async () => {
+                    try {
+                      await onDelete(items);
+                    } catch (e) {
+                      toast.error(
+                        e instanceof Error ? e.message : "Delete failed.",
+                      );
+                    }
+                  }}
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </div>
+    </div>
   );
 }
