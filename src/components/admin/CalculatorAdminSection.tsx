@@ -243,12 +243,12 @@ function FoodProductsAdmin() {
               onChange={(v) => set("chews_per_container", v)}
             />
             <NumField
-              label="Retail System Price (Food + Supplement)"
+              label="Retail System Price"
               value={form.retail_price}
               onChange={(v) => set("retail_price", v)}
             />
             <NumField
-              label="Wholesale System Price (Food + Supplement)"
+              label="Wholesale System Price"
               value={form.wholesale_price}
               onChange={(v) => set("wholesale_price", v)}
             />
