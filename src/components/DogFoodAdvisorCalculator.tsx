@@ -407,99 +407,98 @@ export function DogFoodAdvisorCalculator({
         )}
 
         {/* Inputs: size radios + weight + activity all inline */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-end justify-center gap-4">
-            <div className="min-w-0 space-y-2">
-              <Label className="text-white/80">Select Size</Label>
-              <RadioGroup
-                value={selectedSize}
-                onValueChange={setSelectedSize}
-                className="flex flex-nowrap gap-2"
-              >
-                {availableSizes.map((s) => (
-                  <div
-                    key={s.label}
-                    className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition ${
-                      pulseSize === s.label
-                        ? "border-orange-400 ring-2 ring-orange-400/40 animate-pulse"
-                        : "border-white/20"
-                    }`}
+        <div className="flex flex-wrap items-end justify-center gap-4">
+          {/* Size radios + includes text — a self-contained section */}
+          <div className="min-w-0 space-y-2">
+            <Label className="text-white/80">Select Size</Label>
+            <RadioGroup
+              value={selectedSize}
+              onValueChange={setSelectedSize}
+              className="flex flex-nowrap gap-2"
+            >
+              {availableSizes.map((s) => (
+                <div
+                  key={s.label}
+                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition ${
+                    pulseSize === s.label
+                      ? "border-orange-400 ring-2 ring-orange-400/40 animate-pulse"
+                      : "border-white/20"
+                  }`}
+                >
+                  <RadioGroupItem
+                    value={s.label}
+                    id={`size-${s.label}`}
+                    className="border-white/40 text-white"
+                  />
+                  <Label
+                    htmlFor={`size-${s.label}`}
+                    className="cursor-pointer font-normal text-white"
                   >
-                    <RadioGroupItem
-                      value={s.label}
-                      id={`size-${s.label}`}
-                      className="border-white/40 text-white"
-                    />
-                    <Label
-                      htmlFor={`size-${s.label}`}
-                      className="cursor-pointer font-normal text-white"
-                    >
-                      {s.label}
-                    </Label>
-                  </div>
-                ))}
-              </RadioGroup>
-            </div>
-
-            <div className="w-28 space-y-2">
-              <Label htmlFor="weight" className="text-white/80">
-                Dog's Weight
-              </Label>
-              <Input
-                id="weight"
-                type="number"
-                inputMode="decimal"
-                max={999}
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                placeholder="e.g. 50"
-                className="border-white/20 bg-white/5 text-white placeholder:text-white/40"
-              />
-            </div>
-
-            <div className="w-44 space-y-2">
-              <div className="flex items-center gap-1.5">
-                <Label className="text-white/80">Activity Level</Label>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="text-white/50 hover:text-white"
-                      >
-                        <Info className="h-3.5 w-3.5" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs">
-                      <ul className="space-y-1 text-xs">
-                        {Object.entries(ACTIVITY_DESCRIPTIONS).map(([k, v]) => (
-                          <li key={k}>
-                            <strong>{ACTIVITY_LABELS[k]}:</strong> {v}
-                          </li>
-                        ))}
-                      </ul>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-              <Select value={activityLevel} onValueChange={setActivityLevel}>
-                <SelectTrigger className="border-white/20 bg-white/5 text-white">
-                  <SelectValue>{ACTIVITY_LABELS[activityLevel]}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(ACTIVITY_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>
-                      {v}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                    {s.label}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+            <p className="text-center text-xs text-white/60">
+              Includes {currentBagWeight || "—"}lb bag & {includesCount} ct
+              Companion Supplement
+            </p>
           </div>
-          <p className="text-center text-xs text-white/60">
-            Includes {currentBagWeight || "—"}lb bag & {includesCount} ct
-            Companion Supplement
-          </p>
+
+          <div className="w-28 space-y-2">
+            <Label htmlFor="weight" className="text-white/80">
+              Dog's Weight
+            </Label>
+            <Input
+              id="weight"
+              type="number"
+              inputMode="decimal"
+              max={999}
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              placeholder="e.g. 50"
+              className="border-white/20 bg-white/5 text-white placeholder:text-white/40"
+            />
+          </div>
+
+          <div className="w-44 space-y-2">
+            <div className="flex items-center gap-1.5">
+              <Label className="text-white/80">Activity Level</Label>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="text-white/50 hover:text-white"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <ul className="space-y-1 text-xs">
+                      {Object.entries(ACTIVITY_DESCRIPTIONS).map(([k, v]) => (
+                        <li key={k}>
+                          <strong>{ACTIVITY_LABELS[k]}:</strong> {v}
+                        </li>
+                      ))}
+                    </ul>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+            <Select value={activityLevel} onValueChange={setActivityLevel}>
+              <SelectTrigger className="border-white/20 bg-white/5 text-white">
+                <SelectValue>{ACTIVITY_LABELS[activityLevel]}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(ACTIVITY_LABELS).map(([k, v]) => (
+                  <SelectItem key={k} value={k}>
+                    {v}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {/* Bottom row: Daily Cost + results */}
