@@ -408,8 +408,8 @@ export function DogFoodAdvisorCalculator({
 
         {/* Inputs: size radios + weight + activity all inline */}
         <div className="space-y-2">
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-end justify-center gap-4">
+            <div className="min-w-0 space-y-2">
               <Label className="text-white/80">Select Size</Label>
               <RadioGroup
                 value={selectedSize}
@@ -496,7 +496,7 @@ export function DogFoodAdvisorCalculator({
               </Select>
             </div>
           </div>
-          <p className="text-sm text-white/60">
+          <p className="text-center text-xs text-white/60">
             Includes {currentBagWeight || "—"}lb bag & {includesCount} ct
             Companion Supplement
           </p>
