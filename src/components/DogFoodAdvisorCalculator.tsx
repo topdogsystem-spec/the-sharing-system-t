@@ -407,10 +407,12 @@ export function DogFoodAdvisorCalculator({
         )}
 
         {/* Inputs: size radios + weight + activity all inline */}
-        <div className="flex flex-wrap items-start justify-center gap-4 pb-7">
+        <div className="flex flex-wrap items-start justify-center gap-8 pb-7">
           {/* Size radios — includes text floats below without affecting alignment */}
           <div className="relative min-w-0 space-y-2">
-            <Label className="text-white/80">Select Size</Label>
+            <div className="flex h-5 items-center">
+              <Label className="text-white/80">Select Size</Label>
+            </div>
             <RadioGroup
               value={selectedSize}
               onValueChange={setSelectedSize}
@@ -446,9 +448,11 @@ export function DogFoodAdvisorCalculator({
           </div>
 
           <div className="w-28 space-y-2">
-            <Label htmlFor="weight" className="text-white/80">
-              Dog's Weight
-            </Label>
+            <div className="flex h-5 items-center">
+              <Label htmlFor="weight" className="text-white/80">
+                Dog's Weight
+              </Label>
+            </div>
             <Input
               id="weight"
               type="number"
@@ -462,14 +466,14 @@ export function DogFoodAdvisorCalculator({
           </div>
 
           <div className="w-44 space-y-2">
-            <div className="flex items-center gap-1.5">
+            <div className="flex h-5 items-center gap-1.5">
               <Label className="text-white/80">Activity Level</Label>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      className="text-white/50 hover:text-white"
+                      className="flex h-5 items-center text-white/50 hover:text-white"
                     >
                       <Info className="h-3.5 w-3.5" />
                     </button>
