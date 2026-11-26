@@ -1,6 +1,6 @@
 // Pure math logic for the enhanced inline Dog Food Advisor Calculator.
 // Food + supplement are always combined (no food-only/supplement/both radio).
-// Competitor comparison uses lbs*2 for servings (a quirk of the original).
+// Competitor comparison uses CUPS_PER_LB (*4) — same basis as premium.
 
 export const CUPS_PER_LB = 4;
 export const DAYS_PER_MONTH = 30;
@@ -190,8 +190,8 @@ export type CompetitorResult = {
 };
 
 /**
- * Competitor comparison. Reproduce the quirk: competitor uses lbs*2 for total
- * servings (NOT CUPS_PER_LB *4).
+ * Competitor comparison. Uses CUPS_PER_LB (*4) for total servings — same
+ * basis as the premium side — so the comparison is apples-to-apples.
  */
 export function calculateCompetitorCost(
   weight: string,
@@ -218,7 +218,7 @@ export function calculateCompetitorCost(
   let monthlyCost: number | null = null;
   if (competitorKcal > 0 && competitorPrice > 0 && competitorLbs > 0) {
     const dailyServings = dailyCalories / competitorKcal;
-    const totalServingsInBag = competitorLbs * 2; // quirk: competitor uses *2
+    const totalServingsInBag = competitorLbs * CUPS_PER_LB;
     const costPerServing = competitorPrice / totalServingsInBag;
     dailyCost = dailyServings * costPerServing;
     monthlyCost = dailyCost * DAYS_PER_MONTH;
