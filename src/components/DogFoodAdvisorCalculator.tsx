@@ -407,19 +407,19 @@ export function DogFoodAdvisorCalculator({
         )}
 
         {/* Inputs: size radios + weight + activity all inline */}
-        <div className="flex flex-wrap items-end justify-center gap-4">
-          {/* Size radios + includes text — a self-contained section */}
-          <div className="min-w-0 space-y-2">
+        <div className="flex flex-wrap items-start justify-center gap-4 pb-7">
+          {/* Size radios — includes text floats below without affecting alignment */}
+          <div className="relative min-w-0 space-y-2">
             <Label className="text-white/80">Select Size</Label>
             <RadioGroup
               value={selectedSize}
               onValueChange={setSelectedSize}
-              className="flex flex-nowrap gap-2"
+              className="flex h-9 flex-nowrap items-center gap-2"
             >
               {availableSizes.map((s) => (
                 <div
                   key={s.label}
-                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 transition ${
+                  className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 transition ${
                     pulseSize === s.label
                       ? "border-orange-400 ring-2 ring-orange-400/40 animate-pulse"
                       : "border-white/20"
@@ -439,7 +439,7 @@ export function DogFoodAdvisorCalculator({
                 </div>
               ))}
             </RadioGroup>
-            <p className="text-center text-xs text-white/60">
+            <p className="absolute left-0 right-0 top-full pt-2 text-center text-xs text-white/60">
               Includes {currentBagWeight || "—"}lb bag & {includesCount} ct
               Companion Supplement
             </p>
@@ -457,7 +457,7 @@ export function DogFoodAdvisorCalculator({
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
               placeholder="e.g. 50"
-              className="border-white/20 bg-white/5 text-white placeholder:text-white/40"
+              className="h-9 border-white/20 bg-white/5 text-white placeholder:text-white/40"
             />
           </div>
 
@@ -487,7 +487,7 @@ export function DogFoodAdvisorCalculator({
               </TooltipProvider>
             </div>
             <Select value={activityLevel} onValueChange={setActivityLevel}>
-              <SelectTrigger className="border-white/20 bg-white/5 text-white">
+              <SelectTrigger className="h-9 border-white/20 bg-white/5 text-white">
                 <SelectValue>{ACTIVITY_LABELS[activityLevel]}</SelectValue>
               </SelectTrigger>
               <SelectContent>
