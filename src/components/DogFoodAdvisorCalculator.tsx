@@ -407,7 +407,7 @@ export function DogFoodAdvisorCalculator({
         )}
 
         {/* Inputs: size radios + weight + activity all inline */}
-        <div className="flex flex-wrap items-start justify-center gap-8 pb-7">
+        <div className="flex flex-wrap items-start justify-center gap-12 pb-7">
           {/* Size radios — includes text floats below without affecting alignment */}
           <div className="relative min-w-0 space-y-2">
             <div className="flex h-5 items-center">
@@ -441,8 +441,8 @@ export function DogFoodAdvisorCalculator({
                 </div>
               ))}
             </RadioGroup>
-            <p className="absolute left-0 right-0 top-full pt-2 text-center text-xs text-white/60">
-              Includes {currentBagWeight || "—"}lb bag & {includesCount} ct
+            <p className="absolute left-0 right-0 top-full pt-1 text-center text-xs whitespace-nowrap text-white/60">
+              Includes {currentBagWeight || "—"}lb bag &amp; {includesCount} ct
               Companion Supplement
             </p>
           </div>
@@ -505,17 +505,19 @@ export function DogFoodAdvisorCalculator({
           </div>
         </div>
 
-        {/* Bottom row: Daily Cost + results */}
-        {hasWeight && activityLevel && (
-          <CalculatorResultsGrid
-            dailyCost={results?.dailyCost ?? 0}
-            monthlyCost={results?.totalMonthlyCost ?? 0}
-            retailPrice={currentRetail}
-            wholesalePrice={currentSize?.price ?? 0}
-            dailyCups={dailyCups}
-            autoshipDays={autoshipDays}
-          />
-        )}
+        {/* Bottom row: Daily Cost + results — always visible, zeros until weight entered */}
+        <CalculatorResultsGrid
+          dailyCost={hasWeight && activityLevel ? (results?.dailyCost ?? 0) : 0}
+          monthlyCost={
+            hasWeight && activityLevel ? (results?.totalMonthlyCost ?? 0) : 0
+          }
+          retailPrice={hasWeight && activityLevel ? currentRetail : 0}
+          wholesalePrice={
+            hasWeight && activityLevel ? (currentSize?.price ?? 0) : 0
+          }
+          dailyCups={hasWeight && activityLevel ? dailyCups : 0}
+          autoshipDays={hasWeight && activityLevel ? autoshipDays : 0}
+        />
 
         {/* Compare button */}
         {hasWeight && !embeddedMode && (
