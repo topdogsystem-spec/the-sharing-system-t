@@ -234,13 +234,13 @@ export function CalculatorCompareSection({
         <div className="rounded-xl border border-white/10 bg-white/5 p-4">
           <p className="mb-3 text-sm font-semibold text-white">
             {competitor.savingsDaily !== null && competitor.savingsDaily < 0
-              ? `Life's Abundance costs $${fmt(
+              ? `For only $${fmt(
                   Math.abs(competitor.savingsDaily),
-                )} less and offers these benefits`
+                )} more, Life's Abundance offers these benefits`
               : competitor.savingsDaily !== null && competitor.savingsDaily > 0
-                ? `For only $${fmt(
+                ? `Life's Abundance costs $${fmt(
                     competitor.savingsDaily,
-                  )} more, Life's Abundance offers these benefits`
+                  )} less and offers these benefits`
                 : "Life's Abundance offers these benefits:"}
           </p>
           <ul className="grid gap-2 sm:grid-cols-2">
