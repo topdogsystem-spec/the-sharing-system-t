@@ -137,7 +137,7 @@ export function CalculatorResultsGrid({
             style={{ backgroundColor: "#e86c1c" }}
             className="rounded-full px-6 py-2.5 text-sm font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm"
           >
-            Save to Pet Profile
+            Save Pet Profile
           </button>
         )}
       </div>
