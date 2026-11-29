@@ -374,7 +374,7 @@ export function DogFoodAdvisorCalculator({
           </div>
 
           {/* Weight + Activity grouped centered on mobile, inline on desktop */}
-          <div className="flex flex-col items-center gap-3 order-2 sm:flex-row sm:items-end sm:gap-4">
+          <div className="flex flex-row items-center justify-center gap-3 order-2 sm:items-end sm:gap-4">
             <div className="flex items-center h-10 rounded-xl bg-black/25 px-3 py-1.5 border border-white/15">
               <input
                 type="number"
