@@ -293,7 +293,7 @@ export function DogFoodAdvisorCalculator({
           {/* Daily Cost Big Display on Top Left */}
           <div className="flex flex-col">
             <span
-              className="font-heading text-4xl sm:text-5xl font-extrabold tabular-nums tracking-tight leading-none"
+              className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight leading-none"
               style={{ color: "#e86c1c" }}
             >
               $
@@ -301,7 +301,7 @@ export function DogFoodAdvisorCalculator({
                 ? fmt(results.dailyCost)
                 : "0.00"}
             </span>
-            <span className="mt-1.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white/70">
+            <span className="mt-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
               Daily Cost Food + Supplement
             </span>
           </div>
