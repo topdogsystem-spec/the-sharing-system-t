@@ -168,6 +168,7 @@ export function CalculatorCompareSection({
             type="number"
             max={999}
             value={state.compareCalories}
+            onFocus={(e) => e.target.select()}
             onChange={(e) => {
               const v = e.target.value;
               if (v === "") {
@@ -197,6 +198,7 @@ export function CalculatorCompareSection({
             type="number"
             max={999}
             value={state.comparePrice}
+            onFocus={(e) => e.target.select()}
             onChange={(e) => {
               const v = e.target.value;
               if (v === "") {
@@ -226,6 +228,7 @@ export function CalculatorCompareSection({
             type="number"
             max={200}
             value={state.compareBagWeight}
+            onFocus={(e) => e.target.select()}
             onChange={(e) => {
               const v = e.target.value;
               if (v === "") {
