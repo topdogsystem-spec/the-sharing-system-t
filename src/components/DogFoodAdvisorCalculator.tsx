@@ -380,6 +380,8 @@ export function DogFoodAdvisorCalculator({
               inputMode="decimal"
               max={200}
               value={weight}
+              autoFocus
+              onFocus={(e) => e.target.select()}
               onChange={(e) => {
                 const v = e.target.value;
                 if (v === "") {
