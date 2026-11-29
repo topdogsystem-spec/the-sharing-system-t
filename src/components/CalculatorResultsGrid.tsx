@@ -127,7 +127,7 @@ export function CalculatorResultsGrid({
             onClick={onToggleComparison}
             className="rounded-full bg-white px-6 py-2.5 text-sm font-bold text-black transition-all hover:bg-white/90 active:scale-95 shadow-sm"
           >
-            {showComparison ? "Hide Comparison" : "Compare to Your Dog Food"}
+            {showComparison ? "Hide Comparison" : "Compare Your Food"}
           </button>
         )}
         {onSaveProfile && (
