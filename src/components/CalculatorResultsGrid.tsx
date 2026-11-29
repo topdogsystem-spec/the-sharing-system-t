@@ -56,7 +56,10 @@ export function CalculatorResultsGrid({
         <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
           Daily Cost Food + Supplement
         </p>
-        <p className="mt-2 font-heading text-2xl font-bold tabular-nums">
+        <p
+          className="mt-2 font-heading text-2xl font-bold tabular-nums"
+          style={{ color: "#e86c1c" }}
+        >
           $<AnimatedPrice value={dailyCost} />
         </p>
         <p className="mt-1 text-xs text-white/50">
