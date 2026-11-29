@@ -5,6 +5,7 @@
 
 import { useMemo, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -87,6 +88,7 @@ export function DogFoodAdvisorCalculator({
   const [showInlineCompare, setShowInlineCompare] = useState(embeddedMode);
   const [pulseSize, setPulseSize] = useState<string | null>(null);
   const [printSheet, setPrintSheet] = useState(false);
+  const [tooltipDismissed, setTooltipDismissed] = useState(false);
   const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [compareBrand, setCompareBrand] = useState("");
@@ -162,6 +164,7 @@ export function DogFoodAdvisorCalculator({
     const finalRec = hasRec ? rec : rec === "XL" ? "Large" : null;
     if (finalRec && finalRec !== selectedSize) {
       setPulseSize(finalRec);
+      setTooltipDismissed(false);
       if (pulseTimer.current) clearTimeout(pulseTimer.current);
       pulseTimer.current = setTimeout(() => setPulseSize(null), 5000);
     }
@@ -310,7 +313,10 @@ export function DogFoodAdvisorCalculator({
           <div className="flex flex-col items-center">
             <RadioGroup
               value={selectedSize}
-              onValueChange={setSelectedSize}
+              onValueChange={(v) => {
+                setSelectedSize(v);
+                setTooltipDismissed(true);
+              }}
               className="flex items-center gap-4"
             >
               {availableSizes.map((s) => {
@@ -320,7 +326,7 @@ export function DogFoodAdvisorCalculator({
                   <label
                     key={s.label}
                     htmlFor={`top-size-${s.label}`}
-                    className={`flex cursor-pointer items-center gap-1.5 text-sm font-semibold transition-colors ${
+                    className={`relative flex cursor-pointer items-center gap-1.5 text-sm font-semibold transition-colors ${
                       isRec ? "text-orange-300 animate-pulse" : "text-white"
                     }`}
                   >
@@ -330,6 +336,32 @@ export function DogFoodAdvisorCalculator({
                       className="border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c] transition-all"
                     />
                     <span>{s.label}</span>
+                    {isRec && !tooltipDismissed && (
+                      <div
+                        className="animate-in fade-in slide-in-from-bottom-1 absolute bottom-full left-1/2 z-50 mb-2 w-[200px] -translate-x-1/2 rounded-lg p-2.5 text-[11px] font-medium leading-tight text-white shadow-xl"
+                        style={{ backgroundColor: "#e86c1c" }}
+                      >
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setTooltipDismissed(true);
+                          }}
+                          className="absolute right-1 top-1 text-white/80 hover:text-white"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                        <p className="pr-3">
+                          Based on your pet's weight, we recommend the {s.label}{" "}
+                          system.
+                        </p>
+                        <span
+                          className="absolute -bottom-1 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45"
+                          style={{ backgroundColor: "#e86c1c" }}
+                        />
+                      </div>
+                    )}
                   </label>
                 );
               })}
