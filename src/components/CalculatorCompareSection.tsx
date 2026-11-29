@@ -195,7 +195,7 @@ export function CalculatorCompareSection({
           <Input
             id="price"
             type="number"
-            max={99999}
+            max={999}
             value={state.comparePrice}
             onChange={(e) => {
               const v = e.target.value;
@@ -205,7 +205,7 @@ export function CalculatorCompareSection({
               }
               if (!/^\d*\.?\d*$/.test(v)) return;
               const n = parseFloat(v);
-              if (!isNaN(n) && n > 99999) return;
+              if (!isNaN(n) && n > 999) return;
               handlers.setComparePrice(v);
             }}
             placeholder="e.g. 59.99"
