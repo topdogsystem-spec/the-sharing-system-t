@@ -378,9 +378,17 @@ export function DogFoodAdvisorCalculator({
             <input
               type="number"
               inputMode="decimal"
-              max={999}
+              max={200}
               value={weight}
-              onChange={(e) => setWeight(e.target.value)}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "") {
+                  setWeight("");
+                  return;
+                }
+                const n = parseFloat(v);
+                setWeight(isNaN(n) ? "" : String(Math.min(n, 200)));
+              }}
               placeholder="0"
               className="w-14 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bg-transparent text-right font-heading text-base sm:text-lg font-bold text-white placeholder:text-white/40 focus:outline-hidden"
             />
