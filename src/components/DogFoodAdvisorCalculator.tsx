@@ -76,7 +76,7 @@ export function DogFoodAdvisorCalculator({
   competitorBrands = [],
   buyNowUrl = "#",
   initialWeight = "",
-  initialActivityLevel = "typical",
+  initialActivityLevel = "",
   className,
   embeddedMode = false,
   isPuppyTheme = false,
@@ -348,7 +348,7 @@ export function DogFoodAdvisorCalculator({
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
               placeholder="0"
-              className="w-14 bg-transparent text-right font-heading text-base sm:text-lg font-bold text-white placeholder:text-white/40 focus:outline-hidden"
+              className="w-14 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bg-transparent text-right font-heading text-base sm:text-lg font-bold text-white placeholder:text-white/40 focus:outline-hidden"
             />
             <span className="ml-2 text-sm font-semibold text-white/70">
               lbs
@@ -359,7 +359,11 @@ export function DogFoodAdvisorCalculator({
           <div className="w-40 sm:w-44">
             <Select value={activityLevel} onValueChange={setActivityLevel}>
               <SelectTrigger className="h-10 w-full rounded-xl border border-white/20 bg-black/25 text-xs sm:text-sm font-semibold text-white">
-                <SelectValue>{ACTIVITY_LABELS[activityLevel]}</SelectValue>
+                <SelectValue placeholder="Activity Level">
+                  {activityLevel
+                    ? ACTIVITY_LABELS[activityLevel]
+                    : "Activity Level"}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {Object.entries(ACTIVITY_LABELS).map(([k, v]) => (
