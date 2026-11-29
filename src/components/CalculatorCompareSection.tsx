@@ -168,8 +168,18 @@ export function CalculatorCompareSection({
             type="number"
             max={999}
             value={state.compareCalories}
-            onChange={(e) => handlers.setCompareCalories(e.target.value)}
-            placeholder="350"
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "") {
+                handlers.setCompareCalories("");
+                return;
+              }
+              const n = parseFloat(v);
+              handlers.setCompareCalories(
+                isNaN(n) ? "" : String(Math.min(n, 999)),
+              );
+            }}
+            placeholder="e.g. 350"
             className="h-11 rounded-xl border-white/15 bg-black/25 text-white placeholder:text-white/40 font-medium px-3.5 focus-visible:ring-1 focus-visible:ring-white/30"
           />
         </div>
@@ -185,10 +195,20 @@ export function CalculatorCompareSection({
           <Input
             id="price"
             type="number"
-            max={500}
+            max={99999}
             value={state.comparePrice}
-            onChange={(e) => handlers.setComparePrice(e.target.value)}
-            placeholder="100"
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "") {
+                handlers.setComparePrice("");
+                return;
+              }
+              const n = parseFloat(v);
+              handlers.setComparePrice(
+                isNaN(n) ? "" : String(Math.min(n, 99999)),
+              );
+            }}
+            placeholder="e.g. 59.99"
             className="h-11 rounded-xl border-white/15 bg-black/25 text-white placeholder:text-white/40 font-medium px-3.5 focus-visible:ring-1 focus-visible:ring-white/30"
           />
         </div>
@@ -204,10 +224,20 @@ export function CalculatorCompareSection({
           <Input
             id="baglbs"
             type="number"
-            max={99}
+            max={200}
             value={state.compareBagWeight}
-            onChange={(e) => handlers.setCompareBagWeight(e.target.value)}
-            placeholder="40"
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "") {
+                handlers.setCompareBagWeight("");
+                return;
+              }
+              const n = parseFloat(v);
+              handlers.setCompareBagWeight(
+                isNaN(n) ? "" : String(Math.min(n, 200)),
+              );
+            }}
+            placeholder="e.g. 30"
             className="h-11 rounded-xl border-white/15 bg-black/25 text-white placeholder:text-white/40 font-medium px-3.5 focus-visible:ring-1 focus-visible:ring-white/30"
           />
         </div>
