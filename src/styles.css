@@ -151,6 +151,28 @@
   --color-youtube-foreground: var(--youtube-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  --animate-glow-pulse: glow-pulse 1.6s ease-in-out infinite;
+  --animate-scale-pulse: scale-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 oklch(0.7 0.18 55 / 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px oklch(0.7 0.18 55 / 0.45);
+  }
+}
+
+@keyframes scale-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
 }
 
 :root {

@@ -421,20 +421,22 @@ export function DogFoodAdvisorCalculator({
               {availableSizes.map((s) => (
                 <div
                   key={s.label}
-                  className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 transition ${
+                  className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 transition-all duration-300 ${
                     pulseSize === s.label
-                      ? "border-orange-400 ring-2 ring-orange-400/40 animate-pulse"
+                      ? "animate-glow-pulse border-orange-400 bg-orange-500/20"
                       : "border-white/20"
                   }`}
                 >
                   <RadioGroupItem
                     value={s.label}
                     id={`size-${s.label}`}
-                    className="border-white/40 text-white"
+                    className="border-white/50 text-white transition-all duration-300 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
                   />
                   <Label
                     htmlFor={`size-${s.label}`}
-                    className="cursor-pointer font-normal text-white"
+                    className={`cursor-pointer font-normal transition-colors ${
+                      pulseSize === s.label ? "text-orange-300" : "text-white"
+                    }`}
                   >
                     {s.label}
                   </Label>
@@ -461,7 +463,7 @@ export function DogFoodAdvisorCalculator({
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
               placeholder="e.g. 50"
-              className="h-9 border-white/20 bg-white/5 text-white placeholder:text-white/40"
+              className="h-9 w-full border-white/20 bg-white/10 text-white placeholder:text-white/40"
             />
           </div>
 
@@ -491,7 +493,7 @@ export function DogFoodAdvisorCalculator({
               </TooltipProvider>
             </div>
             <Select value={activityLevel} onValueChange={setActivityLevel}>
-              <SelectTrigger className="h-9 border-white/20 bg-white/5 text-white">
+              <SelectTrigger className="h-9 w-full border-white/20 bg-white/10 text-white">
                 <SelectValue>{ACTIVITY_LABELS[activityLevel]}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -524,9 +526,9 @@ export function DogFoodAdvisorCalculator({
           <div className="mt-4">
             <Button
               onClick={() => setShowInlineCompare((v) => !v)}
-              className="gap-2"
-              style={{ backgroundColor: "#f0ebe3", color: "#000" }}
+              className="h-10 gap-2 rounded-xl border-none bg-[#f0ebe3] px-6 font-semibold text-black shadow-xs transition-all duration-300 hover:scale-105 hover:bg-[#f0ebe3]/90 active:scale-95"
             >
+              <CalculatorIcon className="h-5 w-5" />
               Compare to Your Dog Food
             </Button>
           </div>
