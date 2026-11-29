@@ -289,7 +289,7 @@ export function DogFoodAdvisorCalculator({
         className={`rounded-3xl ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
       >
         {/* Top Header Row exactly matching the screenshot */}
-        <div className="flex flex-wrap items-center justify-between gap-y-4 gap-x-6 pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-y-4 gap-x-6 pb-6">
           {/* Daily Cost Big Display on Top Left */}
           <div className="flex flex-col">
             <span
