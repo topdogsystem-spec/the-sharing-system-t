@@ -6,15 +6,6 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
-  Calculator as CalculatorIcon,
-  Info,
-  PawPrint,
-  Plus,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -22,19 +13,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { usePetProfiles, type PetProfile } from "@/hooks/usePetProfiles";
+import { usePetProfiles } from "@/hooks/usePetProfiles";
 import {
   calculateDailyCost,
   calculateCompetitorCost,
   recommendSize,
   ACTIVITY_LABELS,
-  ACTIVITY_DESCRIPTIONS,
   type SizeOption,
   type SupplementContainer,
 } from "@/lib/calculator-math";
@@ -111,7 +95,7 @@ export function DogFoodAdvisorCalculator({
   const [comparePrice, setComparePrice] = useState("");
   const [compareBagWeight, setCompareBagWeight] = useState("");
 
-  const { profiles } = usePetProfiles();
+  usePetProfiles();
 
   const weightNum = parseFloat(weight);
   const hasWeight = !isNaN(weightNum) && weightNum > 0;
@@ -253,13 +237,6 @@ export function DogFoodAdvisorCalculator({
       ? 135
       : 90;
 
-  function fillFromProfile(p: PetProfile) {
-    setWeight(p.weight);
-    setActivityLevel(p.activityLevel || "typical");
-    if (p.currentFood) setCompareBrand(p.currentFood);
-    if (p.size) setSelectedSize(p.size);
-  }
-
   function openPetProfile(detail: unknown) {
     window.dispatchEvent(
       new CustomEvent("open-pet-profile", { detail: detail ?? null }),
@@ -393,30 +370,6 @@ export function DogFoodAdvisorCalculator({
               </SelectContent>
             </Select>
           </div>
-
-          {/* Add to Picks / Saved Pets Button with Heart Icon */}
-          {buyNowUrl && buyNowUrl !== "#" ? (
-            <Button
-              asChild
-              className="h-10 sm:h-11 gap-2 rounded-full px-5 sm:px-6 text-xs sm:text-sm font-bold text-white shadow-md transition-transform active:scale-95 hover:opacity-95"
-              style={{ backgroundColor: "#e86c1c" }}
-            >
-              <a href={buyNowUrl} target="_blank" rel="noopener noreferrer">
-                <PawPrint className="h-4 w-4" />
-                Add to Picks
-              </a>
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              onClick={() => openPetProfile(null)}
-              className="h-10 sm:h-11 gap-2 rounded-full px-5 sm:px-6 text-xs sm:text-sm font-bold text-white shadow-md transition-transform active:scale-95 hover:opacity-95"
-              style={{ backgroundColor: "#e86c1c" }}
-            >
-              <PawPrint className="h-4 w-4" />
-              Add to Picks
-            </Button>
-          )}
         </div>
 
         {/* Row 2: Stats (Retail, Wholesale, Daily Cups, Autoship Days) + Buttons (Hide/Show Comparison, Save to Pet Profile) */}
