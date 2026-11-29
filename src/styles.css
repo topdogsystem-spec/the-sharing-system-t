@@ -155,6 +155,11 @@
   --animate-scale-pulse: scale-pulse 1.8s ease-in-out infinite;
 }
 
+/* Custom scrollbar for calculator if needed */
+.calc-green-panel {
+  background-color: #24441b;
+}
+
 @keyframes glow-pulse {
   0%,
   100% {

@@ -42,6 +42,9 @@ export function CalculatorResultsGrid({
   wholesalePrice,
   dailyCups,
   autoshipDays,
+  showComparison,
+  onToggleComparison,
+  onSaveProfile,
 }: {
   dailyCost: number;
   monthlyCost: number;
@@ -49,75 +52,94 @@ export function CalculatorResultsGrid({
   wholesalePrice: number;
   dailyCups: number;
   autoshipDays: number;
+  showComparison?: boolean;
+  onToggleComparison?: () => void;
+  onSaveProfile?: () => void;
 }) {
   return (
-    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
-          Daily Cost Food + Supplement
-        </p>
-        <p
-          className="mt-2 font-heading text-2xl font-bold tabular-nums"
-          style={{ color: "#e86c1c" }}
-        >
-          $<AnimatedPrice value={dailyCost} />
-        </p>
-        <p className="mt-1 text-xs text-white/50">
-          ${fmt(monthlyCost)} / month
-        </p>
-      </div>
-
-      <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
-          Purchase Price
-        </p>
-        {retailPrice > 0 && (
-          <p className="mt-1 text-sm text-white/50 line-through">
-            ${fmt(retailPrice)}
+    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 py-4 sm:flex-nowrap">
+      {/* 4 Stats inline without boxed backgrounds */}
+      <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 sm:gap-8">
+        {/* Retail */}
+        <div className="flex flex-col items-center justify-center text-center">
+          <p className="font-heading text-2xl font-bold tabular-nums text-white">
+            ${retailPrice > 0 ? fmt(retailPrice) : "0.00"}
           </p>
-        )}
-        <p className="font-heading text-2xl font-bold tabular-nums">
-          ${fmt(wholesalePrice)}
-        </p>
-        <div className="mt-1 flex items-center justify-center gap-1">
-          <span className="text-xs text-white/60">Wholesale</span>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className="text-white/50 hover:text-white animate-pulse"
-                >
-                  <Info className="h-3 w-3" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs">
-                Contact the Independent Field Rep of this page for wholesale
-                pricing.
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+            Retail
+          </p>
+        </div>
+
+        {/* Wholesale */}
+        <div className="flex flex-col items-center justify-center text-center">
+          <p className="font-heading text-2xl font-bold tabular-nums text-white">
+            ${wholesalePrice > 0 ? fmt(wholesalePrice) : "0.00"}
+          </p>
+          <div className="mt-1 flex items-center justify-center gap-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white/60">
+              Wholesale
+            </span>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    className="text-white/60 hover:text-white"
+                  >
+                    <Info className="h-3.5 w-3.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  Contact the Independent Field Rep of this page for wholesale
+                  pricing.
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        </div>
+
+        {/* Daily Cups */}
+        <div className="flex flex-col items-center justify-center text-center">
+          <p className="font-heading text-2xl font-bold tabular-nums text-white">
+            {dailyCups > 0 ? fmt(dailyCups) : "0"}
+          </p>
+          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+            Daily Cups
+          </p>
+        </div>
+
+        {/* Autoship Days */}
+        <div className="flex flex-col items-center justify-center text-center">
+          <p className="font-heading text-2xl font-bold tabular-nums text-white">
+            {autoshipDays > 0 ? autoshipDays : "0"}
+          </p>
+          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+            Autoship Days
+          </p>
         </div>
       </div>
 
-      <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
-          Daily Cups
-        </p>
-        <p className="mt-2 font-heading text-2xl font-bold tabular-nums">
-          {dailyCups > 0 ? `${fmt(dailyCups)}` : "0"}
-        </p>
-        <p className="mt-1 text-sm font-normal text-white/60">cups/day</p>
-      </div>
-
-      <div className="flex flex-col justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
-          Autoship Days
-        </p>
-        <p className="mt-2 font-heading text-2xl font-bold tabular-nums">
-          {autoshipDays > 0 ? autoshipDays : "0"}
-        </p>
-        <p className="mt-1 text-sm font-normal text-white/60">Days</p>
+      {/* Action Buttons: Hide/Show Comparison + Save to Pet Profile */}
+      <div className="flex items-center gap-3 self-center sm:self-auto">
+        {onToggleComparison && (
+          <button
+            type="button"
+            onClick={onToggleComparison}
+            className="rounded-full bg-white px-6 py-2.5 text-sm font-bold text-black transition-all hover:bg-white/90 active:scale-95 shadow-sm"
+          >
+            {showComparison ? "Hide Comparison" : "Compare to Your Dog Food"}
+          </button>
+        )}
+        {onSaveProfile && (
+          <button
+            type="button"
+            onClick={onSaveProfile}
+            style={{ backgroundColor: "#e86c1c" }}
+            className="rounded-full px-6 py-2.5 text-sm font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm"
+          >
+            Save to Pet Profile
+          </button>
+        )}
       </div>
     </div>
   );
