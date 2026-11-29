@@ -174,10 +174,10 @@ export function CalculatorCompareSection({
                 handlers.setCompareCalories("");
                 return;
               }
+              if (!/^\d*\.?\d*$/.test(v)) return;
               const n = parseFloat(v);
-              handlers.setCompareCalories(
-                isNaN(n) ? "" : String(Math.min(n, 999)),
-              );
+              if (!isNaN(n) && n > 999) return;
+              handlers.setCompareCalories(v);
             }}
             placeholder="e.g. 350"
             className="h-11 rounded-xl border-white/15 bg-black/25 text-white placeholder:text-white/40 font-medium px-3.5 focus-visible:ring-1 focus-visible:ring-white/30"
@@ -203,10 +203,10 @@ export function CalculatorCompareSection({
                 handlers.setComparePrice("");
                 return;
               }
+              if (!/^\d*\.?\d*$/.test(v)) return;
               const n = parseFloat(v);
-              handlers.setComparePrice(
-                isNaN(n) ? "" : String(Math.min(n, 99999)),
-              );
+              if (!isNaN(n) && n > 99999) return;
+              handlers.setComparePrice(v);
             }}
             placeholder="e.g. 59.99"
             className="h-11 rounded-xl border-white/15 bg-black/25 text-white placeholder:text-white/40 font-medium px-3.5 focus-visible:ring-1 focus-visible:ring-white/30"
@@ -232,10 +232,10 @@ export function CalculatorCompareSection({
                 handlers.setCompareBagWeight("");
                 return;
               }
+              if (!/^\d*\.?\d*$/.test(v)) return;
               const n = parseFloat(v);
-              handlers.setCompareBagWeight(
-                isNaN(n) ? "" : String(Math.min(n, 200)),
-              );
+              if (!isNaN(n) && n > 200) return;
+              handlers.setCompareBagWeight(v);
             }}
             placeholder="e.g. 30"
             className="h-11 rounded-xl border-white/15 bg-black/25 text-white placeholder:text-white/40 font-medium px-3.5 focus-visible:ring-1 focus-visible:ring-white/30"

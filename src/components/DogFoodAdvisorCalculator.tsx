@@ -386,8 +386,10 @@ export function DogFoodAdvisorCalculator({
                   setWeight("");
                   return;
                 }
+                if (!/^\d*\.?\d*$/.test(v)) return;
                 const n = parseFloat(v);
-                setWeight(isNaN(n) ? "" : String(Math.min(n, 200)));
+                if (!isNaN(n) && n > 200) return;
+                setWeight(v);
               }}
               placeholder="0"
               className="w-14 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bg-transparent text-right font-heading text-base sm:text-lg font-bold text-white placeholder:text-white/40 focus:outline-hidden"
