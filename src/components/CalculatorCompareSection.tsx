@@ -268,7 +268,7 @@ export function CalculatorCompareSection({
       {/* Benefits Card & Share Button */}
       {competitor.dailyCost !== null && (
         <div className="rounded-3xl border border-white/10 bg-black/25 p-6 sm:p-8">
-          <p className="mb-6 text-center text-xl sm:text-2xl font-bold text-white font-heading">
+          <p className="mb-6 text-center text-base sm:text-lg font-bold text-white font-heading">
             {competitor.savingsDaily !== null && competitor.savingsDaily < 0 ? (
               <>
                 For only{" "}
