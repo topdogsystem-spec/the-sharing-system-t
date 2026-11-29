@@ -57,7 +57,7 @@ export function CalculatorResultsGrid({
   onSaveProfile?: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 py-4 sm:flex-nowrap">
+    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 py-4 sm:flex-nowrap sm:gap-6">
       {/* 4 Stats inline without boxed backgrounds */}
       <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 sm:gap-8">
         {/* Retail */}
@@ -120,12 +120,12 @@ export function CalculatorResultsGrid({
       </div>
 
       {/* Action Buttons: Hide/Show Comparison + Save to Pet Profile */}
-      <div className="flex items-center gap-3 self-center sm:self-auto">
+      <div className="flex flex-shrink-0 items-center gap-2 self-center sm:gap-3 sm:self-auto">
         {onToggleComparison && (
           <button
             type="button"
             onClick={onToggleComparison}
-            className="rounded-full bg-white px-6 py-2.5 text-sm font-bold text-black transition-all hover:bg-white/90 active:scale-95 shadow-sm"
+            className="whitespace-nowrap rounded-full bg-white px-4 py-2.5 text-xs font-bold text-black transition-all hover:bg-white/90 active:scale-95 shadow-sm sm:px-5 sm:text-sm"
           >
             {showComparison ? "Hide Comparison" : "Compare Your Food"}
           </button>
@@ -135,7 +135,7 @@ export function CalculatorResultsGrid({
             type="button"
             onClick={onSaveProfile}
             style={{ backgroundColor: "#e86c1c" }}
-            className="rounded-full px-6 py-2.5 text-sm font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm"
+            className="whitespace-nowrap rounded-full px-4 py-2.5 text-xs font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:px-5 sm:text-sm"
           >
             Save Pet Profile
           </button>
