@@ -327,13 +327,15 @@ export function DogFoodAdvisorCalculator({
                     key={s.label}
                     htmlFor={`top-size-${s.label}`}
                     className={`relative flex cursor-pointer items-center gap-1.5 text-sm font-semibold transition-colors ${
-                      isRec ? "text-orange-300 animate-pulse" : "text-white"
+                      isRec ? "text-orange-300" : "text-white"
                     }`}
                   >
                     <RadioGroupItem
                       value={s.label}
                       id={`top-size-${s.label}`}
-                      className="border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c] transition-all"
+                      className={`border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c] transition-all ${
+                        isRec ? "animate-pulse" : ""
+                      }`}
                     />
                     <span>{s.label}</span>
                     {isRec && !tooltipDismissed && (
