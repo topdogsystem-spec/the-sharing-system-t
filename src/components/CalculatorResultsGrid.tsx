@@ -57,9 +57,9 @@ export function CalculatorResultsGrid({
   onSaveProfile?: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 py-4 sm:flex-nowrap sm:gap-6">
+    <div className="flex flex-col items-center gap-4 border-b border-white/10 py-4 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between sm:gap-6">
       {/* 4 Stats inline without boxed backgrounds */}
-      <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 sm:gap-8">
+      <div className="grid w-full grid-cols-2 justify-items-center gap-6 sm:w-auto sm:grid-cols-4 sm:gap-8">
         {/* Retail */}
         <div className="flex flex-col items-center justify-center text-center">
           <p className="font-heading text-2xl font-bold tabular-nums text-white">
@@ -120,7 +120,7 @@ export function CalculatorResultsGrid({
       </div>
 
       {/* Action Buttons: Hide/Show Comparison + Save to Pet Profile */}
-      <div className="flex flex-shrink-0 items-center gap-2 self-center sm:gap-3 sm:self-auto">
+      <div className="flex flex-shrink-0 items-center justify-center gap-2 self-center sm:justify-start sm:gap-3 sm:self-auto">
         {onToggleComparison && (
           <button
             type="button"

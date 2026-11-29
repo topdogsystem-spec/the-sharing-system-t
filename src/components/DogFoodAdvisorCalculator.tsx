@@ -292,9 +292,9 @@ export function DogFoodAdvisorCalculator({
         className={`rounded-3xl ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
       >
         {/* Top Header Row exactly matching the screenshot */}
-        <div className="flex flex-wrap items-end justify-between gap-y-4 gap-x-6 pb-6">
+        <div className="flex flex-col items-center gap-6 pb-6 sm:flex-row sm:flex-nowrap sm:items-end sm:justify-between sm:gap-x-6">
           {/* Daily Cost Big Display on Top Left */}
-          <div className="flex flex-col">
+          <div className="flex flex-col items-center order-3 sm:order-1 sm:items-start">
             <span
               className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight leading-none"
               style={{ color: "#e86c1c" }}
@@ -310,7 +310,7 @@ export function DogFoodAdvisorCalculator({
           </div>
 
           {/* Size Radios with Selected Orange Circle & description beneath */}
-          <div className="flex flex-col items-center">
+          <div className="flex flex-col items-center order-1 sm:order-2">
             <RadioGroup
               value={selectedSize}
               onValueChange={(v) => {
@@ -373,52 +373,54 @@ export function DogFoodAdvisorCalculator({
             </span>
           </div>
 
-          {/* Weight input with lbs inside/alongside */}
-          <div className="flex items-center h-10 rounded-xl bg-black/25 px-3 py-1.5 border border-white/15">
-            <input
-              type="number"
-              inputMode="decimal"
-              max={200}
-              value={weight}
-              autoFocus
-              onFocus={(e) => e.target.select()}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (v === "") {
-                  setWeight("");
-                  return;
-                }
-                if (!/^\d*\.?\d*$/.test(v)) return;
-                const n = parseFloat(v);
-                if (!isNaN(n) && n > 200) return;
-                setWeight(v);
-              }}
-              placeholder="0"
-              className="w-14 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bg-transparent text-right font-heading text-base sm:text-lg font-bold text-white placeholder:text-white/40 focus:outline-hidden"
-            />
-            <span className="ml-2 text-sm font-semibold text-white/70">
-              lbs
-            </span>
-          </div>
+          {/* Weight + Activity grouped centered on mobile, inline on desktop */}
+          <div className="flex flex-col items-center gap-3 order-2 sm:flex-row sm:items-end sm:gap-4">
+            <div className="flex items-center h-10 rounded-xl bg-black/25 px-3 py-1.5 border border-white/15">
+              <input
+                type="number"
+                inputMode="decimal"
+                max={200}
+                value={weight}
+                autoFocus
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === "") {
+                    setWeight("");
+                    return;
+                  }
+                  if (!/^\d*\.?\d*$/.test(v)) return;
+                  const n = parseFloat(v);
+                  if (!isNaN(n) && n > 200) return;
+                  setWeight(v);
+                }}
+                placeholder="0"
+                className="w-14 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bg-transparent text-right font-heading text-base sm:text-lg font-bold text-white placeholder:text-white/40 focus:outline-hidden"
+              />
+              <span className="ml-2 text-sm font-semibold text-white/70">
+                lbs
+              </span>
+            </div>
 
-          {/* Activity dropdown styled like image with border and dropdown icon */}
-          <div className="w-40 sm:w-44">
-            <Select value={activityLevel} onValueChange={setActivityLevel}>
-              <SelectTrigger className="h-10 w-full rounded-xl border border-white/20 bg-black/25 text-xs sm:text-sm font-semibold text-white">
-                <SelectValue placeholder="Activity Level">
-                  {activityLevel
-                    ? ACTIVITY_LABELS[activityLevel]
-                    : "Activity Level"}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(ACTIVITY_LABELS).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>
-                    {v}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {/* Activity dropdown styled like image with border and dropdown icon */}
+            <div className="w-40 sm:w-44">
+              <Select value={activityLevel} onValueChange={setActivityLevel}>
+                <SelectTrigger className="h-10 w-full rounded-xl border border-white/20 bg-black/25 text-xs sm:text-sm font-semibold text-white">
+                  <SelectValue placeholder="Activity Level">
+                    {activityLevel
+                      ? ACTIVITY_LABELS[activityLevel]
+                      : "Activity Level"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(ACTIVITY_LABELS).map(([k, v]) => (
+                    <SelectItem key={k} value={k}>
+                      {v}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
 
