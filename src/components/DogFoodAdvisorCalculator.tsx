@@ -291,91 +291,99 @@ export function DogFoodAdvisorCalculator({
       <div
         className={`rounded-3xl ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
       >
-        {/* Top Header Row exactly matching the screenshot */}
-        <div className="flex flex-col items-center gap-6 pb-6 sm:flex-row sm:flex-nowrap sm:items-end sm:justify-between sm:gap-x-6">
-          {/* Daily Cost Big Display on Top Left */}
-          <div className="flex flex-col items-center order-3 sm:order-1 sm:items-start">
-            <span
-              className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight leading-none"
-              style={{ color: "#e86c1c" }}
-            >
-              $
-              {hasWeight && activityLevel && results?.dailyCost
-                ? fmt(results.dailyCost)
-                : "0.00"}
-            </span>
-            <span className="mt-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
-              Daily Cost Food + Supplement
-            </span>
-          </div>
+        {/* Top Header Row matching mobile & desktop layouts */}
+        <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:flex-nowrap sm:items-end sm:justify-between sm:gap-x-6">
+          {/* Row 1 on mobile: Daily Cost (left) and Size Radios (right) side by side */}
+          <div className="flex w-full items-start justify-between gap-2 sm:contents">
+            {/* Daily Cost Big Display on Top Left */}
+            <div className="flex flex-col items-start sm:items-start">
+              <span
+                className="font-heading text-2xl sm:text-4xl font-extrabold tabular-nums tracking-tight leading-none"
+                style={{
+                  color:
+                    hasWeight && activityLevel && results?.dailyCost
+                      ? "#e86c1c"
+                      : "rgba(255, 255, 255, 0.4)",
+                }}
+              >
+                $
+                {hasWeight && activityLevel && results?.dailyCost
+                  ? fmt(results.dailyCost)
+                  : "0.00"}
+              </span>
+              <span className="mt-1 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
+                Daily Cost Food + Supplement
+              </span>
+            </div>
 
-          {/* Size Radios with Selected Orange Circle & description beneath */}
-          <div className="flex flex-col items-center order-1 sm:order-2">
-            <RadioGroup
-              value={selectedSize}
-              onValueChange={(v) => {
-                setSelectedSize(v);
-                setTooltipDismissed(true);
-              }}
-              className="flex items-center gap-4"
-            >
-              {availableSizes.map((s) => {
-                const isSelected = selectedSize === s.label;
-                const isRec = pulseSize === s.label;
-                return (
-                  <label
-                    key={s.label}
-                    htmlFor={`top-size-${s.label}`}
-                    className={`relative flex cursor-pointer items-center gap-1.5 text-sm font-semibold transition-colors ${
-                      isRec ? "text-orange-300" : "text-white"
-                    }`}
-                  >
-                    <RadioGroupItem
-                      value={s.label}
-                      id={`top-size-${s.label}`}
-                      className={`border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c] transition-all ${
-                        isRec ? "animate-pulse" : ""
+            {/* Size Radios with Selected Orange Circle & description beneath */}
+            <div className="flex flex-col items-center sm:items-center">
+              <RadioGroup
+                value={selectedSize}
+                onValueChange={(v) => {
+                  setSelectedSize(v);
+                  setTooltipDismissed(true);
+                }}
+                className="flex items-center gap-2 sm:gap-4"
+              >
+                {availableSizes.map((s) => {
+                  const isRec = pulseSize === s.label;
+                  return (
+                    <label
+                      key={s.label}
+                      htmlFor={`top-size-${s.label}`}
+                      className={`relative flex cursor-pointer items-center gap-1 sm:gap-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+                        isRec ? "text-orange-300" : "text-white"
                       }`}
-                    />
-                    <span>{s.label}</span>
-                    {isRec && !tooltipDismissed && (
-                      <div
-                        className="animate-in fade-in slide-in-from-bottom-1 absolute bottom-full left-1/2 z-50 mb-2 w-[200px] -translate-x-1/2 rounded-lg p-2.5 text-[11px] font-medium leading-tight text-white shadow-xl"
-                        style={{ backgroundColor: "#e86c1c" }}
-                      >
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setTooltipDismissed(true);
-                          }}
-                          className="absolute right-1 top-1 text-white/80 hover:text-white"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                        <p className="pr-3">
-                          Based on your pet's weight, we recommend the {s.label}{" "}
-                          system.
-                        </p>
-                        <span
-                          className="absolute -bottom-1 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45"
+                    >
+                      <RadioGroupItem
+                        value={s.label}
+                        id={`top-size-${s.label}`}
+                        className={`border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c] transition-all ${
+                          isRec ? "animate-pulse" : ""
+                        }`}
+                      />
+                      <span>{s.label}</span>
+                      {isRec && !tooltipDismissed && (
+                        <div
+                          className="animate-in fade-in slide-in-from-bottom-1 absolute bottom-full left-1/2 z-50 mb-2 w-[200px] -translate-x-1/2 rounded-lg p-2.5 text-[11px] font-medium leading-tight text-white shadow-xl"
                           style={{ backgroundColor: "#e86c1c" }}
-                        />
-                      </div>
-                    )}
-                  </label>
-                );
-              })}
-            </RadioGroup>
-            <span className="mt-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
-              {currentBagWeight || "—"}LB BAG &amp; {includesCount}CT SUPPLEMENT
-            </span>
+                        >
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setTooltipDismissed(true);
+                            }}
+                            className="absolute right-1 top-1 text-white/80 hover:text-white"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                          <p className="pr-3">
+                            Based on your pet's weight, we recommend the{" "}
+                            {s.label} system.
+                          </p>
+                          <span
+                            className="absolute -bottom-1 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45"
+                            style={{ backgroundColor: "#e86c1c" }}
+                          />
+                        </div>
+                      )}
+                    </label>
+                  );
+                })}
+              </RadioGroup>
+              <span className="mt-1 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
+                {currentBagWeight || "—"}LB BAG &amp; {includesCount}CT
+                SUPPLEMENT
+              </span>
+            </div>
           </div>
 
-          {/* Weight + Activity grouped centered on mobile, inline on desktop */}
-          <div className="flex flex-row items-center justify-center gap-3 order-2 sm:items-end sm:gap-4">
-            <div className="flex items-center h-10 rounded-xl bg-black/25 px-3 py-1.5 border border-white/15">
+          {/* Row 2 on mobile: Weight + Activity inline side by side, inline with everything on desktop */}
+          <div className="flex w-full flex-row items-center gap-3 sm:w-auto sm:items-end sm:gap-4">
+            <div className="flex flex-1 sm:w-36 items-center h-10 rounded-xl bg-black/25 px-3 py-1.5 border border-white/15 min-w-0">
               <input
                 type="number"
                 inputMode="decimal"
@@ -394,18 +402,18 @@ export function DogFoodAdvisorCalculator({
                   if (!isNaN(n) && n > 200) return;
                   setWeight(v);
                 }}
-                placeholder="0"
-                className="w-14 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bg-transparent text-right font-heading text-base sm:text-lg font-bold text-white placeholder:text-white/40 focus:outline-hidden"
+                placeholder="Dog's Weight"
+                className="w-full min-w-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bg-transparent text-left font-heading text-sm sm:text-base font-semibold text-white placeholder:text-white/50 placeholder:font-normal focus:outline-hidden"
               />
-              <span className="ml-2 text-sm font-semibold text-white/70">
+              <span className="ml-1.5 shrink-0 text-xs sm:text-sm font-semibold text-white/70">
                 lbs
               </span>
             </div>
 
             {/* Activity dropdown styled like image with border and dropdown icon */}
-            <div className="w-40 sm:w-44">
+            <div className="flex-1 sm:w-44 min-w-0">
               <Select value={activityLevel} onValueChange={setActivityLevel}>
-                <SelectTrigger className="h-10 w-full rounded-xl border border-white/20 bg-black/25 text-xs sm:text-sm font-semibold text-white">
+                <SelectTrigger className="h-10 w-full rounded-xl border border-white/20 bg-black/25 text-xs sm:text-sm font-semibold text-white truncate">
                   <SelectValue placeholder="Activity Level">
                     {activityLevel
                       ? ACTIVITY_LABELS[activityLevel]
