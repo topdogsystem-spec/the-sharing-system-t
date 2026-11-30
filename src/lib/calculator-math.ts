@@ -41,6 +41,7 @@ export type SizeOption = {
 export type SupplementContainer = {
   count: number;
   unitPrice: number;
+  retailUnitPrice: number;
 };
 
 export type CalculatorResults = {

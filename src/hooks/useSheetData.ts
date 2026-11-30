@@ -35,6 +35,7 @@ export type SizeOption = {
 export type SupplementContainer = {
   count: number;
   unitPrice: number;
+  retailUnitPrice: number;
 };
 
 export type ProductPrice = {
@@ -115,6 +116,7 @@ export function useSheetData(): SheetData {
         .map((r) => ({
           count: r.chews_per_container,
           unitPrice: r.wholesale_price,
+          retailUnitPrice: r.retail_price,
         }))
         .sort((a, b) => a.count - b.count);
     },
