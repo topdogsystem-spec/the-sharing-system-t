@@ -246,38 +246,38 @@ export function CalculatorCompareSection({
         </div>
       </div>
 
-      {/* 3 Comparison Cards (Competitor, Our System, Difference) */}
+      {/* 3 Comparison Values (Competitor, System, Difference) — inline */}
       {hasWeight && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+        <div className="flex flex-row flex-wrap items-start justify-center gap-8 pt-2">
           {/* Competitor Daily Cost */}
-          <div className="flex flex-col items-center justify-center rounded-2xl bg-black/25 p-6 text-center border border-white/10">
-            <p className="text-4xl font-extrabold tabular-nums text-white font-heading leading-tight">
+          <div className="flex flex-col items-center justify-center text-center">
+            <p className="font-heading text-2xl font-bold tabular-nums text-white">
               {competitor.dailyCost !== null
                 ? `$${fmt(competitor.dailyCost)}`
                 : "$0.00"}
             </p>
-            <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-white/70">
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
               Competitor Daily Cost
             </p>
           </div>
 
-          {/* Our System Daily Cost */}
-          <div className="flex flex-col items-center justify-center rounded-2xl bg-black/25 p-6 text-center border border-white/10">
+          {/* System Daily Cost */}
+          <div className="flex flex-col items-center justify-center text-center">
             <p
-              className="text-4xl font-extrabold tabular-nums font-heading leading-tight"
+              className="font-heading text-2xl font-bold tabular-nums"
               style={{ color: "#e86c1c" }}
             >
               ${fmt(ourDailyCost)}
             </p>
-            <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-white/70">
-              Our System Daily Cost
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              System Daily Cost
             </p>
           </div>
 
-          {/* The Daily Price Difference */}
-          <div className="flex flex-col items-center justify-center rounded-2xl bg-black/25 p-6 text-center border border-white/10">
+          {/* Daily Price Difference */}
+          <div className="flex flex-col items-center justify-center text-center">
             <p
-              className="text-4xl font-extrabold tabular-nums font-heading leading-tight"
+              className="font-heading text-2xl font-bold tabular-nums"
               style={{
                 color:
                   competitor.savingsDaily !== null
@@ -291,8 +291,8 @@ export function CalculatorCompareSection({
                   : `$${fmt(Math.abs(competitor.savingsDaily))}`
                 : "$0.00"}
             </p>
-            <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-white/70">
-              The Daily Price Difference
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              Daily Price Difference
             </p>
           </div>
         </div>
