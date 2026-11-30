@@ -386,8 +386,10 @@ export function DogFoodAdvisorCalculator({
                       <span className="h-1.5 w-1.5 rounded-full bg-white" />
                     )}
                   </span>
-                  <span className="hidden sm:inline">Daily Cost Food</span>
-                  <span className="sm:hidden">Food Cost</span>
+                  <span className="hidden uppercase sm:inline">
+                    Daily Cost Food
+                  </span>
+                  <span className="uppercase sm:hidden">Food Cost</span>
                 </button>
                 <button
                   type="button"
@@ -410,7 +412,7 @@ export function DogFoodAdvisorCalculator({
                       <span className="h-1.5 w-1.5 rounded-full bg-white" />
                     )}
                   </span>
-                  <span>+ Supplement</span>
+                  <span className="uppercase">+ Supplement</span>
                 </button>
               </span>
             </div>
