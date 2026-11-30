@@ -155,18 +155,28 @@ export function DogFoodAdvisorCalculator({
     }
   }, [compareBrand, competitorBrands]);
 
-  // Size recommendation pulse.
+  // Size recommendation pulse. Always recompute on weight change so a stale
+  // recommendation from a previous weight is cleared when the new weight's
+  // recommended size already matches the selection.
   useEffect(() => {
-    if (!hasWeight || availableSizes.length === 0) return;
+    if (pulseTimer.current) clearTimeout(pulseTimer.current);
+    if (!hasWeight || availableSizes.length === 0) {
+      setPulseSize(null);
+      return;
+    }
     const rec = recommendSize(weightNum);
-    if (!rec) return;
+    if (!rec) {
+      setPulseSize(null);
+      return;
+    }
     const hasRec = availableSizes.some((s) => s.label === rec);
     const finalRec = hasRec ? rec : rec === "XL" ? "Large" : null;
     if (finalRec && finalRec !== selectedSize) {
       setPulseSize(finalRec);
       setTooltipDismissed(false);
-      if (pulseTimer.current) clearTimeout(pulseTimer.current);
       pulseTimer.current = setTimeout(() => setPulseSize(null), 5000);
+    } else {
+      setPulseSize(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weightNum, hasWeight]);
