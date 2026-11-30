@@ -507,7 +507,7 @@ export function DogFoodAdvisorCalculator({
                   setWeight(v);
                 }}
                 placeholder="Dog's Weight"
-                className="w-full min-w-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bg-transparent text-left font-heading text-sm sm:text-base font-semibold text-white placeholder:text-white/50 placeholder:font-normal focus:outline-hidden"
+                className="w-full min-w-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bg-transparent text-left text-xs sm:text-sm font-semibold text-white placeholder:text-white/50 focus:outline-hidden"
               />
               <span className="ml-1.5 shrink-0 text-xs sm:text-sm font-semibold text-white/70">
                 lbs
