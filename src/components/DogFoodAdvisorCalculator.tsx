@@ -267,18 +267,15 @@ export function DogFoodAdvisorCalculator({
     );
   })();
 
-  // Purchase price reflects the food/supplement selection. When the
-  // supplement is deselected, subtract its retail price from the retail
-  // system price and its wholesale price from the wholesale system price so
-  // the displayed price is food-only on the correct basis.
-  const suppRetail = supplementContainer?.retailUnitPrice ?? 0;
-  const suppWholesale = supplementContainer?.unitPrice ?? 0;
+  // Purchase price reflects the food/supplement selection.
+  // With supplement  → system price (food + supplement bundle): retailPrice / price.
+  // Without supplement → food-only bag prices: bagPriceRetail / bagPrice.
   const displayRetail = showSupplement
     ? currentRetail
-    : Math.max(0, currentRetail - suppRetail);
+    : (currentSize?.bagPriceRetail ?? 0);
   const displayWholesale = showSupplement
     ? (currentSize?.price ?? 0)
-    : Math.max(0, (currentSize?.price ?? 0) - suppWholesale);
+    : (currentSize?.bagPrice ?? 0);
 
   // Display cost reflects the user's food/supplement selection.
   // Both on  → food + supplement (default).
