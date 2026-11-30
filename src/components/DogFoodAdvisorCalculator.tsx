@@ -294,11 +294,11 @@ export function DogFoodAdvisorCalculator({
         {/* Top Header Row matching mobile & desktop layouts */}
         <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:flex-nowrap sm:items-end sm:justify-between sm:gap-x-6">
           {/* Row 1 on mobile: Daily Cost (left) and Size Radios (right) side by side */}
-          <div className="flex w-full items-start justify-between gap-2 sm:contents">
+          <div className="flex w-full items-end justify-between gap-2 sm:contents">
             {/* Daily Cost Big Display on Top Left */}
             <div className="flex flex-col items-start sm:items-start">
               <span
-                className="font-heading text-2xl sm:text-4xl font-extrabold tabular-nums tracking-tight leading-none"
+                className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight leading-none"
                 style={{
                   color:
                     hasWeight && activityLevel && results?.dailyCost

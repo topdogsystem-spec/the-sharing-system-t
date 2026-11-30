@@ -133,6 +133,36 @@ export function CalculatorCompareSection({
           </datalist>
         </div>
 
+        {/* Price per Bag */}
+        <div className="space-y-1.5">
+          <Label
+            htmlFor="price"
+            className="text-[10px] font-bold uppercase tracking-wider text-white/70"
+          >
+            Price per Bag ($)
+          </Label>
+          <Input
+            id="price"
+            type="number"
+            max={999}
+            value={state.comparePrice}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "") {
+                handlers.setComparePrice("");
+                return;
+              }
+              if (!/^\d*\.?\d*$/.test(v)) return;
+              const n = parseFloat(v);
+              if (!isNaN(n) && n > 999) return;
+              handlers.setComparePrice(v);
+            }}
+            placeholder="e.g. 59.99"
+            className="h-11 rounded-xl border-white/15 bg-black/25 text-white placeholder:text-white/40 font-medium px-3.5 focus-visible:ring-1 focus-visible:ring-white/30"
+          />
+        </div>
+
         {/* Calories (Kcal/cup) */}
         <div className="space-y-1.5">
           <Label
@@ -181,36 +211,6 @@ export function CalculatorCompareSection({
               handlers.setCompareCalories(v);
             }}
             placeholder="e.g. 350"
-            className="h-11 rounded-xl border-white/15 bg-black/25 text-white placeholder:text-white/40 font-medium px-3.5 focus-visible:ring-1 focus-visible:ring-white/30"
-          />
-        </div>
-
-        {/* Price per Bag */}
-        <div className="space-y-1.5">
-          <Label
-            htmlFor="price"
-            className="text-[10px] font-bold uppercase tracking-wider text-white/70"
-          >
-            Price per Bag ($)
-          </Label>
-          <Input
-            id="price"
-            type="number"
-            max={999}
-            value={state.comparePrice}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === "") {
-                handlers.setComparePrice("");
-                return;
-              }
-              if (!/^\d*\.?\d*$/.test(v)) return;
-              const n = parseFloat(v);
-              if (!isNaN(n) && n > 999) return;
-              handlers.setComparePrice(v);
-            }}
-            placeholder="e.g. 59.99"
             className="h-11 rounded-xl border-white/15 bg-black/25 text-white placeholder:text-white/40 font-medium px-3.5 focus-visible:ring-1 focus-visible:ring-white/30"
           />
         </div>
