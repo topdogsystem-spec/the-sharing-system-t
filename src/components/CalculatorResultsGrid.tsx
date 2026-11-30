@@ -62,7 +62,11 @@ export function CalculatorResultsGrid({
       <div className="grid w-full grid-cols-2 justify-items-center gap-6 sm:w-auto sm:grid-cols-4 sm:gap-8">
         {/* Retail */}
         <div className="flex flex-col items-center justify-center text-center">
-          <p className="font-heading text-2xl tabular-nums text-white">
+          <p
+            className={`font-heading text-2xl tabular-nums ${
+              retailPrice > 0 ? "text-white" : "text-white/40"
+            }`}
+          >
             ${retailPrice > 0 ? fmt(retailPrice) : "0.00"}
           </p>
           <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
@@ -72,7 +76,11 @@ export function CalculatorResultsGrid({
 
         {/* Wholesale */}
         <div className="flex flex-col items-center justify-center text-center">
-          <p className="font-heading text-2xl tabular-nums text-white">
+          <p
+            className={`font-heading text-2xl tabular-nums ${
+              wholesalePrice > 0 ? "text-white" : "text-white/40"
+            }`}
+          >
             ${wholesalePrice > 0 ? fmt(wholesalePrice) : "0.00"}
           </p>
           <div className="mt-1 flex items-center justify-center gap-1">
@@ -101,8 +109,10 @@ export function CalculatorResultsGrid({
         {/* Daily Cups */}
         <div className="flex flex-col items-center justify-center text-center">
           <p
-            className="font-heading text-2xl font-bold tabular-nums"
-            style={{ color: "#e86c1c" }}
+            className={`font-heading text-2xl font-bold tabular-nums ${
+              dailyCups > 0 ? "" : "text-white/40"
+            }`}
+            style={dailyCups > 0 ? { color: "#e86c1c" } : undefined}
           >
             {dailyCups > 0 ? fmt(dailyCups) : "0"}
           </p>
@@ -114,8 +124,10 @@ export function CalculatorResultsGrid({
         {/* Autoship Days */}
         <div className="flex flex-col items-center justify-center text-center">
           <p
-            className="font-heading text-2xl font-bold tabular-nums"
-            style={{ color: "#e86c1c" }}
+            className={`font-heading text-2xl font-bold tabular-nums ${
+              autoshipDays > 0 ? "" : "text-white/40"
+            }`}
+            style={autoshipDays > 0 ? { color: "#e86c1c" } : undefined}
           >
             {autoshipDays > 0 ? autoshipDays : "0"}
           </p>
