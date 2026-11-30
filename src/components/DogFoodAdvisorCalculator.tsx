@@ -358,7 +358,7 @@ export function DogFoodAdvisorCalculator({
               >
                 ${hasWeight && activityLevel ? fmt(displayDailyCost) : "0.00"}
               </span>
-              <span className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              <span className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
                 <button
                   type="button"
                   onClick={() => {
