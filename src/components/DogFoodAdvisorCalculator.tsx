@@ -215,6 +215,19 @@ export function DogFoodAdvisorCalculator({
     ],
   );
 
+  // Display cost reflects the user's food/supplement selection.
+  // Both on  → food + supplement (default).
+  // Food only → food cost.
+  // Supp only → supplement cost.
+  // Both off  → 0.
+  const displayDailyCost = (() => {
+    if (!results) return 0;
+    if (showFood && showSupplement) return results.dailyCost;
+    if (showFood) return results.foodDailyCost;
+    if (showSupplement) return results.suppDailyCost;
+    return 0;
+  })();
+
   const competitor = useMemo(() => {
     if (!hasWeight) {
       return {
@@ -230,7 +243,7 @@ export function DogFoodAdvisorCalculator({
       parseFloat(compareCalories) || 0,
       parseFloat(comparePrice) || 0,
       parseFloat(compareBagWeight) || 0,
-      results?.dailyCost ?? 0,
+      displayDailyCost,
     );
   }, [
     hasWeight,
@@ -239,7 +252,7 @@ export function DogFoodAdvisorCalculator({
     compareCalories,
     comparePrice,
     compareBagWeight,
-    results,
+    displayDailyCost,
   ]);
 
   const dailyCups =
@@ -276,19 +289,6 @@ export function DogFoodAdvisorCalculator({
   const displayWholesale = showSupplement
     ? (currentSize?.price ?? 0)
     : (currentSize?.bagPrice ?? 0);
-
-  // Display cost reflects the user's food/supplement selection.
-  // Both on  → food + supplement (default).
-  // Food only → food cost.
-  // Supp only → supplement cost.
-  // Both off  → 0.
-  const displayDailyCost = (() => {
-    if (!results) return 0;
-    if (showFood && showSupplement) return results.dailyCost;
-    if (showFood) return results.foodDailyCost;
-    if (showSupplement) return results.suppDailyCost;
-    return 0;
-  })();
 
   function openPetProfile(detail: unknown) {
     window.dispatchEvent(
