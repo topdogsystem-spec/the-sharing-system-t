@@ -473,8 +473,14 @@ export function DogFoodAdvisorCalculator({
                 })}
               </RadioGroup>
               <span className="mt-1 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
-                {currentBagWeight || "—"}LB BAG &amp; {includesCount}CT
-                SUPPLEMENT
+                {showSupplement ? (
+                  <>
+                    {currentBagWeight || "—"}LB BAG &amp; {includesCount}CT
+                    SUPPLEMENT
+                  </>
+                ) : (
+                  <>{currentBagWeight || "—"}LB BAG</>
+                )}
               </span>
             </div>
           </div>
