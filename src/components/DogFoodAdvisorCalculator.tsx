@@ -306,7 +306,7 @@ export function DogFoodAdvisorCalculator({
           {/* Row 1 on mobile: Daily Cost (left) and Size Radios (right) side by side */}
           <div className="flex w-full items-end justify-between gap-2 sm:contents">
             {/* Daily Cost Big Display on Top Left */}
-            <div className="flex flex-col items-start sm:items-start">
+            <div className="flex flex-col items-center sm:items-center">
               <span
                 className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight leading-none"
                 style={{
