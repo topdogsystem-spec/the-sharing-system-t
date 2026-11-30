@@ -86,6 +86,8 @@ export function DogFoodAdvisorCalculator({
   const [activityLevel, setActivityLevel] = useState(initialActivityLevel);
   const [selectedSize, setSelectedSize] = useState(initialSelectedSize);
   const [showInlineCompare, setShowInlineCompare] = useState(embeddedMode);
+  const [showFood, setShowFood] = useState(true);
+  const [showSupplement, setShowSupplement] = useState(true);
   const [pulseSize, setPulseSize] = useState<string | null>(null);
   const [printSheet, setPrintSheet] = useState(false);
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
@@ -250,6 +252,19 @@ export function DogFoodAdvisorCalculator({
       ? 135
       : 90;
 
+  // Display cost reflects the user's food/supplement selection.
+  // Both on  → food + supplement (default).
+  // Food only → food cost.
+  // Supp only → supplement cost.
+  // Both off  → 0.
+  const displayDailyCost = (() => {
+    if (!results) return 0;
+    if (showFood && showSupplement) return results.dailyCost;
+    if (showFood) return results.foodDailyCost;
+    if (showSupplement) return results.suppDailyCost;
+    return 0;
+  })();
+
   function openPetProfile(detail: unknown) {
     window.dispatchEvent(
       new CustomEvent("open-pet-profile", { detail: detail ?? null }),
@@ -262,7 +277,7 @@ export function DogFoodAdvisorCalculator({
       activityLevel,
       size: selectedSize,
       nutritionalSystem: productName,
-      dailyCost: results?.dailyCost,
+      dailyCost: displayDailyCost,
       dailyCups,
       autoshipDays,
     });
@@ -311,18 +326,60 @@ export function DogFoodAdvisorCalculator({
                 className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight leading-none"
                 style={{
                   color:
-                    hasWeight && activityLevel && results?.dailyCost
+                    hasWeight && activityLevel && displayDailyCost
                       ? "#e86c1c"
                       : "rgba(255, 255, 255, 0.4)",
                 }}
               >
-                $
-                {hasWeight && activityLevel && results?.dailyCost
-                  ? fmt(results.dailyCost)
-                  : "0.00"}
+                ${hasWeight && activityLevel ? fmt(displayDailyCost) : "0.00"}
               </span>
-              <span className="mt-1 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
-                Daily Cost Food + Supplement
+              <span className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
+                <button
+                  type="button"
+                  onClick={() => setShowFood((v) => !v)}
+                  aria-pressed={showFood}
+                  className="flex items-center gap-1 transition-colors"
+                  style={{
+                    color: showFood ? "#e86c1c" : "rgba(255,255,255,0.4)",
+                  }}
+                >
+                  <span
+                    className={`inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      showFood
+                        ? "border-[#e86c1c] bg-[#e86c1c]"
+                        : "border-white/40 bg-transparent"
+                    }`}
+                  >
+                    {showFood && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                    )}
+                  </span>
+                  <span className="hidden sm:inline">Daily Cost Food</span>
+                  <span className="sm:hidden">Food</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSupplement((v) => !v)}
+                  aria-pressed={showSupplement}
+                  className="flex items-center gap-1 transition-colors"
+                  style={{
+                    color: showSupplement ? "#e86c1c" : "rgba(255,255,255,0.4)",
+                  }}
+                >
+                  <span
+                    className={`inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      showSupplement
+                        ? "border-[#e86c1c] bg-[#e86c1c]"
+                        : "border-white/40 bg-transparent"
+                    }`}
+                  >
+                    {showSupplement && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                    )}
+                  </span>
+                  <span className="hidden sm:inline">+ Supplement</span>
+                  <span className="sm:hidden">Supp</span>
+                </button>
               </span>
             </div>
 
@@ -444,10 +501,8 @@ export function DogFoodAdvisorCalculator({
 
         {/* Row 2: Stats (Retail, Wholesale, Daily Cups, Autoship Days) + Buttons (Hide/Show Comparison, Save to Pet Profile) */}
         <CalculatorResultsGrid
-          dailyCost={hasWeight && activityLevel ? (results?.dailyCost ?? 0) : 0}
-          monthlyCost={
-            hasWeight && activityLevel ? (results?.totalMonthlyCost ?? 0) : 0
-          }
+          dailyCost={hasWeight && activityLevel ? displayDailyCost : 0}
+          monthlyCost={hasWeight && activityLevel ? displayDailyCost * 30 : 0}
           retailPrice={hasWeight && activityLevel ? currentRetail : 0}
           wholesalePrice={
             hasWeight && activityLevel ? (currentSize?.price ?? 0) : 0
@@ -481,7 +536,7 @@ export function DogFoodAdvisorCalculator({
             competitorBrands={competitorBrands}
             hasWeight={hasWeight}
             competitor={competitor}
-            ourDailyCost={results?.dailyCost ?? 0}
+            ourDailyCost={displayDailyCost}
             accentColor={accentColor}
             shareUrl={shareUrl}
             buyNowUrl={buyNowUrl}
@@ -507,7 +562,7 @@ export function DogFoodAdvisorCalculator({
             compareOwner={compareOwner}
             comparePrice={comparePrice}
             compareLbs={compareBagWeight}
-            ourDailyCost={results?.dailyCost ?? 0}
+            ourDailyCost={displayDailyCost}
             savingsDaily={competitor.savingsDaily}
             weight={weight}
             activityLevel={activityLevel}
