@@ -109,7 +109,7 @@ export function CalculatorCompareSection({
   return (
     <div className="mt-6 w-full animate-in fade-in slide-in-from-top-4 duration-300 space-y-6 text-left">
       {/* 4 Inputs Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Your Brand */}
         <div className="space-y-1.5">
           <Label
