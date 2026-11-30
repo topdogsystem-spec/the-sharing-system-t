@@ -252,6 +252,34 @@ export function DogFoodAdvisorCalculator({
       ? 135
       : 90;
 
+  // The supplement container matching the selected size, used to adjust the
+  // displayed purchase price when the supplement is toggled off.
+  const supplementContainer = (() => {
+    if (!supplementContainers.length) return null;
+    const targetCount = selectedSize.toLowerCase().includes("small") ? 45 : 90;
+    return (
+      supplementContainers.find((c) => c.count === targetCount) ??
+      supplementContainers.reduce((prev, curr) =>
+        Math.abs(curr.count - targetCount) < Math.abs(prev.count - targetCount)
+          ? curr
+          : prev,
+      )
+    );
+  })();
+
+  // Purchase price reflects the food/supplement selection. When the
+  // supplement is deselected, subtract its container price from the system
+  // (retail + wholesale) prices so the displayed price is food-only.
+  const displayRetail = showSupplement
+    ? currentRetail
+    : Math.max(0, currentRetail - (supplementContainer?.unitPrice ?? 0));
+  const displayWholesale = showSupplement
+    ? (currentSize?.price ?? 0)
+    : Math.max(
+        0,
+        (currentSize?.price ?? 0) - (supplementContainer?.unitPrice ?? 0),
+      );
+
   // Display cost reflects the user's food/supplement selection.
   // Both on  → food + supplement (default).
   // Food only → food cost.
@@ -333,15 +361,19 @@ export function DogFoodAdvisorCalculator({
               >
                 ${hasWeight && activityLevel ? fmt(displayDailyCost) : "0.00"}
               </span>
-              <span className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
+              <span className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
                 <button
                   type="button"
-                  onClick={() => setShowFood((v) => !v)}
+                  onClick={() => {
+                    setShowFood((v) => {
+                      const next = !v;
+                      // Supplement can't exist without food — turn it off too.
+                      if (!next) setShowSupplement(false);
+                      return next;
+                    });
+                  }}
                   aria-pressed={showFood}
                   className="flex items-center gap-1 transition-colors"
-                  style={{
-                    color: showFood ? "#e86c1c" : "rgba(255,255,255,0.4)",
-                  }}
                 >
                   <span
                     className={`inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-full border transition-colors ${
@@ -355,16 +387,17 @@ export function DogFoodAdvisorCalculator({
                     )}
                   </span>
                   <span className="hidden sm:inline">Daily Cost Food</span>
-                  <span className="sm:hidden">Food</span>
+                  <span className="sm:hidden">Food Cost</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowSupplement((v) => !v)}
+                  onClick={() => {
+                    // Supplement can only be added to food, never selected alone.
+                    if (!showFood) return;
+                    setShowSupplement((v) => !v);
+                  }}
                   aria-pressed={showSupplement}
                   className="flex items-center gap-1 transition-colors"
-                  style={{
-                    color: showSupplement ? "#e86c1c" : "rgba(255,255,255,0.4)",
-                  }}
                 >
                   <span
                     className={`inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-full border transition-colors ${
@@ -377,8 +410,7 @@ export function DogFoodAdvisorCalculator({
                       <span className="h-1.5 w-1.5 rounded-full bg-white" />
                     )}
                   </span>
-                  <span className="hidden sm:inline">+ Supplement</span>
-                  <span className="sm:hidden">Supp</span>
+                  <span>+ Supplement</span>
                 </button>
               </span>
             </div>
@@ -503,10 +535,8 @@ export function DogFoodAdvisorCalculator({
         <CalculatorResultsGrid
           dailyCost={hasWeight && activityLevel ? displayDailyCost : 0}
           monthlyCost={hasWeight && activityLevel ? displayDailyCost * 30 : 0}
-          retailPrice={hasWeight && activityLevel ? currentRetail : 0}
-          wholesalePrice={
-            hasWeight && activityLevel ? (currentSize?.price ?? 0) : 0
-          }
+          retailPrice={hasWeight && activityLevel ? displayRetail : 0}
+          wholesalePrice={hasWeight && activityLevel ? displayWholesale : 0}
           dailyCups={hasWeight && activityLevel ? dailyCups : 0}
           autoshipDays={hasWeight && activityLevel ? autoshipDays : 0}
           showComparison={showInlineCompare}
@@ -553,8 +583,8 @@ export function DogFoodAdvisorCalculator({
             productName={productName}
             productImage={productImage}
             selectedSize={selectedSize}
-            wholesalePrice={currentSize?.price ?? 0}
-            retailPrice={currentRetail}
+            wholesalePrice={displayWholesale}
+            retailPrice={displayRetail}
             bagWeight={currentBagWeight}
             includesCount={includesCount}
             autoshipDays={autoshipDays}
