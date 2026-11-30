@@ -18,6 +18,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { revokeExpiredPromotionPremium } from "./promotion.server";
 import { getSubscriptionStatusForUser } from "./premium.server";
+import { claimPendingPremium } from "./payments-webhook.server";
 
 export const getIsPremium = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -25,6 +26,14 @@ export const getIsPremium = createServerFn({ method: "GET" })
     const { supabaseAdmin } =
       await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin;
+
+    // Claim any pending Stripe payment the member made before their account
+    // existed. The webhook stores the email in pending_premium_emails when it
+    // can't find a matching user; here we grant the role + record the active
+    // subscription the moment that member signs in. No-op if none pending.
+    const memberEmail =
+      context.claims?.email ?? context.claims?.["email"] ?? undefined;
+    await claimPendingPremium(context.userId, memberEmail);
 
     // Lazy revocation: if the member's promotional premium grant has expired
     // and they are not an active paying subscriber, remove the premium role

@@ -279,9 +279,27 @@ export async function revokePremiumByEmail(
   return { revoked: true, userId: match.id };
 }
 
+// Store an email in the pending_premium_emails table so it can be claimed
+// later when the matching Cloud auth user signs in.
+async function storePendingEmail(email: string): Promise<void> {
+  try {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    await supabaseAdmin
+      .from("pending_premium_emails")
+      .upsert({ email: email.toLowerCase() }, { onConflict: "email" });
+  } catch (err) {
+    console.error("[payments-webhook] could not store pending email", err);
+  }
+}
+
 // Grant the 'premium' role to the Cloud auth user matching the given email.
 // Uses the admin client (bypasses RLS) — only ever called from the verified
 // webhook handler. Idempotent: ON CONFLICT DO NOTHING.
+//
+// If no matching auth user exists yet (the member paid before creating their
+// account), the email is stored in pending_premium_emails so the role is
+// granted automatically the moment they sign in. See claimPendingPremium.
 export async function grantPremiumByEmail(
   email: string,
 ): Promise<{ granted: boolean; userId: string | null; reason?: string }> {
@@ -304,7 +322,13 @@ export async function grantPremiumByEmail(
   );
 
   if (!match) {
-    return { granted: false, userId: null, reason: "no user with that email" };
+    // No account yet — record the email so it's claimed on first sign-in.
+    await storePendingEmail(email);
+    return {
+      granted: false,
+      userId: null,
+      reason: "no user with that email (stored as pending)",
+    };
   }
 
   // Insert the premium role (idempotent).
@@ -333,4 +357,54 @@ export async function grantPremiumByEmail(
   );
 
   return { granted: true, userId: match.id };
+}
+
+// Claim a pending premium payment for a member who just signed in. If the
+// member's email is in pending_premium_emails, grant the premium role and
+// record the active subscription, then delete the pending row. No-op if there
+// is no pending email. Called from getIsPremium on every page load so the
+// role is granted the moment the member first signs in after paying.
+export async function claimPendingPremium(
+  userId: string,
+  email: string | undefined,
+): Promise<void> {
+  if (!email) return;
+  const { supabaseAdmin } =
+    await import("@/integrations/supabase/client.server");
+  const admin = supabaseAdmin;
+
+  const { data: pending } = await admin
+    .from("pending_premium_emails")
+    .select("email")
+    .eq("email", email.toLowerCase())
+    .maybeSingle();
+
+  if (!pending) return;
+
+  // Grant the role (idempotent).
+  const { error: insertErr } = await admin
+    .from("user_roles")
+    .insert({ user_id: userId, role: "premium" });
+
+  if (insertErr && insertErr.code !== "23505") {
+    console.error("[claimPendingPremium] could not insert role", insertErr);
+    return;
+  }
+
+  // Record the active subscription for reporting.
+  await admin.from("premium_subscriptions").upsert(
+    {
+      user_id: userId,
+      email,
+      status: "active",
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
+
+  // Remove the pending row so this only runs once.
+  await admin
+    .from("pending_premium_emails")
+    .delete()
+    .eq("email", email.toLowerCase());
 }

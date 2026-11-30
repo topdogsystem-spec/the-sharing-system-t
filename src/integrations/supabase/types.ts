@@ -308,6 +308,21 @@ export type Database = {
         }
         Relationships: []
       }
+      pending_premium_emails: {
+        Row: {
+          created_at: string
+          email: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+        }
+        Relationships: []
+      }
       premium_promotion_grants: {
         Row: {
           expires_at: string
