@@ -73,7 +73,10 @@ export const categories: Category[] = [
       },
       {
         name: "Pet Supplements",
-        videos: [{ num: 56, id: "c8Za0ftw150", name: "Companion Supplement" }],
+        videos: [
+          { num: 53, id: "-gukOE4ZPRk", name: "Companion Supplement" },
+          { num: 56, id: "c8Za0ftw150", name: "Companion Supplement" },
+        ],
       },
       {
         name: "Pet Care",
