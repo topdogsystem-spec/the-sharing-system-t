@@ -102,6 +102,15 @@ export function PetProfileDialog({
   // When set, the next save updates this dog in place instead of adding new.
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  const hasValidInputs = Boolean(
+    snapshot &&
+    snapshot.weight &&
+    parseFloat(snapshot.weight) > 0 &&
+    snapshot.activityLevel &&
+    snapshot.activityLevel.trim() !== "",
+  );
+  const showAddForm = Boolean(editingId || hasValidInputs);
+
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail as CalcSnapshot | null;
@@ -260,73 +269,73 @@ export function PetProfileDialog({
             feeding cost.
           </p>
 
-          {/* Add form — at the top so it's always visible first. Weight/
-              activity/size come from the calculator snapshot captured when the
-              dialog opened. */}
-          <div className="space-y-3 rounded-lg border border-border/60 p-4">
-            <div className="space-y-1">
-              <p className="text-sm font-semibold">
-                {editingId ? `Edit ${form.petName}` : "Add This Pet"}
-              </p>
-              {!editingId && (
+          {/* Add form — only shown when editing or when weight & activity are entered in the calculator */}
+          {showAddForm && (
+            <div className="space-y-3 rounded-lg border border-border/60 p-4">
+              <div className="space-y-1">
+                <p className="text-sm font-semibold">
+                  {editingId ? `Edit ${form.petName}` : "Add This Pet"}
+                </p>
+                {!editingId && (
+                  <p className="text-xs text-muted-foreground">
+                    Add the pet you just entered into the calculator.
+                  </p>
+                )}
+              </div>
+              {snapshot && (
                 <p className="text-xs text-muted-foreground">
-                  Add the pet you just entered into the calculator.
+                  Using calculator: {snapshot.weight} lbs · {snapshot.size} size
                 </p>
               )}
-            </div>
-            {snapshot && (
-              <p className="text-xs text-muted-foreground">
-                Using calculator: {snapshot.weight} lbs · {snapshot.size} size
-              </p>
-            )}
-            <div className="space-y-1">
-              <Label>Pet's Name</Label>
-              <Input
-                value={form.petName}
-                onChange={(e) => set("petName", e.target.value)}
-                placeholder="e.g. Buddy"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label>Breed</Label>
+                <Label>Pet's Name</Label>
                 <Input
-                  value={form.breed}
-                  onChange={(e) => set("breed", e.target.value)}
-                  placeholder="e.g. Lab"
+                  value={form.petName}
+                  onChange={(e) => set("petName", e.target.value)}
+                  placeholder="e.g. Buddy"
                 />
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label>Breed</Label>
+                  <Input
+                    value={form.breed}
+                    onChange={(e) => set("breed", e.target.value)}
+                    placeholder="e.g. Lab"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Age (years)</Label>
+                  <Input
+                    value={form.age}
+                    onChange={(e) => set("age", e.target.value)}
+                    placeholder="e.g. 3"
+                  />
+                </div>
+              </div>
               <div className="space-y-1">
-                <Label>Age (years)</Label>
-                <Input
-                  value={form.age}
-                  onChange={(e) => set("age", e.target.value)}
-                  placeholder="e.g. 3"
-                />
+                <Label>Sex</Label>
+                <RadioGroup
+                  value={form.sex}
+                  onValueChange={(v) => set("sex", v as "Male" | "Female")}
+                  className="flex gap-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="Male" id="fd-sex-m" />
+                    <Label htmlFor="fd-sex-m" className="font-normal">
+                      Male
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="Female" id="fd-sex-f" />
+                    <Label htmlFor="fd-sex-f" className="font-normal">
+                      Female
+                    </Label>
+                  </div>
+                </RadioGroup>
               </div>
             </div>
-            <div className="space-y-1">
-              <Label>Sex</Label>
-              <RadioGroup
-                value={form.sex}
-                onValueChange={(v) => set("sex", v as "Male" | "Female")}
-                className="flex gap-4"
-              >
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="Male" id="fd-sex-m" />
-                  <Label htmlFor="fd-sex-m" className="font-normal">
-                    Male
-                  </Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="Female" id="fd-sex-f" />
-                  <Label htmlFor="fd-sex-f" className="font-normal">
-                    Female
-                  </Label>
-                </div>
-              </RadioGroup>
-            </div>
-          </div>
+          )}
 
           {/* Saved dogs list with individual + total costs */}
           {dogs.length > 0 && (
@@ -464,17 +473,19 @@ export function PetProfileDialog({
           )}
         </div>
 
-        <SheetFooter className="mt-4 flex-wrap gap-2">
-          <Button onClick={save} className="gap-1.5">
-            {editingId ? (
-              <>Save Changes</>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" /> Save & Add Another
-              </>
-            )}
-          </Button>
-        </SheetFooter>
+        {showAddForm && (
+          <SheetFooter className="mt-4 flex-wrap gap-2">
+            <Button onClick={save} className="gap-1.5">
+              {editingId ? (
+                <>Save Changes</>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" /> Save & Add Another
+                </>
+              )}
+            </Button>
+          </SheetFooter>
+        )}
       </SheetContent>
     </Sheet>
   );
