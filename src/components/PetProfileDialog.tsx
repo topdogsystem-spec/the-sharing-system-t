@@ -39,6 +39,7 @@ import { useFeedingList, type FeedingDog } from "@/hooks/useFeedingList";
 import {
   recommendSize,
   calculateDailyCost,
+  CUPS_PER_LB,
   type SizeOption,
   type SupplementContainer,
 } from "@/lib/calculator-math";
@@ -49,162 +50,7 @@ const fmt = (n: number, d = 2) =>
     maximumFractionDigits: d,
   });
 
-// A curated list of common dog breeds for the breed <datalist>.
-const DOG_BREEDS = [
-  "Labrador Retriever",
-  "Golden Retriever",
-  "French Bulldog",
-  "German Shepherd",
-  "Poodle",
-  "Bulldog",
-  "Beagle",
-  "Rottweiler",
-  "Dachshund",
-  "Yorkshire Terrier",
-  "Boxer",
-  "Siberian Husky",
-  "Great Dane",
-  "Doberman Pinscher",
-  "Australian Shepherd",
-  "Miniature Schnauzer",
-  "Cavalier King Charles Spaniel",
-  "Shih Tzu",
-  "Border Collie",
-  "Bernese Mountain Dog",
-  "Boston Terrier",
-  "Havanese",
-  "English Springer Spaniel",
-  "Shetland Sheepdog",
-  "Cocker Spaniel",
-  "Belgian Malinois",
-  "Chihuahua",
-  "Pomeranian",
-  "Pug",
-  "Saint Bernard",
-  "Newfoundland",
-  "Bichon Frise",
-  "Whippet",
-  "Greyhound",
-  "Vizsla",
-  "Maltese",
-  "Weimaraner",
-  "Cane Corso",
-  "Pembroke Welsh Corgi",
-  "Cardigan Welsh Corgi",
-  "Mastiff",
-  "Bloodhound",
-  "Portuguese Water Dog",
-  "Wheaten Terrier",
-  "West Highland White Terrier",
-  "Scottish Terrier",
-  "Basset Hound",
-  "English Cocker Spaniel",
-  "Australian Cattle Dog",
-  "Brittany",
-  "Papillon",
-  "Borzoi",
-  "English Setter",
-  "German Shorthaired Pointer",
-  "Tibetan Terrier",
-  "Norwegian Elkhound",
-  "Saluki",
-  "Irish Setter",
-  "Old English Sheepdog",
-  "Giant Schnauzer",
-  "Staffordshire Bull Terrier",
-  "American Staffordshire Terrier",
-  "Bull Terrier",
-  "Australian Terrier",
-  "Border Terrier",
-  "Cairn Terrier",
-  "Norwich Terrier",
-  "Norfolk Terrier",
-  "Dandie Dinmont Terrier",
-  "Skye Terrier",
-  "Sealyham Terrier",
-  "Lakeland Terrier",
-  "Wire Fox Terrier",
-  "Smooth Fox Terrier",
-  "Airedale Terrier",
-  "Bedlington Terrier",
-  "Kerry Blue Terrier",
-  "Soft Coated Wheaten Terrier",
-  "Irish Terrier",
-  "Manchester Terrier",
-  "Glen of Imaal Terrier",
-  "Cesky Terrier",
-  "Russell Terrier",
-  "Toy Fox Terrier",
-  "Tenterfield Terrier",
-  "Miniature Pinscher",
-  "Affenpinscher",
-  "Brussels Griffon",
-  "Italian Greyhound",
-  "Toy Manchester Terrier",
-  "Chinese Crested",
-  "Coton de Tulear",
-  "Dalmatian",
-  "German Wirehaired Pointer",
-  "Wirehaired Pointing Griffon",
-  "Chesapeake Bay Retriever",
-  "Curly-Coated Retriever",
-  "Flat-Coated Retriever",
-  "Nova Scotia Duck Tolling Retriever",
-  "Wirehaired Vizsla",
-  "Spinone Italiano",
-  "Bracco Italiano",
-  "Stabyhound",
-  "Wetterhoun",
-  "Kooikerhondje",
-  "Barbet",
-  "Irish Water Spaniel",
-  "American Water Spaniel",
-  "Boykin Spaniel",
-  "Clumber Spaniel",
-  "Field Spaniel",
-  "Sussex Spaniel",
-  "Welsh Springer Spaniel",
-  "Kuvasz",
-  "Komondor",
-  "Polish Lowland Sheepdog",
-  "Mudi",
-  "Puli",
-  "Pumi",
-  "Bergamasco Sheepdog",
-  "Sloughi",
-  "Azawakh",
-  "Afghan Hound",
-  "Ibizan Hound",
-  "Pharaoh Hound",
-  "Cirneco dell'Etna",
-  "Norwegian Lundehund",
-  "Finnish Spitz",
-  "Keeshond",
-  "Schipperke",
-  "Tibetan Spaniel",
-  "Tibetan Mastiff",
-  "Chow Chow",
-  "Shar-Pei",
-  "Akita",
-  "Shiba Inu",
-  "Kishu Ken",
-  "Shikoku",
-  "Hokkaido",
-  "Korean Jindo",
-  "Thai Ridgeback",
-  "Alaskan Klee Kai",
-  "Alaskan Malamute",
-  "Samoyed",
-  "Canadian Eskimo Dog",
-  "Greenland Dog",
-  "Siberian Laika",
-  "East Siberian Laika",
-  "West Siberian Laika",
-  "Russian-European Laika",
-  "Karelian Bear Dog",
-  "Russo-European Laika",
-  "Yakutian Laika",
-];
+import { DOG_BREEDS } from "@/lib/dog-breeds";
 
 type CalcSnapshot = {
   weight: string;
@@ -384,12 +230,16 @@ export function PetProfileDialog({
     // Total daily calories across all dogs, divided by the larger bag's
     // kcal/cup and priced at the larger bag's per-serving cost.
     let combinedDaily = 0;
+    let combinedTotalDailyServings = 0;
+    const bagKcalCup = sizeRow.kcalCup || premiumKcalCup;
+    const bagWeightLbs = sizeRow.bagWeightLbs || premiumBagWeightLbs;
+
     for (const d of dogs) {
       const res = calculateDailyCost(
         d.weight,
         d.activityLevel,
-        sizeRow.kcalCup || premiumKcalCup,
-        sizeRow.bagWeightLbs || premiumBagWeightLbs,
+        bagKcalCup,
+        bagWeightLbs,
         sizeRow.bagPrice || premiumBagPrice,
         premiumSystemPrice,
         sizeRow.label,
@@ -402,7 +252,17 @@ export function PetProfileDialog({
           ? res.dailyCost
           : res.foodDailyCost
         : 0;
+
+      if (res && bagKcalCup > 0) {
+        combinedTotalDailyServings += res.dailyCalories / bagKcalCup;
+      }
     }
+
+    const totalServingsInBag = (bagWeightLbs || 0) * CUPS_PER_LB;
+    const autoshipDays =
+      combinedTotalDailyServings > 0
+        ? Math.round(totalServingsInBag / combinedTotalDailyServings)
+        : 0;
 
     const savingsDaily = perDogDaily - combinedDaily;
     const savingsMonthly = savingsDaily * 30;
@@ -419,6 +279,7 @@ export function PetProfileDialog({
       combinedMonthly,
       savingsDaily,
       savingsMonthly,
+      autoshipDays,
       isCheaper: combinedDaily < perDogDaily,
     };
   })();
@@ -637,7 +498,8 @@ export function PetProfileDialog({
                             Individual bags
                           </span>
                           <span className="font-semibold line-through text-muted-foreground">
-                            ${fmt(combinedOffer.perDogMonthly)}/mo
+                            ${fmt(combinedOffer.perDogDaily)}/day · $
+                            {fmt(combinedOffer.perDogMonthly)}/mo
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-xs">
@@ -645,15 +507,27 @@ export function PetProfileDialog({
                             One {combinedOffer.sizeLabel} bag
                           </span>
                           <span className="font-semibold text-primary">
-                            ${fmt(combinedOffer.combinedMonthly)}/mo
+                            ${fmt(combinedOffer.combinedDaily)}/day · $
+                            {fmt(combinedOffer.combinedMonthly)}/mo
                           </span>
                         </div>
+                        {combinedOffer.autoshipDays > 0 && (
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">
+                              Autoship frequency
+                            </span>
+                            <span className="font-semibold text-foreground">
+                              Every {combinedOffer.autoshipDays} days
+                            </span>
+                          </div>
+                        )}
                         <div className="mt-1 flex items-center justify-between border-t border-primary/20 pt-1">
                           <span className="text-xs font-bold uppercase tracking-wider text-primary">
                             You save
                           </span>
                           <span className="font-heading text-base font-bold text-primary">
-                            ${fmt(combinedOffer.savingsMonthly)}/mo
+                            ${fmt(combinedOffer.savingsDaily)}/day · $
+                            {fmt(combinedOffer.savingsMonthly)}/mo
                           </span>
                         </div>
                       </div>
