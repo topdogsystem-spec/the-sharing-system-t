@@ -259,7 +259,7 @@ export function PetProfileDialog({
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <Dog className="h-5 w-5" /> Add More Pets
+            <Dog className="h-5 w-5" /> Add Another Pet
           </SheetTitle>
         </SheetHeader>
 
