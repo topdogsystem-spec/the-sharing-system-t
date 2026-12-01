@@ -33,13 +33,7 @@ export function SystemCarousel({ activeIndex, onSelect }: SystemCarouselProps) {
     );
   }, [activeIndex, onSelect]);
 
-  useEffect(() => {
-    if (hovered) return;
-    timer.current = setTimeout(next, AUTOPLAY_MS);
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, [activeIndex, hovered, next]);
+  // No autoplay — the carousel only advances via manual nav (arrows/dots).
 
   const active = NUTRITIONAL_SYSTEMS[activeIndex];
 
