@@ -355,8 +355,20 @@ export function PetProfileDialog({
                       <p className="mt-1 text-sm font-semibold text-primary">
                         ${fmt(d.dailyCost)}/day · ${fmt(d.monthlyCost)}/mo
                       </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {d.size} System
+                      <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        {(() => {
+                          const sizeRow = availableSizes.find(
+                            (s) => s.label === d.size,
+                          );
+                          const bagWeight =
+                            sizeRow?.bagWeightLbs || premiumBagWeightLbs;
+                          const count = d.size.toLowerCase().includes("small")
+                            ? 45
+                            : d.size.toLowerCase().includes("xl")
+                              ? 135
+                              : 90;
+                          return `${bagWeight || "—"}LB BAG & ${count}CT SUPPLEMENT`;
+                        })()}
                       </p>
                     </div>
                     <div className="flex shrink-0 gap-1">
