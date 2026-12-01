@@ -120,6 +120,26 @@ export function DogFoodAdvisorCalculator({
     return () => window.removeEventListener("refill-calculator", handler);
   }, []);
 
+  // Clear the calculator inputs after a pet is saved from the slide-out so
+  // the previous dog's values don't linger for the next entry.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handler = () => {
+      setWeight("");
+      setActivityLevel("");
+      setShowInlineCompare(embeddedMode);
+      setShowFood(true);
+      setShowSupplement(true);
+      setCompareBrand("");
+      setCompareOwner("");
+      setCompareCalories("");
+      setComparePrice("");
+      setCompareBagWeight("");
+    };
+    window.addEventListener("clear-calculator", handler);
+    return () => window.removeEventListener("clear-calculator", handler);
+  }, [embeddedMode]);
+
   usePetProfiles();
 
   const weightNum = parseFloat(weight);

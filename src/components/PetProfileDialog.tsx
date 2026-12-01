@@ -144,6 +144,8 @@ export function PetProfileDialog({
     setForm(EMPTY);
     // Return to the calculator to add the next dog.
     setOpen(false);
+    // Clear the calculator so the previous dog's values don't linger.
+    window.dispatchEvent(new CustomEvent("clear-calculator"));
   }
 
   // Pull a saved dog's values back into the calculator for editing.
