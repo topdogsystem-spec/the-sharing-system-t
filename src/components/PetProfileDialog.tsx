@@ -12,7 +12,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Trash2, Plus, Dog, Pencil, PackageCheck } from "lucide-react";
+import { Plus, Dog, PackageCheck } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -24,17 +24,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { useFeedingList, type FeedingDog } from "@/hooks/useFeedingList";
 import {
   recommendSize,
@@ -43,14 +32,14 @@ import {
   type SizeOption,
   type SupplementContainer,
 } from "@/lib/calculator-math";
+import { PetFeedingDogCard } from "@/components/PetFeedingDogCard";
+import { DOG_BREEDS } from "@/lib/dog-breeds";
 
 const fmt = (n: number, d = 2) =>
   n.toLocaleString("en-US", {
     minimumFractionDigits: d,
     maximumFractionDigits: d,
   });
-
-import { DOG_BREEDS } from "@/lib/dog-breeds";
 
 type CalcSnapshot = {
   weight: string;
@@ -104,8 +93,6 @@ export function PetProfileDialog({
   const [open, setOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
   const [form, setForm] = useState<Omit<FeedingDog, "id">>(EMPTY);
-  // When set, the next save updates this dog in place instead of adding new.
-  const [editingId, setEditingId] = useState<string | null>(null);
 
   const hasValidInputs = Boolean(
     snapshot &&
@@ -114,19 +101,18 @@ export function PetProfileDialog({
     snapshot.activityLevel &&
     snapshot.activityLevel.trim() !== "",
   );
-  const showAddForm = Boolean(editingId || hasValidInputs);
+  const showAddForm = hasValidInputs;
 
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail as CalcSnapshot | null;
       setSnapshot(detail ?? null);
-      // Don't reset the form if we're editing — editDog already pre-filled it.
-      if (!editingId) setForm(EMPTY);
+      setForm(EMPTY);
       setOpen(true);
     };
     window.addEventListener("open-pet-profile", handler);
     return () => window.removeEventListener("open-pet-profile", handler);
-  }, [editingId]);
+  }, []);
 
   function save() {
     if (!form.petName.trim()) {
@@ -137,65 +123,19 @@ export function PetProfileDialog({
       toast.error("Enter your dog's weight and activity level first.");
       return;
     }
-    if (editingId) {
-      updateDog(editingId, {
-        ...form,
-        weight: snapshot.weight,
-        activityLevel: snapshot.activityLevel,
-        size: snapshot.size,
-        showSupplement: snapshot.showSupplement ?? true,
-      });
-      toast.success(`${form.petName} updated.`);
-      setEditingId(null);
-    } else {
-      addDog({
-        ...form,
-        weight: snapshot.weight,
-        activityLevel: snapshot.activityLevel,
-        size: snapshot.size,
-        showSupplement: snapshot.showSupplement ?? true,
-      });
-      toast.success(`${form.petName} added.`);
-    }
+    addDog({
+      ...form,
+      weight: snapshot.weight,
+      activityLevel: snapshot.activityLevel,
+      size: snapshot.size,
+      showSupplement: snapshot.showSupplement ?? true,
+    });
+    toast.success(`${form.petName} added.`);
     setForm(EMPTY);
     // Return to the calculator to add the next dog.
     setOpen(false);
     // Clear the calculator so the previous dog's values don't linger.
     window.dispatchEvent(new CustomEvent("clear-calculator"));
-  }
-
-  // Pull a saved dog's values back into the calculator for editing.
-  // Sets the editingId so the next Save updates this dog in place.
-  function editDog(d: FeedingDog) {
-    setEditingId(d.id);
-    setSnapshot({
-      weight: d.weight,
-      activityLevel: d.activityLevel,
-      size: d.size,
-      showSupplement: d.showSupplement,
-    });
-    setForm({
-      petName: d.petName,
-      breed: d.breed,
-      age: d.age,
-      sex: d.sex,
-      weight: d.weight,
-      activityLevel: d.activityLevel,
-      size: d.size,
-      showSupplement: d.showSupplement,
-    });
-    window.dispatchEvent(
-      new CustomEvent("refill-calculator", {
-        detail: {
-          weight: d.weight,
-          activityLevel: d.activityLevel,
-          size: d.size,
-          showSupplement: d.showSupplement,
-        },
-      }),
-    );
-    setOpen(false);
-    toast.info(`Loaded ${d.petName} into the calculator. Adjust and re-save.`);
   }
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
@@ -303,14 +243,10 @@ export function PetProfileDialog({
           {showAddForm && (
             <div className="space-y-3 rounded-lg border border-border/60 p-4">
               <div className="space-y-1">
-                <p className="text-sm font-semibold">
-                  {editingId ? `Edit ${form.petName}` : "Add This Pet"}
+                <p className="text-sm font-semibold">Add This Pet</p>
+                <p className="text-xs text-muted-foreground">
+                  Add the pet you just entered into the calculator.
                 </p>
-                {!editingId && (
-                  <p className="text-xs text-muted-foreground">
-                    Add the pet you just entered into the calculator.
-                  </p>
-                )}
               </div>
               {snapshot && (
                 <p className="text-xs text-muted-foreground">
@@ -377,84 +313,14 @@ export function PetProfileDialog({
           {dogs.length > 0 && (
             <div className="space-y-2">
               {dogs.map((d) => (
-                <div
+                <PetFeedingDogCard
                   key={d.id}
-                  className="rounded-lg border border-border/60 p-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{d.petName}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {d.breed || "—"} · {d.age || "—"} yrs · {d.sex} ·{" "}
-                        {d.weight} lbs · {d.size}
-                      </p>
-                      <p className="mt-1 text-sm font-semibold text-primary">
-                        ${fmt(d.dailyCost)}/day · ${fmt(d.monthlyCost)}/mo
-                      </p>
-                      <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        {(() => {
-                          const sizeRow = availableSizes.find(
-                            (s) => s.label === d.size,
-                          );
-                          const bagWeight =
-                            sizeRow?.bagWeightLbs || premiumBagWeightLbs;
-                          const count = d.size.toLowerCase().includes("small")
-                            ? 45
-                            : d.size.toLowerCase().includes("xl")
-                              ? 135
-                              : 90;
-                          return d.showSupplement
-                            ? `${bagWeight || "—"}LB BAG & ${count}CT SUPPLEMENT`
-                            : `${bagWeight || "—"}LB BAG`;
-                        })()}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="shrink-0"
-                        onClick={() => editDog(d)}
-                        title={`Edit ${d.petName}`}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="shrink-0"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>
-                              Remove {d.petName}?
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This will remove {d.petName} from the feeding
-                              list.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => {
-                                deleteDog(d.id);
-                                toast.success(`${d.petName} removed.`);
-                              }}
-                            >
-                              Remove
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </div>
-                </div>
+                  dog={d}
+                  availableSizes={availableSizes}
+                  premiumBagWeightLbs={premiumBagWeightLbs}
+                  updateDog={updateDog}
+                  deleteDog={deleteDog}
+                />
               ))}
 
               {/* Combined totals */}
@@ -542,13 +408,7 @@ export function PetProfileDialog({
         {showAddForm && (
           <SheetFooter className="mt-4 flex-wrap gap-2">
             <Button onClick={save} className="gap-1.5">
-              {editingId ? (
-                <>Save Changes</>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4" /> Save & Add Another
-                </>
-              )}
+              <Plus className="h-4 w-4" /> Save & Add Another
             </Button>
           </SheetFooter>
         )}
