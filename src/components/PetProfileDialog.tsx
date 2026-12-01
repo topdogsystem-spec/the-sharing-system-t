@@ -355,6 +355,9 @@ export function PetProfileDialog({
                       <p className="mt-1 text-sm font-semibold text-primary">
                         ${fmt(d.dailyCost)}/day · ${fmt(d.monthlyCost)}/mo
                       </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {d.size} System
+                      </p>
                     </div>
                     <div className="flex shrink-0 gap-1">
                       <Button
