@@ -415,8 +415,7 @@ export function PetProfileDialog({
 
         <div className="mt-4 flex gap-2 border-t border-border/40 pt-4">
           <Button
-            variant="outline"
-            className="flex-1"
+            className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
             onClick={() => {
               setOpen(false);
               window.dispatchEvent(new CustomEvent("clear-calculator"));
@@ -425,8 +424,7 @@ export function PetProfileDialog({
             Add Another Pet
           </Button>
           <Button
-            variant="ghost"
-            className="flex-1"
+            className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
             onClick={() => setOpen(false)}
           >
             Close
