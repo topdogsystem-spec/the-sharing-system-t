@@ -1,16 +1,16 @@
-// "Add a Pet" slide-over for the multi-dog feeding calculator.
+// "Add Another Pet" slide-over for the multi-dog feeding calculator.
 // Listens for the `open-pet-profile` window event, which carries the
-// calculator's current state (weight, activityLevel, size, dailyCost) as
+// calculator's current state (weight, activityLevel, size, systemGroup) as
 // `event.detail`. The slide-over shows the list of saved dogs with each dog's
-// individual daily + monthly feeding cost and a combined total, plus a form
-// reduced to Pet's Name, Breed, Age, Sex (weight/activity/size come from the
-// calculator snapshot). Saving a dog returns the user to the calculator to
-// add the next one. Each saved dog has an Edit button that pulls its values
-// back into the calculator via a `refill-calculator` event. After all dogs
-// are entered, a combined-bag optimization offer is shown that recommends a
-// larger bag to feed all dogs more economically.
+// individual daily + monthly feeding cost and a combined total. Each dog can
+// be on a different nutritional system — the calculator snapshot captures
+// the currently-selected carousel system so one dog can be on one food and
+// another dog on another. Each saved dog has an Edit button that pulls its
+// values back into the calculator via a `refill-calculator` event. After all
+// dogs are entered, a combined-bag optimization offer is shown that
+// recommends a larger bag to feed all dogs more economically.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { toast } from "sonner";
 import { Plus, Dog, PackageCheck } from "lucide-react";
 import {
@@ -18,20 +18,14 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetFooter,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useFeedingList, type FeedingDog } from "@/hooks/useFeedingList";
-import {
-  recommendSize,
-  calculateDailyCost,
-  CUPS_PER_LB,
-  type SizeOption,
-  type SupplementContainer,
-} from "@/lib/calculator-math";
+import { calculateDailyCost } from "@/lib/calculator-math";
+import type { SheetData } from "@/hooks/useSheetData";
 import { PetFeedingDogCard } from "@/components/PetFeedingDogCard";
 import { DOG_BREEDS } from "@/lib/dog-breeds";
 
@@ -45,6 +39,8 @@ type CalcSnapshot = {
   weight: string;
   activityLevel: string;
   size: string;
+  systemGroup?: string;
+  productId?: number;
   dailyCost?: number;
   showSupplement?: boolean;
 };
@@ -57,38 +53,27 @@ const EMPTY: Omit<FeedingDog, "id"> = {
   weight: "",
   activityLevel: "",
   size: "",
+  systemGroup: "all_life_stage",
   showSupplement: true,
 };
 
 export type PetProfileDialogProps = {
-  availableSizes: SizeOption[];
-  supplementContainers: SupplementContainer[];
-  premiumKcalCup: number;
-  premiumBagWeightLbs: number;
-  premiumBagPrice: number;
-  premiumSystemPrice: number;
-  productId?: number;
+  sheet: SheetData;
 };
 
-export function PetProfileDialog({
-  availableSizes,
-  supplementContainers,
-  premiumKcalCup,
-  premiumBagWeightLbs,
-  premiumBagPrice,
-  premiumSystemPrice,
-  productId,
-}: PetProfileDialogProps) {
+export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
+  const resolveSizes = sheet.getSizes;
+  const resolveSupplements = sheet.getSupplementContainers;
+  const resolveSystemPrice = useCallback(
+    (group: string) => {
+      const p = sheet.getProductPrice(group);
+      return p ? p.wholesalePrice : 0;
+    },
+    [sheet],
+  );
+
   const { dogs, addDog, updateDog, deleteDog, totalDaily, totalMonthly } =
-    useFeedingList({
-      availableSizes,
-      supplementContainers,
-      premiumKcalCup,
-      premiumBagWeightLbs,
-      premiumBagPrice,
-      premiumSystemPrice,
-      productId,
-    });
+    useFeedingList({ resolveSizes, resolveSupplements, resolveSystemPrice });
 
   const [open, setOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
@@ -128,6 +113,8 @@ export function PetProfileDialog({
       weight: snapshot.weight,
       activityLevel: snapshot.activityLevel,
       size: snapshot.size,
+      systemGroup: snapshot.systemGroup ?? "all_life_stage",
+      productId: snapshot.productId,
       showSupplement: snapshot.showSupplement ?? true,
     });
     toast.success(`${form.petName} added.`);
@@ -142,87 +129,7 @@ export function PetProfileDialog({
     setForm((f) => ({ ...f, [k]: v }));
 
   // --- Combined-bag optimization ---
-  // When all dogs are entered (>=2), compute the combined weight and
-  // recommend the largest bag that fits them all more economically than
-  // feeding each dog from its own individually-sized bag.
-  const combinedOffer = (() => {
-    if (dogs.length < 2) return null;
-    const totalWeightLbs = dogs.reduce(
-      (sum, d) => sum + (parseFloat(d.weight) || 0),
-      0,
-    );
-    if (totalWeightLbs <= 0) return null;
-    const recSize = recommendSize(totalWeightLbs);
-    if (!recSize) return null;
-    // Find the recommended size row in availableSizes; fall back to the
-    // largest available size.
-    const sizeRow =
-      availableSizes.find((s) => s.label === recSize) ??
-      [...availableSizes].sort(
-        (a, b) => (b.bagWeightLbs || 0) - (a.bagWeightLbs || 0),
-      )[0];
-    if (!sizeRow) return null;
-
-    // Per-dog cost (sum of individual costs) — already computed in dogs.
-    const perDogDaily = totalDaily;
-
-    // Combined cost: feed all dogs from the one recommended larger bag.
-    // Total daily calories across all dogs, divided by the larger bag's
-    // kcal/cup and priced at the larger bag's per-serving cost.
-    let combinedDaily = 0;
-    let combinedTotalDailyServings = 0;
-    const bagKcalCup = sizeRow.kcalCup || premiumKcalCup;
-    const bagWeightLbs = sizeRow.bagWeightLbs || premiumBagWeightLbs;
-
-    for (const d of dogs) {
-      const res = calculateDailyCost(
-        d.weight,
-        d.activityLevel,
-        bagKcalCup,
-        bagWeightLbs,
-        sizeRow.bagPrice || premiumBagPrice,
-        premiumSystemPrice,
-        sizeRow.label,
-        supplementContainers,
-        productId,
-      );
-      // Respect each dog's saved supplement toggle in the combined offer too.
-      combinedDaily += res
-        ? d.showSupplement
-          ? res.dailyCost
-          : res.foodDailyCost
-        : 0;
-
-      if (res && bagKcalCup > 0) {
-        combinedTotalDailyServings += res.dailyCalories / bagKcalCup;
-      }
-    }
-
-    const totalServingsInBag = (bagWeightLbs || 0) * CUPS_PER_LB;
-    const autoshipDays =
-      combinedTotalDailyServings > 0
-        ? Math.round(totalServingsInBag / combinedTotalDailyServings)
-        : 0;
-
-    const savingsDaily = perDogDaily - combinedDaily;
-    const savingsMonthly = savingsDaily * 30;
-    const perDogMonthly = totalMonthly;
-    const combinedMonthly = combinedDaily * 30;
-
-    return {
-      sizeLabel: sizeRow.label,
-      bagWeight: sizeRow.bagWeightLbs,
-      totalWeightLbs,
-      perDogDaily,
-      perDogMonthly,
-      combinedDaily,
-      combinedMonthly,
-      savingsDaily,
-      savingsMonthly,
-      autoshipDays,
-      isCheaper: combinedDaily < perDogDaily,
-    };
-  })();
+  const combinedOffer = useCombinedOffer(dogs, sheet);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -239,7 +146,7 @@ export function PetProfileDialog({
             feeding cost.
           </p>
 
-          {/* Add form — only shown when editing or when weight & activity are entered in the calculator */}
+          {/* Add form — only shown when weight & activity are entered in the calculator */}
           {showAddForm && (
             <div className="space-y-3 rounded-lg border border-border/60 p-4">
               <div className="space-y-1">
@@ -316,8 +223,7 @@ export function PetProfileDialog({
                 <PetFeedingDogCard
                   key={d.id}
                   dog={d}
-                  availableSizes={availableSizes}
-                  premiumBagWeightLbs={premiumBagWeightLbs}
+                  sheet={sheet}
                   updateDog={updateDog}
                   deleteDog={deleteDog}
                 />
@@ -406,11 +312,11 @@ export function PetProfileDialog({
         </div>
 
         {showAddForm && (
-          <SheetFooter className="mt-4 flex-wrap gap-2">
+          <div className="mt-4 flex gap-2">
             <Button onClick={save} className="gap-1.5">
               <Plus className="h-4 w-4" /> Save & Add Another
             </Button>
-          </SheetFooter>
+          </div>
         )}
 
         <div className="mt-4 flex gap-2 border-t border-border/40 pt-4">
@@ -433,4 +339,116 @@ export function PetProfileDialog({
       </SheetContent>
     </Sheet>
   );
+}
+
+// --- Combined-bag optimization hook ---
+// Resolves the combined-weight bag using sheet data + per-dog supplement
+// toggles. Moved out of the component body so it stays a pure memo.
+function useCombinedOffer(
+  dogs: {
+    weight: string;
+    activityLevel: string;
+    size: string;
+    systemGroup: string;
+    showSupplement: boolean;
+  }[],
+  sheet: SheetData,
+) {
+  return useMemo(() => {
+    if (dogs.length < 2) return null;
+    const totalWeightLbs = dogs.reduce(
+      (sum, d) => sum + (parseFloat(d.weight) || 0),
+      0,
+    );
+    if (totalWeightLbs <= 0) return null;
+
+    // Use the all_life_stage system's sizes for the combined bag
+    const allSizes = sheet.getSizes("all_life_stage");
+    const allSupplements = sheet.getSupplementContainers("all_life_stage");
+    const systemPrice = sheet.getProductPrice("all_life_stage");
+    const premiumSystemPrice = systemPrice ? systemPrice.wholesalePrice : 0;
+
+    // Recommend the largest size that fits all dogs
+    const sizeRow = [...allSizes].sort(
+      (a, b) => (b.bagWeightLbs || 0) - (a.bagWeightLbs || 0),
+    )[0];
+    if (!sizeRow) return null;
+
+    const perDogDaily = dogs.reduce((sum, d) => {
+      const dSizes = sheet.getSizes(d.systemGroup);
+      const dSupps = sheet.getSupplementContainers(d.systemGroup);
+      const dPrice = sheet.getProductPrice(d.systemGroup);
+      const dSysPrice = dPrice ? dPrice.wholesalePrice : 0;
+      const sizeRow2 = dSizes.find((s) => s.label === d.size);
+      const kcalCup = sizeRow2?.kcalCup || 458;
+      const bagWeight = sizeRow2?.bagWeightLbs || 8;
+      const bagPrice = sizeRow2?.bagPrice || 26.25;
+      const res = calculateDailyCost(
+        d.weight,
+        d.activityLevel,
+        kcalCup,
+        bagWeight,
+        bagPrice,
+        dSysPrice,
+        d.size,
+        dSupps,
+        1,
+      );
+      return (
+        sum + (res ? (d.showSupplement ? res.dailyCost : res.foodDailyCost) : 0)
+      );
+    }, 0);
+
+    const bagKcalCup = sizeRow.kcalCup || 458;
+    const bagWeightLbs = sizeRow.bagWeightLbs || 8;
+    let combinedDaily = 0;
+    let combinedTotalDailyServings = 0;
+
+    for (const d of dogs) {
+      const res = calculateDailyCost(
+        d.weight,
+        d.activityLevel,
+        bagKcalCup,
+        bagWeightLbs,
+        sizeRow.bagPrice || 26.25,
+        premiumSystemPrice,
+        sizeRow.label,
+        allSupplements,
+        1,
+      );
+      combinedDaily += res
+        ? d.showSupplement
+          ? res.dailyCost
+          : res.foodDailyCost
+        : 0;
+      if (res && bagKcalCup > 0) {
+        combinedTotalDailyServings += res.dailyCalories / bagKcalCup;
+      }
+    }
+
+    const totalServingsInBag = (bagWeightLbs || 0) * 4;
+    const autoshipDays =
+      combinedTotalDailyServings > 0
+        ? Math.round(totalServingsInBag / combinedTotalDailyServings)
+        : 0;
+
+    const savingsDaily = perDogDaily - combinedDaily;
+    const savingsMonthly = savingsDaily * 30;
+    const perDogMonthly = perDogDaily * 30;
+    const combinedMonthly = combinedDaily * 30;
+
+    return {
+      sizeLabel: sizeRow.label,
+      bagWeight: sizeRow.bagWeightLbs,
+      totalWeightLbs,
+      perDogDaily,
+      perDogMonthly,
+      combinedDaily,
+      combinedMonthly,
+      savingsDaily,
+      savingsMonthly,
+      autoshipDays,
+      isCheaper: combinedDaily < perDogDaily,
+    };
+  }, [dogs, sheet]);
 }

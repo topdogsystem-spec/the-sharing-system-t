@@ -1,23 +1,44 @@
-// Calculator page: loads product + competitor reference data from Cloud via the
-// two hooks, then renders the calculator and the pet-profile sheet.
+// Calculator page: loads product + competitor reference data from Cloud via
+// the two hooks, renders a system carousel above the calculator, and swaps
+// the calculator's product data (sizes, supplement containers, kcal/cup,
+// system price) as the carousel advances through the six nutritional systems.
+// The PetProfileDialog supports per-dog food systems so each saved dog can
+// be on a different system.
 
+import { useEffect, useState } from "react";
 import { useSheetData } from "@/hooks/useSheetData";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
 import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
 import { PetProfileDialog } from "@/components/PetProfileDialog";
+import { SystemCarousel } from "@/components/SystemCarousel";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Loader2 } from "lucide-react";
-
-const PRODUCT_GROUP = "all_life_stage";
-const PRODUCT_NAME = "All Life Stage Dog Food";
+import { NUTRITIONAL_SYSTEMS } from "@/lib/nutritional-systems";
 
 export function CalculatorPage() {
   const sheet = useSheetData();
   const competitors = useCompetitorData();
 
-  const availableSizes = sheet.getSizes(PRODUCT_GROUP);
-  const supplementContainers = sheet.getSupplementContainers(PRODUCT_GROUP);
-  const productPrice = sheet.getProductPrice(PRODUCT_GROUP);
+  const [systemIndex, setSystemIndex] = useState(0);
+  const active = NUTRITIONAL_SYSTEMS[systemIndex];
+
+  // When a shared calculator URL carries a system group, the calculator
+  // dispatches this event so the carousel + data swap to that system.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handler = (e: Event) => {
+      const group = (e as CustomEvent).detail as string | null;
+      if (!group) return;
+      const idx = NUTRITIONAL_SYSTEMS.findIndex((s) => s.group === group);
+      if (idx >= 0) setSystemIndex(idx);
+    };
+    window.addEventListener("calculator-set-system", handler);
+    return () => window.removeEventListener("calculator-set-system", handler);
+  }, []);
+
+  const availableSizes = sheet.getSizes(active.group);
+  const supplementContainers = sheet.getSupplementContainers(active.group);
+  const productPrice = sheet.getProductPrice(active.group);
 
   const loading = sheet.loading || competitors.loading;
 
@@ -33,26 +54,31 @@ export function CalculatorPage() {
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : (
+          <div className="mb-6">
+            <SystemCarousel
+              activeIndex={systemIndex}
+              onSelect={setSystemIndex}
+            />
+          </div>
+        )}
+        {loading ? null : (
           <DogFoodAdvisorCalculator
-            productName={PRODUCT_NAME}
+            productName={active.name}
+            systemGroup={active.group}
             availableSizes={availableSizes}
             supplementContainers={supplementContainers}
+            premiumKcalCup={active.kcalCup}
+            premiumBagWeightLbs={active.bagWeightLbs}
+            premiumBagPrice={active.bagPrice}
             premiumSystemPrice={productPrice ? productPrice.wholesalePrice : 0}
+            productId={active.productId}
             selectedSize="Small"
             competitorBrands={competitors.data}
             buyNowUrl="#"
           />
         )}
+        <PetProfileDialog sheet={sheet} />
       </main>
-      <PetProfileDialog
-        availableSizes={availableSizes}
-        supplementContainers={supplementContainers}
-        premiumKcalCup={458}
-        premiumBagWeightLbs={8}
-        premiumBagPrice={26.25}
-        premiumSystemPrice={productPrice ? productPrice.wholesalePrice : 0}
-        productId={1}
-      />
     </div>
   );
 }

@@ -1,8 +1,9 @@
 // Multi-dog feeding list persisted to localStorage. Each entry stores the
 // manual pet fields (name, breed, age, sex) plus a snapshot of the calculator
-// inputs at save time (weight, activityLevel, size) and the computed daily
-// feeding cost. The hook recomputes each dog's cost from its stored inputs
-// and the current product data, and exposes combined daily/monthly totals.
+// inputs at save time (weight, activityLevel, size, systemGroup, productId)
+// and the computed daily feeding cost. Each dog can be on a different
+// nutritional system — the hook resolves that dog's sizes, supplement
+// containers, kcal/cup, and bag price from the sheet data.
 //
 // Per the chosen design: each dog keeps its OWN manual size selection
 // (captured at save), so individual costs use each dog's own size. The
@@ -14,6 +15,10 @@ import {
   type SizeOption,
   type SupplementContainer,
 } from "@/lib/calculator-math";
+import {
+  getSystemByGroup,
+  type NutritionalSystem,
+} from "@/lib/nutritional-systems";
 
 export type FeedingDog = {
   id: string;
@@ -25,6 +30,10 @@ export type FeedingDog = {
   weight: string;
   activityLevel: string;
   size: string;
+  // Which nutritional system this dog is on. Each dog can be on a different
+  // system — the owner picks one food for one dog and another for another.
+  systemGroup: string;
+  productId?: number;
   // Whether the supplement was included when this dog was saved. The
   // recomputed cost reflects this: food + supplement when true, food only
   // when false (supplement can never be selected by itself).
@@ -56,23 +65,18 @@ function saveDogs(dogs: FeedingDog[]) {
 }
 
 export type UseFeedingListArgs = {
-  availableSizes: SizeOption[];
-  supplementContainers: SupplementContainer[];
-  premiumKcalCup: number;
-  premiumBagWeightLbs: number;
-  premiumBagPrice: number;
-  premiumSystemPrice: number;
-  productId?: number;
+  // A function that resolves sheet data for a given product_group. Passed
+  // from the page so the hook can look up per-dog system data without needing
+  // the sheet hook itself.
+  resolveSizes: (group: string) => SizeOption[];
+  resolveSupplements: (group: string) => SupplementContainer[];
+  resolveSystemPrice: (group: string) => number;
 };
 
 export function useFeedingList({
-  availableSizes,
-  supplementContainers,
-  premiumKcalCup,
-  premiumBagWeightLbs,
-  premiumBagPrice,
-  premiumSystemPrice,
-  productId,
+  resolveSizes,
+  resolveSupplements,
+  resolveSystemPrice,
 }: UseFeedingListArgs) {
   const [dogs, setDogs] = useState<FeedingDog[]>([]);
 
@@ -111,23 +115,28 @@ export function useFeedingList({
     saveDogs([]);
   }, []);
 
-  // Recompute each dog's cost from its stored inputs + current product data.
+  // Recompute each dog's cost from its stored inputs + its own system's data.
   const dogsWithCost = useMemo<FeedingDogWithCost[]>(() => {
     return dogs.map((d) => {
-      const sizeRow = availableSizes.find((s) => s.label === d.size);
-      const kcalCup = sizeRow?.kcalCup || premiumKcalCup;
-      const bagWeight = sizeRow?.bagWeightLbs || premiumBagWeightLbs;
-      const bagPrice = sizeRow?.bagPrice || premiumBagPrice;
+      const sys = getSystemByGroup(d.systemGroup);
+      const sizes = resolveSizes(d.systemGroup);
+      const supplements = resolveSupplements(d.systemGroup);
+      const systemPrice = resolveSystemPrice(d.systemGroup);
+
+      const sizeRow = sizes.find((s) => s.label === d.size);
+      const kcalCup = sizeRow?.kcalCup || sys?.kcalCup || 458;
+      const bagWeight = sizeRow?.bagWeightLbs || sys?.bagWeightLbs || 8;
+      const bagPrice = sizeRow?.bagPrice || sys?.bagPrice || 26.25;
       const res = calculateDailyCost(
         d.weight,
         d.activityLevel,
         kcalCup,
         bagWeight,
         bagPrice,
-        premiumSystemPrice,
+        systemPrice,
         d.size,
-        supplementContainers,
-        productId,
+        supplements,
+        d.productId ?? sys?.productId,
       );
       // Reflect this dog's saved supplement toggle: food + supplement when
       // true, food only when false (supplement can never stand alone).
@@ -138,16 +147,7 @@ export function useFeedingList({
         : 0;
       return { ...d, dailyCost, monthlyCost: dailyCost * 30 };
     });
-  }, [
-    dogs,
-    availableSizes,
-    supplementContainers,
-    premiumKcalCup,
-    premiumBagWeightLbs,
-    premiumBagPrice,
-    premiumSystemPrice,
-    productId,
-  ]);
+  }, [dogs, resolveSizes, resolveSupplements, resolveSystemPrice]);
 
   const totalDaily = useMemo(
     () => dogsWithCost.reduce((sum, d) => sum + d.dailyCost, 0),

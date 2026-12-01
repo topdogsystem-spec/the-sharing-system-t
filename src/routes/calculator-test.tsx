@@ -10,12 +10,11 @@ import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/SiteHeader";
 import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
 import { PetProfileDialog } from "@/components/PetProfileDialog";
+import { SystemCarousel } from "@/components/SystemCarousel";
 import { useSheetData } from "@/hooks/useSheetData";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-
-const PRODUCT_GROUP = "all_life_stage";
-const PRODUCT_NAME = "All Life Stage Dog Food Nutritional System";
+import { NUTRITIONAL_SYSTEMS } from "@/lib/nutritional-systems";
 
 export const Route = createFileRoute("/calculator-test")({
   head: () => ({
@@ -38,9 +37,26 @@ function CalculatorTestPage() {
   const competitors = useCompetitorData();
   const { isAdmin, loaded } = useIsAdmin();
 
-  const availableSizes = sheet.getSizes(PRODUCT_GROUP);
-  const supplementContainers = sheet.getSupplementContainers(PRODUCT_GROUP);
-  const productPrice = sheet.getProductPrice(PRODUCT_GROUP);
+  const [systemIndex, setSystemIndex] = useState(0);
+  const active = NUTRITIONAL_SYSTEMS[systemIndex];
+
+  // When a shared calculator URL carries a system group, the calculator
+  // dispatches this event so the carousel + data swap to that system.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handler = (e: Event) => {
+      const group = (e as CustomEvent).detail as string | null;
+      if (!group) return;
+      const idx = NUTRITIONAL_SYSTEMS.findIndex((s) => s.group === group);
+      if (idx >= 0) setSystemIndex(idx);
+    };
+    window.addEventListener("calculator-set-system", handler);
+    return () => window.removeEventListener("calculator-set-system", handler);
+  }, []);
+
+  const availableSizes = sheet.getSizes(active.group);
+  const supplementContainers = sheet.getSupplementContainers(active.group);
+  const productPrice = sheet.getProductPrice(active.group);
 
   const loading = sheet.loading || competitors.loading || !loaded;
 
@@ -80,26 +96,33 @@ function CalculatorTestPage() {
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : (
-          <DogFoodAdvisorCalculator
-            productName={PRODUCT_NAME}
-            availableSizes={availableSizes}
-            supplementContainers={supplementContainers}
-            premiumSystemPrice={productPrice ? productPrice.wholesalePrice : 0}
-            selectedSize="Small"
-            competitorBrands={competitors.data}
-            buyNowUrl="#"
-          />
+          <>
+            <div className="mb-6">
+              <SystemCarousel
+                activeIndex={systemIndex}
+                onSelect={setSystemIndex}
+              />
+            </div>
+            <DogFoodAdvisorCalculator
+              productName={active.name}
+              systemGroup={active.group}
+              availableSizes={availableSizes}
+              supplementContainers={supplementContainers}
+              premiumKcalCup={active.kcalCup}
+              premiumBagWeightLbs={active.bagWeightLbs}
+              premiumBagPrice={active.bagPrice}
+              premiumSystemPrice={
+                productPrice ? productPrice.wholesalePrice : 0
+              }
+              productId={active.productId}
+              selectedSize="Small"
+              competitorBrands={competitors.data}
+              buyNowUrl="#"
+            />
+          </>
         )}
+        <PetProfileDialog sheet={sheet} />
       </main>
-      <PetProfileDialog
-        availableSizes={availableSizes}
-        supplementContainers={supplementContainers}
-        premiumKcalCup={458}
-        premiumBagWeightLbs={8}
-        premiumBagPrice={26.25}
-        premiumSystemPrice={productPrice ? productPrice.wholesalePrice : 0}
-        productId={1}
-      />
     </div>
   );
 }

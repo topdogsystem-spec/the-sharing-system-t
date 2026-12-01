@@ -30,7 +30,7 @@ import { CalculatorPrintSheet } from "@/components/CalculatorPrintSheet";
 export type DogFoodAdvisorCalculatorProps = {
   productImage?: string;
   productName?: string;
-  supplementLookupKey?: string;
+  systemGroup?: string;
   availableSizes?: SizeOption[];
   supplementContainers?: SupplementContainer[];
   premiumKcalCup?: number;
@@ -64,7 +64,7 @@ const fmt = (n: number, d = 2) =>
 export function DogFoodAdvisorCalculator({
   productImage,
   productName = "All Life Stage Dog Food",
-  supplementLookupKey,
+  systemGroup,
   availableSizes = [],
   supplementContainers = [],
   premiumKcalCup = 458,
@@ -174,6 +174,7 @@ export function DogFoodAdvisorCalculator({
     const cc = params.get("cc");
     const cp = params.get("cp");
     const cw = params.get("cw");
+    const sg = params.get("sg");
     if (w) setWeight(w);
     if (a) setActivityLevel(a);
     if (s) setSelectedSize(s);
@@ -182,6 +183,12 @@ export function DogFoodAdvisorCalculator({
     if (cc) setCompareCalories(cc);
     if (cp) setComparePrice(cp);
     if (cw) setCompareBagWeight(cw);
+    if (sg) {
+      // Notify the page to switch the active carousel system.
+      window.dispatchEvent(
+        new CustomEvent("calculator-set-system", { detail: sg }),
+      );
+    }
     if (w || a || s || cb) {
       params.delete("w");
       params.delete("a");
@@ -191,6 +198,7 @@ export function DogFoodAdvisorCalculator({
       params.delete("cc");
       params.delete("cp");
       params.delete("cw");
+      params.delete("sg");
       params.delete("p");
       params.delete("picks");
       const qs = params.toString();
@@ -360,6 +368,8 @@ export function DogFoodAdvisorCalculator({
       activityLevel,
       size: selectedSize,
       nutritionalSystem: productName,
+      systemGroup,
+      productId,
       dailyCost: displayDailyCost,
       dailyCups,
       autoshipDays,
@@ -373,6 +383,7 @@ export function DogFoodAdvisorCalculator({
     if (weight) params.set("w", weight);
     if (activityLevel) params.set("a", activityLevel);
     if (selectedSize) params.set("s", selectedSize);
+    if (systemGroup) params.set("sg", systemGroup);
     if (compareBrand) params.set("cb", compareBrand);
     if (compareOwner) params.set("co", compareOwner);
     if (compareCalories) params.set("cc", compareCalories);
@@ -384,6 +395,7 @@ export function DogFoodAdvisorCalculator({
     weight,
     activityLevel,
     selectedSize,
+    systemGroup,
     compareBrand,
     compareOwner,
     compareCalories,

@@ -1,9 +1,11 @@
 // A single saved-dog card for the multi-dog feeding slide-out. It shows the
 // dog's identity, individual feeding cost, and chosen system description.
-// The Edit button expands an inline form (right inside this card) so the
-// owner can update the dog — including weight, activity level, size, and
-// supplement toggle — without leaving the slide-out. The Save button sits
-// at the bottom of that expanded form, next to the fields being edited.
+// Each dog can be on a different nutritional system — the card resolves
+// that dog's sizes from the sheet data. The Edit button expands an inline
+// form (right inside this card) so the owner can update the dog — including
+// weight, activity level, size, system, and supplement toggle — without
+// leaving the slide-out. The Save button sits at the bottom of that expanded
+// form, next to the fields being edited.
 
 import { useState } from "react";
 import { toast } from "sonner";
@@ -35,7 +37,12 @@ import {
   type FeedingDog,
   type FeedingDogWithCost,
 } from "@/hooks/useFeedingList";
-import { ACTIVITY_LABELS, type SizeOption } from "@/lib/calculator-math";
+import { ACTIVITY_LABELS } from "@/lib/calculator-math";
+import type { SheetData } from "@/hooks/useSheetData";
+import {
+  NUTRITIONAL_SYSTEMS,
+  getSystemByGroup,
+} from "@/lib/nutritional-systems";
 import { DOG_BREEDS } from "@/lib/dog-breeds";
 
 const fmt = (n: number, d = 2) =>
@@ -48,16 +55,14 @@ type EditForm = Omit<FeedingDog, "id">;
 
 export type PetFeedingDogCardProps = {
   dog: FeedingDogWithCost;
-  availableSizes: SizeOption[];
-  premiumBagWeightLbs: number;
+  sheet: SheetData;
   updateDog: ReturnType<typeof useFeedingList>["updateDog"];
   deleteDog: ReturnType<typeof useFeedingList>["deleteDog"];
 };
 
 export function PetFeedingDogCard({
   dog,
-  availableSizes,
-  premiumBagWeightLbs,
+  sheet,
   updateDog,
   deleteDog,
 }: PetFeedingDogCardProps) {
@@ -70,6 +75,8 @@ export function PetFeedingDogCard({
     weight: dog.weight,
     activityLevel: dog.activityLevel,
     size: dog.size,
+    systemGroup: dog.systemGroup,
+    productId: dog.productId,
     showSupplement: dog.showSupplement,
   });
 
@@ -104,8 +111,11 @@ export function PetFeedingDogCard({
     setEditing(false);
   }
 
+  // Resolve this dog's own system sizes for the edit form.
+  const availableSizes = sheet.getSizes(dog.systemGroup);
+  const sys = getSystemByGroup(dog.systemGroup);
   const sizeRow = availableSizes.find((s) => s.label === dog.size);
-  const bagWeight = sizeRow?.bagWeightLbs || premiumBagWeightLbs;
+  const bagWeight = sizeRow?.bagWeightLbs ?? sys?.bagWeightLbs ?? 8;
   const count = dog.size.toLowerCase().includes("small")
     ? 45
     : dog.size.toLowerCase().includes("xl")
@@ -114,6 +124,9 @@ export function PetFeedingDogCard({
   const systemDesc = dog.showSupplement
     ? `${bagWeight || "—"}LB BAG & ${count}CT SUPPLEMENT`
     : `${bagWeight || "—"}LB BAG`;
+
+  // When the system changes in the edit form, load that system's sizes.
+  const formSizes = sheet.getSizes(form.systemGroup);
 
   return (
     <div className="rounded-lg border border-border/60 p-3">
@@ -127,7 +140,7 @@ export function PetFeedingDogCard({
             ${fmt(dog.dailyCost)}/day · ${fmt(dog.monthlyCost)}/mo
           </p>
           <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            {systemDesc}
+            {sys?.shortName ?? "—"} · {systemDesc}
           </p>
         </div>
         <div className="flex shrink-0 gap-1">
@@ -254,13 +267,40 @@ export function PetFeedingDogCard({
             </div>
           </div>
           <div className="space-y-1">
+            <Label className="text-xs">Nutritional System</Label>
+            <Select
+              value={form.systemGroup}
+              onValueChange={(v) => {
+                set("systemGroup", v);
+                const ns = NUTRITIONAL_SYSTEMS.find((s) => s.group === v);
+                if (ns) set("productId", ns.productId);
+                // Reset size if the new system doesn't have it
+                const nsSizes = sheet.getSizes(v);
+                if (!nsSizes.some((s) => s.label === form.size)) {
+                  set("size", nsSizes[0]?.label ?? "");
+                }
+              }}
+            >
+              <SelectTrigger className="h-9">
+                <SelectValue placeholder="Select system" />
+              </SelectTrigger>
+              <SelectContent>
+                {NUTRITIONAL_SYSTEMS.map((s) => (
+                  <SelectItem key={s.group} value={s.group}>
+                    {s.shortName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
             <Label className="text-xs">Size System</Label>
             <RadioGroup
               value={form.size}
               onValueChange={(v) => set("size", v)}
               className="flex flex-wrap gap-3 pt-1.5"
             >
-              {availableSizes.map((s) => (
+              {formSizes.map((s) => (
                 <div key={s.label} className="flex items-center gap-2">
                   <RadioGroupItem
                     value={s.label}
