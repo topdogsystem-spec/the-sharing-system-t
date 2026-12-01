@@ -44,7 +44,15 @@ export function CalculatorPage() {
           />
         )}
       </main>
-      <PetProfileDialog />
+      <PetProfileDialog
+        availableSizes={availableSizes}
+        supplementContainers={supplementContainers}
+        premiumKcalCup={458}
+        premiumBagWeightLbs={8}
+        premiumBagPrice={26.25}
+        premiumSystemPrice={productPrice ? productPrice.wholesalePrice : 0}
+        productId={1}
+      />
     </div>
   );
 }

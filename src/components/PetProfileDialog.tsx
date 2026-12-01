@@ -1,9 +1,15 @@
-// Right-side Sheet for managing pet profiles. List + edit form, with
-// shareable link generation. Listens for the `open-pet-profile` window event.
+// "Add a Pet" slide-over for the multi-dog feeding calculator.
+// Listens for the `open-pet-profile` window event, which carries the
+// calculator's current state (weight, activityLevel, size, dailyCost) as
+// `event.detail`. The slide-over shows the list of saved dogs with each dog's
+// individual daily + monthly feeding cost and a combined total, plus a form
+// reduced to Pet's Name, Breed, Age, Sex (weight/activity/size come from the
+// calculator snapshot). Saving a dog returns the user to the calculator to
+// add the next one.
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Pencil, Trash2, Plus, Copy } from "lucide-react";
+import { Trash2, Plus, Dog } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -16,14 +22,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -34,74 +32,98 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { usePetProfiles, type PetProfile } from "@/hooks/usePetProfiles";
-import { ACTIVITY_LABELS } from "@/lib/calculator-math";
+import { useFeedingList, type FeedingDog } from "@/hooks/useFeedingList";
+import {
+  type SizeOption,
+  type SupplementContainer,
+} from "@/lib/calculator-math";
 
-const EMPTY: Omit<PetProfile, "id"> = {
-  parentName: "",
-  email: "",
-  petName: "",
-  species: "Dog",
-  breed: "",
-  sex: "Male",
-  weight: "",
-  age: "",
-  activityLevel: "typical",
-  currentFood: "",
-  notes: "",
+const fmt = (n: number, d = 2) =>
+  n.toLocaleString("en-US", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+
+type CalcSnapshot = {
+  weight: string;
+  activityLevel: string;
+  size: string;
+  dailyCost?: number;
 };
 
-export function PetProfileDialog() {
-  const { profiles, addProfile, updateProfile, deleteProfile } =
-    usePetProfiles();
+const EMPTY: Omit<FeedingDog, "id"> = {
+  petName: "",
+  breed: "",
+  age: "",
+  sex: "Male",
+  weight: "",
+  activityLevel: "",
+  size: "",
+};
+
+export type PetProfileDialogProps = {
+  availableSizes: SizeOption[];
+  supplementContainers: SupplementContainer[];
+  premiumKcalCup: number;
+  premiumBagWeightLbs: number;
+  premiumBagPrice: number;
+  premiumSystemPrice: number;
+  productId?: number;
+};
+
+export function PetProfileDialog({
+  availableSizes,
+  supplementContainers,
+  premiumKcalCup,
+  premiumBagWeightLbs,
+  premiumBagPrice,
+  premiumSystemPrice,
+  productId,
+}: PetProfileDialogProps) {
+  const { dogs, addDog, deleteDog, totalDaily, totalMonthly } = useFeedingList({
+    availableSizes,
+    supplementContainers,
+    premiumKcalCup,
+    premiumBagWeightLbs,
+    premiumBagPrice,
+    premiumSystemPrice,
+    productId,
+  });
+
   const [open, setOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<Omit<PetProfile, "id">>(EMPTY);
+  const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
+  const [form, setForm] = useState<Omit<FeedingDog, "id">>(EMPTY);
 
   useEffect(() => {
-    const handler = () => setOpen(true);
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail as CalcSnapshot | null;
+      setSnapshot(detail ?? null);
+      setForm(EMPTY);
+      setOpen(true);
+    };
     window.addEventListener("open-pet-profile", handler);
     return () => window.removeEventListener("open-pet-profile", handler);
   }, []);
-
-  function startNew() {
-    setEditingId(null);
-    setForm(EMPTY);
-  }
-
-  function startEdit(p: PetProfile) {
-    setEditingId(p.id);
-    const { id: _id, ...rest } = p;
-    setForm(rest);
-  }
 
   function save() {
     if (!form.petName.trim()) {
       toast.error("Pet name is required.");
       return;
     }
-    if (editingId) {
-      updateProfile(editingId, form);
-      toast.success("Pet profile updated.");
-    } else {
-      addProfile(form);
-      toast.success("Pet profile saved.");
-    }
-    setEditingId(null);
-    setForm(EMPTY);
-  }
-
-  function copyShareLink() {
-    if (profiles.length === 0) {
-      toast.error("No profiles to share yet.");
+    if (!snapshot || !snapshot.weight || !snapshot.activityLevel) {
+      toast.error("Enter your dog's weight and activity level first.");
       return;
     }
-    const encoded = btoa(JSON.stringify(profiles));
-    const url = `${window.location.origin}${window.location.pathname}?profiles=${encoded}`;
-    navigator.clipboard.writeText(url).then(
-      () => toast.success("Profiles link copied to clipboard."),
-      () => toast.error("Could not copy link."),
-    );
+    addDog({
+      ...form,
+      weight: snapshot.weight,
+      activityLevel: snapshot.activityLevel,
+      size: snapshot.size,
+    });
+    toast.success(`${form.petName} added.`);
+    setForm(EMPTY);
+    // Return to the calculator to add the next dog.
+    setOpen(false);
   }
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
@@ -109,133 +131,124 @@ export function PetProfileDialog() {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Pet Profiles</SheetTitle>
+          <SheetTitle className="flex items-center gap-2">
+            <Dog className="h-5 w-5" /> Add a Pet
+          </SheetTitle>
         </SheetHeader>
 
         <div className="mt-4 space-y-4">
-          {/* Profile list */}
-          {profiles.length > 0 && (
+          {/* Saved dogs list with individual + total costs */}
+          {dogs.length > 0 && (
             <div className="space-y-2">
-              {profiles.map((p) => (
+              {dogs.map((d) => (
                 <div
-                  key={p.id}
+                  key={d.id}
                   className="rounded-lg border border-border/60 p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold">{p.petName}</p>
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{d.petName}</p>
                       <p className="text-xs text-muted-foreground">
-                        {p.species} · {p.breed} · {p.weight} lbs
+                        {d.breed || "—"} · {d.age || "—"} yrs · {d.sex} ·{" "}
+                        {d.weight} lbs · {d.size}
                       </p>
-                      {p.dailyCost != null && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Daily cost: ${p.dailyCost?.toFixed(2)} ·{" "}
-                          {p.dailyCups?.toFixed(1)} cups · Autoship{" "}
-                          {p.autoshipDays}d
-                        </p>
-                      )}
+                      <p className="mt-1 text-sm font-semibold text-primary">
+                        ${fmt(d.dailyCost)}/day · ${fmt(d.monthlyCost)}/mo
+                      </p>
                     </div>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => startEdit(p)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>
-                              Delete {p.petName}?
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This cannot be undone.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => {
-                                deleteProfile(p.id);
-                                toast.success("Profile deleted.");
-                              }}
-                            >
-                              Delete
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="shrink-0"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            Remove {d.petName}?
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will remove {d.petName} from the feeding list.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => {
+                              deleteDog(d.id);
+                              toast.success(`${d.petName} removed.`);
+                            }}
+                          >
+                            Remove
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
                 </div>
               ))}
+
+              {/* Combined totals */}
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Total Feeding Cost — All Dogs
+                </p>
+                <div className="mt-1 flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Daily</span>
+                  <span className="font-heading text-xl font-bold text-primary">
+                    ${fmt(totalDaily)}
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Monthly</span>
+                  <span className="font-heading text-xl font-bold text-primary">
+                    ${fmt(totalMonthly)}
+                  </span>
+                </div>
+              </div>
             </div>
           )}
 
-          {/* Edit / add form */}
+          {/* Add form — reduced fields. Weight/activity/size come from the
+              calculator snapshot captured when the dialog opened. */}
           <div className="space-y-3 rounded-lg border border-border/60 p-4">
-            <p className="text-sm font-semibold">
-              {editingId ? "Edit Pet" : "Add Pet"}
-            </p>
+            <p className="text-sm font-semibold">Add Another Pet</p>
+            {snapshot && (
+              <p className="text-xs text-muted-foreground">
+                Using calculator: {snapshot.weight} lbs · {snapshot.size} size
+              </p>
+            )}
+            <div className="space-y-1">
+              <Label>Pet's Name</Label>
+              <Input
+                value={form.petName}
+                onChange={(e) => set("petName", e.target.value)}
+                placeholder="e.g. Buddy"
+              />
+            </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Your Name</Label>
-                <Input
-                  value={form.parentName}
-                  onChange={(e) => set("parentName", e.target.value)}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => set("email", e.target.value)}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Pet's Name</Label>
-                <Input
-                  value={form.petName}
-                  onChange={(e) => set("petName", e.target.value)}
-                />
-              </div>
               <div className="space-y-1">
                 <Label>Breed</Label>
                 <Input
                   value={form.breed}
                   onChange={(e) => set("breed", e.target.value)}
+                  placeholder="e.g. Lab"
                 />
               </div>
-            </div>
-            <div className="space-y-1">
-              <Label>Species</Label>
-              <RadioGroup
-                value={form.species}
-                onValueChange={(v) => set("species", v as "Dog" | "Cat")}
-                className="flex gap-4"
-              >
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="Dog" id="sp-dog" />
-                  <Label htmlFor="sp-dog" className="font-normal">
-                    Dog
-                  </Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="Cat" id="sp-cat" />
-                  <Label htmlFor="sp-cat" className="font-normal">
-                    Cat
-                  </Label>
-                </div>
-              </RadioGroup>
+              <div className="space-y-1">
+                <Label>Age (years)</Label>
+                <Input
+                  value={form.age}
+                  onChange={(e) => set("age", e.target.value)}
+                  placeholder="e.g. 3"
+                />
+              </div>
             </div>
             <div className="space-y-1">
               <Label>Sex</Label>
@@ -245,85 +258,25 @@ export function PetProfileDialog() {
                 className="flex gap-4"
               >
                 <div className="flex items-center gap-2">
-                  <RadioGroupItem value="Male" id="sx-m" />
-                  <Label htmlFor="sx-m" className="font-normal">
+                  <RadioGroupItem value="Male" id="fd-sex-m" />
+                  <Label htmlFor="fd-sex-m" className="font-normal">
                     Male
                   </Label>
                 </div>
                 <div className="flex items-center gap-2">
-                  <RadioGroupItem value="Female" id="sx-f" />
-                  <Label htmlFor="sx-f" className="font-normal">
+                  <RadioGroupItem value="Female" id="fd-sex-f" />
+                  <Label htmlFor="fd-sex-f" className="font-normal">
                     Female
                   </Label>
                 </div>
               </RadioGroup>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Weight (lbs)</Label>
-                <Input
-                  type="number"
-                  value={form.weight}
-                  onChange={(e) => set("weight", e.target.value)}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Age (years)</Label>
-                <Input
-                  value={form.age}
-                  onChange={(e) => set("age", e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label>Activity Level</Label>
-              <Select
-                value={form.activityLevel}
-                onValueChange={(v) => set("activityLevel", v)}
-              >
-                <SelectTrigger>
-                  <SelectValue>
-                    {ACTIVITY_LABELS[form.activityLevel] ?? "Typical"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(ACTIVITY_LABELS).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>
-                      {v}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <Label>Current Food Brand</Label>
-              <Input
-                value={form.currentFood}
-                onChange={(e) => set("currentFood", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Additional Notes</Label>
-              <Textarea
-                value={form.notes}
-                onChange={(e) => set("notes", e.target.value)}
-                rows={2}
-              />
-            </div>
           </div>
         </div>
 
         <SheetFooter className="mt-4 flex-wrap gap-2">
-          <Button variant="outline" onClick={copyShareLink} className="gap-1.5">
-            <Copy className="h-4 w-4" /> Save Profiles Link
-          </Button>
-          {!editingId && (
-            <Button variant="ghost" onClick={startNew} className="gap-1.5">
-              <Plus className="h-4 w-4" /> Add Another Pet
-            </Button>
-          )}
-          <Button onClick={save}>
-            {editingId ? "Save Changes" : "Save Pet"}
+          <Button onClick={save} className="gap-1.5">
+            <Plus className="h-4 w-4" /> Save & Add Another
           </Button>
         </SheetFooter>
       </SheetContent>
