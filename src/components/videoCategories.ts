@@ -52,6 +52,7 @@ export const categories: Category[] = [
       { num: 13, id: "nWk40E-5YGE", name: "Bee Clear Dental" },
       { num: 53, id: "-gukOE4ZPRk", name: "Companion Supplement" },
       { num: 54, id: "_-xbAa4RO0c", name: "Performance Dog Food" },
+      { num: 56, id: "c8Za0ftw150", name: "Companion Supplement" },
     ],
     subCategories: [
       { name: "People", videos: [] },
@@ -70,7 +71,10 @@ export const categories: Category[] = [
         name: "Pet Treats",
         videos: [{ num: 8, id: "csFw5Yzb_qs", name: "Bully Stick Treats" }],
       },
-      { name: "Pet Supplements", videos: [] },
+      {
+        name: "Pet Supplements",
+        videos: [{ num: 56, id: "c8Za0ftw150", name: "Companion Supplement" }],
+      },
       {
         name: "Pet Care",
         videos: [{ num: 13, id: "nWk40E-5YGE", name: "Bee Clear Dental" }],
