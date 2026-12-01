@@ -22,9 +22,13 @@ export const useWatchedVideos = () => {
         return;
       }
       setUserId(user.id);
+      // Explicitly scope to the signed-in user so the watched set always
+      // reflects THIS member's progress (not other users' rows). RLS also
+      // enforces this, but the explicit filter guarantees correctness.
       const { data: rows, error } = await supabase
         .from("watched_videos")
         .select("video_id")
+        .eq("user_id", user.id)
         .order("created_at", { ascending: true });
       if (!active) return;
       if (!error && rows) {

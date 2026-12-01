@@ -27,8 +27,11 @@ export function WelcomeBackBanner() {
   const { watched, loaded: watchedLoaded } = useWatchedVideos();
   const { unreadCount, isLoading: announcementsLoading } = useAnnouncements();
 
-  const totalVideos = getAllDistinctVideoIds().length;
-  const unwatchedCount = Math.max(0, totalVideos - watched.size);
+  const allIds = getAllDistinctVideoIds();
+  // Count library videos NOT in the member's watched set — not total minus
+  // watched.size, which can wrongly read 0 when the member has watched extras
+  // (e.g. a video later removed from the library) but is missing some.
+  const unwatchedCount = allIds.filter((id) => !watched.has(id)).length;
 
   // Fetch the signed-in member's first name once on mount.
   useEffect(() => {
