@@ -99,17 +99,20 @@ export function PetProfileDialog({
   const [open, setOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
   const [form, setForm] = useState<Omit<FeedingDog, "id">>(EMPTY);
+  // When set, the next save updates this dog in place instead of adding new.
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail as CalcSnapshot | null;
       setSnapshot(detail ?? null);
-      setForm(EMPTY);
+      // Don't reset the form if we're editing — editDog already pre-filled it.
+      if (!editingId) setForm(EMPTY);
       setOpen(true);
     };
     window.addEventListener("open-pet-profile", handler);
     return () => window.removeEventListener("open-pet-profile", handler);
-  }, []);
+  }, [editingId]);
 
   function save() {
     if (!form.petName.trim()) {
@@ -120,20 +123,47 @@ export function PetProfileDialog({
       toast.error("Enter your dog's weight and activity level first.");
       return;
     }
-    addDog({
-      ...form,
-      weight: snapshot.weight,
-      activityLevel: snapshot.activityLevel,
-      size: snapshot.size,
-    });
-    toast.success(`${form.petName} added.`);
+    if (editingId) {
+      updateDog(editingId, {
+        ...form,
+        weight: snapshot.weight,
+        activityLevel: snapshot.activityLevel,
+        size: snapshot.size,
+      });
+      toast.success(`${form.petName} updated.`);
+      setEditingId(null);
+    } else {
+      addDog({
+        ...form,
+        weight: snapshot.weight,
+        activityLevel: snapshot.activityLevel,
+        size: snapshot.size,
+      });
+      toast.success(`${form.petName} added.`);
+    }
     setForm(EMPTY);
     // Return to the calculator to add the next dog.
     setOpen(false);
   }
 
   // Pull a saved dog's values back into the calculator for editing.
+  // Sets the editingId so the next Save updates this dog in place.
   function editDog(d: FeedingDog) {
+    setEditingId(d.id);
+    setSnapshot({
+      weight: d.weight,
+      activityLevel: d.activityLevel,
+      size: d.size,
+    });
+    setForm({
+      petName: d.petName,
+      breed: d.breed,
+      age: d.age,
+      sex: d.sex,
+      weight: d.weight,
+      activityLevel: d.activityLevel,
+      size: d.size,
+    });
     window.dispatchEvent(
       new CustomEvent("refill-calculator", {
         detail: {
@@ -361,7 +391,9 @@ export function PetProfileDialog({
           {/* Add form — reduced fields. Weight/activity/size come from the
               calculator snapshot captured when the dialog opened. */}
           <div className="space-y-3 rounded-lg border border-border/60 p-4">
-            <p className="text-sm font-semibold">Add Another Pet</p>
+            <p className="text-sm font-semibold">
+              {editingId ? `Edit ${form.petName}` : "Add Another Pet"}
+            </p>
             {snapshot && (
               <p className="text-xs text-muted-foreground">
                 Using calculator: {snapshot.weight} lbs · {snapshot.size} size
@@ -419,7 +451,13 @@ export function PetProfileDialog({
 
         <SheetFooter className="mt-4 flex-wrap gap-2">
           <Button onClick={save} className="gap-1.5">
-            <Plus className="h-4 w-4" /> Save & Add Another
+            {editingId ? (
+              <>Save Changes</>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" /> Save & Add Another
+              </>
+            )}
           </Button>
         </SheetFooter>
       </SheetContent>
