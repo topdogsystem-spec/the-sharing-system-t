@@ -248,11 +248,15 @@ export function PetProfileDialog({
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <Dog className="h-5 w-5" /> Add a Pet
+            <Dog className="h-5 w-5" /> Add Multiple Pets
           </SheetTitle>
         </SheetHeader>
 
         <div className="mt-4 space-y-4">
+          <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">
+            Add the pet you just entered into the calculator, then save and add
+            any others.
+          </p>
           {/* Saved dogs list with individual + total costs */}
           {dogs.length > 0 && (
             <div className="space-y-2">
