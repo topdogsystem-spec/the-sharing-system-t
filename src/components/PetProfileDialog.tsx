@@ -412,6 +412,26 @@ export function PetProfileDialog({
             </Button>
           </SheetFooter>
         )}
+
+        <div className="mt-4 flex gap-2 border-t border-border/40 pt-4">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => {
+              setOpen(false);
+              window.dispatchEvent(new CustomEvent("clear-calculator"));
+            }}
+          >
+            Add Another Pet
+          </Button>
+          <Button
+            variant="ghost"
+            className="flex-1"
+            onClick={() => setOpen(false)}
+          >
+            Close
+          </Button>
+        </div>
       </SheetContent>
     </Sheet>
   );
