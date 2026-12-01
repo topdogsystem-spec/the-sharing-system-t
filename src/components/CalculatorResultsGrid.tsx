@@ -45,6 +45,7 @@ export function CalculatorResultsGrid({
   showComparison,
   onToggleComparison,
   onSaveProfile,
+  saveDisabled,
 }: {
   dailyCost: number;
   monthlyCost: number;
@@ -55,6 +56,7 @@ export function CalculatorResultsGrid({
   showComparison?: boolean;
   onToggleComparison?: () => void;
   onSaveProfile?: () => void;
+  saveDisabled?: boolean;
 }) {
   return (
     <div className="flex flex-col items-center gap-4 border-b border-white/10 py-4 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between sm:gap-6">
@@ -152,7 +154,11 @@ export function CalculatorResultsGrid({
           <button
             type="button"
             onClick={onSaveProfile}
-            style={{ backgroundColor: "#e86c1c" }}
+            disabled={saveDisabled}
+            style={{
+              backgroundColor: saveDisabled ? "#e86c1c55" : "#e86c1c",
+              cursor: saveDisabled ? "not-allowed" : "pointer",
+            }}
             className="flex-1 whitespace-nowrap rounded-full px-4 py-2.5 text-center text-xs font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:flex-none sm:px-5 sm:text-sm"
           >
             Add More Pets

@@ -91,6 +91,9 @@ export function DogFoodAdvisorCalculator({
   const [pulseSize, setPulseSize] = useState<string | null>(null);
   const [printSheet, setPrintSheet] = useState(false);
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
+  // After a pet is saved the calculator is cleared; the "Add More Pets" button
+  // stays disabled until fresh weight/activity values are entered.
+  const [awaitingNewInput, setAwaitingNewInput] = useState(false);
   const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [compareBrand, setCompareBrand] = useState("");
@@ -121,7 +124,8 @@ export function DogFoodAdvisorCalculator({
   }, []);
 
   // Clear the calculator inputs after a pet is saved from the slide-out so
-  // the previous dog's values don't linger for the next entry.
+  // the previous dog's values don't linger for the next entry. The "Add More
+  // Pets" button is disabled until new values are entered.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handler = () => {
@@ -135,10 +139,20 @@ export function DogFoodAdvisorCalculator({
       setCompareCalories("");
       setComparePrice("");
       setCompareBagWeight("");
+      setAwaitingNewInput(true);
     };
     window.addEventListener("clear-calculator", handler);
     return () => window.removeEventListener("clear-calculator", handler);
   }, [embeddedMode]);
+
+  // When the user edits a saved dog (refill-calculator), re-enable the button
+  // since the calculator now holds that dog's values.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handler = () => setAwaitingNewInput(false);
+    window.addEventListener("refill-calculator", handler);
+    return () => window.removeEventListener("refill-calculator", handler);
+  }, []);
 
   usePetProfiles();
 
@@ -546,6 +560,7 @@ export function DogFoodAdvisorCalculator({
                   const n = parseFloat(v);
                   if (!isNaN(n) && n > 200) return;
                   setWeight(v);
+                  setAwaitingNewInput(false);
                 }}
                 placeholder="Dog's Weight"
                 className="w-full min-w-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bg-transparent text-left text-xs sm:text-sm font-semibold text-white placeholder:text-white/50 focus:outline-hidden"
@@ -557,7 +572,13 @@ export function DogFoodAdvisorCalculator({
 
             {/* Activity dropdown styled like image with border and dropdown icon */}
             <div className="flex-1 sm:w-44 min-w-0">
-              <Select value={activityLevel} onValueChange={setActivityLevel}>
+              <Select
+                value={activityLevel}
+                onValueChange={(v) => {
+                  setActivityLevel(v);
+                  setAwaitingNewInput(false);
+                }}
+              >
                 <SelectTrigger className="h-10 w-full rounded-xl border border-white/20 bg-black/25 text-xs sm:text-sm font-semibold text-white truncate">
                   <SelectValue placeholder="Activity Level">
                     {activityLevel
@@ -590,6 +611,7 @@ export function DogFoodAdvisorCalculator({
           onSaveProfile={
             hasWeight ? saveProfileFromCalc : () => openPetProfile(null)
           }
+          saveDisabled={hasWeight ? awaitingNewInput : false}
         />
 
         {/* Inline compare section */}
