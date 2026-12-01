@@ -254,8 +254,8 @@ export function PetProfileDialog({
 
         <div className="mt-4 space-y-4">
           <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">
-            Add the pet you just entered into the calculator, then save and add
-            any others.
+            Add each of your dogs into the calculator to generate a total
+            feeding cost.
           </p>
           {/* Saved dogs list with individual + total costs */}
           {dogs.length > 0 && (
@@ -395,9 +395,16 @@ export function PetProfileDialog({
           {/* Add form — reduced fields. Weight/activity/size come from the
               calculator snapshot captured when the dialog opened. */}
           <div className="space-y-3 rounded-lg border border-border/60 p-4">
-            <p className="text-sm font-semibold">
-              {editingId ? `Edit ${form.petName}` : "Add Another Pet"}
-            </p>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold">
+                {editingId ? `Edit ${form.petName}` : "Add This Pet"}
+              </p>
+              {!editingId && (
+                <p className="text-xs text-muted-foreground">
+                  Add the pet you just entered into the calculator.
+                </p>
+              )}
+            </div>
             {snapshot && (
               <p className="text-xs text-muted-foreground">
                 Using calculator: {snapshot.weight} lbs · {snapshot.size} size
