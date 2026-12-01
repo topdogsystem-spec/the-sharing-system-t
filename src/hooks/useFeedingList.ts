@@ -86,6 +86,14 @@ export function useFeedingList({
     return newDog;
   }, []);
 
+  const updateDog = useCallback((id: string, dog: Omit<FeedingDog, "id">) => {
+    setDogs((prev) => {
+      const next = prev.map((d) => (d.id === id ? { ...dog, id } : d));
+      saveDogs(next);
+      return next;
+    });
+  }, []);
+
   const deleteDog = useCallback((id: string) => {
     setDogs((prev) => {
       const next = prev.filter((d) => d.id !== id);
@@ -143,6 +151,7 @@ export function useFeedingList({
   return {
     dogs: dogsWithCost,
     addDog,
+    updateDog,
     deleteDog,
     clearAll,
     totalDaily,

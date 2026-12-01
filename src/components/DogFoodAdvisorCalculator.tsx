@@ -99,6 +99,27 @@ export function DogFoodAdvisorCalculator({
   const [comparePrice, setComparePrice] = useState("");
   const [compareBagWeight, setCompareBagWeight] = useState("");
 
+  // Listen for "refill-calculator" events emitted by the pet dialog's Edit
+  // buttons so a saved dog's weight/activity/size can be pulled back into the
+  // calculator inputs for editing.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail as {
+        weight: string;
+        activityLevel: string;
+        size: string;
+      } | null;
+      if (!detail) return;
+      if (typeof detail.weight === "string") setWeight(detail.weight);
+      if (typeof detail.activityLevel === "string")
+        setActivityLevel(detail.activityLevel);
+      if (typeof detail.size === "string") setSelectedSize(detail.size);
+    };
+    window.addEventListener("refill-calculator", handler);
+    return () => window.removeEventListener("refill-calculator", handler);
+  }, []);
+
   usePetProfiles();
 
   const weightNum = parseFloat(weight);

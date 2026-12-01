@@ -5,11 +5,14 @@
 // individual daily + monthly feeding cost and a combined total, plus a form
 // reduced to Pet's Name, Breed, Age, Sex (weight/activity/size come from the
 // calculator snapshot). Saving a dog returns the user to the calculator to
-// add the next one.
+// add the next one. Each saved dog has an Edit button that pulls its values
+// back into the calculator via a `refill-calculator` event. After all dogs
+// are entered, a combined-bag optimization offer is shown that recommends a
+// larger bag to feed all dogs more economically.
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Trash2, Plus, Dog } from "lucide-react";
+import { Trash2, Plus, Dog, Pencil, PackageCheck } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -34,6 +37,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useFeedingList, type FeedingDog } from "@/hooks/useFeedingList";
 import {
+  recommendSize,
+  calculateDailyCost,
   type SizeOption,
   type SupplementContainer,
 } from "@/lib/calculator-math";
@@ -80,15 +85,16 @@ export function PetProfileDialog({
   premiumSystemPrice,
   productId,
 }: PetProfileDialogProps) {
-  const { dogs, addDog, deleteDog, totalDaily, totalMonthly } = useFeedingList({
-    availableSizes,
-    supplementContainers,
-    premiumKcalCup,
-    premiumBagWeightLbs,
-    premiumBagPrice,
-    premiumSystemPrice,
-    productId,
-  });
+  const { dogs, addDog, updateDog, deleteDog, totalDaily, totalMonthly } =
+    useFeedingList({
+      availableSizes,
+      supplementContainers,
+      premiumKcalCup,
+      premiumBagWeightLbs,
+      premiumBagPrice,
+      premiumSystemPrice,
+      productId,
+    });
 
   const [open, setOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
@@ -126,8 +132,86 @@ export function PetProfileDialog({
     setOpen(false);
   }
 
+  // Pull a saved dog's values back into the calculator for editing.
+  function editDog(d: FeedingDog) {
+    window.dispatchEvent(
+      new CustomEvent("refill-calculator", {
+        detail: {
+          weight: d.weight,
+          activityLevel: d.activityLevel,
+          size: d.size,
+        },
+      }),
+    );
+    setOpen(false);
+    toast.info(`Loaded ${d.petName} into the calculator. Adjust and re-save.`);
+  }
+
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
+
+  // --- Combined-bag optimization ---
+  // When all dogs are entered (>=2), compute the combined weight and
+  // recommend the largest bag that fits them all more economically than
+  // feeding each dog from its own individually-sized bag.
+  const combinedOffer = (() => {
+    if (dogs.length < 2) return null;
+    const totalWeightLbs = dogs.reduce(
+      (sum, d) => sum + (parseFloat(d.weight) || 0),
+      0,
+    );
+    if (totalWeightLbs <= 0) return null;
+    const recSize = recommendSize(totalWeightLbs);
+    if (!recSize) return null;
+    // Find the recommended size row in availableSizes; fall back to the
+    // largest available size.
+    const sizeRow =
+      availableSizes.find((s) => s.label === recSize) ??
+      [...availableSizes].sort(
+        (a, b) => (b.bagWeightLbs || 0) - (a.bagWeightLbs || 0),
+      )[0];
+    if (!sizeRow) return null;
+
+    // Per-dog cost (sum of individual costs) — already computed in dogs.
+    const perDogDaily = totalDaily;
+
+    // Combined cost: feed all dogs from the one recommended larger bag.
+    // Total daily calories across all dogs, divided by the larger bag's
+    // kcal/cup and priced at the larger bag's per-serving cost.
+    let combinedDaily = 0;
+    for (const d of dogs) {
+      const res = calculateDailyCost(
+        d.weight,
+        d.activityLevel,
+        sizeRow.kcalCup || premiumKcalCup,
+        sizeRow.bagWeightLbs || premiumBagWeightLbs,
+        sizeRow.bagPrice || premiumBagPrice,
+        premiumSystemPrice,
+        sizeRow.label,
+        supplementContainers,
+        productId,
+      );
+      combinedDaily += res?.dailyCost ?? 0;
+    }
+
+    const savingsDaily = perDogDaily - combinedDaily;
+    const savingsMonthly = savingsDaily * 30;
+    const perDogMonthly = totalMonthly;
+    const combinedMonthly = combinedDaily * 30;
+
+    return {
+      sizeLabel: sizeRow.label,
+      bagWeight: sizeRow.bagWeightLbs,
+      totalWeightLbs,
+      perDogDaily,
+      perDogMonthly,
+      combinedDaily,
+      combinedMonthly,
+      savingsDaily,
+      savingsMonthly,
+      isCheaper: combinedDaily < perDogDaily,
+    };
+  })();
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -158,38 +242,50 @@ export function PetProfileDialog({
                         ${fmt(d.dailyCost)}/day · ${fmt(d.monthlyCost)}/mo
                       </p>
                     </div>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="shrink-0"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>
-                            Remove {d.petName}?
-                          </AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This will remove {d.petName} from the feeding list.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => {
-                              deleteDog(d.id);
-                              toast.success(`${d.petName} removed.`);
-                            }}
+                    <div className="flex shrink-0 gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="shrink-0"
+                        onClick={() => editDog(d)}
+                        title={`Edit ${d.petName}`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="shrink-0"
                           >
-                            Remove
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>
+                              Remove {d.petName}?
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This will remove {d.petName} from the feeding
+                              list.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => {
+                                deleteDog(d.id);
+                                toast.success(`${d.petName} removed.`);
+                              }}
+                            >
+                              Remove
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -212,6 +308,53 @@ export function PetProfileDialog({
                   </span>
                 </div>
               </div>
+
+              {/* Combined-bag optimization offer */}
+              {combinedOffer && combinedOffer.isCheaper && (
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
+                  <div className="flex items-start gap-2">
+                    <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-primary">
+                        Feed all {dogs.length} dogs from one{" "}
+                        {combinedOffer.sizeLabel} bag
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Your dogs weigh {fmt(combinedOffer.totalWeightLbs, 0)}{" "}
+                        lbs combined. A {combinedOffer.bagWeight}lb{" "}
+                        {combinedOffer.sizeLabel} bag fits them all and costs
+                        less per serving.
+                      </p>
+                      <div className="mt-2 space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">
+                            Individual bags
+                          </span>
+                          <span className="font-semibold line-through text-muted-foreground">
+                            ${fmt(combinedOffer.perDogMonthly)}/mo
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">
+                            One {combinedOffer.sizeLabel} bag
+                          </span>
+                          <span className="font-semibold text-primary">
+                            ${fmt(combinedOffer.combinedMonthly)}/mo
+                          </span>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between border-t border-primary/20 pt-1">
+                          <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                            You save
+                          </span>
+                          <span className="font-heading text-base font-bold text-primary">
+                            ${fmt(combinedOffer.savingsMonthly)}/mo
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
