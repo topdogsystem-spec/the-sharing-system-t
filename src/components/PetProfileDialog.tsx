@@ -54,6 +54,7 @@ type CalcSnapshot = {
   activityLevel: string;
   size: string;
   dailyCost?: number;
+  showSupplement?: boolean;
 };
 
 const EMPTY: Omit<FeedingDog, "id"> = {
@@ -64,6 +65,7 @@ const EMPTY: Omit<FeedingDog, "id"> = {
   weight: "",
   activityLevel: "",
   size: "",
+  showSupplement: true,
 };
 
 export type PetProfileDialogProps = {
@@ -138,6 +140,7 @@ export function PetProfileDialog({
         weight: snapshot.weight,
         activityLevel: snapshot.activityLevel,
         size: snapshot.size,
+        showSupplement: snapshot.showSupplement ?? true,
       });
       toast.success(`${form.petName} updated.`);
       setEditingId(null);
@@ -147,6 +150,7 @@ export function PetProfileDialog({
         weight: snapshot.weight,
         activityLevel: snapshot.activityLevel,
         size: snapshot.size,
+        showSupplement: snapshot.showSupplement ?? true,
       });
       toast.success(`${form.petName} added.`);
     }
@@ -165,6 +169,7 @@ export function PetProfileDialog({
       weight: d.weight,
       activityLevel: d.activityLevel,
       size: d.size,
+      showSupplement: d.showSupplement,
     });
     setForm({
       petName: d.petName,
@@ -174,6 +179,7 @@ export function PetProfileDialog({
       weight: d.weight,
       activityLevel: d.activityLevel,
       size: d.size,
+      showSupplement: d.showSupplement,
     });
     window.dispatchEvent(
       new CustomEvent("refill-calculator", {
@@ -181,6 +187,7 @@ export function PetProfileDialog({
           weight: d.weight,
           activityLevel: d.activityLevel,
           size: d.size,
+          showSupplement: d.showSupplement,
         },
       }),
     );
@@ -232,7 +239,12 @@ export function PetProfileDialog({
         supplementContainers,
         productId,
       );
-      combinedDaily += res?.dailyCost ?? 0;
+      // Respect each dog's saved supplement toggle in the combined offer too.
+      combinedDaily += res
+        ? d.showSupplement
+          ? res.dailyCost
+          : res.foodDailyCost
+        : 0;
     }
 
     const savingsDaily = perDogDaily - combinedDaily;
@@ -367,7 +379,9 @@ export function PetProfileDialog({
                             : d.size.toLowerCase().includes("xl")
                               ? 135
                               : 90;
-                          return `${bagWeight || "—"}LB BAG & ${count}CT SUPPLEMENT`;
+                          return d.showSupplement
+                            ? `${bagWeight || "—"}LB BAG & ${count}CT SUPPLEMENT`
+                            : `${bagWeight || "—"}LB BAG`;
                         })()}
                       </p>
                     </div>

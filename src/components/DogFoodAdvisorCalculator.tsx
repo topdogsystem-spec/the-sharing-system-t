@@ -112,12 +112,15 @@ export function DogFoodAdvisorCalculator({
         weight: string;
         activityLevel: string;
         size: string;
+        showSupplement?: boolean;
       } | null;
       if (!detail) return;
       if (typeof detail.weight === "string") setWeight(detail.weight);
       if (typeof detail.activityLevel === "string")
         setActivityLevel(detail.activityLevel);
       if (typeof detail.size === "string") setSelectedSize(detail.size);
+      if (typeof detail.showSupplement === "boolean")
+        setShowSupplement(detail.showSupplement);
     };
     window.addEventListener("refill-calculator", handler);
     return () => window.removeEventListener("refill-calculator", handler);
@@ -360,6 +363,7 @@ export function DogFoodAdvisorCalculator({
       dailyCost: displayDailyCost,
       dailyCups,
       autoshipDays,
+      showSupplement,
     });
   }
 

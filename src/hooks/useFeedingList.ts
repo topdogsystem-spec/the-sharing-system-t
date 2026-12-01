@@ -25,6 +25,10 @@ export type FeedingDog = {
   weight: string;
   activityLevel: string;
   size: string;
+  // Whether the supplement was included when this dog was saved. The
+  // recomputed cost reflects this: food + supplement when true, food only
+  // when false (supplement can never be selected by itself).
+  showSupplement: boolean;
 };
 
 export type FeedingDogWithCost = FeedingDog & {
@@ -125,7 +129,13 @@ export function useFeedingList({
         supplementContainers,
         productId,
       );
-      const dailyCost = res?.dailyCost ?? 0;
+      // Reflect this dog's saved supplement toggle: food + supplement when
+      // true, food only when false (supplement can never stand alone).
+      const dailyCost = res
+        ? d.showSupplement
+          ? res.dailyCost
+          : res.foodDailyCost
+        : 0;
       return { ...d, dailyCost, monthlyCost: dailyCost * 30 };
     });
   }, [
