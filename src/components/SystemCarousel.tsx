@@ -141,13 +141,11 @@ export function SystemCarousel({
               onClick={() => onSelect(idx)}
               className={`rounded-full px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 shadow-sm border ${
                 isSelected
-                  ? "bg-white text-[#1b2e30] border-white shadow-md scale-[1.02]"
-                  : "bg-white/90 text-[#333333] hover:text-black border-white/60 hover:bg-white hover:border-white"
+                  ? "bg-[#e86c1c] text-white border-[#e86c1c] shadow-md scale-[1.02]"
+                  : "bg-white/90 text-[#e86c1c] hover:bg-white border-white/60 hover:border-[#e86c1c]/40"
               }`}
             >
-              <span className={isSelected ? "font-bold text-[#e86c1c]" : ""}>
-                {sys.shortName}
-              </span>
+              {sys.shortName}
             </button>
           );
         })}
