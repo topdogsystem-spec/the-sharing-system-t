@@ -166,12 +166,12 @@ function SystemSlideView({
   return (
     <div className="relative w-full shrink-0">
       {/* Slide media container */}
-      <div className="flex h-56 sm:h-72 items-center justify-center bg-white/95 p-2">
+      <div className="flex h-72 sm:h-96 items-center justify-center bg-white/95 p-2">
         {slide.url ? (
           <img
             src={slide.url}
             alt={`${system.name} - ${slide.title}`}
-            className="h-full w-full max-h-52 sm:max-h-68 object-contain drop-shadow-sm"
+            className="h-full w-full max-h-68 sm:max-h-92 object-contain drop-shadow-sm"
           />
         ) : (
           <div className="flex flex-col items-center gap-2.5 px-4 text-center">
