@@ -49,7 +49,7 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
   {
     group: "small_breed_puppy",
     name: "Small Breed Puppy Food Nutritional System",
-    shortName: "Small Breed Puppy",
+    shortName: "Small Puppy",
     productId: 3,
     kcalCup: 469,
     bagWeightLbs: 6.6,
@@ -68,7 +68,7 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
   {
     group: "large_breed_puppy",
     name: "Large Breed Puppy Food Nutritional System",
-    shortName: "Large Breed Puppy",
+    shortName: "Large Puppy",
     productId: 4,
     kcalCup: 407,
     bagWeightLbs: 6.6,
