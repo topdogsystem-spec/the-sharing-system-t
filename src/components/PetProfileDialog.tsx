@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useFeedingList, type FeedingDog } from "@/hooks/useFeedingList";
-import { calculateDailyCost } from "@/lib/calculator-math";
+import { calculateDailyCost, recommendSize } from "@/lib/calculator-math";
 import type { SheetData } from "@/hooks/useSheetData";
 import { PetFeedingDogCard } from "@/components/PetFeedingDogCard";
 import { DOG_BREEDS } from "@/lib/dog-breeds";
@@ -346,11 +346,14 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
 }
 
 // --- Combined-bag optimization hook ---
-// Groups dogs by the nutritional system they're on, and for each group of
-// 2+ dogs eating the SAME food, recommends the largest bag of that food that
-// fits them all — calculating the per-serving savings from buying one big bag
-// vs. each dog's own smaller bag. Dogs on different foods are never combined;
-// each group is optimized independently and the best offer is returned.
+// Groups dogs by the nutritional system they're on. For each group of 2+
+// dogs eating the SAME food, it takes their combined weight, chooses the
+// APPROPRIATE bag size for that combined weight (via recommendSize), and
+// compares the cost of feeding them all from that one shared bag vs. each dog
+// buying its own individually-sized bag. The shared bag is larger and cheaper
+// per serving, so the offer shows the daily + monthly savings. Dogs on
+// different foods are never combined; each same-food group is optimized
+// independently and the best offer is returned.
 function useCombinedOffer(
   dogs: {
     weight: string;
@@ -403,10 +406,20 @@ function useCombinedOffer(
       const systemPrice = sheet.getProductPrice(group);
       const premiumSystemPrice = systemPrice ? systemPrice.wholesalePrice : 0;
 
-      // Recommend the largest bag of this food that fits all dogs.
-      const sizeRow = [...sizes].sort(
-        (a, b) => (b.bagWeightLbs || 0) - (a.bagWeightLbs || 0),
-      )[0];
+      // Choose the bag size appropriate for the dogs' COMBINED weight — this
+      // is the "larger size" that lets them save money vs. each buying their
+      // own smaller bag. Fall back to the largest available bag if the
+      // recommended size isn't sold for this food (or has no weight).
+      const recommendedLabel = recommendSize(totalWeightLbs);
+      let sizeRow =
+        sizes.find(
+          (s) => s.label === recommendedLabel && (s.bagWeightLbs || 0) > 0,
+        ) ?? null;
+      if (!sizeRow) {
+        sizeRow = [...sizes]
+          .filter((s) => (s.bagWeightLbs || 0) > 0)
+          .sort((a, b) => (b.bagWeightLbs || 0) - (a.bagWeightLbs || 0))[0];
+      }
       if (!sizeRow) continue;
 
       // Per-dog cost using each dog's own bag size.
@@ -436,7 +449,7 @@ function useCombinedOffer(
         );
       }, 0);
 
-      // Combined cost: all dogs fed from one large bag of the same food.
+      // Combined cost: all dogs fed from the one appropriate shared bag.
       const bagKcalCup = sizeRow.kcalCup || 458;
       const bagWeightLbs = sizeRow.bagWeightLbs || 8;
       let combinedDaily = 0;
@@ -486,7 +499,7 @@ function useCombinedOffer(
         savingsDaily,
         savingsMonthly,
         autoshipDays,
-        isCheaper: combinedDaily < perDogDaily,
+        isCheaper: savingsDaily > 0.001,
         groupSize: groupDogs.length,
         systemGroup: group,
       };
