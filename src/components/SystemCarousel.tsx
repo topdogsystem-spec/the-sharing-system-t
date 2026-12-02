@@ -165,16 +165,16 @@ function SystemSlideView({
 }) {
   return (
     <div className="relative w-full shrink-0">
-      {/* Slide media container */}
-      <div className="flex h-72 sm:h-96 items-center justify-center bg-white/95 p-2">
+      {/* Slide media container — sizes to the image on mobile, fixed on desktop */}
+      <div className="flex w-full items-center justify-center bg-white/95 p-2 sm:h-96">
         {slide.url ? (
           <img
             src={slide.url}
             alt={`${system.name} - ${slide.title}`}
-            className="h-full w-full max-h-68 sm:max-h-92 object-contain drop-shadow-sm"
+            className="h-auto w-full object-contain drop-shadow-sm sm:h-full sm:max-h-92"
           />
         ) : (
-          <div className="flex flex-col items-center gap-2.5 px-4 text-center">
+          <div className="flex h-72 w-full flex-col items-center justify-center gap-2.5 px-4 text-center sm:h-full">
             <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-black/10 bg-black/5 shadow-inner sm:h-24 sm:w-24">
               <ImageIcon className="h-8 w-8 text-[#1b2e30]/40" />
             </div>
