@@ -121,7 +121,12 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
     bagWeightLbs: 6.6,
     bagPrice: 55.79,
     slides: [
-      { id: "wl-1", title: "Weight Loss Food", type: "image" },
+      {
+        id: "wl-1",
+        title: "Adult Weight Loss Dog Food",
+        type: "image",
+        url: "https://vibe.filesafe.space/1792775932784238553/attachments/c5027320-6aa2-4450-86a1-77fbdd6937e0.jpg",
+      },
       { id: "wl-2", title: "Ingredients", type: "image" },
       { id: "wl-3", title: "Companion Supplement", type: "image" },
     ],
