@@ -55,7 +55,12 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
     bagWeightLbs: 6.6,
     bagPrice: 55.47,
     slides: [
-      { id: "sbp-1", title: "Small Breed Puppy", type: "image" },
+      {
+        id: "sbp-1",
+        title: "Small Breed Puppy",
+        type: "image",
+        url: "https://vibe.filesafe.space/1792775932784238553/attachments/8ac4b999-cafd-4f28-b14e-66f1abbf990a.jpg",
+      },
       { id: "sbp-2", title: "Ingredients", type: "image" },
       { id: "sbp-3", title: "Companion Supplement", type: "image" },
     ],
