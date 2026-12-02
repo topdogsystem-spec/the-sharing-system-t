@@ -148,8 +148,9 @@ export const ContactForm = () => {
           <CheckCircle2 className="w-8 h-8 text-primary" />
         </div>
         <p className="text-lg font-medium text-foreground leading-relaxed">
-          Thank you for reaching out. We'll reply in the Messages menu item at
-          the top of the page — look for a notification badge there.
+          Thank you for reaching out. You'll find our response using the
+          Notifications button at the top of the page — You will see a
+          notification icon there indicating we've responded. Happy Sharing!
         </p>
       </div>
     );

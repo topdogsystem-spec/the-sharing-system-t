@@ -227,7 +227,9 @@ export function MessagesInbox() {
             <Mail className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="font-heading text-2xl font-bold">My Messages</h1>
+            <h1 className="font-heading text-2xl font-bold">
+              My Notifications
+            </h1>
             <p className="text-sm text-muted-foreground">
               Your conversations and notifications in one place.
             </p>
