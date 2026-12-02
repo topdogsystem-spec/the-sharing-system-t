@@ -302,7 +302,7 @@ const Index = () => {
       <section id="features" className="py-20 bg-secondary/80">
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="text-center mb-16">
-            <h2 className="font-heading text-5xl md:text-5xl font-bold mb-4">
+            <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
               <span className="text-primary">Get to Know</span>
               <br />
               Life's Abundance Video Library
