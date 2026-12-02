@@ -83,7 +83,7 @@ export function SiteHeader() {
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <Share2 className="w-5 h-5 text-primary-foreground" />
           </div>
-          <span className="font-heading font-bold text-xl tracking-tight">
+          <span className="hidden sm:inline font-heading font-bold text-xl tracking-tight">
             The Sharing System
           </span>
         </Link>
