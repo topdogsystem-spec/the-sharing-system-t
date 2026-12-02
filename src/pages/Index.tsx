@@ -183,7 +183,14 @@ const Index = () => {
 
   const searchResults = useMemo(() => {
     if (!searchActive || !searchQuery.trim()) return [];
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.toLowerCase().trim();
+    // Number search — if the query (optionally prefixed with #) is a pure
+    // number, match videos by their library number instead of by name.
+    const numQuery = q.replace(/^#/, "");
+    if (numQuery !== "" && /^\d+$/.test(numQuery)) {
+      const num = parseInt(numQuery, 10);
+      return allVideos.filter((v) => v.num === num);
+    }
     return allVideos.filter((v) => v.name?.toLowerCase().includes(q));
   }, [searchQuery, searchActive]);
 
