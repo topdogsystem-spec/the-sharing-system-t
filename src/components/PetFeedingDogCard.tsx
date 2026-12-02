@@ -42,6 +42,7 @@ import type { SheetData } from "@/hooks/useSheetData";
 import {
   NUTRITIONAL_SYSTEMS,
   getSystemByGroup,
+  normalizeSystemGroup,
 } from "@/lib/nutritional-systems";
 import { DOG_BREEDS } from "@/lib/dog-breeds";
 
@@ -112,8 +113,9 @@ export function PetFeedingDogCard({
   }
 
   // Resolve this dog's own system sizes for the edit form.
-  const availableSizes = sheet.getSizes(dog.systemGroup);
-  const sys = getSystemByGroup(dog.systemGroup);
+  const normalizedGroup = normalizeSystemGroup(dog.systemGroup);
+  const availableSizes = sheet.getSizes(normalizedGroup);
+  const sys = getSystemByGroup(normalizedGroup);
   const sizeRow = availableSizes.find((s) => s.label === dog.size);
   const bagWeight = sizeRow?.bagWeightLbs ?? sys?.bagWeightLbs ?? 8;
   const count = dog.size.toLowerCase().includes("small")

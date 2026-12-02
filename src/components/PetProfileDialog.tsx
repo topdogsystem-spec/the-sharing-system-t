@@ -28,7 +28,10 @@ import { calculateDailyCost, recommendSize } from "@/lib/calculator-math";
 import type { SheetData } from "@/hooks/useSheetData";
 import { PetFeedingDogCard } from "@/components/PetFeedingDogCard";
 import { DOG_BREEDS } from "@/lib/dog-breeds";
-import { getSystemByGroup } from "@/lib/nutritional-systems";
+import {
+  getSystemByGroup,
+  normalizeSystemGroup,
+} from "@/lib/nutritional-systems";
 
 const fmt = (n: number, d = 2) =>
   n.toLocaleString("en-US", {
@@ -359,21 +362,22 @@ function useCombinedOffer(
     weight: string;
     activityLevel: string;
     size: string;
-    systemGroup: string;
-    showSupplement: boolean;
+    systemGroup?: string;
+    showSupplement?: boolean;
   }[],
   sheet: SheetData,
 ) {
   return useMemo(() => {
     if (dogs.length < 2) return null;
 
-    // Group dogs by their food (systemGroup) so only dogs on the SAME food
-    // are combined into a shared bag.
+    // Group dogs by normalized food group so older records with undefined or
+    // full system names are grouped correctly with same-food dogs.
     const groups = new Map<string, typeof dogs>();
     for (const d of dogs) {
-      const arr = groups.get(d.systemGroup) ?? [];
+      const g = normalizeSystemGroup(d.systemGroup);
+      const arr = groups.get(g) ?? [];
       arr.push(d);
-      groups.set(d.systemGroup, arr);
+      groups.set(g, arr);
     }
 
     let best: {
@@ -406,27 +410,19 @@ function useCombinedOffer(
       const systemPrice = sheet.getProductPrice(group);
       const premiumSystemPrice = systemPrice ? systemPrice.wholesalePrice : 0;
 
-      // Choose the bag size appropriate for the dogs' COMBINED weight — this
-      // is the "larger size" that lets them save money vs. each buying their
-      // own smaller bag. Fall back to the largest available bag if the
-      // recommended size isn't sold for this food (or has no weight).
-      const recommendedLabel = recommendSize(totalWeightLbs);
-      let sizeRow =
-        sizes.find(
-          (s) => s.label === recommendedLabel && (s.bagWeightLbs || 0) > 0,
-        ) ?? null;
-      if (!sizeRow) {
-        sizeRow = [...sizes]
-          .filter((s) => (s.bagWeightLbs || 0) > 0)
-          .sort((a, b) => (b.bagWeightLbs || 0) - (a.bagWeightLbs || 0))[0];
-      }
-      if (!sizeRow) continue;
+      // Find all available bag options (from smallest to largest)
+      const availableBags = [...sizes]
+        .filter((s) => (s.bagWeightLbs || 0) > 0)
+        .sort((a, b) => (a.bagWeightLbs || 0) - (b.bagWeightLbs || 0));
 
-      // Per-dog cost using each dog's own bag size.
+      if (availableBags.length === 0) continue;
+
+      // Per-dog current cost using each dog's own chosen bag size.
       const perDogDaily = groupDogs.reduce((sum, d) => {
-        const dSizes = sheet.getSizes(d.systemGroup);
-        const dSupps = sheet.getSupplementContainers(d.systemGroup);
-        const dPrice = sheet.getProductPrice(d.systemGroup);
+        const dNorm = normalizeSystemGroup(d.systemGroup);
+        const dSizes = sheet.getSizes(dNorm);
+        const dSupps = sheet.getSupplementContainers(dNorm);
+        const dPrice = sheet.getProductPrice(dNorm);
         const dSysPrice = dPrice ? dPrice.wholesalePrice : 0;
         const sizeRow2 = dSizes.find((s) => s.label === d.size);
         const kcalCup = sizeRow2?.kcalCup || 458;
@@ -441,71 +437,81 @@ function useCombinedOffer(
           dSysPrice,
           d.size,
           dSupps,
-          1,
+          dNorm === "all_life_stage" ? 1 : undefined,
         );
+        const includeSupp = d.showSupplement ?? true;
         return (
-          sum +
-          (res ? (d.showSupplement ? res.dailyCost : res.foodDailyCost) : 0)
+          sum + (res ? (includeSupp ? res.dailyCost : res.foodDailyCost) : 0)
         );
       }, 0);
 
-      // Combined cost: all dogs fed from the one appropriate shared bag.
-      const bagKcalCup = sizeRow.kcalCup || 458;
-      const bagWeightLbs = sizeRow.bagWeightLbs || 8;
-      let combinedDaily = 0;
-      let combinedTotalDailyServings = 0;
+      // Preferred recommendation: the bag matching their combined weight
+      const recommendedLabel = recommendSize(totalWeightLbs);
 
-      for (const d of groupDogs) {
-        const res = calculateDailyCost(
-          d.weight,
-          d.activityLevel,
-          bagKcalCup,
-          bagWeightLbs,
-          sizeRow.bagPrice || 26.25,
-          premiumSystemPrice,
-          sizeRow.label,
-          supplements,
-          1,
-        );
-        combinedDaily += res
-          ? d.showSupplement
-            ? res.dailyCost
-            : res.foodDailyCost
-          : 0;
-        if (res && bagKcalCup > 0) {
-          combinedTotalDailyServings += res.dailyCalories / bagKcalCup;
+      // Evaluate candidate bags: prefer recommended size, then larger bags that provide savings
+      for (const sizeRow of availableBags) {
+        const bagKcalCup = sizeRow.kcalCup || 458;
+        const bagWeightLbs = sizeRow.bagWeightLbs || 8;
+        let combinedDaily = 0;
+        let combinedTotalDailyServings = 0;
+
+        for (const d of groupDogs) {
+          const res = calculateDailyCost(
+            d.weight,
+            d.activityLevel,
+            bagKcalCup,
+            bagWeightLbs,
+            sizeRow.bagPrice || 26.25,
+            premiumSystemPrice,
+            sizeRow.label,
+            supplements,
+            group === "all_life_stage" ? 1 : undefined,
+          );
+          const includeSupp = d.showSupplement ?? true;
+          combinedDaily += res
+            ? includeSupp
+              ? res.dailyCost
+              : res.foodDailyCost
+            : 0;
+          if (res && bagKcalCup > 0) {
+            combinedTotalDailyServings += res.dailyCalories / bagKcalCup;
+          }
         }
-      }
 
-      const totalServingsInBag = (bagWeightLbs || 0) * 4;
-      const autoshipDays =
-        combinedTotalDailyServings > 0
-          ? Math.round(totalServingsInBag / combinedTotalDailyServings)
-          : 0;
+        const totalServingsInBag = (bagWeightLbs || 0) * 4;
+        const autoshipDays =
+          combinedTotalDailyServings > 0
+            ? Math.round(totalServingsInBag / combinedTotalDailyServings)
+            : 0;
 
-      const savingsDaily = perDogDaily - combinedDaily;
-      const savingsMonthly = savingsDaily * 30;
-      const perDogMonthly = perDogDaily * 30;
-      const combinedMonthly = combinedDaily * 30;
+        const savingsDaily = perDogDaily - combinedDaily;
+        const savingsMonthly = savingsDaily * 30;
+        const perDogMonthly = perDogDaily * 30;
+        const combinedMonthly = combinedDaily * 30;
 
-      const candidate = {
-        sizeLabel: sizeRow.label,
-        bagWeight: sizeRow.bagWeightLbs,
-        totalWeightLbs,
-        perDogDaily,
-        perDogMonthly,
-        combinedDaily,
-        combinedMonthly,
-        savingsDaily,
-        savingsMonthly,
-        autoshipDays,
-        isCheaper: savingsDaily > 0.001,
-        groupSize: groupDogs.length,
-        systemGroup: group,
-      };
+        const isRecMatch = sizeRow.label === recommendedLabel;
+        const isBetterSavings = !best || savingsDaily > best.savingsDaily;
 
-      if (!best || candidate.savingsDaily > best.savingsDaily) {
-        best = candidate;
+        if (savingsDaily > 0.005) {
+          // If this is the recommended bag for their combined weight, or gives higher savings
+          if (isRecMatch || isBetterSavings) {
+            best = {
+              sizeLabel: sizeRow.label,
+              bagWeight: sizeRow.bagWeightLbs,
+              totalWeightLbs,
+              perDogDaily,
+              perDogMonthly,
+              combinedDaily,
+              combinedMonthly,
+              savingsDaily,
+              savingsMonthly,
+              autoshipDays,
+              isCheaper: true,
+              groupSize: groupDogs.length,
+              systemGroup: group,
+            };
+          }
+        }
       }
     }
 

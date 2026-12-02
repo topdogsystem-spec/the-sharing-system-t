@@ -17,6 +17,7 @@ import {
 } from "@/lib/calculator-math";
 import {
   getSystemByGroup,
+  normalizeSystemGroup,
   type NutritionalSystem,
 } from "@/lib/nutritional-systems";
 
@@ -118,10 +119,11 @@ export function useFeedingList({
   // Recompute each dog's cost from its stored inputs + its own system's data.
   const dogsWithCost = useMemo<FeedingDogWithCost[]>(() => {
     return dogs.map((d) => {
-      const sys = getSystemByGroup(d.systemGroup);
-      const sizes = resolveSizes(d.systemGroup);
-      const supplements = resolveSupplements(d.systemGroup);
-      const systemPrice = resolveSystemPrice(d.systemGroup);
+      const normalizedGroup = normalizeSystemGroup(d.systemGroup);
+      const sys = getSystemByGroup(normalizedGroup);
+      const sizes = resolveSizes(normalizedGroup);
+      const supplements = resolveSupplements(normalizedGroup);
+      const systemPrice = resolveSystemPrice(normalizedGroup);
 
       const sizeRow = sizes.find((s) => s.label === d.size);
       const kcalCup = sizeRow?.kcalCup || sys?.kcalCup || 458;

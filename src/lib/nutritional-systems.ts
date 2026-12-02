@@ -143,6 +143,24 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
   },
 ];
 
-export function getSystemByGroup(group: string): NutritionalSystem | undefined {
+export function getSystemByGroup(
+  group?: string,
+): NutritionalSystem | undefined {
+  if (!group) return undefined;
   return NUTRITIONAL_SYSTEMS.find((s) => s.group === group);
+}
+
+export function normalizeSystemGroup(raw?: string): string {
+  if (!raw) return "all_life_stage";
+  const direct = getSystemByGroup(raw);
+  if (direct) return direct.group;
+  const match = NUTRITIONAL_SYSTEMS.find(
+    (s) =>
+      s.group.toLowerCase() === raw.toLowerCase() ||
+      s.name.toLowerCase() === raw.toLowerCase() ||
+      s.shortName.toLowerCase() === raw.toLowerCase() ||
+      raw.toLowerCase().includes(s.shortName.toLowerCase()) ||
+      s.name.toLowerCase().includes(raw.toLowerCase()),
+  );
+  return match?.group ?? "all_life_stage";
 }
