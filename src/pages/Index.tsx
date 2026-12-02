@@ -53,6 +53,7 @@ const categoryVideoIds = (c: Category): Set<string> => {
 type FlatVideo = {
   id: string;
   name?: string;
+  num?: number;
   isLandscape?: boolean;
   categoryBadge: string;
 };
@@ -151,11 +152,33 @@ const Index = () => {
   };
 
   const suggestions = useMemo(() => {
-    if (!searchQuery.trim()) return [];
-    const q = searchQuery.toLowerCase();
-    return allHeadingNames
-      .filter((name) => name.toLowerCase().includes(q))
-      .slice(0, 6);
+    if (!searchQuery.trim())
+      return [] as { key: string; label: string; query: string }[];
+    const q = searchQuery.toLowerCase().trim();
+    const results: { key: string; label: string; query: string }[] = [];
+    // Number matches — if the query is (or starts with #) a number, suggest
+    // videos by their library number (e.g. "53" → "#53 — Companion Supplement").
+    const numQuery = q.replace(/^#/, "");
+    if (numQuery !== "" && /^\d+$/.test(numQuery)) {
+      const num = parseInt(numQuery, 10);
+      for (const v of allVideos) {
+        if (v.num === num) {
+          const label = v.name ? `#${v.num} — ${v.name}` : `#${v.num}`;
+          results.push({
+            key: `num-${v.id}-${v.num}`,
+            label,
+            query: String(v.num),
+          });
+        }
+      }
+    }
+    // Name matches (existing behavior)
+    for (const name of allHeadingNames) {
+      if (name.toLowerCase().includes(q)) {
+        results.push({ key: `name-${name}`, label: name, query: name });
+      }
+    }
+    return results.slice(0, 6);
   }, [searchQuery]);
 
   const searchResults = useMemo(() => {
@@ -352,14 +375,14 @@ const Index = () => {
                 {/* Autocomplete suggestions */}
                 {showSuggestions && suggestions.length > 0 && (
                   <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border rounded-xl shadow-lg z-20 overflow-hidden">
-                    {suggestions.map((name, i) => (
+                    {suggestions.map((s) => (
                       <button
-                        key={i}
-                        onClick={() => handleSuggestionClick(name)}
+                        key={s.key}
+                        onClick={() => handleSuggestionClick(s.query)}
                         className="w-full text-left px-4 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center gap-2"
                       >
                         <Search className="w-3 h-3 text-muted-foreground" />
-                        {name}
+                        {s.label}
                       </button>
                     ))}
                   </div>
