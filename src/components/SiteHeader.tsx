@@ -12,6 +12,7 @@ import {
   GraduationCap,
   LayoutGrid,
   FileText,
+  Library,
 } from "lucide-react";
 
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -168,6 +169,13 @@ export function SiteHeader() {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
+          <Link
+            to="/"
+            className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Library className="h-4 w-4" />
+            <span className="hidden sm:inline">Library</span>
+          </Link>
           <AnnouncementBell />
           {/* Sharing Hub — visible to all signed-in members. */}
           <DropdownMenu open={hubMenuOpen} onOpenChange={setHubMenuOpen}>
