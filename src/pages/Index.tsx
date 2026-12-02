@@ -307,7 +307,7 @@ const Index = () => {
               <br />
               Life's Abundance Video Library
             </h2>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            <p className="text-muted-foreground text-sm md:text-lg max-w-2xl mx-auto">
               We naturally share things we love. It's how we communicate. That's
               exacltly why this system works. Just copy, paste, and send — no
               pressure, just share.{" "}
