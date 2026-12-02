@@ -279,6 +279,22 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                       {fmt(totalSavingsMonthly)}/month) by combining dogs on the
                       same food into one larger bag — see the options below.
                     </p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Bundled Daily
+                      </span>
+                      <span className="font-heading text-xl font-bold text-primary">
+                        ${fmt(totalDaily - totalSavingsDaily)}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Bundled Monthly
+                      </span>
+                      <span className="font-heading text-xl font-bold text-primary">
+                        ${fmt(totalMonthly - totalSavingsMonthly)}
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
