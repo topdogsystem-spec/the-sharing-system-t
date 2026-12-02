@@ -112,7 +112,12 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
     bagWeightLbs: 6.6,
     bagPrice: 0,
     slides: [
-      { id: "lr-1", title: "Lamb & Rice Food", type: "image" },
+      {
+        id: "lr-1",
+        title: "Lamb Meal & Brown Rice Recipe Dog Food",
+        type: "image",
+        url: "https://vibe.filesafe.space/1792775932784238553/attachments/dbf98877-3c0a-4073-a6ac-2cb09ff49f10.webp",
+      },
       { id: "lr-2", title: "Ingredients", type: "image" },
       { id: "lr-3", title: "Companion Supplement", type: "image" },
     ],
