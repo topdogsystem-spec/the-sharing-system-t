@@ -166,23 +166,23 @@ function SystemSlideView({
   return (
     <div className="relative w-full shrink-0">
       {/* Slide media container */}
-      <div className="flex h-52 items-center justify-center bg-gradient-to-br from-white/5 to-white/10 sm:h-64">
+      <div className="flex h-56 sm:h-72 items-center justify-center bg-white/95 p-2">
         {slide.url ? (
           <img
             src={slide.url}
             alt={`${system.name} - ${slide.title}`}
-            className="h-full w-full object-contain"
+            className="h-full w-full max-h-52 sm:max-h-68 object-contain drop-shadow-sm"
           />
         ) : (
           <div className="flex flex-col items-center gap-2.5 px-4 text-center">
-            <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-white/15 bg-black/30 shadow-inner sm:h-24 sm:w-24">
-              <ImageIcon className="h-8 w-8 text-white/40" />
+            <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-black/10 bg-black/5 shadow-inner sm:h-24 sm:w-24">
+              <ImageIcon className="h-8 w-8 text-[#1b2e30]/40" />
             </div>
             <div>
-              <p className="font-heading text-sm sm:text-base font-bold text-white">
+              <p className="font-heading text-sm sm:text-base font-bold text-[#1b2e30]">
                 {slide.title}
               </p>
-              <p className="text-[10px] uppercase tracking-wider text-white/40 mt-0.5">
+              <p className="text-[10px] uppercase tracking-wider text-[#1b2e30]/50 mt-0.5">
                 {system.shortName} System Slide Placeholder
               </p>
             </div>
@@ -191,7 +191,7 @@ function SystemSlideView({
       </div>
 
       {/* Overlay gradient + title */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
       <div className="absolute bottom-0 left-0 right-0 p-4 sm:px-6 sm:pb-4 pointer-events-none">
         <div
           className={`transition-opacity duration-300 ${

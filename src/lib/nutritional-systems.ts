@@ -36,7 +36,12 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
     bagWeightLbs: 8,
     bagPrice: 41.34,
     slides: [
-      { id: "als-1", title: "All Stage Food", type: "image" },
+      {
+        id: "als-1",
+        title: "All Stage Food",
+        type: "image",
+        url: "https://vibe.filesafe.space/1792775932784238553/attachments/b2d636b3-a102-492e-ac15-8ebe58578c8f.webp",
+      },
       { id: "als-2", title: "Ingredients", type: "image" },
       { id: "als-3", title: "Companion Supplement", type: "image" },
     ],
