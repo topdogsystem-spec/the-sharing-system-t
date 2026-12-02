@@ -213,6 +213,15 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                   </div>
                 </RadioGroup>
               </div>
+
+              <div className="pt-2">
+                <Button
+                  onClick={save}
+                  className="w-full gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
+                >
+                  <Plus className="h-4 w-4" /> Save & Add Another
+                </Button>
+              </div>
             </div>
           )}
 
@@ -310,14 +319,6 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
             </div>
           )}
         </div>
-
-        {showAddForm && (
-          <div className="mt-4 flex gap-2">
-            <Button onClick={save} className="gap-1.5">
-              <Plus className="h-4 w-4" /> Save & Add Another
-            </Button>
-          </div>
-        )}
 
         <div className="mt-4 flex gap-2 border-t border-border/40 pt-4">
           <Button
