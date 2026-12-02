@@ -553,7 +553,7 @@ export function MessagesInbox() {
                                 variant="outline"
                                 onClick={handleAcknowledge}
                                 disabled={acknowledging}
-                                className="gap-1.5 shrink-0"
+                                className="gap-1.5 shrink-0 border-2 border-foreground/60 font-semibold hover:bg-foreground/10"
                               >
                                 {acknowledging ? (
                                   <Loader2 className="h-4 w-4 animate-spin" />
