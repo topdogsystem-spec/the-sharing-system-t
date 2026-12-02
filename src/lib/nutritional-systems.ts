@@ -93,7 +93,12 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
     bagWeightLbs: 6.6,
     bagPrice: 0,
     slides: [
-      { id: "gf-1", title: "Grain Free Food", type: "image" },
+      {
+        id: "gf-1",
+        title: "All Life Stage Grain Free Dog Food",
+        type: "image",
+        url: "https://vibe.filesafe.space/1792775932784238553/attachments/beec31c2-e9ef-4ec2-bf01-5ee77adc4f47.webp",
+      },
       { id: "gf-2", title: "Ingredients", type: "image" },
       { id: "gf-3", title: "Companion Supplement", type: "image" },
     ],
