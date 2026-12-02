@@ -270,29 +270,16 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                   </span>
                 </div>
                 {totalSavingsDaily > 0 && (
-                  <>
-                    <div className="mt-2 border-t border-primary/20 pt-2">
-                      <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                        Potential Savings
-                      </p>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">
-                        Daily
-                      </span>
-                      <span className="font-heading text-xl font-bold text-primary">
-                        ${fmt(totalSavingsDaily)}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">
-                        Monthly
-                      </span>
-                      <span className="font-heading text-xl font-bold text-primary">
-                        ${fmt(totalSavingsMonthly)}
-                      </span>
-                    </div>
-                  </>
+                  <div className="mt-2 border-t border-primary/20 pt-2">
+                    <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                      Potential Savings
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      You could save ${fmt(totalSavingsDaily)}/day ($
+                      {fmt(totalSavingsMonthly)}/month) by combining dogs on the
+                      same food into one larger bag — see the options below.
+                    </p>
+                  </div>
                 )}
               </div>
 
