@@ -44,6 +44,7 @@ export type FeedingDog = {
 export type FeedingDogWithCost = FeedingDog & {
   dailyCost: number;
   monthlyCost: number;
+  autoshipDays: number;
 };
 
 const STORAGE_KEY = "feedingDogs";
@@ -147,7 +148,11 @@ export function useFeedingList({
           ? res.dailyCost
           : res.foodDailyCost
         : 0;
-      return { ...d, dailyCost, monthlyCost: dailyCost * 30 };
+      // Autoship frequency = how many days one bag lasts this dog (rounded).
+      const autoshipDays = res
+        ? Math.max(1, Math.round(res.daysBagWillLast))
+        : 0;
+      return { ...d, dailyCost, monthlyCost: dailyCost * 30, autoshipDays };
     });
   }, [dogs, resolveSizes, resolveSupplements, resolveSystemPrice]);
 

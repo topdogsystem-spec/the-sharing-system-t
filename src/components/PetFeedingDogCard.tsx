@@ -144,6 +144,11 @@ export function PetFeedingDogCard({
           <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             {sys?.shortName ?? "—"} · {systemDesc}
           </p>
+          {dog.autoshipDays > 0 && (
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              Autoship every {dog.autoshipDays} days
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 gap-1">
           <Button
