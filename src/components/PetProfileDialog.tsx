@@ -135,6 +135,16 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
   // --- Combined-bag optimization offers (one per food group with 2+ dogs) ---
   const combinedOffers = useCombinedOffers(dogs, sheet);
 
+  // Sum the savings across all qualifying food groups for the totals card.
+  const totalSavingsDaily = combinedOffers.reduce(
+    (sum, o) => sum + o.savingsDaily,
+    0,
+  );
+  const totalSavingsMonthly = combinedOffers.reduce(
+    (sum, o) => sum + o.savingsMonthly,
+    0,
+  );
+
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
@@ -259,6 +269,31 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                     ${fmt(totalMonthly)}
                   </span>
                 </div>
+                {totalSavingsDaily > 0 && (
+                  <>
+                    <div className="mt-2 border-t border-primary/20 pt-2">
+                      <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                        Potential Savings
+                      </p>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Daily
+                      </span>
+                      <span className="font-heading text-xl font-bold text-primary">
+                        ${fmt(totalSavingsDaily)}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Monthly
+                      </span>
+                      <span className="font-heading text-xl font-bold text-primary">
+                        ${fmt(totalSavingsMonthly)}
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Combined-bag optimization offers (one card per system grouping) */}
