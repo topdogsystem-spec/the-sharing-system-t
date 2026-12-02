@@ -189,21 +189,6 @@ function SystemSlideView({
           </div>
         )}
       </div>
-
-      {/* Overlay gradient + title */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-      <div className="absolute bottom-0 left-0 right-0 p-4 sm:px-6 sm:pb-4 pointer-events-none">
-        <div
-          className={`transition-opacity duration-300 ${
-            active ? "opacity-100" : "opacity-70"
-          }`}
-        >
-          <p className="font-heading text-lg font-bold text-white sm:text-xl">
-            {system.shortName} · {slide.title}
-          </p>
-          <p className="mt-0.5 text-xs text-white/70">{system.name}</p>
-        </div>
-      </div>
     </div>
   );
 }
