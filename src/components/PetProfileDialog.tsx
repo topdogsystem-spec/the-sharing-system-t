@@ -132,8 +132,8 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
 
-  // --- Combined-bag optimization ---
-  const combinedOffer = useCombinedOffer(dogs, sheet);
+  // --- Combined-bag optimization offers (one per food group with 2+ dogs) ---
+  const combinedOffers = useCombinedOffers(dogs, sheet);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -261,23 +261,26 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                 </div>
               </div>
 
-              {/* Combined-bag optimization offer */}
-              {combinedOffer && combinedOffer.isCheaper && (
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
+              {/* Combined-bag optimization offers (one card per system grouping) */}
+              {combinedOffers.map((offer) => (
+                <div
+                  key={offer.systemGroup}
+                  className="rounded-lg border border-primary/30 bg-primary/5 p-4"
+                >
                   <div className="flex items-start gap-2">
                     <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-primary">
-                        Feed {combinedOffer.groupSize} of your dogs from one{" "}
-                        {combinedOffer.sizeLabel} bag of{" "}
-                        {getSystemByGroup(combinedOffer.systemGroup)
-                          ?.shortName ?? "the same food"}
+                        Feed {offer.groupSize} of your dogs from one{" "}
+                        {offer.sizeLabel} bag of{" "}
+                        {getSystemByGroup(offer.systemGroup)?.shortName ??
+                          "the same food"}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        These {combinedOffer.groupSize} dogs weigh{" "}
-                        {fmt(combinedOffer.totalWeightLbs, 0)} lbs combined. A{" "}
-                        {combinedOffer.bagWeight}lb {combinedOffer.sizeLabel}{" "}
-                        bag fits them all and costs less per serving.
+                        These {offer.groupSize} dogs weigh{" "}
+                        {fmt(offer.totalWeightLbs, 0)} lbs combined. A{" "}
+                        {offer.bagWeight}lb {offer.sizeLabel} bag fits them all
+                        and costs less per serving.
                       </p>
                       <div className="mt-2 space-y-1">
                         <div className="flex items-center justify-between text-xs">
@@ -285,26 +288,26 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                             Individual bags
                           </span>
                           <span className="font-semibold line-through text-muted-foreground">
-                            ${fmt(combinedOffer.perDogDaily)}/day · $
-                            {fmt(combinedOffer.perDogMonthly)}/mo
+                            ${fmt(offer.perDogDaily)}/day · $
+                            {fmt(offer.perDogMonthly)}/mo
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-muted-foreground">
-                            One {combinedOffer.sizeLabel} bag
+                            One {offer.sizeLabel} bag
                           </span>
                           <span className="font-semibold text-primary">
-                            ${fmt(combinedOffer.combinedDaily)}/day · $
-                            {fmt(combinedOffer.combinedMonthly)}/mo
+                            ${fmt(offer.combinedDaily)}/day · $
+                            {fmt(offer.combinedMonthly)}/mo
                           </span>
                         </div>
-                        {combinedOffer.autoshipDays > 0 && (
+                        {offer.autoshipDays > 0 && (
                           <div className="flex items-center justify-between text-xs">
                             <span className="text-muted-foreground">
                               Autoship frequency
                             </span>
                             <span className="font-semibold text-foreground">
-                              Every {combinedOffer.autoshipDays} days
+                              Every {offer.autoshipDays} days
                             </span>
                           </div>
                         )}
@@ -313,15 +316,15 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                             You save
                           </span>
                           <span className="font-heading text-base font-bold text-primary">
-                            ${fmt(combinedOffer.savingsDaily)}/day · $
-                            {fmt(combinedOffer.savingsMonthly)}/mo
+                            ${fmt(offer.savingsDaily)}/day · $
+                            {fmt(offer.savingsMonthly)}/mo
                           </span>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              )}
+              ))}
             </div>
           )}
         </div>
@@ -350,14 +353,27 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
 
 // --- Combined-bag optimization hook ---
 // Groups dogs by the nutritional system they're on. For each group of 2+
-// dogs eating the SAME food, it takes their combined weight, chooses the
-// APPROPRIATE bag size for that combined weight (via recommendSize), and
-// compares the cost of feeding them all from that one shared bag vs. each dog
-// buying its own individually-sized bag. The shared bag is larger and cheaper
-// per serving, so the offer shows the daily + monthly savings. Dogs on
-// different foods are never combined; each same-food group is optimized
-// independently and the best offer is returned.
-function useCombinedOffer(
+// dogs eating the SAME food, it evaluates the available bag sizes and picks
+// the best shared bag that saves money over each dog buying individually.
+// Returns an array of offers (one per qualifying food group) so multiple
+// suggestions are displayed when dogs are split across different foods.
+export type CombinedOffer = {
+  sizeLabel: string;
+  bagWeight: number | undefined;
+  totalWeightLbs: number;
+  perDogDaily: number;
+  perDogMonthly: number;
+  combinedDaily: number;
+  combinedMonthly: number;
+  savingsDaily: number;
+  savingsMonthly: number;
+  autoshipDays: number;
+  isCheaper: boolean;
+  groupSize: number;
+  systemGroup: string;
+};
+
+function useCombinedOffers(
   dogs: {
     weight: string;
     activityLevel: string;
@@ -366,12 +382,11 @@ function useCombinedOffer(
     showSupplement?: boolean;
   }[],
   sheet: SheetData,
-) {
+): CombinedOffer[] {
   return useMemo(() => {
-    if (dogs.length < 2) return null;
+    if (dogs.length < 2) return [];
 
-    // Group dogs by normalized food group so older records with undefined or
-    // full system names are grouped correctly with same-food dogs.
+    // Group dogs by normalized food group so dogs on the same system group up.
     const groups = new Map<string, typeof dogs>();
     for (const d of dogs) {
       const g = normalizeSystemGroup(d.systemGroup);
@@ -380,21 +395,7 @@ function useCombinedOffer(
       groups.set(g, arr);
     }
 
-    let best: {
-      sizeLabel: string;
-      bagWeight: number | undefined;
-      totalWeightLbs: number;
-      perDogDaily: number;
-      perDogMonthly: number;
-      combinedDaily: number;
-      combinedMonthly: number;
-      savingsDaily: number;
-      savingsMonthly: number;
-      autoshipDays: number;
-      isCheaper: boolean;
-      groupSize: number;
-      systemGroup: string;
-    } | null = null;
+    const offers: CombinedOffer[] = [];
 
     for (const [group, groupDogs] of groups) {
       if (groupDogs.length < 2) continue;
@@ -445,8 +446,8 @@ function useCombinedOffer(
         );
       }, 0);
 
-      // Preferred recommendation: the bag matching their combined weight
       const recommendedLabel = recommendSize(totalWeightLbs);
+      let bestForGroup: CombinedOffer | null = null;
 
       // Evaluate candidate bags: prefer recommended size, then larger bags that provide savings
       for (const sizeRow of availableBags) {
@@ -490,12 +491,12 @@ function useCombinedOffer(
         const combinedMonthly = combinedDaily * 30;
 
         const isRecMatch = sizeRow.label === recommendedLabel;
-        const isBetterSavings = !best || savingsDaily > best.savingsDaily;
+        const isBetterSavings =
+          !bestForGroup || savingsDaily > bestForGroup.savingsDaily;
 
         if (savingsDaily > 0.005) {
-          // If this is the recommended bag for their combined weight, or gives higher savings
           if (isRecMatch || isBetterSavings) {
-            best = {
+            bestForGroup = {
               sizeLabel: sizeRow.label,
               bagWeight: sizeRow.bagWeightLbs,
               totalWeightLbs,
@@ -513,8 +514,12 @@ function useCombinedOffer(
           }
         }
       }
+
+      if (bestForGroup && bestForGroup.isCheaper) {
+        offers.push(bestForGroup);
+      }
     }
 
-    return best;
+    return offers;
   }, [dogs, sheet]);
 }
