@@ -526,31 +526,34 @@ export function MessagesInbox() {
                       )}
                     </div>
 
-                    {/* Reply composer or acknowledge / resolved footer */}
-                    {selectedTicket.status === "resolved" ? (
-                      <div className="border-t border-border p-3">
-                        {selectedTicket.userAcknowledged ? (
-                          <div className="flex justify-center py-2">
-                            <div className="flex max-w-[90%] flex-col items-center rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-center text-sm text-green-700">
-                              <CheckCircle2 className="mb-1 h-4 w-4 text-green-600" />
-                              <p className="font-medium">
-                                You confirmed this is resolved.
-                              </p>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="space-y-3">
-                            <p className="text-center text-xs text-muted-foreground">
-                              An admin marked this as resolved. If you still
-                              need help, send a follow-up below.
+                    {/* Reply composer + acknowledge footer */}
+                    <div className="border-t border-border p-3">
+                      {selectedTicket.userAcknowledged ? (
+                        <div className="flex justify-center py-2">
+                          <div className="flex max-w-[90%] flex-col items-center rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-center text-sm text-green-700">
+                            <CheckCircle2 className="mb-1 h-4 w-4 text-green-600" />
+                            <p className="font-medium">
+                              You confirmed this is resolved.
                             </p>
-                            <div className="flex items-center gap-2">
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {selectedTicket.status !== "new" && (
+                            <p className="text-center text-xs text-muted-foreground">
+                              {selectedTicket.status === "resolved"
+                                ? "An admin marked this as resolved. If you still need help, send a follow-up below."
+                                : "Does this answer your question? Confirm below, or send a follow-up if you still need help."}
+                            </p>
+                          )}
+                          <div className="flex items-center gap-2">
+                            {selectedTicket.status !== "new" && (
                               <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={handleAcknowledge}
                                 disabled={acknowledging}
-                                className="gap-1.5"
+                                className="gap-1.5 shrink-0"
                               >
                                 {acknowledging ? (
                                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -559,68 +562,43 @@ export function MessagesInbox() {
                                 )}
                                 Looks good
                               </Button>
-                              <div className="flex flex-1 gap-2">
-                                <Textarea
-                                  value={replyBody}
-                                  onChange={(e) => setReplyBody(e.target.value)}
-                                  placeholder="Still need help? Type a follow-up…"
-                                  className="min-h-[40px] flex-1 resize-none text-sm"
-                                  onKeyDown={(e) => {
-                                    if (
-                                      e.key === "Enter" &&
-                                      (e.metaKey || e.ctrlKey)
-                                    ) {
-                                      void handleSendReply();
-                                    }
-                                  }}
-                                />
-                                <Button
-                                  size="sm"
-                                  onClick={handleSendReply}
-                                  disabled={sending || !replyBody.trim()}
-                                  className="shrink-0"
-                                >
-                                  {sending ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <Send className="h-4 w-4" />
-                                  )}
-                                </Button>
-                              </div>
+                            )}
+                            <div className="flex flex-1 gap-2">
+                              <Textarea
+                                value={replyBody}
+                                onChange={(e) => setReplyBody(e.target.value)}
+                                placeholder={
+                                  selectedTicket.status === "new"
+                                    ? "Type a reply…"
+                                    : "Still need help? Type a follow-up…"
+                                }
+                                className="min-h-[40px] flex-1 resize-none text-sm"
+                                onKeyDown={(e) => {
+                                  if (
+                                    e.key === "Enter" &&
+                                    (e.metaKey || e.ctrlKey)
+                                  ) {
+                                    void handleSendReply();
+                                  }
+                                }}
+                              />
+                              <Button
+                                size="sm"
+                                onClick={handleSendReply}
+                                disabled={sending || !replyBody.trim()}
+                                className="shrink-0"
+                              >
+                                {sending ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Send className="h-4 w-4" />
+                                )}
+                              </Button>
                             </div>
                           </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="border-t border-border p-3">
-                        <Textarea
-                          value={replyBody}
-                          onChange={(e) => setReplyBody(e.target.value)}
-                          placeholder="Type a reply…"
-                          className="mb-2 min-h-[60px] resize-none text-sm"
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                              void handleSendReply();
-                            }
-                          }}
-                        />
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            size="sm"
-                            onClick={handleSendReply}
-                            disabled={sending || !replyBody.trim()}
-                            className="gap-1.5"
-                          >
-                            {sending ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Send className="h-4 w-4" />
-                            )}
-                            Send Reply
-                          </Button>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

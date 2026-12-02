@@ -54,9 +54,11 @@ export async function addUserReply(
   return true;
 }
 
-/** A member acknowledges a resolved ticket with a thumbs-up, confirming it is
- *  closed. Sets user_acknowledged = true. Only allowed when the ticket is
- *  resolved (or already acknowledged). */
+/** A member acknowledges a ticket with a thumbs-up, confirming it is
+ *  answered sufficiently. Sets user_acknowledged = true. Allowed once an
+ *  admin has replied (status "assigned" or "resolved"); acknowledging an
+ *  "assigned" ticket also resolves it so the loop closes from the user's
+ *  side without waiting on the admin. */
 export async function acknowledgeTicket(
   userId: string,
   ticketId: string,
@@ -70,15 +72,25 @@ export async function acknowledgeTicket(
   if (ticketErr || !ticket || ticket.user_id !== userId) {
     throw new Error("Ticket not found");
   }
-  if (ticket.status !== "resolved" && !ticket.user_acknowledged) {
-    throw new Error("Ticket is not resolved");
+  if (ticket.status === "new" && !ticket.user_acknowledged) {
+    throw new Error("Ticket has not been answered yet");
+  }
+  const update: {
+    user_acknowledged: boolean;
+    updated_at: string;
+    status?: string;
+  } = {
+    user_acknowledged: true,
+    updated_at: new Date().toISOString(),
+  };
+  // If the admin only replied (assigned) but never resolved, the member
+  // confirming it's answered closes the ticket as resolved.
+  if (ticket.status === "assigned") {
+    update.status = "resolved";
   }
   const { error } = await admin
     .from("support_tickets")
-    .update({
-      user_acknowledged: true,
-      updated_at: new Date().toISOString(),
-    })
+    .update(update)
     .eq("id", ticketId);
   if (error) throw new Error("Could not acknowledge ticket");
   return true;
