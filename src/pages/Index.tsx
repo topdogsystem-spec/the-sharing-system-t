@@ -301,7 +301,7 @@ const Index = () => {
       {/* Bento Grid Features Section */}
       <section id="features" className="py-20 bg-secondary/80">
         <div className="container mx-auto px-4 max-w-6xl">
-          <div className="text-center mb-16">
+          <div className="text-center mb-8">
             <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
               <span className="text-primary">Get to Know</span>
               <br />
@@ -314,7 +314,7 @@ const Index = () => {
             </p>
           </div>
 
-          <div className="space-y-8 mb-20 px-4 md:px-12">
+          <div className="space-y-8 mb-10 px-4 md:px-12">
             {/* Search input (above category buttons) */}
             <div className="flex justify-center">
               <div ref={searchContainerRef} className="relative w-full sm:w-64">
