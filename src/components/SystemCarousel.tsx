@@ -66,9 +66,11 @@ export function SystemCarousel({
     <div className={`space-y-3 ${className}`}>
       {/* 1. Carousel container for the active system */}
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/25">
-        {/* Slides track */}
+        {/* Slides track — keyed by system group so switching systems
+            triggers a smooth fade+slide-in rather than an abrupt swap. */}
         <div
-          className="flex transition-transform duration-500 ease-out"
+          key={activeSystem.group}
+          className="flex transition-transform duration-500 ease-out animate-in fade-in slide-in-from-right-4 duration-300"
           style={{ transform: `translateX(-${currentSlideIndex * 100}%)` }}
         >
           {slides.map((slide, sIdx) => (
