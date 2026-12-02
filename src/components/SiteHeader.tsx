@@ -5,7 +5,6 @@ import {
   User,
   Shield,
   BarChart3,
-  Mail,
   UsersRound,
   LifeBuoy,
   Megaphone,
@@ -17,7 +16,6 @@ import {
 
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { AnnouncementBell } from "@/components/AnnouncementBell";
-import { useUnreadMessages } from "@/hooks/useUnreadMessages";
 import { useAdminCounts } from "@/hooks/useAdminCounts";
 import { useImpersonation } from "@/hooks/useImpersonation";
 import {
@@ -34,7 +32,6 @@ import {
 // a Messages link, and the announcement bell.
 export function SiteHeader() {
   const { isAdmin } = useIsAdmin();
-  const unreadMessages = useUnreadMessages();
   const {
     total: adminTotal,
     newTickets: adminNewTickets,
@@ -172,18 +169,6 @@ export function SiteHeader() {
             </DropdownMenu>
           )}
           <AnnouncementBell />
-          <Link
-            to="/messages"
-            className="relative flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <Mail className="h-4 w-4" />
-            <span className="hidden sm:inline">Messages</span>
-            {unreadMessages > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground ring-2 ring-white">
-                {unreadMessages > 9 ? "9+" : unreadMessages}
-              </span>
-            )}
-          </Link>
           {/* Sharing Hub — visible to all signed-in members. */}
           <DropdownMenu open={hubMenuOpen} onOpenChange={setHubMenuOpen}>
             <DropdownMenuTrigger asChild>
