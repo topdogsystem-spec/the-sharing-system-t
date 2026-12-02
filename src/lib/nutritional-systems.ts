@@ -3,10 +3,13 @@
 // and the fallback values the calculator uses when a size row is missing its
 // own bag data. productId drives the fallback bag-weight table in
 // calculateDailyCost (productId === 1 → All Life Stage's 8/20/40 lb bags).
+//
+// Each system starts with 3 slides. More slides (photos/videos) can be added
+// per system over time by appending to the `slides` array.
 
 export type CarouselMediaItem = {
   id: string;
-  title: string; // e.g. "Product Photo", "Ingredients", "Companion Supplement", "Digestibility", "Beyond the Bowl"
+  title: string; // e.g. "Product Photo", "Ingredients", "Companion Supplement"
   type: "image" | "video";
   url?: string;
   youtubeId?: string;
@@ -36,8 +39,6 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
       { id: "als-1", title: "All Stage Food", type: "image" },
       { id: "als-2", title: "Ingredients", type: "image" },
       { id: "als-3", title: "Companion Supplement", type: "image" },
-      { id: "als-4", title: "Digestibility", type: "image" },
-      { id: "als-5", title: "Beyond the Bowl", type: "image" },
     ],
   },
   {
@@ -52,7 +53,6 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
       { id: "sbp-1", title: "Small Breed Puppy", type: "image" },
       { id: "sbp-2", title: "Ingredients", type: "image" },
       { id: "sbp-3", title: "Companion Supplement", type: "image" },
-      { id: "sbp-4", title: "Healthy Growth", type: "image" },
     ],
   },
   {
@@ -67,8 +67,6 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
       { id: "lbp-1", title: "Large Breed Puppy", type: "image" },
       { id: "lbp-2", title: "Ingredients", type: "image" },
       { id: "lbp-3", title: "Companion Supplement", type: "image" },
-      { id: "lbp-4", title: "Digestibility", type: "image" },
-      { id: "lbp-5", title: "Beyond the Bowl", type: "image" },
     ],
   },
   {
@@ -83,7 +81,6 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
       { id: "gf-1", title: "Grain Free Food", type: "image" },
       { id: "gf-2", title: "Ingredients", type: "image" },
       { id: "gf-3", title: "Companion Supplement", type: "image" },
-      { id: "gf-4", title: "Digestibility", type: "image" },
     ],
   },
   {
@@ -98,7 +95,6 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
       { id: "lr-1", title: "Lamb & Rice Food", type: "image" },
       { id: "lr-2", title: "Ingredients", type: "image" },
       { id: "lr-3", title: "Companion Supplement", type: "image" },
-      { id: "lr-4", title: "Gentle Digestion", type: "image" },
     ],
   },
   {
@@ -113,7 +109,6 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
       { id: "wl-1", title: "Weight Loss Food", type: "image" },
       { id: "wl-2", title: "Ingredients", type: "image" },
       { id: "wl-3", title: "Companion Supplement", type: "image" },
-      { id: "wl-4", title: "Calorie Control", type: "image" },
     ],
   },
 ];

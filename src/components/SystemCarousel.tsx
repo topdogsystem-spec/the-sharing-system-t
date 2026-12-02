@@ -1,12 +1,9 @@
-// System navigation buttons and image/media carousel above the calculator.
-// Top row: pill buttons for all 6 systems (All Stage Food, Small Breed Puppy,
-// Large Breed Puppy, Grain Free, Lamb & Rice, Weight Loss).
+// System image/media carousel above the calculator, with system-selection
+// pill buttons rendered BELOW the carousel (between it and the calculator).
 // Clicking a system button selects that system (so the calculator uses its
 // pricing/nutrition) and displays that system's dedicated carousel.
 // Each system can have its own varying set of slides (photos/diagrams/videos).
-// Sub-navigation buttons above the carousel let users directly jump to a
-// specific slide (e.g. Ingredients, Companion Supplement, Digestibility), or
-// use the left/right arrows and dot indicators.
+// Use the left/right arrows and dot indicators to move between slides.
 
 import { useCallback, useState } from "react";
 import { ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
@@ -67,53 +64,7 @@ export function SystemCarousel({
 
   return (
     <div className={`space-y-3 ${className}`}>
-      {/* 1. System Selection Pill Buttons (All 6 systems) */}
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
-        {NUTRITIONAL_SYSTEMS.map((sys, idx) => {
-          const isSelected = idx === activeIndex;
-          return (
-            <button
-              key={sys.group}
-              type="button"
-              onClick={() => onSelect(idx)}
-              className={`rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 shadow-sm border ${
-                isSelected
-                  ? "bg-white text-[#1b2e30] border-white shadow-md scale-[1.02]"
-                  : "bg-white/90 text-[#333333] hover:text-black border-white/60 hover:bg-white hover:border-white"
-              }`}
-            >
-              <span className={isSelected ? "font-bold text-[#e86c1c]" : ""}>
-                {sys.shortName}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* 2. Slide sub-navigation pill buttons (for the active system's slides) */}
-      {slides.length > 1 && (
-        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-1">
-          {slides.map((slide, slideIdx) => {
-            const isSlideActive = slideIdx === currentSlideIndex;
-            return (
-              <button
-                key={slide.id}
-                type="button"
-                onClick={() => setSlideForCurrentSystem(slideIdx)}
-                className={`rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all duration-200 border ${
-                  isSlideActive
-                    ? "bg-white text-[#e86c1c] border-white shadow-sm"
-                    : "bg-white/80 text-[#e86c1c]/90 hover:text-[#e86c1c] border-white/40 hover:bg-white"
-                }`}
-              >
-                {slide.title}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* 3. Carousel container for the active system */}
+      {/* 1. Carousel container for the active system */}
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/25">
         {/* Slides track */}
         <div
@@ -177,6 +128,29 @@ export function SystemCarousel({
             </div>
           </>
         )}
+      </div>
+
+      {/* 2. System Selection Pill Buttons (All 6 systems) — below the carousel */}
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-nowrap sm:items-center sm:justify-center sm:gap-2.5">
+        {NUTRITIONAL_SYSTEMS.map((sys, idx) => {
+          const isSelected = idx === activeIndex;
+          return (
+            <button
+              key={sys.group}
+              type="button"
+              onClick={() => onSelect(idx)}
+              className={`rounded-full px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 shadow-sm border ${
+                isSelected
+                  ? "bg-white text-[#1b2e30] border-white shadow-md scale-[1.02]"
+                  : "bg-white/90 text-[#333333] hover:text-black border-white/60 hover:bg-white hover:border-white"
+              }`}
+            >
+              <span className={isSelected ? "font-bold text-[#e86c1c]" : ""}>
+                {sys.shortName}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
