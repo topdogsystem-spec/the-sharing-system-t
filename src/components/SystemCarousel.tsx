@@ -3,7 +3,10 @@
 // Clicking a system button selects that system (so the calculator uses its
 // pricing/nutrition) and displays that system's dedicated carousel.
 // Each system can have its own varying set of slides (photos/diagrams/videos).
-// Use the left/right arrows and dot indicators to move between slides.
+//
+// Both levels of navigation — system-to-system and slide-to-slide — use the
+// same horizontal slide transition (translateX on a flex track) so the motion
+// feels consistent and smooth.
 
 import { useCallback, useState } from "react";
 import { ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
@@ -32,59 +35,89 @@ export function SystemCarousel({
 
   const activeSystem =
     NUTRITIONAL_SYSTEMS[activeIndex] || NUTRITIONAL_SYSTEMS[0];
-  const slides: CarouselMediaItem[] =
-    activeSystem.slides && activeSystem.slides.length > 0
-      ? activeSystem.slides
-      : [{ id: "default-1", title: activeSystem.shortName, type: "image" }];
 
-  const currentSlideIndex = Math.min(
-    activeSlideBySystem[activeSystem.group] ?? 0,
-    slides.length - 1,
-  );
-
-  const setSlideForCurrentSystem = useCallback(
-    (slideIdx: number) => {
-      setActiveSlideBySystem((prev) => ({
-        ...prev,
-        [activeSystem.group]: slideIdx,
-      }));
-    },
-    [activeSystem.group],
-  );
+  const setSlideForSystem = useCallback((group: string, slideIdx: number) => {
+    setActiveSlideBySystem((prev) => ({ ...prev, [group]: slideIdx }));
+  }, []);
 
   const nextSlide = useCallback(() => {
-    setSlideForCurrentSystem((currentSlideIndex + 1) % slides.length);
-  }, [currentSlideIndex, slides.length, setSlideForCurrentSystem]);
+    const slides =
+      activeSystem.slides && activeSystem.slides.length > 0
+        ? activeSystem.slides
+        : [
+            {
+              id: "default-1",
+              title: activeSystem.shortName,
+              type: "image" as const,
+            },
+          ];
+    const cur = activeSlideBySystem[activeSystem.group] ?? 0;
+    setSlideForSystem(activeSystem.group, (cur + 1) % slides.length);
+  }, [activeSystem, activeSlideBySystem, setSlideForSystem]);
 
   const prevSlide = useCallback(() => {
-    setSlideForCurrentSystem(
-      (currentSlideIndex - 1 + slides.length) % slides.length,
+    const slides =
+      activeSystem.slides && activeSystem.slides.length > 0
+        ? activeSystem.slides
+        : [
+            {
+              id: "default-1",
+              title: activeSystem.shortName,
+              type: "image" as const,
+            },
+          ];
+    const cur = activeSlideBySystem[activeSystem.group] ?? 0;
+    setSlideForSystem(
+      activeSystem.group,
+      (cur - 1 + slides.length) % slides.length,
     );
-  }, [currentSlideIndex, slides.length, setSlideForCurrentSystem]);
+  }, [activeSystem, activeSlideBySystem, setSlideForSystem]);
 
   return (
     <div className={`space-y-3 ${className}`}>
-      {/* 1. Carousel container for the active system */}
+      {/* 1. Carousel container — outer track slides between systems,
+          inner track slides between a system's own slides. Both use the
+          same translateX transition for consistent, smooth motion. */}
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/25">
-        {/* Slides track — keyed by system group so switching systems
-            triggers a smooth fade+slide-in rather than an abrupt swap. */}
+        {/* Outer track: one panel per system, slides horizontally on system change */}
         <div
-          key={activeSystem.group}
-          className="flex transition-transform duration-500 ease-out animate-in fade-in slide-in-from-right-4 duration-300"
-          style={{ transform: `translateX(-${currentSlideIndex * 100}%)` }}
+          className="flex transition-transform duration-500 ease-out"
+          style={{ transform: `translateX(-${activeIndex * 100}%)` }}
         >
-          {slides.map((slide, sIdx) => (
-            <SystemSlideView
-              key={slide.id}
-              system={activeSystem}
-              slide={slide}
-              active={sIdx === currentSlideIndex}
-            />
-          ))}
+          {NUTRITIONAL_SYSTEMS.map((system) => {
+            const slides: CarouselMediaItem[] =
+              system.slides && system.slides.length > 0
+                ? system.slides
+                : [{ id: "default-1", title: system.shortName, type: "image" }];
+            const slideIdx = Math.min(
+              activeSlideBySystem[system.group] ?? 0,
+              slides.length - 1,
+            );
+            const isActive = system.group === activeSystem.group;
+
+            return (
+              <div key={system.group} className="w-full shrink-0">
+                {/* Inner track: this system's slides, slides horizontally on slide change */}
+                <div
+                  className="flex transition-transform duration-500 ease-out"
+                  style={{ transform: `translateX(-${slideIdx * 100}%)` }}
+                >
+                  {slides.map((slide) => (
+                    <SystemSlideView
+                      key={slide.id}
+                      system={system}
+                      slide={slide}
+                      active={isActive}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
 
         {/* Prev / Next arrows (only shown when more than 1 slide) */}
-        {slides.length > 1 && (
+        {activeSystem.slides && activeSystem.slides.length > 1 && (
           <>
             <button
               type="button"
@@ -111,17 +144,17 @@ export function SystemCarousel({
 
             {/* Dots */}
             <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-2">
-              {slides.map((slide, i) => (
+              {activeSystem.slides.map((slide, i) => (
                 <button
                   key={slide.id}
                   type="button"
                   onClick={(e) => {
                     e.preventDefault();
-                    setSlideForCurrentSystem(i);
+                    setSlideForSystem(activeSystem.group, i);
                   }}
                   aria-label={`Go to slide ${i + 1}: ${slide.title}`}
                   className={`h-2 rounded-full transition-all ${
-                    i === currentSlideIndex
+                    i === (activeSlideBySystem[activeSystem.group] ?? 0)
                       ? "w-6 bg-[#e86c1c]"
                       : "w-2 bg-white/40 hover:bg-white/60"
                   }`}
