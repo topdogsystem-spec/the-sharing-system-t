@@ -74,7 +74,12 @@ export const NUTRITIONAL_SYSTEMS: NutritionalSystem[] = [
     bagWeightLbs: 6.6,
     bagPrice: 55.91,
     slides: [
-      { id: "lbp-1", title: "Large Breed Puppy", type: "image" },
+      {
+        id: "lbp-1",
+        title: "Large Breed Puppy",
+        type: "image",
+        url: "https://vibe.filesafe.space/1792775932784238553/attachments/9302bc92-545e-443c-bf85-55125874692a.jpg",
+      },
       { id: "lbp-2", title: "Ingredients", type: "image" },
       { id: "lbp-3", title: "Companion Supplement", type: "image" },
     ],
