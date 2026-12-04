@@ -44,6 +44,8 @@ export function VideoSubmissionsAdmin() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectNotes, setRejectNotes] = useState("");
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [approveNotes, setApproveNotes] = useState("");
   // Inline preview: the id of the submission currently being previewed.
   const [previewId, setPreviewId] = useState<string | null>(null);
   // Signed URL for an uploaded-file preview (fetched on demand).
@@ -63,8 +65,12 @@ export function VideoSubmissionsAdmin() {
   const handleApprove = async (id: string) => {
     setBusyId(id);
     try {
-      await setStatusFn({ data: { id, status: "approved" } });
+      await setStatusFn({
+        data: { id, status: "approved", adminNotes: approveNotes || undefined },
+      });
       toast.success("Submission approved.");
+      setApprovingId(null);
+      setApproveNotes("");
       refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to approve.");
@@ -319,7 +325,11 @@ export function VideoSubmissionsAdmin() {
                     {s.status !== "approved" && (
                       <Button
                         size="sm"
-                        onClick={() => handleApprove(s.id)}
+                        variant="outline"
+                        onClick={() => {
+                          setApprovingId(s.id);
+                          setApproveNotes("");
+                        }}
                         disabled={busyId === s.id}
                       >
                         <Check className="mr-1 h-3.5 w-3.5" />
@@ -382,6 +392,41 @@ export function VideoSubmissionsAdmin() {
                         No playable file found.
                       </div>
                     )}
+                  </div>
+                )}
+
+                {/* Approve note inline form */}
+                {approvingId === s.id && (
+                  <div className="mt-3 rounded-md border border-border bg-secondary/40 p-3">
+                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                      Note to member (optional)
+                    </label>
+                    <textarea
+                      value={approveNotes}
+                      onChange={(e) => setApproveNotes(e.target.value)}
+                      maxLength={1000}
+                      rows={2}
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      placeholder="e.g. Great video — approved and added to the library!"
+                    />
+                    <div className="mt-2 flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setApprovingId(null)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleApprove(s.id)}
+                        disabled={busyId === s.id}
+                      >
+                        <Check className="mr-1 h-3.5 w-3.5" />
+                        Confirm approve
+                      </Button>
+                    </div>
                   </div>
                 )}
 
