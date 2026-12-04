@@ -180,10 +180,10 @@ export function VideoSubmissionsAdmin() {
         <div className="flex flex-wrap gap-2">
           {(
             [
+              [undefined, "All"],
               ["pending", "Pending"],
               ["approved", "Approved"],
               ["rejected", "Rejected"],
-              [undefined, "All"],
             ] as [Filter, string][]
           ).map(([value, label]) => (
             <button
