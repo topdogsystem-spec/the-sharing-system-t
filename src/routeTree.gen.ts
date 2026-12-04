@@ -23,6 +23,7 @@ import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedMyStatsRouteImport } from './routes/_authenticated/my-stats'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedSubmitVideoRouteImport } from './routes/_authenticated/submit-video'
 import { Route as AuthenticatedTrainingRouteImport } from './routes/_authenticated/training'
 import { Route as ApiPaymentsWebhookRouteImport } from './routes/api/payments-webhook'
 import { Route as BTokenRouteImport } from './routes/b/$token'
@@ -97,6 +98,12 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSubmitVideoRoute =
+  AuthenticatedSubmitVideoRouteImport.update({
+    id: '/submit-video',
+    path: '/submit-video',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedTrainingRoute = AuthenticatedTrainingRouteImport.update({
   id: '/training',
   path: '/training',
@@ -132,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof AuthenticatedMessagesRoute
   '/my-stats': typeof AuthenticatedMyStatsRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/submit-video': typeof AuthenticatedSubmitVideoRoute
   '/training': typeof AuthenticatedTrainingRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
@@ -150,6 +158,7 @@ export interface FileRoutesByTo {
   '/messages': typeof AuthenticatedMessagesRoute
   '/my-stats': typeof AuthenticatedMyStatsRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/submit-video': typeof AuthenticatedSubmitVideoRoute
   '/training': typeof AuthenticatedTrainingRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
@@ -171,6 +180,7 @@ export interface FileRoutesById {
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/my-stats': typeof AuthenticatedMyStatsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/submit-video': typeof AuthenticatedSubmitVideoRoute
   '/_authenticated/training': typeof AuthenticatedTrainingRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/my-stats'
     | '/profile'
+    | '/submit-video'
     | '/training'
     | '/api/payments-webhook'
     | '/b/$token'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/my-stats'
     | '/profile'
+    | '/submit-video'
     | '/training'
     | '/api/payments-webhook'
     | '/b/$token'
@@ -231,6 +243,7 @@ export interface FileRouteTypes {
     | '/_authenticated/messages'
     | '/_authenticated/my-stats'
     | '/_authenticated/profile'
+    | '/_authenticated/submit-video'
     | '/_authenticated/training'
     | '/api/payments-webhook'
     | '/b/$token'
@@ -352,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/submit-video': {
+      id: '/_authenticated/submit-video'
+      path: '/submit-video'
+      fullPath: '/submit-video'
+      preLoaderRoute: typeof AuthenticatedSubmitVideoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/training': {
       id: '/_authenticated/training'
       path: '/training'
@@ -389,6 +409,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedMyStatsRoute: typeof AuthenticatedMyStatsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedSubmitVideoRoute: typeof AuthenticatedSubmitVideoRoute
   AuthenticatedTrainingRoute: typeof AuthenticatedTrainingRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
 }
@@ -399,6 +420,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedMyStatsRoute: AuthenticatedMyStatsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedSubmitVideoRoute: AuthenticatedSubmitVideoRoute,
   AuthenticatedTrainingRoute: AuthenticatedTrainingRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
 }

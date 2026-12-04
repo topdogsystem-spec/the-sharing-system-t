@@ -1,0 +1,368 @@
+// Admin review panel for member-submitted videos. Lists submissions, lets
+// admins approve/reject, download uploaded files (via short-lived signed URL),
+// and delete submissions + their stored files.
+
+import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Video,
+  Youtube,
+  Upload,
+  Check,
+  X,
+  Download,
+  Trash2,
+  Loader2,
+} from "lucide-react";
+import { toast } from "sonner";
+
+import {
+  adminDeleteVideoSubmission,
+  adminDownloadVideoSubmission,
+  adminListVideoSubmissions,
+  adminSetVideoSubmissionStatus,
+} from "@/lib/video-submissions.functions";
+import type { VideoSubmission } from "@/lib/video-submissions.server";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+
+type Filter = "pending" | "approved" | "rejected" | undefined;
+
+export function VideoSubmissionsAdmin() {
+  const listFn = useServerFn(adminListVideoSubmissions);
+  const setStatusFn = useServerFn(adminSetVideoSubmissionStatus);
+  const downloadFn = useServerFn(adminDownloadVideoSubmission);
+  const deleteFn = useServerFn(adminDeleteVideoSubmission);
+  const queryClient = useQueryClient();
+
+  const [filter, setFilter] = useState<Filter>("pending");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectNotes, setRejectNotes] = useState("");
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-video-submissions", filter],
+    queryFn: () => listFn({ data: { status: filter } }),
+  });
+
+  const refresh = () =>
+    void queryClient.invalidateQueries({
+      queryKey: ["admin-video-submissions"],
+    });
+
+  const handleApprove = async (id: string) => {
+    setBusyId(id);
+    try {
+      await setStatusFn({ data: { id, status: "approved" } });
+      toast.success("Submission approved.");
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to approve.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleReject = async (id: string) => {
+    setBusyId(id);
+    try {
+      await setStatusFn({
+        data: { id, status: "rejected", adminNotes: rejectNotes || undefined },
+      });
+      toast.success("Submission rejected.");
+      setRejectingId(null);
+      setRejectNotes("");
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to reject.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDownload = async (id: string) => {
+    setBusyId(id);
+    try {
+      const result = await downloadFn({ data: { id } });
+      if (!result) {
+        toast.error("No downloadable file for this submission.");
+        return;
+      }
+      // Open the signed URL in a new tab; the download param triggers a file
+      // download rather than inline playback.
+      window.open(result.url, "_blank");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Download failed.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setBusyId(id);
+    try {
+      await deleteFn({ data: { id } });
+      toast.success("Submission deleted.");
+      setPendingDelete(null);
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const submissions = data ?? [];
+
+  return (
+    <Card className="border-border/60">
+      <CardHeader>
+        <CardTitle className="font-heading text-lg flex items-center gap-2">
+          <Video className="h-5 w-5 text-primary" />
+          Member Video Submissions
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Review videos members have submitted. Approve, reject, download
+          uploaded files for re-upload to YouTube, then delete the file from
+          storage.
+        </p>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Filter pills */}
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["pending", "Pending"],
+              ["approved", "Approved"],
+              ["rejected", "Rejected"],
+              [undefined, "All"],
+            ] as [Filter, string][]
+          ).map(([value, label]) => (
+            <button
+              key={label}
+              onClick={() => setFilter(value)}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                filter === value
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-primary/10 text-primary hover:bg-primary/20"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {isLoading ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Loading submissions…
+          </div>
+        ) : submissions.length === 0 ? (
+          <div className="flex items-center gap-2 rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
+            <Video className="h-4 w-4" />
+            No submissions in this view.
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {submissions.map((s) => (
+              <li
+                key={s.id}
+                className="rounded-lg border border-border bg-card p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-medium">{s.title}</p>
+                      <StatusBadge status={s.status} />
+                      <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                        {s.sourceType === "youtube" ? (
+                          <>
+                            <Youtube className="h-3 w-3" /> YouTube
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-3 w-3" /> File upload
+                          </>
+                        )}
+                      </span>
+                    </div>
+                    {s.description && (
+                      <p className="text-xs text-muted-foreground">
+                        {s.description}
+                      </p>
+                    )}
+                    <p className="mt-1 text-[11px] text-muted-foreground/70">
+                      {s.submitterName ?? "Unknown member"} ·{" "}
+                      {new Date(s.createdAt).toLocaleDateString()}
+                    </p>
+                    {s.youtubeId && (
+                      <a
+                        href={`https://youtube.com/watch?v=${s.youtubeId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 inline-block text-xs text-primary hover:underline"
+                      >
+                        Open on YouTube ↗
+                      </a>
+                    )}
+                    {s.fileName && (
+                      <p className="mt-1 text-[11px] text-muted-foreground/70">
+                        File: {s.fileName}
+                        {s.fileSize
+                          ? ` · ${(s.fileSize / (1024 * 1024)).toFixed(1)} MB`
+                          : ""}
+                      </p>
+                    )}
+                    {s.adminNotes && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        <span className="font-medium">Your note:</span>{" "}
+                        {s.adminNotes}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {s.sourceType === "upload" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleDownload(s.id)}
+                        disabled={busyId === s.id}
+                      >
+                        <Download className="mr-1 h-3.5 w-3.5" />
+                        Download
+                      </Button>
+                    )}
+                    {s.status !== "approved" && (
+                      <Button
+                        size="sm"
+                        onClick={() => handleApprove(s.id)}
+                        disabled={busyId === s.id}
+                      >
+                        <Check className="mr-1 h-3.5 w-3.5" />
+                        Approve
+                      </Button>
+                    )}
+                    {s.status !== "rejected" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setRejectingId(s.id);
+                          setRejectNotes("");
+                        }}
+                        disabled={busyId === s.id}
+                      >
+                        <X className="mr-1 h-3.5 w-3.5" />
+                        Reject
+                      </Button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPendingDelete(s.id)}
+                      disabled={busyId === s.id}
+                      className="rounded-md p-1.5 text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                      aria-label="Delete submission"
+                      title="Delete submission and its file"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Reject note inline form */}
+                {rejectingId === s.id && (
+                  <div className="mt-3 rounded-md border border-border bg-secondary/40 p-3">
+                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                      Note to member (optional)
+                    </label>
+                    <textarea
+                      value={rejectNotes}
+                      onChange={(e) => setRejectNotes(e.target.value)}
+                      maxLength={1000}
+                      rows={2}
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      placeholder="e.g. Please re-record in landscape mode."
+                    />
+                    <div className="mt-2 flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setRejectingId(null)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleReject(s.id)}
+                        disabled={busyId === s.id}
+                      >
+                        Confirm reject
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Delete confirm inline */}
+                {pendingDelete === s.id && (
+                  <div className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 p-3">
+                    <p className="mb-2 text-xs text-muted-foreground">
+                      Delete this submission
+                      {s.sourceType === "upload"
+                        ? " and remove its file from storage"
+                        : ""}
+                      ? This cannot be undone.
+                    </p>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setPendingDelete(null)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleDelete(s.id)}
+                        disabled={busyId === s.id}
+                        className="border-destructive text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="mr-1 h-3.5 w-3.5" />
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function StatusBadge({ status }: { status: VideoSubmission["status"] }) {
+  if (status === "approved")
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
+        <Check className="h-3 w-3" /> Approved
+      </span>
+    );
+  if (status === "rejected")
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-0.5 text-[11px] font-semibold text-destructive">
+        <X className="h-3 w-3" /> Rejected
+      </span>
+    );
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+      Pending
+    </span>
+  );
+}

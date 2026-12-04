@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { User, BarChart3, GraduationCap, FileText } from "lucide-react";
+import { User, BarChart3, GraduationCap, FileText, Video } from "lucide-react";
 
 // Horizontal navigation bar shown on every Sharing Hub page, mirroring the
 // admin dashboard's tabbed layout. Sits sticky just below the fixed site
@@ -10,6 +10,7 @@ const hubLinks = [
   { to: "/my-stats", label: "Stats", icon: BarChart3 },
   { to: "/training", label: "Training", icon: GraduationCap },
   { to: "/documents", label: "Documents", icon: FileText },
+  { to: "/submit-video", label: "Submit a Video", icon: Video },
 ] as const;
 
 export function SharingHubNav() {

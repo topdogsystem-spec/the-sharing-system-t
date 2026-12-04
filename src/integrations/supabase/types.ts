@@ -23,6 +23,7 @@ export type Database = {
           id: string
           recipient_id: string | null
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -47,6 +48,7 @@ export type Database = {
           read_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           message_id: string
           read_at?: string
@@ -74,6 +76,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           agreement_version?: string
@@ -94,6 +97,7 @@ export type Database = {
           dismissed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           announcement_id: string
           dismissed_at?: string
@@ -120,6 +124,7 @@ export type Database = {
           read_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           announcement_id: string
           read_at?: string
@@ -149,6 +154,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -178,6 +184,7 @@ export type Database = {
           price_per_bag: number | null
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           bag_weight_lbs?: number | null
           brand: string
@@ -209,6 +216,7 @@ export type Database = {
           video_name: string | null
           youtube_id: string
         }
+        ComputedFields: never
         Insert: {
           category_badge?: string | null
           id?: string
@@ -236,6 +244,7 @@ export type Database = {
           video_id: string
           video_name: string | null
         }
+        ComputedFields: never
         Insert: {
           category_badge: string
           created_at?: string
@@ -272,6 +281,7 @@ export type Database = {
           system_price: number | null
           wholesale_price: number | null
         }
+        ComputedFields: never
         Insert: {
           bag_price?: number | null
           bag_price_retail?: number | null
@@ -313,6 +323,7 @@ export type Database = {
           created_at: string
           email: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -331,6 +342,7 @@ export type Database = {
           purged_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           expires_at: string
           granted_at?: string
@@ -354,6 +366,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           email: string
           status?: string
@@ -380,6 +393,7 @@ export type Database = {
           sms_consent: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           affiliate_id?: string | null
           chat_color?: string | null
@@ -420,6 +434,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived?: boolean
           created_at?: string
@@ -463,6 +478,7 @@ export type Database = {
           user_id: string
           video_ids: string[]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -497,6 +513,7 @@ export type Database = {
           watch_pct: number | null
           youtube_id: string | null
         }
+        ComputedFields: never
         Insert: {
           event_type: string
           id?: string
@@ -532,6 +549,7 @@ export type Database = {
           user_id: string
           youtube_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -560,6 +578,7 @@ export type Database = {
           occurred_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           occurred_at?: string
@@ -583,6 +602,7 @@ export type Database = {
           is_resolution: boolean
           ticket_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           author_role?: string
@@ -619,6 +639,7 @@ export type Database = {
           reply_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           read_at?: string
           reply_id: string
@@ -656,6 +677,7 @@ export type Database = {
           user_acknowledged: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           category?: string
@@ -697,6 +719,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -721,6 +744,7 @@ export type Database = {
           watch_pct: number
           youtube_id: string
         }
+        ComputedFields: never
         Insert: {
           category_badge?: string | null
           id?: string
@@ -752,6 +776,7 @@ export type Database = {
           user_id: string
           youtube_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -774,6 +799,64 @@ export type Database = {
         }
         Relationships: []
       }
+      video_submissions: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          description: string | null
+          file_name: string | null
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source_type: string
+          status: string
+          storage_path: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          youtube_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          description?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_type: string
+          status?: string
+          storage_path?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          youtube_id?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          description?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_type?: string
+          status?: string
+          storage_path?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          youtube_id?: string | null
+        }
+        Relationships: []
+      }
       video_testimonials: {
         Row: {
           created_at: string
@@ -784,6 +867,7 @@ export type Database = {
           testimonial: string
           youtube_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           first_name: string
@@ -813,6 +897,7 @@ export type Database = {
           video_name: string | null
           youtube_id: string
         }
+        ComputedFields: never
         Insert: {
           category_badge?: string | null
           id?: string
@@ -839,6 +924,7 @@ export type Database = {
           video_id: string
           video_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -862,6 +948,7 @@ export type Database = {
           trigger_type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           fired_at?: string
           id?: string

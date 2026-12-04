@@ -342,6 +342,14 @@ const Index = () => {
               exacltly why this system works. Just copy, paste, and send — no
               pressure, just share.{" "}
             </p>
+            <div className="mt-6 flex justify-center">
+              <Button asChild size="lg">
+                <Link to="/submit-video">
+                  <Video className="mr-2 h-4 w-4" />
+                  Submit a Video
+                </Link>
+              </Button>
+            </div>
           </div>
 
           <div className="space-y-8 mb-10 px-4 md:px-12">

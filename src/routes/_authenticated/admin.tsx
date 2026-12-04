@@ -18,6 +18,7 @@ import {
   UsersRound,
   Gift,
   Calculator as CalculatorIcon,
+  Video as VideoIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -37,6 +38,7 @@ import { AnnouncementComposer } from "@/components/AnnouncementComposer";
 import { AnnouncementManager } from "@/components/AnnouncementManager";
 import { AdminSupportPortal } from "@/components/admin/AdminSupportPortal";
 import { CalculatorAdminSection } from "@/components/admin/CalculatorAdminSection";
+import { VideoSubmissionsAdmin } from "@/components/admin/VideoSubmissionsAdmin";
 import { SiteHeader } from "@/components/SiteHeader";
 import { adminGetSupportCounts } from "@/lib/support.functions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -50,7 +52,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
       tab === "members" ||
       tab === "support" ||
       tab === "announcements" ||
-      tab === "calculator"
+      tab === "calculator" ||
+      tab === "videos"
     ) {
       return { tab };
     }
@@ -208,6 +211,13 @@ function AdminDashboardPage() {
                 <CalculatorIcon className="h-4 w-4" />
                 <span className="hidden sm:inline">Calculator</span>
               </TabsTrigger>
+              <TabsTrigger
+                value="videos"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+              >
+                <VideoIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">Videos</span>
+              </TabsTrigger>
             </TabsList>
           </div>
         </div>
@@ -317,6 +327,11 @@ function AdminDashboardPage() {
           {/* CALCULATOR VIEW */}
           <TabsContent value="calculator" className="space-y-6">
             <CalculatorAdminSection />
+          </TabsContent>
+
+          {/* VIDEOS VIEW — review member-submitted videos */}
+          <TabsContent value="videos" className="space-y-6">
+            <VideoSubmissionsAdmin />
           </TabsContent>
         </main>
       </Tabs>

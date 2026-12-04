@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   FileText,
   Library,
+  Video,
 } from "lucide-react";
 
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -222,6 +223,12 @@ export function SiteHeader() {
                 <Link to="/documents" className="flex items-center gap-2">
                   <FileText className="h-4 w-4" />
                   Documents
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/submit-video" className="flex items-center gap-2">
+                  <Video className="h-4 w-4" />
+                  Submit a Video
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuContent>
