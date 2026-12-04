@@ -54,7 +54,7 @@ export const Route = createFileRoute("/_authenticated/submit-video")({
   component: SubmitVideoPage,
 });
 
-const MAX_FILE_BYTES = 500 * 1024 * 1024; // 500 MB
+const MAX_FILE_BYTES = 200 * 1024 * 1024; // 200 MB
 
 function SubmitVideoPage() {
   const fetchMine = useServerFn(getMyVideoSubmissions);
@@ -90,7 +90,7 @@ function SubmitVideoPage() {
     const f = e.target.files?.[0] ?? null;
     if (f && f.size > MAX_FILE_BYTES) {
       toast.error(
-        "That file is larger than 500 MB. Please choose a smaller one.",
+        "That file is larger than 200 MB. Please choose a smaller one.",
       );
       return;
     }
@@ -270,7 +270,7 @@ function SubmitVideoPage() {
                   onChange={handleFileChange}
                 />
                 <p className="text-xs text-muted-foreground">
-                  MP4, MOV, or WebM up to 500 MB. Your file is uploaded to
+                  MP4, MOV, or WebM up to 200 MB. Your file is uploaded to
                   private storage and only visible to admins for review.
                 </p>
                 {file && (
