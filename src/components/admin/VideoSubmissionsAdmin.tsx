@@ -39,7 +39,7 @@ export function VideoSubmissionsAdmin() {
   const deleteFn = useServerFn(adminDeleteVideoSubmission);
   const queryClient = useQueryClient();
 
-  const [filter, setFilter] = useState<Filter>("pending");
+  const [filter, setFilter] = useState<Filter>(undefined);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -238,17 +238,26 @@ export function VideoSubmissionsAdmin() {
                       {new Date(s.createdAt).toLocaleDateString()}
                     </p>
                     {/* Reviewer attribution — shown once an admin has
-                        approved or rejected this submission. */}
+                        approved or rejected this submission. Rendered as a
+                        colored badge so it stands out to other admins. */}
                     {s.status !== "pending" && s.reviewerName && (
-                      <p className="mt-1 text-[11px] text-muted-foreground/70">
-                        <span className="font-medium">
-                          {s.status === "approved" ? "Approved" : "Rejected"} by
-                        </span>{" "}
-                        {s.reviewerName}
-                        {s.reviewedAt
-                          ? ` · ${new Date(s.reviewedAt).toLocaleDateString()}`
-                          : ""}
-                      </p>
+                      <span
+                        className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                          s.status === "approved"
+                            ? "bg-primary/15 text-primary"
+                            : "bg-destructive/15 text-destructive"
+                        }`}
+                      >
+                        <span className="font-semibold">
+                          {s.status === "approved" ? "Approved" : "Rejected"}
+                        </span>
+                        <span className="opacity-80">by {s.reviewerName}</span>
+                        {s.reviewedAt && (
+                          <span className="opacity-60">
+                            · {new Date(s.reviewedAt).toLocaleDateString()}
+                          </span>
+                        )}
+                      </span>
                     )}
                     {s.youtubeId && (
                       <a
