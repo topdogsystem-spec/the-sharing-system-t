@@ -5,6 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  countPendingSubmissions,
   createSubmission,
   deleteMySubmission,
   deleteSubmissionAdmin,
@@ -143,4 +144,15 @@ export const adminDeleteVideoSubmission = createServerFn({ method: "POST" })
     await requireAdminRole(supabaseAdmin, context.userId);
     await deleteSubmissionAdmin(supabaseAdmin, data.id);
     return { ok: true };
+  });
+
+/** Admin: count of video submissions awaiting review (status = pending).
+ *  Powers the pending badge on the Admin menu and the Videos submenu. */
+export const adminGetPendingVideoCount = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    await requireAdminRole(supabaseAdmin, context.userId);
+    return countPendingSubmissions(supabaseAdmin);
   });

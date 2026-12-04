@@ -38,6 +38,7 @@ export function SiteHeader() {
     total: adminTotal,
     newTickets: adminNewTickets,
     chatCount: adminChatCount,
+    pendingVideos: adminPendingVideos,
   } = useAdminCounts(isAdmin);
   const { active: impersonating } = useImpersonation();
 
@@ -165,6 +166,21 @@ export function SiteHeader() {
                   >
                     <Megaphone className="h-4 w-4" />
                     Announcements
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/admin"
+                    search={{ tab: "videos" }}
+                    className="flex items-center gap-2"
+                  >
+                    <Video className="h-4 w-4" />
+                    Videos
+                    {adminPendingVideos > 0 && (
+                      <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
+                        {adminPendingVideos}
+                      </span>
+                    )}
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>

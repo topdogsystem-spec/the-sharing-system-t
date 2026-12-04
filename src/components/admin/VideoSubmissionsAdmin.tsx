@@ -1,6 +1,7 @@
 // Admin review panel for member-submitted videos. Lists submissions, lets
-// admins approve/reject, download uploaded files (via short-lived signed URL),
-// and delete submissions + their stored files.
+// admins approve/reject, preview videos inline (YouTube embed or uploaded
+// file via signed URL), download uploaded files, and delete submissions +
+// their stored files.
 
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -14,6 +15,8 @@ import {
   Download,
   Trash2,
   Loader2,
+  Play,
+  Eye,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -41,6 +44,11 @@ export function VideoSubmissionsAdmin() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectNotes, setRejectNotes] = useState("");
+  // Inline preview: the id of the submission currently being previewed.
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  // Signed URL for an uploaded-file preview (fetched on demand).
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-video-submissions", filter],
@@ -106,11 +114,43 @@ export function VideoSubmissionsAdmin() {
       await deleteFn({ data: { id } });
       toast.success("Submission deleted.");
       setPendingDelete(null);
+      if (previewId === id) {
+        setPreviewId(null);
+        setPreviewUrl(null);
+      }
       refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Delete failed.");
     } finally {
       setBusyId(null);
+    }
+  };
+
+  // Open the inline preview for a submission. For YouTube submissions we
+  // embed the video directly; for uploads we fetch a short-lived signed URL
+  // and render a <video> element.
+  const handlePreview = async (s: VideoSubmission) => {
+    if (previewId === s.id) {
+      // Toggle off.
+      setPreviewId(null);
+      setPreviewUrl(null);
+      return;
+    }
+    setPreviewId(s.id);
+    setPreviewUrl(null);
+    if (s.sourceType === "upload") {
+      setPreviewLoading(true);
+      try {
+        const result = await downloadFn({ data: { id: s.id } });
+        if (result) setPreviewUrl(result.url);
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Could not load video.",
+        );
+        setPreviewId(null);
+      } finally {
+        setPreviewLoading(false);
+      }
     }
   };
 
@@ -124,9 +164,9 @@ export function VideoSubmissionsAdmin() {
           Member Video Submissions
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Review videos members have submitted. Approve, reject, download
-          uploaded files for re-upload to YouTube, then delete the file from
-          storage.
+          Review videos members have submitted. Preview inline, approve, reject,
+          download uploaded files for re-upload to YouTube, then delete the file
+          from storage.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -197,6 +237,19 @@ export function VideoSubmissionsAdmin() {
                       {s.submitterName ?? "Unknown member"} ·{" "}
                       {new Date(s.createdAt).toLocaleDateString()}
                     </p>
+                    {/* Reviewer attribution — shown once an admin has
+                        approved or rejected this submission. */}
+                    {s.status !== "pending" && s.reviewerName && (
+                      <p className="mt-1 text-[11px] text-muted-foreground/70">
+                        <span className="font-medium">
+                          {s.status === "approved" ? "Approved" : "Rejected"} by
+                        </span>{" "}
+                        {s.reviewerName}
+                        {s.reviewedAt
+                          ? ` · ${new Date(s.reviewedAt).toLocaleDateString()}`
+                          : ""}
+                      </p>
+                    )}
                     {s.youtubeId && (
                       <a
                         href={`https://youtube.com/watch?v=${s.youtubeId}`}
@@ -225,6 +278,24 @@ export function VideoSubmissionsAdmin() {
 
                   {/* Actions */}
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handlePreview(s)}
+                      disabled={busyId === s.id}
+                    >
+                      {previewId === s.id ? (
+                        <>
+                          <Eye className="mr-1 h-3.5 w-3.5" />
+                          Hide
+                        </>
+                      ) : (
+                        <>
+                          <Play className="mr-1 h-3.5 w-3.5" />
+                          Preview
+                        </>
+                      )}
+                    </Button>
                     {s.sourceType === "upload" && (
                       <Button
                         size="sm"
@@ -272,6 +343,38 @@ export function VideoSubmissionsAdmin() {
                     </button>
                   </div>
                 </div>
+
+                {/* Inline preview */}
+                {previewId === s.id && (
+                  <div className="mt-3 overflow-hidden rounded-lg border border-border bg-black">
+                    {s.sourceType === "youtube" && s.youtubeId ? (
+                      <div className="aspect-video w-full">
+                        <iframe
+                          className="h-full w-full"
+                          src={`https://www.youtube.com/embed/${s.youtubeId}`}
+                          title={s.title}
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+                    ) : previewLoading ? (
+                      <div className="flex aspect-video w-full items-center justify-center text-muted-foreground">
+                        <Loader2 className="h-6 w-6 animate-spin" />
+                      </div>
+                    ) : previewUrl ? (
+                      <video
+                        className="aspect-video w-full"
+                        src={previewUrl}
+                        controls
+                        autoPlay
+                      />
+                    ) : (
+                      <div className="flex aspect-video w-full items-center justify-center text-sm text-muted-foreground">
+                        No playable file found.
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Reject note inline form */}
                 {rejectingId === s.id && (

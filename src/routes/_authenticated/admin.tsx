@@ -41,6 +41,7 @@ import { CalculatorAdminSection } from "@/components/admin/CalculatorAdminSectio
 import { VideoSubmissionsAdmin } from "@/components/admin/VideoSubmissionsAdmin";
 import { SiteHeader } from "@/components/SiteHeader";
 import { adminGetSupportCounts } from "@/lib/support.functions";
+import { adminGetPendingVideoCount } from "@/lib/video-submissions.functions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -84,6 +85,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function AdminDashboardPage() {
   const fetchDashboard = useServerFn(getDashboard);
   const fetchCounts = useServerFn(adminGetSupportCounts);
+  const fetchPendingVideos = useServerFn(adminGetPendingVideoCount);
   const { tab } = Route.useSearch();
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -93,6 +95,7 @@ function AdminDashboardPage() {
     newTickets: number;
     chatCount: number;
   }>({ newTickets: 0, chatCount: 0 });
+  const [pendingVideos, setPendingVideos] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -114,9 +117,12 @@ function AdminDashboardPage() {
       }
     })();
     const refreshCounts = () =>
-      fetchCounts()
-        .then((c) => {
-          if (active) setSupportCounts(c);
+      Promise.all([fetchCounts(), fetchPendingVideos().catch(() => 0)])
+        .then(([c, pv]) => {
+          if (active) {
+            setSupportCounts(c);
+            setPendingVideos(pv);
+          }
         })
         .catch(() => {});
     void refreshCounts();
@@ -217,6 +223,11 @@ function AdminDashboardPage() {
               >
                 <VideoIcon className="h-4 w-4" />
                 <span className="hidden sm:inline">Videos</span>
+                {pendingVideos > 0 && (
+                  <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground">
+                    {pendingVideos}
+                  </span>
+                )}
               </TabsTrigger>
             </TabsList>
           </div>

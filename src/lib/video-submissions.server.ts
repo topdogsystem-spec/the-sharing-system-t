@@ -33,7 +33,22 @@ export type VideoSubmission = {
   // Joined submitter profile (admin view).
   submitterName?: string | null;
   submitterEmail?: string | null;
+  // Joined reviewer profile (admin view) — name of the admin who
+  // approved or rejected this submission.
+  reviewerName?: string | null;
 };
+
+/** Admin: count of submissions still awaiting review. */
+export async function countPendingSubmissions(
+  admin: SupabaseClient<Database>,
+): Promise<number> {
+  const { count, error } = await admin
+    .from("video_submissions")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
+  if (error) throw error;
+  return count ?? 0;
+}
 
 const BUCKET = "video-submissions";
 
@@ -105,21 +120,33 @@ export async function listAllSubmissionsAdmin(
   const rows = (data ?? []) as any[];
   if (rows.length === 0) return [];
 
-  // Join submitter names/emails from profiles + auth via admin client.
-  const userIds = Array.from(new Set(rows.map((r) => r.user_id as string)));
-  const { data: profiles } = await admin
-    .from("profiles")
-    .select("id, first_name, last_name")
-    .in("id", userIds);
+  // Join submitter + reviewer names from profiles via admin client.
+  // Collect both submitter (user_id) and reviewer (reviewed_by) ids so a
+  // single profiles query resolves both.
+  const idSet = new Set<string>();
+  for (const r of rows) {
+    if (r.user_id) idSet.add(r.user_id as string);
+    if (r.reviewed_by) idSet.add(r.reviewed_by as string);
+  }
+  const profileIds = Array.from(idSet);
   const profileMap = new Map<string, string>();
-  for (const p of profiles ?? []) {
-    const name = [p.first_name, p.last_name].filter(Boolean).join(" ");
-    profileMap.set(p.id as string, name || "Unknown");
+  if (profileIds.length > 0) {
+    const { data: profiles } = await admin
+      .from("profiles")
+      .select("id, first_name, last_name")
+      .in("id", profileIds);
+    for (const p of profiles ?? []) {
+      const name = [p.first_name, p.last_name].filter(Boolean).join(" ");
+      profileMap.set(p.id as string, name || "Unknown");
+    }
   }
 
   return rows.map((r) => {
     const sub = rowToSubmission(r);
     sub.submitterName = profileMap.get(r.user_id) ?? "Unknown";
+    sub.reviewerName = r.reviewed_by
+      ? (profileMap.get(r.reviewed_by) ?? "Unknown admin")
+      : null;
     return sub;
   });
 }
