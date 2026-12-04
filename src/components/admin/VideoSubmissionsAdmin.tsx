@@ -327,6 +327,8 @@ export function VideoSubmissionsAdmin() {
                         size="sm"
                         variant="outline"
                         onClick={() => {
+                          setPreviewId(null);
+                          setPreviewUrl(null);
                           setApprovingId(s.id);
                           setApproveNotes("");
                         }}
@@ -341,6 +343,8 @@ export function VideoSubmissionsAdmin() {
                         size="sm"
                         variant="outline"
                         onClick={() => {
+                          setPreviewId(null);
+                          setPreviewUrl(null);
                           setRejectingId(s.id);
                           setRejectNotes("");
                         }}
