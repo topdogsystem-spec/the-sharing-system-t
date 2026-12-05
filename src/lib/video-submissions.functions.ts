@@ -36,7 +36,7 @@ export const createVideoSubmission = createServerFn({ method: "POST" })
         title: z.string().trim().min(1).max(120),
         description: z.string().trim().max(1000).optional(),
         sourceType: z.enum(["youtube", "upload"]),
-        youtubeId: z.string().max(20).nullable().optional(),
+        youtubeId: z.string().max(2048).nullable().optional(),
         storagePath: z.string().max(500).nullable().optional(),
         fileName: z.string().max(255).nullable().optional(),
         fileSize: z.number().int().nonnegative().nullable().optional(),
