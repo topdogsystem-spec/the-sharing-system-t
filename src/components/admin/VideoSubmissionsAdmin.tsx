@@ -19,6 +19,8 @@ import {
   Eye,
   MessageSquare,
   Mail,
+  ThumbsUp,
+  ThumbsDown,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -395,9 +397,9 @@ export function VideoSubmissionsAdmin() {
                       </Button>
                     )}
                     {s.status !== "approved" && (
-                      <Button
-                        size="sm"
-                        variant="outline"
+                      <button
+                        type="button"
+                        title="Approve"
                         onClick={() => {
                           setPreviewId(null);
                           setPreviewUrl(null);
@@ -406,15 +408,15 @@ export function VideoSubmissionsAdmin() {
                           setApproveUserNotes("");
                         }}
                         disabled={busyId === s.id}
+                        className="rounded-md border border-border p-2 text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
                       >
-                        <Check className="mr-1 h-3.5 w-3.5" />
-                        Approve
-                      </Button>
+                        <ThumbsUp className="h-4 w-4" />
+                      </button>
                     )}
                     {s.status !== "rejected" && (
-                      <Button
-                        size="sm"
-                        variant="outline"
+                      <button
+                        type="button"
+                        title="Reject"
                         onClick={() => {
                           setPreviewId(null);
                           setPreviewUrl(null);
@@ -423,10 +425,10 @@ export function VideoSubmissionsAdmin() {
                           setRejectUserNotes("");
                         }}
                         disabled={busyId === s.id}
+                        className="rounded-md border border-border p-2 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
                       >
-                        <X className="mr-1 h-3.5 w-3.5" />
-                        Reject
-                      </Button>
+                        <ThumbsDown className="h-4 w-4" />
+                      </button>
                     )}
                     <Button
                       size="sm"
