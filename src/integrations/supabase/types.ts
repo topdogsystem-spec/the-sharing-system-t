@@ -816,6 +816,7 @@ export type Database = {
           title: string
           updated_at: string
           user_id: string
+          user_notes: string | null
           youtube_id: string | null
         }
         ComputedFields: never
@@ -835,6 +836,7 @@ export type Database = {
           title: string
           updated_at?: string
           user_id: string
+          user_notes?: string | null
           youtube_id?: string | null
         }
         Update: {
@@ -853,6 +855,7 @@ export type Database = {
           title?: string
           updated_at?: string
           user_id?: string
+          user_notes?: string | null
           youtube_id?: string | null
         }
         Relationships: []

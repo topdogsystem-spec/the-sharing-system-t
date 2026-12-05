@@ -44,8 +44,10 @@ export function VideoSubmissionsAdmin() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectNotes, setRejectNotes] = useState("");
+  const [rejectUserNotes, setRejectUserNotes] = useState("");
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [approveNotes, setApproveNotes] = useState("");
+  const [approveUserNotes, setApproveUserNotes] = useState("");
   // Inline preview: the id of the submission currently being previewed.
   const [previewId, setPreviewId] = useState<string | null>(null);
   // Signed URL for an uploaded-file preview (fetched on demand).
@@ -66,11 +68,17 @@ export function VideoSubmissionsAdmin() {
     setBusyId(id);
     try {
       await setStatusFn({
-        data: { id, status: "approved", adminNotes: approveNotes || undefined },
+        data: {
+          id,
+          status: "approved",
+          adminNotes: approveNotes || undefined,
+          userNotes: approveUserNotes || undefined,
+        },
       });
       toast.success("Submission approved.");
       setApprovingId(null);
       setApproveNotes("");
+      setApproveUserNotes("");
       refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to approve.");
@@ -83,11 +91,17 @@ export function VideoSubmissionsAdmin() {
     setBusyId(id);
     try {
       await setStatusFn({
-        data: { id, status: "rejected", adminNotes: rejectNotes || undefined },
+        data: {
+          id,
+          status: "rejected",
+          adminNotes: rejectNotes || undefined,
+          userNotes: rejectUserNotes || undefined,
+        },
       });
       toast.success("Submission rejected.");
       setRejectingId(null);
       setRejectNotes("");
+      setRejectUserNotes("");
       refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to reject.");
@@ -285,7 +299,7 @@ export function VideoSubmissionsAdmin() {
                     )}
                     {s.adminNotes && (
                       <p className="mt-1 text-xs text-muted-foreground">
-                        <span className="font-medium">Your note:</span>{" "}
+                        <span className="font-medium">Internal note:</span>{" "}
                         {s.adminNotes}
                       </p>
                     )}
@@ -331,6 +345,7 @@ export function VideoSubmissionsAdmin() {
                           setPreviewUrl(null);
                           setApprovingId(s.id);
                           setApproveNotes("");
+                          setApproveUserNotes("");
                         }}
                         disabled={busyId === s.id}
                       >
@@ -347,6 +362,7 @@ export function VideoSubmissionsAdmin() {
                           setPreviewUrl(null);
                           setRejectingId(s.id);
                           setRejectNotes("");
+                          setRejectUserNotes("");
                         }}
                         disabled={busyId === s.id}
                       >
@@ -401,19 +417,34 @@ export function VideoSubmissionsAdmin() {
 
                 {/* Approve note inline form */}
                 {approvingId === s.id && (
-                  <div className="mt-3 rounded-md border border-border bg-secondary/40 p-3">
-                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                      Note to member (optional)
-                    </label>
-                    <textarea
-                      value={approveNotes}
-                      onChange={(e) => setApproveNotes(e.target.value)}
-                      maxLength={1000}
-                      rows={2}
-                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                      placeholder="e.g. Great video — approved and added to the library!"
-                    />
-                    <div className="mt-2 flex justify-end gap-2">
+                  <div className="mt-3 rounded-md border border-border bg-secondary/40 p-3 space-y-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                        Note to member (optional, visible to them)
+                      </label>
+                      <textarea
+                        value={approveUserNotes}
+                        onChange={(e) => setApproveUserNotes(e.target.value)}
+                        maxLength={1000}
+                        rows={2}
+                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        placeholder="e.g. Great video — approved and added to the library!"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                        Internal note (optional, admins only)
+                      </label>
+                      <textarea
+                        value={approveNotes}
+                        onChange={(e) => setApproveNotes(e.target.value)}
+                        maxLength={1000}
+                        rows={2}
+                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        placeholder="e.g. Internal context for other admins."
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
                       <Button
                         size="sm"
                         variant="ghost"
@@ -436,19 +467,34 @@ export function VideoSubmissionsAdmin() {
 
                 {/* Reject note inline form */}
                 {rejectingId === s.id && (
-                  <div className="mt-3 rounded-md border border-border bg-secondary/40 p-3">
-                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                      Note to member (optional)
-                    </label>
-                    <textarea
-                      value={rejectNotes}
-                      onChange={(e) => setRejectNotes(e.target.value)}
-                      maxLength={1000}
-                      rows={2}
-                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                      placeholder="e.g. Please re-record in landscape mode."
-                    />
-                    <div className="mt-2 flex justify-end gap-2">
+                  <div className="mt-3 rounded-md border border-border bg-secondary/40 p-3 space-y-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                        Note to member (optional, visible to them)
+                      </label>
+                      <textarea
+                        value={rejectUserNotes}
+                        onChange={(e) => setRejectUserNotes(e.target.value)}
+                        maxLength={1000}
+                        rows={2}
+                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        placeholder="e.g. Please re-record in landscape mode."
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                        Internal note (optional, admins only)
+                      </label>
+                      <textarea
+                        value={rejectNotes}
+                        onChange={(e) => setRejectNotes(e.target.value)}
+                        maxLength={1000}
+                        rows={2}
+                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        placeholder="e.g. Internal context for other admins."
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
                       <Button
                         size="sm"
                         variant="ghost"

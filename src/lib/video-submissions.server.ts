@@ -26,6 +26,7 @@ export type VideoSubmission = {
   mimeType: string | null;
   status: SubmissionStatus;
   adminNotes: string | null;
+  userNotes: string | null;
   reviewedBy: string | null;
   reviewedAt: string | null;
   createdAt: string;
@@ -94,7 +95,7 @@ export async function listMySubmissions(
   const { data, error } = await supabase
     .from("video_submissions")
     .select(
-      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, reviewed_by, reviewed_at, created_at, updated_at",
+      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
     )
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -109,7 +110,7 @@ export async function listAllSubmissionsAdmin(
   let query = admin
     .from("video_submissions")
     .select(
-      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, reviewed_by, reviewed_at, created_at, updated_at",
+      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
     );
   if (status) query = query.eq("status", status);
   const { data, error } = await query.order("created_at", {
@@ -181,32 +182,36 @@ export async function createSubmission(
       status: "pending",
     })
     .select(
-      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, reviewed_by, reviewed_at, created_at, updated_at",
+      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
     )
     .single();
   if (error) throw error;
   return rowToSubmission(data);
 }
 
-/** Admin: set a submission's status (approve/reject) with optional notes. */
+/** Admin: set a submission's status (approve/reject) with optional notes.
+ *  `adminNotes` stays internal (admin-only); `userNotes` is the message the
+ *  member sees about the status of their video. */
 export async function setSubmissionStatusAdmin(
   admin: SupabaseClient<Database>,
   adminUserId: string,
   submissionId: string,
   status: SubmissionStatus,
   adminNotes?: string,
+  userNotes?: string,
 ): Promise<VideoSubmission> {
   const { data, error } = await admin
     .from("video_submissions")
     .update({
       status,
       admin_notes: adminNotes?.trim() || null,
+      user_notes: userNotes?.trim() || null,
       reviewed_by: adminUserId,
       reviewed_at: new Date().toISOString(),
     })
     .eq("id", submissionId)
     .select(
-      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, reviewed_by, reviewed_at, created_at, updated_at",
+      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
     )
     .single();
   if (error) throw error;
@@ -314,6 +319,7 @@ function rowToSubmission(r: any): VideoSubmission {
     mimeType: r.mime_type,
     status: r.status,
     adminNotes: r.admin_notes,
+    userNotes: r.user_notes,
     reviewedBy: r.reviewed_by,
     reviewedAt: r.reviewed_at,
     createdAt: r.created_at,

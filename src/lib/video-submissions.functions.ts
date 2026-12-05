@@ -107,6 +107,7 @@ export const adminSetVideoSubmissionStatus = createServerFn({ method: "POST" })
         id: z.string().uuid(),
         status: z.enum(["approved", "rejected"]),
         adminNotes: z.string().trim().max(1000).optional(),
+        userNotes: z.string().trim().max(1000).optional(),
       })
       .parse(data),
   )
@@ -120,6 +121,7 @@ export const adminSetVideoSubmissionStatus = createServerFn({ method: "POST" })
       data.id,
       data.status as SubmissionStatus,
       data.adminNotes,
+      data.userNotes,
     );
   });
 

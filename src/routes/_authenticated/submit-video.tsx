@@ -2,15 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect, useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Video,
-  Youtube,
-  Upload,
-  Loader2,
-  Trash2,
-  Check,
-  X,
-} from "lucide-react";
+import { Video, Youtube, Upload, Loader2, Trash2, Check } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -339,17 +331,22 @@ function SubmissionRow({
   submission: VideoSubmission;
   onDelete: () => void;
 }) {
+  // Once an admin has reviewed the submission, show it as "Viewed" to the
+  // member rather than the internal approved/rejected status.
+  const reviewed =
+    submission.status === "approved" || submission.status === "rejected";
+
   const statusBadge = (() => {
     if (submission.status === "approved")
       return (
         <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
-          <Check className="h-3 w-3" /> Approved
+          <Check className="h-3 w-3" /> Viewed
         </span>
       );
     if (submission.status === "rejected")
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-0.5 text-[11px] font-semibold text-destructive">
-          <X className="h-3 w-3" /> Rejected
+        <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
+          <Check className="h-3 w-3" /> Viewed
         </span>
       );
     return (
@@ -375,10 +372,10 @@ function SubmissionRow({
               {submission.description}
             </p>
           )}
-          {submission.adminNotes && (
+          {reviewed && submission.userNotes && (
             <p className="mt-1 text-xs text-muted-foreground">
               <span className="font-medium">Admin note:</span>{" "}
-              {submission.adminNotes}
+              {submission.userNotes}
             </p>
           )}
           <p className="mt-1 text-[11px] text-muted-foreground/70">
