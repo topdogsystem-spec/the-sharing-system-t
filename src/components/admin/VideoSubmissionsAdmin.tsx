@@ -339,6 +339,12 @@ export function VideoSubmissionsAdmin() {
                       <p className="truncate text-xs text-muted-foreground">
                         {s.submitterName ?? "Unknown member"}
                       </p>
+                      {s.status !== "pending" && s.reviewerName && (
+                        <p className="mt-0.5 truncate text-[10px] text-muted-foreground/70">
+                          {s.status === "approved" ? "Approved" : "Rejected"} by{" "}
+                          {s.reviewerName}
+                        </p>
+                      )}
                     </button>
                     <button
                       type="button"

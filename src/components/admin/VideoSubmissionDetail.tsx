@@ -132,25 +132,6 @@ export function VideoSubmissionDetail({
           {s.submitterName ?? "Unknown member"} ·{" "}
           {new Date(s.createdAt).toLocaleDateString()}
         </p>
-        {s.status !== "pending" && s.reviewerName && (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
-              s.status === "approved"
-                ? "bg-primary/15 text-primary"
-                : "bg-destructive/15 text-destructive"
-            }`}
-          >
-            <span className="font-semibold">
-              {s.status === "approved" ? "Approved" : "Rejected"}
-            </span>
-            <span className="opacity-80">by {s.reviewerName}</span>
-            {s.reviewedAt && (
-              <span className="opacity-60">
-                · {new Date(s.reviewedAt).toLocaleDateString()}
-              </span>
-            )}
-          </span>
-        )}
         {s.youtubeId && (
           <a
             href={`https://youtube.com/watch?v=${s.youtubeId}`}
