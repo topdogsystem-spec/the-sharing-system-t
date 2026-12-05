@@ -218,6 +218,30 @@ export async function setSubmissionStatusAdmin(
   return rowToSubmission(data);
 }
 
+/** Admin: update just the notes on a submission (without changing status).
+ *  Lets admins correct typos in the internal admin note or the member-facing
+ *  note at any time — not just during approve/reject. */
+export async function updateSubmissionNotesAdmin(
+  admin: SupabaseClient<Database>,
+  submissionId: string,
+  adminNotes: string | null,
+  userNotes: string | null,
+): Promise<VideoSubmission> {
+  const { data, error } = await admin
+    .from("video_submissions")
+    .update({
+      admin_notes: adminNotes?.trim() || null,
+      user_notes: userNotes?.trim() || null,
+    })
+    .eq("id", submissionId)
+    .select(
+      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
+    )
+    .single();
+  if (error) throw error;
+  return rowToSubmission(data);
+}
+
 /** Admin: generate a short-lived signed download URL for an uploaded file. */
 export async function getSubmissionDownloadUrlAdmin(
   admin: SupabaseClient<Database>,

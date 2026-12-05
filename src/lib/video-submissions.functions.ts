@@ -15,6 +15,7 @@ import {
   parseYouTubeId,
   requireAdminRole,
   setSubmissionStatusAdmin,
+  updateSubmissionNotesAdmin,
   type SubmissionStatus,
   type VideoSubmission,
 } from "@/lib/video-submissions.server";
@@ -122,6 +123,32 @@ export const adminSetVideoSubmissionStatus = createServerFn({ method: "POST" })
       data.status as SubmissionStatus,
       data.adminNotes,
       data.userNotes,
+    );
+  });
+
+/** Admin: update just the notes (admin + member) without changing status. */
+export const adminUpdateVideoSubmissionNotes = createServerFn({
+  method: "POST",
+})
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        adminNotes: z.string().trim().max(1000).nullable().optional(),
+        userNotes: z.string().trim().max(1000).nullable().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    await requireAdminRole(supabaseAdmin, context.userId);
+    return updateSubmissionNotesAdmin(
+      supabaseAdmin,
+      data.id,
+      data.adminNotes ?? null,
+      data.userNotes ?? null,
     );
   });
 

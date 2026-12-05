@@ -17,6 +17,8 @@ import {
   Loader2,
   Play,
   Eye,
+  MessageSquare,
+  Mail,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -25,6 +27,7 @@ import {
   adminDownloadVideoSubmission,
   adminListVideoSubmissions,
   adminSetVideoSubmissionStatus,
+  adminUpdateVideoSubmissionNotes,
 } from "@/lib/video-submissions.functions";
 import type { VideoSubmission } from "@/lib/video-submissions.server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,6 +40,7 @@ export function VideoSubmissionsAdmin() {
   const setStatusFn = useServerFn(adminSetVideoSubmissionStatus);
   const downloadFn = useServerFn(adminDownloadVideoSubmission);
   const deleteFn = useServerFn(adminDeleteVideoSubmission);
+  const updateNotesFn = useServerFn(adminUpdateVideoSubmissionNotes);
   const queryClient = useQueryClient();
 
   const [filter, setFilter] = useState<Filter>(undefined);
@@ -53,6 +57,13 @@ export function VideoSubmissionsAdmin() {
   // Signed URL for an uploaded-file preview (fetched on demand).
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  // Note editor: lets admins view & edit the internal admin note or the
+  // member-facing note at any time — not just during approve/reject.
+  const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
+  const [editingNotesType, setEditingNotesType] = useState<"admin" | "member">(
+    "admin",
+  );
+  const [editNotesValue, setEditNotesValue] = useState("");
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-video-submissions", filter],
@@ -171,6 +182,43 @@ export function VideoSubmissionsAdmin() {
       } finally {
         setPreviewLoading(false);
       }
+    }
+  };
+
+  const openNoteEditor = (s: VideoSubmission, type: "admin" | "member") => {
+    setEditingNotesId(s.id);
+    setEditingNotesType(type);
+    setEditNotesValue(
+      type === "admin" ? (s.adminNotes ?? "") : (s.userNotes ?? ""),
+    );
+    setApprovingId(null);
+    setRejectingId(null);
+    setPreviewId(null);
+    setPreviewUrl(null);
+  };
+
+  const handleSaveNotes = async (s: VideoSubmission) => {
+    setBusyId(s.id);
+    try {
+      await updateNotesFn({
+        data: {
+          id: s.id,
+          adminNotes:
+            editingNotesType === "admin" ? editNotesValue : s.adminNotes,
+          userNotes:
+            editingNotesType === "member" ? editNotesValue : s.userNotes,
+        },
+      });
+      toast.success("Notes updated.");
+      setEditingNotesId(null);
+      setEditNotesValue("");
+      refresh();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to update notes.",
+      );
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -299,8 +347,18 @@ export function VideoSubmissionsAdmin() {
                     )}
                     {s.adminNotes && (
                       <p className="mt-1 text-xs text-muted-foreground">
-                        <span className="font-medium">Internal note:</span>{" "}
+                        <span className="font-medium text-primary">
+                          Admin Comments:
+                        </span>{" "}
                         {s.adminNotes}
+                      </p>
+                    )}
+                    {s.userNotes && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        <span className="font-medium text-primary">
+                          Note to Member:
+                        </span>{" "}
+                        {s.userNotes}
                       </p>
                     )}
                   </div>
@@ -370,6 +428,24 @@ export function VideoSubmissionsAdmin() {
                         Reject
                       </Button>
                     )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openNoteEditor(s, "admin")}
+                      disabled={busyId === s.id}
+                    >
+                      <MessageSquare className="mr-1 h-3.5 w-3.5" />
+                      Admin Comments
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openNoteEditor(s, "member")}
+                      disabled={busyId === s.id}
+                    >
+                      <Mail className="mr-1 h-3.5 w-3.5" />
+                      Note to Member
+                    </Button>
                     <button
                       type="button"
                       onClick={() => setPendingDelete(s.id)}
@@ -509,6 +585,51 @@ export function VideoSubmissionsAdmin() {
                         disabled={busyId === s.id}
                       >
                         Confirm reject
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Notes editor inline form — lets admins view & edit the
+                    internal admin note or the member-facing note at any time. */}
+                {editingNotesId === s.id && (
+                  <div className="mt-3 rounded-md border border-border bg-secondary/40 p-3 space-y-3">
+                    <label className="block text-xs font-medium text-muted-foreground">
+                      {editingNotesType === "admin"
+                        ? "Admin Comments (internal, admins only)"
+                        : "Note to Member (visible to them)"}
+                    </label>
+                    <textarea
+                      value={editNotesValue}
+                      onChange={(e) => setEditNotesValue(e.target.value)}
+                      maxLength={1000}
+                      rows={3}
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      placeholder={
+                        editingNotesType === "admin"
+                          ? "Internal context for other admins…"
+                          : "Message the member will see about their video…"
+                      }
+                    />
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setEditingNotesId(null);
+                          setEditNotesValue("");
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleSaveNotes(s)}
+                        disabled={busyId === s.id}
+                      >
+                        <Check className="mr-1 h-3.5 w-3.5" />
+                        Save
                       </Button>
                     </div>
                   </div>
