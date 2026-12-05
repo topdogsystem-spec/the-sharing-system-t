@@ -1,8 +1,16 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Video, Youtube, Upload, Loader2, Trash2, Check } from "lucide-react";
+import {
+  Video,
+  Youtube,
+  Upload,
+  Loader2,
+  Trash2,
+  Check,
+  FileText,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -282,7 +290,13 @@ function SubmitVideoPage() {
               </div>
             )}
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button asChild variant="outline">
+                <Link to="/video-release" search={{ t: undefined }}>
+                  <FileText className="mr-2 h-4 w-4" />
+                  Video Release Form
+                </Link>
+              </Button>
               <Button onClick={handleSubmit} disabled={submitting}>
                 {submitting ? (
                   <>
