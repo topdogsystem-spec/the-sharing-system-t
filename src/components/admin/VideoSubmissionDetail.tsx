@@ -100,7 +100,6 @@ export function VideoSubmissionDetail({
             className="aspect-video w-full"
             src={state.previewUrl}
             controls
-            autoPlay
           />
         ) : (
           <div className="flex aspect-video w-full items-center justify-center text-sm text-muted-foreground">
@@ -197,40 +196,44 @@ export function VideoSubmissionDetail({
             Download
           </Button>
         )}
-        {s.status !== "approved" && (
-          <button
-            type="button"
-            title="Approve"
-            onClick={() => {
-              setApprovingId(s.id);
-              setApproveNotes("");
-              setApproveUserNotes("");
-              setRejectingId(null);
-              setEditingNotesId(null);
-            }}
-            disabled={state.busyId === s.id}
-            className="rounded-md border border-border p-2 text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
-          >
-            <ThumbsUp className="h-4 w-4" />
-          </button>
-        )}
-        {s.status !== "rejected" && (
-          <button
-            type="button"
-            title="Reject"
-            onClick={() => {
-              setRejectingId(s.id);
-              setRejectNotes("");
-              setRejectUserNotes("");
-              setApprovingId(null);
-              setEditingNotesId(null);
-            }}
-            disabled={state.busyId === s.id}
-            className="rounded-md border border-border p-2 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
-          >
-            <ThumbsDown className="h-4 w-4" />
-          </button>
-        )}
+        <button
+          type="button"
+          title="Approve"
+          onClick={() => {
+            setApprovingId(s.id);
+            setApproveNotes("");
+            setApproveUserNotes("");
+            setRejectingId(null);
+            setEditingNotesId(null);
+          }}
+          disabled={state.busyId === s.id}
+          className={`rounded-md border p-2 transition-colors disabled:opacity-50 ${
+            s.status === "approved"
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border text-primary hover:bg-primary/10"
+          }`}
+        >
+          <ThumbsUp className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          title="Reject"
+          onClick={() => {
+            setRejectingId(s.id);
+            setRejectNotes("");
+            setRejectUserNotes("");
+            setApprovingId(null);
+            setEditingNotesId(null);
+          }}
+          disabled={state.busyId === s.id}
+          className={`rounded-md border p-2 transition-colors disabled:opacity-50 ${
+            s.status === "rejected"
+              ? "border-destructive bg-destructive text-destructive-foreground"
+              : "border-border text-destructive hover:bg-destructive/10"
+          }`}
+        >
+          <ThumbsDown className="h-4 w-4" />
+        </button>
         <Button
           size="sm"
           variant="outline"
@@ -249,16 +252,6 @@ export function VideoSubmissionDetail({
           <Mail className="mr-1 h-3.5 w-3.5" />
           Note to Member
         </Button>
-        <button
-          type="button"
-          onClick={() => setPendingDelete(s.id)}
-          disabled={state.busyId === s.id}
-          className="rounded-md p-1.5 text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-          aria-label="Delete submission"
-          title="Delete submission and its file"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
       </div>
 
       {/* Approve note inline form */}

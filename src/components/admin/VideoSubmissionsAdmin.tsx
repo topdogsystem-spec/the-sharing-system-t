@@ -6,7 +6,15 @@
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Video, Youtube, Upload, Loader2 } from "lucide-react";
+import {
+  Video,
+  Youtube,
+  Upload,
+  Loader2,
+  ThumbsUp,
+  ThumbsDown,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -287,53 +295,69 @@ export function VideoSubmissionsAdmin() {
               {submissions.map((s) => {
                 const isSelected = s.id === selectedId;
                 return (
-                  <button
+                  <div
                     key={s.id}
-                    onClick={() => {
-                      setSelectedId(s.id);
-                      setApprovingId(null);
-                      setRejectingId(null);
-                      setEditingNotesId(null);
-                      setPendingDelete(null);
-                    }}
-                    className={`w-full rounded-lg border p-3 text-left transition-colors ${
+                    className={`flex items-start gap-2 rounded-lg border p-3 transition-colors ${
                       isSelected
                         ? "border-primary bg-primary/5"
                         : "border-border hover:bg-muted/50"
                     }`}
                   >
-                    <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge status={s.status} />
-                        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                          {s.sourceType === "youtube" ? (
-                            <Youtube className="h-3 w-3" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(s.id);
+                        setApprovingId(null);
+                        setRejectingId(null);
+                        setEditingNotesId(null);
+                        setPendingDelete(null);
+                      }}
+                      className="flex-1 text-left"
+                    >
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          {s.status === "approved" ? (
+                            <ThumbsUp className="h-3.5 w-3.5 text-primary" />
+                          ) : s.status === "rejected" ? (
+                            <ThumbsDown className="h-3.5 w-3.5 text-destructive" />
                           ) : (
-                            <Upload className="h-3 w-3" />
+                            <StatusBadge status={s.status} />
                           )}
+                          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                            {s.sourceType === "youtube" ? (
+                              <Youtube className="h-3 w-3" />
+                            ) : (
+                              <Upload className="h-3 w-3" />
+                            )}
+                          </span>
                         </span>
-                      </span>
-                      <span className="text-[10px] text-muted-foreground">
-                        {new Date(s.createdAt).toLocaleDateString()}
-                      </span>
-                    </div>
-                    <p className="truncate text-sm font-medium">{s.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {s.submitterName ?? "Unknown member"}
-                    </p>
-                    {s.status !== "pending" && s.reviewerName && (
-                      <span
-                        className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                          s.status === "approved"
-                            ? "bg-primary/15 text-primary"
-                            : "bg-destructive/15 text-destructive"
-                        }`}
-                      >
-                        {s.status === "approved" ? "Approved" : "Rejected"} by{" "}
-                        {s.reviewerName}
-                      </span>
-                    )}
-                  </button>
+                        <span className="text-[10px] text-muted-foreground">
+                          {new Date(s.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="truncate text-sm font-medium">{s.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {s.submitterName ?? "Unknown member"}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedId(s.id);
+                        setPendingDelete(s.id);
+                        setApprovingId(null);
+                        setRejectingId(null);
+                        setEditingNotesId(null);
+                      }}
+                      disabled={busyId === s.id}
+                      className="mt-0.5 rounded-md p-1 text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                      aria-label="Delete submission"
+                      title="Delete submission and its file"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
