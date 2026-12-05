@@ -112,7 +112,6 @@ export function VideoSubmissionDetail({
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-base font-medium">{s.title}</p>
-          <StatusBadge status={s.status} />
           <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
             {s.sourceType === "youtube" ? (
               <>

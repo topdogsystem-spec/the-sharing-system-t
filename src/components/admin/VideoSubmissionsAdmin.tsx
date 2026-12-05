@@ -323,6 +323,11 @@ export function VideoSubmissionsAdmin() {
                           ) : (
                             <StatusBadge status={s.status} />
                           )}
+                          {s.status !== "pending" && s.reviewerName && (
+                            <span className="truncate text-[10px] text-muted-foreground/70">
+                              {s.reviewerName}
+                            </span>
+                          )}
                           <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                             {s.sourceType === "youtube" ? (
                               <Youtube className="h-3 w-3" />
@@ -339,11 +344,6 @@ export function VideoSubmissionsAdmin() {
                       <p className="truncate text-xs text-muted-foreground">
                         {s.submitterName ?? "Unknown member"}
                       </p>
-                      {s.status !== "pending" && s.reviewerName && (
-                        <p className="mt-0.5 truncate text-[10px] text-muted-foreground/70">
-                          {s.reviewerName}
-                        </p>
-                      )}
                     </button>
                     <button
                       type="button"
