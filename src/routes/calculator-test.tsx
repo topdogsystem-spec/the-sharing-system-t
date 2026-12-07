@@ -1,11 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import {
-  ArrowLeft,
-  ShieldAlert,
-  Loader2,
-  Calculator as CalculatorIcon,
-} from "lucide-react";
+import { ArrowLeft, ShieldAlert, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/SiteHeader";
 import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
@@ -86,11 +81,6 @@ function CalculatorTestPage() {
     <div className="min-h-screen bg-background font-sans">
       <SiteHeader />
       <main className="container mx-auto max-w-4xl px-4 py-8">
-        <div className="mb-6 flex items-center gap-2 text-sm text-muted-foreground">
-          <CalculatorIcon className="h-4 w-4 text-primary" />
-          <span className="font-medium text-primary">Admin test page</span>
-          <span>— calculator featured on a Sharing Plus page</span>
-        </div>
         {loading ? (
           <div className="flex justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
