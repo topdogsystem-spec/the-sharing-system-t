@@ -61,7 +61,7 @@ export function CalculatorResultsGrid({
   return (
     <div className="flex flex-col items-center gap-4 border-b border-white/10 py-4 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between sm:gap-6">
       {/* 4 Stats inline without boxed backgrounds */}
-      <div className="grid w-full grid-cols-2 justify-items-center gap-6 sm:w-auto sm:grid-cols-4 sm:gap-8">
+      <div className="grid w-full grid-cols-2 justify-items-center gap-6 sm:w-auto sm:grid-cols-4 sm:gap-8 sm:[&>*]:whitespace-nowrap">
         {/* Retail */}
         <div className="flex flex-col items-center justify-center text-center">
           <p
@@ -152,7 +152,7 @@ export function CalculatorResultsGrid({
             }}
             className="flex-1 whitespace-nowrap rounded-full px-4 py-2.5 text-center text-xs font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:flex-none sm:px-5 sm:text-sm"
           >
-            Save and Add Another Pet
+            Save & Add Another Pet
           </button>
         )}
         {onViewPets && (
