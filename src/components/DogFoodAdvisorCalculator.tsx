@@ -543,7 +543,7 @@ export function DogFoodAdvisorCalculator({
                   );
                 })}
               </RadioGroup>
-              <span className="mt-1 whitespace-nowrap text-[8px] sm:text-[10px] font-bold uppercase tracking-wider text-white/70">
+              <span className="mt-1 whitespace-nowrap text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
                 {showSupplement ? (
                   <>
                     {currentBagWeight || "—"}LB BAG &amp; {includesCount}CT
