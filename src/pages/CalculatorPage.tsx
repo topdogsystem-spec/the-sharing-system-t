@@ -1,9 +1,9 @@
 // Calculator page: loads product + competitor reference data from Cloud via
-// the two hooks, renders the system carousel beside the calculator on desktop
-// (stacked on mobile), and swaps the calculator's product data (sizes,
-// supplement containers, kcal/cup, system price) as the carousel advances
-// through the six nutritional systems. The PetProfileDialog supports per-dog
-// food systems so each saved dog can be on a different system.
+// the two hooks, renders the system carousel above the calculator, and swaps
+// the calculator's product data (sizes, supplement containers, kcal/cup,
+// system price) as the carousel advances through the six nutritional systems.
+// The PetProfileDialog supports per-dog food systems so each saved dog can be
+// on a different system.
 
 import { useEffect, useState } from "react";
 import { useSheetData } from "@/hooks/useSheetData";
@@ -55,36 +55,28 @@ export function CalculatorPage() {
           </div>
         ) : (
           <>
-            {/* Desktop: carousel and calculator side by side; the expanded
-                compare section renders full width in the slot below both. */}
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch lg:gap-8">
-              <div className="lg:w-1/2 lg:shrink-0">
-                <SystemCarousel
-                  activeIndex={systemIndex}
-                  onSelect={setSystemIndex}
-                />
-              </div>
-              <div className="lg:min-w-0 lg:flex-1">
-                <DogFoodAdvisorCalculator
-                  productName={active.name}
-                  systemGroup={active.group}
-                  availableSizes={availableSizes}
-                  supplementContainers={supplementContainers}
-                  premiumKcalCup={active.kcalCup}
-                  premiumBagWeightLbs={active.bagWeightLbs}
-                  premiumBagPrice={active.bagPrice}
-                  premiumSystemPrice={
-                    productPrice ? productPrice.wholesalePrice : 0
-                  }
-                  productId={active.productId}
-                  selectedSize="Small"
-                  competitorBrands={competitors.data}
-                  buyNowUrl="#"
-                  comparePortalId="calc-compare-slot"
-                />
-              </div>
+            <div className="mb-6">
+              <SystemCarousel
+                activeIndex={systemIndex}
+                onSelect={setSystemIndex}
+              />
             </div>
-            <div id="calc-compare-slot" />
+            <DogFoodAdvisorCalculator
+              productName={active.name}
+              systemGroup={active.group}
+              availableSizes={availableSizes}
+              supplementContainers={supplementContainers}
+              premiumKcalCup={active.kcalCup}
+              premiumBagWeightLbs={active.bagWeightLbs}
+              premiumBagPrice={active.bagPrice}
+              premiumSystemPrice={
+                productPrice ? productPrice.wholesalePrice : 0
+              }
+              productId={active.productId}
+              selectedSize="Small"
+              competitorBrands={competitors.data}
+              buyNowUrl="#"
+            />
           </>
         )}
         <PetProfileDialog sheet={sheet} />

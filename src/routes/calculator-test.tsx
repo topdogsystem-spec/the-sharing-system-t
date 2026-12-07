@@ -87,36 +87,28 @@ function CalculatorTestPage() {
           </div>
         ) : (
           <>
-            {/* Desktop: carousel and calculator side by side; the expanded
-                compare section renders full width in the slot below both. */}
-            <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-stretch lg:gap-8">
-              <div className="lg:w-1/2 lg:shrink-0">
-                <SystemCarousel
-                  activeIndex={systemIndex}
-                  onSelect={setSystemIndex}
-                />
-              </div>
-              <div className="lg:min-w-0 lg:flex-1">
-                <DogFoodAdvisorCalculator
-                  productName={active.name}
-                  systemGroup={active.group}
-                  availableSizes={availableSizes}
-                  supplementContainers={supplementContainers}
-                  premiumKcalCup={active.kcalCup}
-                  premiumBagWeightLbs={active.bagWeightLbs}
-                  premiumBagPrice={active.bagPrice}
-                  premiumSystemPrice={
-                    productPrice ? productPrice.wholesalePrice : 0
-                  }
-                  productId={active.productId}
-                  selectedSize="Small"
-                  competitorBrands={competitors.data}
-                  buyNowUrl="#"
-                  comparePortalId="calc-compare-slot"
-                />
-              </div>
+            <div className="mt-4 mb-6">
+              <SystemCarousel
+                activeIndex={systemIndex}
+                onSelect={setSystemIndex}
+              />
             </div>
-            <div id="calc-compare-slot" />
+            <DogFoodAdvisorCalculator
+              productName={active.name}
+              systemGroup={active.group}
+              availableSizes={availableSizes}
+              supplementContainers={supplementContainers}
+              premiumKcalCup={active.kcalCup}
+              premiumBagWeightLbs={active.bagWeightLbs}
+              premiumBagPrice={active.bagPrice}
+              premiumSystemPrice={
+                productPrice ? productPrice.wholesalePrice : 0
+              }
+              productId={active.productId}
+              selectedSize="Small"
+              competitorBrands={competitors.data}
+              buyNowUrl="#"
+            />
           </>
         )}
         <PetProfileDialog sheet={sheet} />

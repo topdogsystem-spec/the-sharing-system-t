@@ -8,12 +8,22 @@
 
 import { useMemo, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { usePetProfiles } from "@/hooks/usePetProfiles";
 import { useFeedingList } from "@/hooks/useFeedingList";
 import {
   calculateDailyCost,
   calculateCompetitorCost,
   recommendSize,
+  ACTIVITY_LABELS,
   type SizeOption,
   type SupplementContainer,
 } from "@/lib/calculator-math";
@@ -49,10 +59,6 @@ export type DogFoodAdvisorCalculatorProps = {
   className?: string;
   embeddedMode?: boolean;
   isPuppyTheme?: boolean;
-  // When set, the expanded "Compare to Your Current Brand" section renders
-  // (portaled) into the element with this id — a full-width slot below the
-  // calculator and the carousel on the side-by-side desktop layout.
-  comparePortalId?: string;
 };
 
 const fmt = (n: number, d = 2) =>
@@ -81,7 +87,6 @@ export function DogFoodAdvisorCalculator({
   className,
   embeddedMode = false,
   isPuppyTheme = false,
-  comparePortalId,
 }: DogFoodAdvisorCalculatorProps) {
   const [weight, setWeight] = useState(initialWeight);
   const [activityLevel, setActivityLevel] = useState(initialActivityLevel);
@@ -324,6 +329,21 @@ export function DogFoodAdvisorCalculator({
       ? 135
       : 90;
 
+  // The supplement container matching the selected size, used to adjust the
+  // displayed purchase price when the supplement is toggled off.
+  const supplementContainer = (() => {
+    if (!supplementContainers.length) return null;
+    const targetCount = selectedSize.toLowerCase().includes("small") ? 45 : 90;
+    return (
+      supplementContainers.find((c) => c.count === targetCount) ??
+      supplementContainers.reduce((prev, curr) =>
+        Math.abs(curr.count - targetCount) < Math.abs(prev.count - targetCount)
+          ? curr
+          : prev,
+      )
+    );
+  })();
+
   // Purchase price reflects the food/supplement selection.
   // With supplement  → system price (food + supplement bundle): retailPrice / price.
   // Without supplement → food-only bag prices: bagPriceRetail / bagPrice.
@@ -421,7 +441,7 @@ export function DogFoodAdvisorCalculator({
   return (
     <div className={className}>
       <div
-        className={`rounded-3xl ${themeBg} p-6 text-white shadow-2xl border border-white/10 transition-colors`}
+        className={`rounded-3xl ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
       >
         {/* Mobile-style header row at all widths */}
         <CalculatorHeaderRow
@@ -491,7 +511,6 @@ export function DogFoodAdvisorCalculator({
         <CalculatorCompareBar
           open={showInlineCompare}
           onToggle={() => setShowInlineCompare((v) => !v)}
-          portalId={comparePortalId}
         >
           {compareSection}
         </CalculatorCompareBar>

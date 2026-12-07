@@ -57,9 +57,9 @@ export function CalculatorHeaderRow({
   onDismissTooltip,
 }: CalculatorHeaderRowProps) {
   return (
-    <div className="flex flex-col gap-4 pb-6">
+    <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:flex-nowrap sm:items-end sm:justify-between sm:gap-x-6">
       {/* Row 1: Daily Cost (left) and Size Radios (right) side by side */}
-      <div className="flex w-full items-end justify-between gap-2">
+      <div className="flex w-full items-end justify-between gap-2 sm:contents">
         {/* Daily Cost Big Display on Top Left */}
         <div className="flex flex-col items-center sm:items-center">
           <span
