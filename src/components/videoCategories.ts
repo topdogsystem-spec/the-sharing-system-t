@@ -53,6 +53,7 @@ export const categories: Category[] = [
       { num: 53, id: "-gukOE4ZPRk", name: "Companion Supplement" },
       { num: 54, id: "_-xbAa4RO0c", name: "Performance Dog Food" },
       { num: 56, id: "c8Za0ftw150", name: "Companion Supplement" },
+      { num: 57, id: "EGPcGAPUMgE", name: "Canned Dog Food" },
     ],
     subCategories: [
       { name: "People", videos: [] },
@@ -65,6 +66,7 @@ export const categories: Category[] = [
           { num: 10, id: "fZXYv5Po5RA", name: "Performance Dog Food" },
           { num: 12, id: "Kfzng8xSSRI", name: "Dream Wild Dog Food" },
           { num: 54, id: "_-xbAa4RO0c", name: "Performance Dog Food" },
+          { num: 57, id: "EGPcGAPUMgE", name: "Canned Dog Food" },
         ],
       },
       {
