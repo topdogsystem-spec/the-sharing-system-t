@@ -87,7 +87,7 @@ function CalculatorTestPage() {
           </div>
         ) : (
           <>
-            <div className="mb-6">
+            <div className="mb-10">
               <SystemCarousel
                 activeIndex={systemIndex}
                 onSelect={setSystemIndex}
