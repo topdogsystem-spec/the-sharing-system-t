@@ -173,7 +173,11 @@ export function SystemCarousel({
             <button
               key={sys.group}
               type="button"
-              onClick={() => onSelect(idx)}
+              onClick={() => {
+                // Always start at the first slide when switching systems.
+                setSlideForSystem(sys.group, 0);
+                onSelect(idx);
+              }}
               className={`rounded-full px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 shadow-sm border ${
                 isSelected
                   ? "bg-[#e86c1c] text-white border-[#e86c1c] shadow-md scale-[1.02]"
