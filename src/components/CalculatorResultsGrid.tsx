@@ -59,9 +59,9 @@ export function CalculatorResultsGrid({
   petsCount?: number;
 }) {
   return (
-    <div className="flex flex-col items-center gap-4 border-b border-white/10 py-4 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between sm:gap-6">
-      {/* 4 Stats inline without boxed backgrounds */}
-      <div className="grid w-full grid-cols-2 justify-items-center gap-6 sm:w-auto sm:grid-cols-4 sm:gap-8 sm:[&>*]:whitespace-nowrap">
+    <div className="flex flex-col items-center gap-4 border-b border-white/10 py-4">
+      {/* 4 Stats inline without boxed backgrounds — 2x2 mobile grid at all widths */}
+      <div className="grid w-full grid-cols-2 justify-items-center gap-6">
         {/* Retail */}
         <div className="flex flex-col items-center justify-center text-center">
           <p
@@ -140,7 +140,7 @@ export function CalculatorResultsGrid({
       </div>
 
       {/* Action Buttons: Save and Add Another Pet + View Pets */}
-      <div className="flex w-full items-stretch justify-center gap-2 self-center sm:w-auto sm:flex-shrink-0 sm:items-center sm:justify-start sm:gap-3 sm:self-auto">
+      <div className="flex w-full items-stretch justify-center gap-2 self-center">
         {onSaveProfile && (
           <button
             type="button"
