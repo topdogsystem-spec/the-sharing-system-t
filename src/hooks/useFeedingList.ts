@@ -75,11 +75,10 @@ export type UseFeedingListArgs = {
   resolveSystemPrice: (group: string) => number;
 };
 
-export function useFeedingList({
-  resolveSizes,
-  resolveSupplements,
-  resolveSystemPrice,
-}: UseFeedingListArgs) {
+export function useFeedingList(args?: Partial<UseFeedingListArgs>) {
+  const resolveSizes = args?.resolveSizes;
+  const resolveSupplements = args?.resolveSupplements;
+  const resolveSystemPrice = args?.resolveSystemPrice;
   const [dogs, setDogs] = useState<FeedingDog[]>([]);
 
   useEffect(() => {
@@ -122,9 +121,13 @@ export function useFeedingList({
     return dogs.map((d) => {
       const normalizedGroup = normalizeSystemGroup(d.systemGroup);
       const sys = getSystemByGroup(normalizedGroup);
-      const sizes = resolveSizes(normalizedGroup);
-      const supplements = resolveSupplements(normalizedGroup);
-      const systemPrice = resolveSystemPrice(normalizedGroup);
+      const sizes = resolveSizes ? resolveSizes(normalizedGroup) : [];
+      const supplements = resolveSupplements
+        ? resolveSupplements(normalizedGroup)
+        : [];
+      const systemPrice = resolveSystemPrice
+        ? resolveSystemPrice(normalizedGroup)
+        : 0;
 
       const sizeRow = sizes.find((s) => s.label === d.size);
       const kcalCup = sizeRow?.kcalCup || sys?.kcalCup || 458;

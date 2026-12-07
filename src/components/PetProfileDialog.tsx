@@ -40,13 +40,14 @@ const fmt = (n: number, d = 2) =>
   });
 
 type CalcSnapshot = {
-  weight: string;
-  activityLevel: string;
-  size: string;
+  weight?: string;
+  activityLevel?: string;
+  size?: string;
   systemGroup?: string;
   productId?: number;
   dailyCost?: number;
   showSupplement?: boolean;
+  mode?: "add" | "view";
 };
 
 const EMPTY: Omit<FeedingDog, "id"> = {
@@ -83,7 +84,9 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
   const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
   const [form, setForm] = useState<Omit<FeedingDog, "id">>(EMPTY);
 
+  const isViewOnly = snapshot?.mode === "view";
   const hasValidInputs = Boolean(
+    !isViewOnly &&
     snapshot &&
     snapshot.weight &&
     parseFloat(snapshot.weight) > 0 &&
@@ -116,7 +119,7 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
       ...form,
       weight: snapshot.weight,
       activityLevel: snapshot.activityLevel,
-      size: snapshot.size,
+      size: snapshot.size ?? "Small",
       systemGroup: snapshot.systemGroup ?? "all_life_stage",
       productId: snapshot.productId,
       showSupplement: snapshot.showSupplement ?? true,
@@ -150,14 +153,16 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
-            <Dog className="h-5 w-5" /> Add Another Pet
+            <Dog className="h-5 w-5" />{" "}
+            {isViewOnly ? "Entered Pets" : "Add Another Pet"}
           </SheetTitle>
         </SheetHeader>
 
         <div className="mt-4 space-y-4">
           <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">
-            Add each of your dogs into the calculator to generate a total
-            feeding cost.
+            {isViewOnly
+              ? "Here are the pets you've entered into the calculator with their individual and combined feeding costs."
+              : "Add each of your dogs into the calculator to generate a total feeding cost."}
           </p>
 
           {/* Add form — only shown when weight & activity are entered in the calculator */}
@@ -240,6 +245,13 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
           )}
 
           {/* Saved dogs list with individual + total costs */}
+          {dogs.length === 0 && isViewOnly && (
+            <div className="rounded-lg border border-border/60 p-6 text-center text-sm text-muted-foreground">
+              No pets entered yet. Enter a dog into the calculator and click
+              &ldquo;Save and Add Another Pet&rdquo;.
+            </div>
+          )}
+
           {dogs.length > 0 && (
             <div className="space-y-2">
               {dogs.map((d) => (

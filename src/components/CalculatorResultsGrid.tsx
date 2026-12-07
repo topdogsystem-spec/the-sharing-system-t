@@ -42,10 +42,10 @@ export function CalculatorResultsGrid({
   wholesalePrice,
   dailyCups,
   autoshipDays,
-  showComparison,
-  onToggleComparison,
   onSaveProfile,
+  onViewPets,
   saveDisabled,
+  petsCount = 0,
 }: {
   dailyCost: number;
   monthlyCost: number;
@@ -53,10 +53,10 @@ export function CalculatorResultsGrid({
   wholesalePrice: number;
   dailyCups: number;
   autoshipDays: number;
-  showComparison?: boolean;
-  onToggleComparison?: () => void;
   onSaveProfile?: () => void;
+  onViewPets?: () => void;
   saveDisabled?: boolean;
+  petsCount?: number;
 }) {
   return (
     <div className="flex flex-col items-center gap-4 border-b border-white/10 py-4 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between sm:gap-6">
@@ -139,17 +139,8 @@ export function CalculatorResultsGrid({
         </div>
       </div>
 
-      {/* Action Buttons: Hide/Show Comparison + Save to Pet Profile */}
+      {/* Action Buttons: Save and Add Another Pet + View Pets */}
       <div className="flex w-full items-stretch justify-center gap-2 self-center sm:w-auto sm:flex-shrink-0 sm:items-center sm:justify-start sm:gap-3 sm:self-auto">
-        {onToggleComparison && (
-          <button
-            type="button"
-            onClick={onToggleComparison}
-            className="flex-1 whitespace-nowrap rounded-full bg-white px-4 py-2.5 text-center text-xs font-bold text-black transition-all hover:bg-white/90 active:scale-95 shadow-sm sm:flex-none sm:px-5 sm:text-sm"
-          >
-            {showComparison ? "Hide Comparison" : "Compare Your Food"}
-          </button>
-        )}
         {onSaveProfile && (
           <button
             type="button"
@@ -161,7 +152,16 @@ export function CalculatorResultsGrid({
             }}
             className="flex-1 whitespace-nowrap rounded-full px-4 py-2.5 text-center text-xs font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:flex-none sm:px-5 sm:text-sm"
           >
-            Add Another Pet
+            Save and Add Another Pet
+          </button>
+        )}
+        {onViewPets && (
+          <button
+            type="button"
+            onClick={onViewPets}
+            className="flex-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-center text-xs font-bold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm sm:flex-none sm:px-5 sm:text-sm"
+          >
+            View Pets{petsCount > 0 ? ` (${petsCount})` : ""}
           </button>
         )}
       </div>

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { usePetProfiles } from "@/hooks/usePetProfiles";
+import { useFeedingList } from "@/hooks/useFeedingList";
 import {
   calculateDailyCost,
   calculateCompetitorCost,
@@ -158,6 +159,7 @@ export function DogFoodAdvisorCalculator({
   }, []);
 
   usePetProfiles();
+  const { dogs: feedingDogs } = useFeedingList();
 
   const weightNum = parseFloat(weight);
   const hasWeight = !isNaN(weightNum) && weightNum > 0;
@@ -165,16 +167,18 @@ export function DogFoodAdvisorCalculator({
   // Read share params from URL on mount.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const w = params.get("w");
-    const a = params.get("a");
-    const s = params.get("s");
-    const cb = params.get("cb");
-    const co = params.get("co");
-    const cc = params.get("cc");
-    const cp = params.get("cp");
-    const cw = params.get("cw");
-    const sg = params.get("sg");
+    const p = new URLSearchParams(window.location.search);
+    const [w, a, s, cb, co, cc, cp, cw, sg] = [
+      p.get("w"),
+      p.get("a"),
+      p.get("s"),
+      p.get("cb"),
+      p.get("co"),
+      p.get("cc"),
+      p.get("cp"),
+      p.get("cw"),
+      p.get("sg"),
+    ];
     if (w) setWeight(w);
     if (a) setActivityLevel(a);
     if (s) setSelectedSize(s);
@@ -183,25 +187,15 @@ export function DogFoodAdvisorCalculator({
     if (cc) setCompareCalories(cc);
     if (cp) setComparePrice(cp);
     if (cw) setCompareBagWeight(cw);
-    if (sg) {
-      // Notify the page to switch the active carousel system.
+    if (sg)
       window.dispatchEvent(
         new CustomEvent("calculator-set-system", { detail: sg }),
       );
-    }
     if (w || a || s || cb) {
-      params.delete("w");
-      params.delete("a");
-      params.delete("s");
-      params.delete("cb");
-      params.delete("co");
-      params.delete("cc");
-      params.delete("cp");
-      params.delete("cw");
-      params.delete("sg");
-      params.delete("p");
-      params.delete("picks");
-      const qs = params.toString();
+      ["w", "a", "s", "cb", "co", "cc", "cp", "cw", "sg", "p", "picks"].forEach(
+        (k) => p.delete(k),
+      );
+      const qs = p.toString();
       window.history.replaceState(
         {},
         "",
@@ -374,6 +368,13 @@ export function DogFoodAdvisorCalculator({
       dailyCups,
       autoshipDays,
       showSupplement,
+      mode: "add",
+    });
+  }
+
+  function viewPetsList() {
+    openPetProfile({
+      mode: "view",
     });
   }
 
@@ -614,7 +615,7 @@ export function DogFoodAdvisorCalculator({
           </div>
         </div>
 
-        {/* Row 2: Stats (Retail, Wholesale, Daily Cups, Autoship Days) + Buttons (Hide/Show Comparison, Save to Pet Profile) */}
+        {/* Row 2: Stats (Retail, Wholesale, Daily Cups, Autoship Days) + Buttons (Save and Add Another Pet, View Pets) */}
         <CalculatorResultsGrid
           dailyCost={hasWeight && activityLevel ? displayDailyCost : 0}
           monthlyCost={hasWeight && activityLevel ? displayDailyCost * 30 : 0}
@@ -622,13 +623,29 @@ export function DogFoodAdvisorCalculator({
           wholesalePrice={hasWeight && activityLevel ? displayWholesale : 0}
           dailyCups={hasWeight && activityLevel ? dailyCups : 0}
           autoshipDays={hasWeight && activityLevel ? autoshipDays : 0}
-          showComparison={showInlineCompare}
-          onToggleComparison={() => setShowInlineCompare((v) => !v)}
           onSaveProfile={
-            hasWeight ? saveProfileFromCalc : () => openPetProfile(null)
+            hasWeight
+              ? saveProfileFromCalc
+              : () => openPetProfile({ mode: "add" })
           }
+          onViewPets={viewPetsList}
           saveDisabled={hasWeight ? awaitingNewInput : false}
+          petsCount={feedingDogs.length}
         />
+
+        {/* Thin bottom bar: "Compare to Your Current Brand" */}
+        <div className="border-t border-white/10 pt-3 text-center">
+          <button
+            type="button"
+            onClick={() => setShowInlineCompare((v) => !v)}
+            className="group inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold tracking-wide text-white/90 transition-all hover:text-white"
+          >
+            <span>Compare to Your Current Brand</span>
+            <span className="text-[10px] text-white/60 transition-transform">
+              {showInlineCompare ? "▲" : "▼"}
+            </span>
+          </button>
+        </div>
 
         {/* Inline compare section */}
         {showInlineCompare && (
