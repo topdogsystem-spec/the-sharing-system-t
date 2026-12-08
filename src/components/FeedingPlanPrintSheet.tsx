@@ -34,12 +34,23 @@ export function FeedingPlanPrintSheet({
   onClose,
 }: FeedingPlanPrintSheetProps) {
   useEffect(() => {
+    let closed = false;
+    const finish = () => {
+      if (!closed) {
+        closed = true;
+        onClose();
+      }
+    };
+
+    window.addEventListener("afterprint", finish);
+
     const t = setTimeout(() => {
       window.print();
     }, 300);
+
     return () => {
       clearTimeout(t);
-      onClose();
+      window.removeEventListener("afterprint", finish);
     };
   }, [onClose]);
 
@@ -58,6 +69,19 @@ export function FeedingPlanPrintSheet({
         }
       `}</style>
       <div className="mx-auto max-w-3xl">
+        <div className="mb-3 flex items-center justify-between border-b border-gray-200 pb-2 print:hidden">
+          <span className="text-xs text-gray-500">
+            Feeding Plan Print Preview
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded border border-gray-400 bg-white px-3 py-1 text-xs font-semibold text-gray-800 shadow-sm hover:bg-gray-100"
+          >
+            Close View
+          </button>
+        </div>
+
         <h1 className="mb-4 text-2xl font-bold">Feeding Plan</h1>
 
         {/* Per-dog table */}
@@ -71,7 +95,7 @@ export function FeedingPlanPrintSheet({
               <th className="py-1 pr-2">Weight</th>
               <th className="py-1 pr-2">Activity</th>
               <th className="py-1 pr-2">Food</th>
-              <th className="py-1 pr-2">Size</th>
+              <th className="py-1 pr-2 whitespace-nowrap">Size</th>
               <th className="py-1 pr-2 text-right">Daily</th>
               <th className="py-1 pr-2 text-right">Monthly</th>
               <th className="py-1 text-right">Autoship</th>
@@ -91,9 +115,9 @@ export function FeedingPlanPrintSheet({
                     {ACTIVITY_LABELS[d.activityLevel] ?? d.activityLevel}
                   </td>
                   <td className="py-1 pr-2">{sys?.shortName ?? "—"}</td>
-                  <td className="py-1 pr-2">
+                  <td className="py-1 pr-2 whitespace-nowrap">
                     <div>{d.size}</div>
-                    <div className="mt-0.5 text-[10px] text-gray-500">
+                    <div className="mt-0.5 whitespace-nowrap text-[10px] text-gray-500">
                       {d.showSupplement ? "Food + Supp" : "Food"}
                     </div>
                   </td>
@@ -206,19 +230,23 @@ export function FeedingPlanPrintSheet({
                 </p>
               </div>
             )}
-            <p className="mt-3 text-xs text-gray-600">
+          </div>
+        )}
+
+        <div className="mt-3 text-xs leading-normal">
+          {combinedOffers.length > 0 && (
+            <p className="m-0 text-gray-600">
               Life's Abundance allows customers to have two individual
               autoships, and each autoship can vary from 2 weeks to 17 weeks in
               frequency.
             </p>
-          </div>
-        )}
-
-        <p className="mt-3 text-xs text-gray-500">
-          These estimates are based on the Waltham calorie formula and the
-          nutritional system selected for each dog. Actual feeding amounts may
-          vary.
-        </p>
+          )}
+          <p className="m-0 text-gray-500">
+            These estimates are based on the Waltham calorie formula and the
+            nutritional system selected for each dog. Actual feeding amounts may
+            vary.
+          </p>
+        </div>
       </div>
     </div>
   );

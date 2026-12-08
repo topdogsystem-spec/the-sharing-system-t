@@ -52,12 +52,23 @@ export function CalculatorPrintSheet({
   onClose,
 }: PrintSheetProps) {
   useEffect(() => {
+    let closed = false;
+    const finish = () => {
+      if (!closed) {
+        closed = true;
+        onClose();
+      }
+    };
+
+    window.addEventListener("afterprint", finish);
+
     const t = setTimeout(() => {
       window.print();
     }, 300);
+
     return () => {
       clearTimeout(t);
-      onClose();
+      window.removeEventListener("afterprint", finish);
     };
   }, [onClose]);
 
@@ -76,6 +87,18 @@ export function CalculatorPrintSheet({
         }
       `}</style>
       <div className="mx-auto max-w-2xl">
+        <div className="mb-3 flex items-center justify-between border-b border-gray-200 pb-2 print:hidden">
+          <span className="text-xs text-gray-500">
+            Calculator Print Preview
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded border border-gray-400 bg-white px-3 py-1 text-xs font-semibold text-gray-800 shadow-sm hover:bg-gray-100"
+          >
+            Close View
+          </button>
+        </div>
         <h1 className="mb-1 text-2xl font-bold">{productName}</h1>
         <p className="mb-4 text-sm text-gray-600">
           {selectedSize} System · Dog Food Calculator Results
