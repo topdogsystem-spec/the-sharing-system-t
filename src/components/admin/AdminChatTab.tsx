@@ -106,7 +106,7 @@ export function AdminChatTab({
   const [adminList, setAdminList] = useState<
     { id: string; name: string; chatColor: string | null }[]
   >([]);
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const messagesScrollRef = useRef<HTMLDivElement>(null);
 
   const fetchChat = useServerFn(adminGetChatMessages);
   const postChat = useServerFn(adminSendChatMessage);
@@ -191,7 +191,9 @@ export function AdminChatTab({
   }, [recipientId]);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll only the messages panel to the bottom — never the whole page.
+    const el = messagesScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [chatMessages]);
 
   const handleSendChat = async () => {
@@ -487,7 +489,10 @@ export function AdminChatTab({
           </Dialog>
 
           {/* Messages — all bubbles left-aligned (color identifies the sender) */}
-          <div className="flex-1 space-y-3 overflow-y-auto p-4">
+          <div
+            ref={messagesScrollRef}
+            className="flex-1 space-y-3 overflow-y-auto p-4"
+          >
             {loadingChat ? (
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -624,7 +629,6 @@ export function AdminChatTab({
                 );
               })
             )}
-            <div ref={chatEndRef} />
           </div>
 
           {/* Composer */}
