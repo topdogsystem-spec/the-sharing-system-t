@@ -332,8 +332,11 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                       <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-primary">
-                          Feed {offer.groupSize} of your dogs from one{" "}
-                          {offer.sizeLabel} bag of{" "}
+                          Feed {offer.groupSize} of your dogs
+                          {offer.petNames.length > 0 && (
+                            <> ({offer.petNames.join(", ")})</>
+                          )}{" "}
+                          from one {offer.sizeLabel} bag of{" "}
                           {getSystemByGroup(offer.systemGroup)?.shortName ??
                             "the same food"}
                         </p>
@@ -382,10 +385,20 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                             </span>
                           </div>
                         </div>
+                        <p className="mt-2 text-[11px] italic text-muted-foreground">
+                          {offer.includesSupplement
+                            ? "Price reflects food plus supplements."
+                            : "Price reflects food only."}
+                        </p>
                       </div>
                     </div>
                   </div>
                 ))}
+                <p className="px-1 text-[11px] text-muted-foreground">
+                  Life's Abundance allows customers to have two individual
+                  autoships, and each autoship can vary from 2 weeks to 17 weeks
+                  in frequency.
+                </p>
               </div>
             )}
           </div>
@@ -459,10 +472,13 @@ export type CombinedOffer = {
   isCheaper: boolean;
   groupSize: number;
   systemGroup: string;
+  petNames: string[];
+  includesSupplement: boolean;
 };
 
 function useCombinedOffers(
   dogs: {
+    petName?: string;
     weight: string;
     activityLevel: string;
     size: string;
@@ -598,6 +614,12 @@ function useCombinedOffers(
               isCheaper: true,
               groupSize: groupDogs.length,
               systemGroup: group,
+              petNames: groupDogs
+                .map((d) => d.petName)
+                .filter((n): n is string => Boolean(n && n.trim())),
+              includesSupplement: groupDogs.some(
+                (d) => d.showSupplement ?? true,
+              ),
             };
           }
         }

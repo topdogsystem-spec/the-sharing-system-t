@@ -3,6 +3,7 @@
 // shows this summary, not the rest of the app. Pet owners can use it to
 // download (Save as PDF) or print their full feeding routine.
 import { useEffect } from "react";
+import { Bone, Pill } from "lucide-react";
 import { ACTIVITY_LABELS } from "@/lib/calculator-math";
 import { getSystemByGroup } from "@/lib/nutritional-systems";
 import type { FeedingDogWithCost } from "@/hooks/useFeedingList";
@@ -43,12 +44,6 @@ export function FeedingPlanPrintSheet({
     };
   }, [onClose]);
 
-  const generated = new Date().toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
   return (
     <div
       id="print-wrapper"
@@ -64,10 +59,7 @@ export function FeedingPlanPrintSheet({
         }
       `}</style>
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-2xl font-bold">Multi-Dog Feeding Plan</h1>
-        <p className="mb-4 text-sm text-gray-600">
-          Generated {generated} · The Sharing System Dog Food Calculator
-        </p>
+        <h1 className="mb-4 text-2xl font-bold">Feeding Plan</h1>
 
         {/* Per-dog table */}
         <table className="mb-4 w-full border-collapse text-sm">
@@ -100,7 +92,19 @@ export function FeedingPlanPrintSheet({
                     {ACTIVITY_LABELS[d.activityLevel] ?? d.activityLevel}
                   </td>
                   <td className="py-1 pr-2">{sys?.shortName ?? "—"}</td>
-                  <td className="py-1 pr-2">{d.size}</td>
+                  <td className="py-1 pr-2">
+                    <div>{d.size}</div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-gray-500">
+                      <span className="inline-flex items-center gap-0.5">
+                        <Bone className="h-3 w-3" /> Food
+                      </span>
+                      {d.showSupplement && (
+                        <span className="inline-flex items-center gap-0.5">
+                          <Pill className="h-3 w-3" /> Supp
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="py-1 pr-2 text-right">${fmt(d.dailyCost)}</td>
                   <td className="py-1 pr-2 text-right">
                     ${fmt(d.monthlyCost)}
@@ -136,8 +140,11 @@ export function FeedingPlanPrintSheet({
                 className="mb-3 border border-gray-400 p-3"
               >
                 <p className="font-semibold">
-                  Feed {offer.groupSize} of your dogs from one {offer.sizeLabel}{" "}
-                  bag of{" "}
+                  Feed {offer.groupSize} of your dogs
+                  {offer.petNames.length > 0 && (
+                    <> ({offer.petNames.join(", ")})</>
+                  )}{" "}
+                  from one {offer.sizeLabel} bag of{" "}
                   {getSystemByGroup(offer.systemGroup)?.shortName ??
                     "the same food"}
                 </p>
@@ -181,6 +188,16 @@ export function FeedingPlanPrintSheet({
                         {fmt(offer.savingsMonthly)}/mo
                       </td>
                     </tr>
+                    <tr>
+                      <td
+                        className="pr-4 pt-1 text-xs italic text-gray-500"
+                        colSpan={2}
+                      >
+                        {offer.includesSupplement
+                          ? "Price reflects food plus supplements."
+                          : "Price reflects food only."}
+                      </td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
@@ -197,13 +214,18 @@ export function FeedingPlanPrintSheet({
                 </p>
               </div>
             )}
+            <p className="mt-3 text-xs text-gray-600">
+              Life's Abundance allows customers to have two individual
+              autoships, and each autoship can vary from 2 weeks to 17 weeks in
+              frequency.
+            </p>
           </div>
         )}
 
         <p className="mt-6 text-xs text-gray-500">
           These estimates are based on the Waltham calorie formula and the
           nutritional system selected for each dog. Actual feeding amounts may
-          vary. Consult your veterinarian for personalized guidance.
+          vary.
         </p>
       </div>
     </div>
