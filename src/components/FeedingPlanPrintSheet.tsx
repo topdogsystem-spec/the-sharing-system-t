@@ -1,0 +1,211 @@
+// Print / export sheet for the multi-dog feeding plan. Rendered via portal
+// (same pattern as CalculatorPrintSheet) so the browser's print dialog only
+// shows this summary, not the rest of the app. Pet owners can use it to
+// download (Save as PDF) or print their full feeding routine.
+import { useEffect } from "react";
+import { ACTIVITY_LABELS } from "@/lib/calculator-math";
+import { getSystemByGroup } from "@/lib/nutritional-systems";
+import type { FeedingDogWithCost } from "@/hooks/useFeedingList";
+import type { CombinedOffer } from "@/components/PetProfileDialog";
+
+const fmt = (n: number, d = 2) =>
+  n.toLocaleString("en-US", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+
+export type FeedingPlanPrintSheetProps = {
+  dogs: FeedingDogWithCost[];
+  totalDaily: number;
+  totalMonthly: number;
+  combinedOffers: CombinedOffer[];
+  totalSavingsDaily: number;
+  totalSavingsMonthly: number;
+  onClose: () => void;
+};
+
+export function FeedingPlanPrintSheet({
+  dogs,
+  totalDaily,
+  totalMonthly,
+  combinedOffers,
+  totalSavingsDaily,
+  totalSavingsMonthly,
+  onClose,
+}: FeedingPlanPrintSheetProps) {
+  useEffect(() => {
+    const t = setTimeout(() => {
+      window.print();
+    }, 300);
+    return () => {
+      clearTimeout(t);
+      onClose();
+    };
+  }, [onClose]);
+
+  const generated = new Date().toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+  return (
+    <div
+      id="print-wrapper"
+      className="fixed inset-0 z-[100] bg-white p-8 text-black"
+      style={{ printColorAdjust: "exact" }}
+    >
+      <style>{`
+        @media print {
+          body * { visibility: hidden !important; }
+          #print-wrapper, #print-wrapper * { visibility: visible !important; }
+          #print-wrapper { position: absolute; inset: 0; }
+          @page { margin: 1cm; }
+        }
+      `}</style>
+      <div className="mx-auto max-w-3xl">
+        <h1 className="text-2xl font-bold">Multi-Dog Feeding Plan</h1>
+        <p className="mb-4 text-sm text-gray-600">
+          Generated {generated} · The Sharing System Dog Food Calculator
+        </p>
+
+        {/* Per-dog table */}
+        <table className="mb-4 w-full border-collapse text-sm">
+          <thead>
+            <tr className="border-b-2 border-black text-left">
+              <th className="py-1 pr-2">Pet</th>
+              <th className="py-1 pr-2">Breed</th>
+              <th className="py-1 pr-2">Age</th>
+              <th className="py-1 pr-2">Sex</th>
+              <th className="py-1 pr-2">Weight</th>
+              <th className="py-1 pr-2">Activity</th>
+              <th className="py-1 pr-2">Food</th>
+              <th className="py-1 pr-2">Size</th>
+              <th className="py-1 pr-2 text-right">Daily</th>
+              <th className="py-1 pr-2 text-right">Monthly</th>
+              <th className="py-1 text-right">Autoship</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dogs.map((d) => {
+              const sys = getSystemByGroup(d.systemGroup);
+              return (
+                <tr key={d.id} className="border-b border-gray-300 align-top">
+                  <td className="py-1 pr-2 font-semibold">{d.petName}</td>
+                  <td className="py-1 pr-2">{d.breed || "—"}</td>
+                  <td className="py-1 pr-2">{d.age || "—"}</td>
+                  <td className="py-1 pr-2">{d.sex}</td>
+                  <td className="py-1 pr-2">{d.weight} lbs</td>
+                  <td className="py-1 pr-2">
+                    {ACTIVITY_LABELS[d.activityLevel] ?? d.activityLevel}
+                  </td>
+                  <td className="py-1 pr-2">{sys?.shortName ?? "—"}</td>
+                  <td className="py-1 pr-2">{d.size}</td>
+                  <td className="py-1 pr-2 text-right">${fmt(d.dailyCost)}</td>
+                  <td className="py-1 pr-2 text-right">
+                    ${fmt(d.monthlyCost)}
+                  </td>
+                  <td className="py-1 text-right">
+                    {d.autoshipDays > 0 ? `${d.autoshipDays} days` : "—"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr className="border-t-2 border-black font-bold">
+              <td className="py-1 pr-2" colSpan={8}>
+                Total — All Dogs
+              </td>
+              <td className="py-1 pr-2 text-right">${fmt(totalDaily)}</td>
+              <td className="py-1 pr-2 text-right">${fmt(totalMonthly)}</td>
+              <td className="py-1" />
+            </tr>
+          </tfoot>
+        </table>
+
+        {/* Combined-bag savings offers */}
+        {combinedOffers.length > 0 && (
+          <div className="mb-4">
+            <h2 className="mb-2 text-lg font-bold">
+              Combined-Bag Savings Recommendations
+            </h2>
+            {combinedOffers.map((offer) => (
+              <div
+                key={offer.systemGroup}
+                className="mb-3 border border-gray-400 p-3"
+              >
+                <p className="font-semibold">
+                  Feed {offer.groupSize} of your dogs from one {offer.sizeLabel}{" "}
+                  bag of{" "}
+                  {getSystemByGroup(offer.systemGroup)?.shortName ??
+                    "the same food"}
+                </p>
+                <p className="text-sm text-gray-700">
+                  Combined weight: {fmt(offer.totalWeightLbs, 0)} lbs · One{" "}
+                  {offer.bagWeight ?? "—"}lb {offer.sizeLabel} bag fits them
+                  all.
+                </p>
+                <table className="mt-2 w-full text-sm">
+                  <tbody>
+                    <tr>
+                      <td className="pr-4 text-gray-600">Individual bags</td>
+                      <td className="text-right">
+                        ${fmt(offer.perDogDaily)}/day · $
+                        {fmt(offer.perDogMonthly)}/mo
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="pr-4 text-gray-600">
+                        One {offer.sizeLabel} bag
+                      </td>
+                      <td className="text-right">
+                        ${fmt(offer.combinedDaily)}/day · $
+                        {fmt(offer.combinedMonthly)}/mo
+                      </td>
+                    </tr>
+                    {offer.autoshipDays > 0 && (
+                      <tr>
+                        <td className="pr-4 text-gray-600">
+                          Autoship frequency
+                        </td>
+                        <td className="text-right">
+                          Every {offer.autoshipDays} days
+                        </td>
+                      </tr>
+                    )}
+                    <tr className="border-t border-gray-300 font-bold">
+                      <td className="pr-4 pt-1">You save</td>
+                      <td className="pt-1 text-right">
+                        ${fmt(offer.savingsDaily)}/day · $
+                        {fmt(offer.savingsMonthly)}/mo
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ))}
+            {totalSavingsDaily > 0 && (
+              <div className="border-2 border-black p-3">
+                <p className="font-bold">
+                  Total Potential Savings: ${fmt(totalSavingsDaily)}/day · $
+                  {fmt(totalSavingsMonthly)}/month
+                </p>
+                <p className="text-sm text-gray-700">
+                  Bundled feeding cost: ${fmt(totalDaily - totalSavingsDaily)}
+                  /day · ${fmt(totalMonthly - totalSavingsMonthly)}/month
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        <p className="mt-6 text-xs text-gray-500">
+          These estimates are based on the Waltham calorie formula and the
+          nutritional system selected for each dog. Actual feeding amounts may
+          vary. Consult your veterinarian for personalized guidance.
+        </p>
+      </div>
+    </div>
+  );
+}

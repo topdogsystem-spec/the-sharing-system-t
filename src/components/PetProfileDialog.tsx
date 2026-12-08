@@ -11,8 +11,9 @@
 // recommends a larger bag to feed all dogs more economically.
 
 import { useEffect, useState, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { Plus, Dog, PackageCheck } from "lucide-react";
+import { Plus, Dog, PackageCheck, Printer } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -27,6 +28,7 @@ import { useFeedingList, type FeedingDog } from "@/hooks/useFeedingList";
 import { calculateDailyCost, recommendSize } from "@/lib/calculator-math";
 import type { SheetData } from "@/hooks/useSheetData";
 import { PetFeedingDogCard } from "@/components/PetFeedingDogCard";
+import { FeedingPlanPrintSheet } from "@/components/FeedingPlanPrintSheet";
 import { DOG_BREEDS } from "@/lib/dog-breeds";
 import {
   getSystemByGroup,
@@ -83,6 +85,7 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
   const [open, setOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
   const [form, setForm] = useState<Omit<FeedingDog, "id">>(EMPTY);
+  const [showPrint, setShowPrint] = useState(false);
 
   const isViewOnly = snapshot?.mode === "view";
   const hasValidInputs = Boolean(
@@ -149,255 +152,290 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
   );
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
-            <Dog className="h-5 w-5" />{" "}
-            {isViewOnly ? "Entered Pets" : "Add Another Pet"}
-          </SheetTitle>
-        </SheetHeader>
+    <>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent
+          side="right"
+          className="w-full overflow-y-auto sm:max-w-md"
+        >
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2">
+              <Dog className="h-5 w-5" />{" "}
+              {isViewOnly ? "Entered Pets" : "Add Another Pet"}
+            </SheetTitle>
+          </SheetHeader>
 
-        <div className="mt-4 space-y-4">
-          <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">
-            {isViewOnly
-              ? "Here are the pets you've entered into the calculator with their individual and combined feeding costs."
-              : "Add each of your dogs into the calculator to generate a total feeding cost."}
-          </p>
+          <div className="mt-4 space-y-4">
+            <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">
+              {isViewOnly
+                ? "Here are the pets you've entered into the calculator with their individual and combined feeding costs."
+                : "Add each of your dogs into the calculator to generate a total feeding cost."}
+            </p>
 
-          {/* Add form — only shown when weight & activity are entered in the calculator */}
-          {showAddForm && (
-            <div className="space-y-3 rounded-lg border border-border/60 p-4">
-              <div className="space-y-1">
-                <p className="text-sm font-semibold">Add This Pet</p>
-                <p className="text-xs text-muted-foreground">
-                  Add the pet you just entered into the calculator.
-                </p>
-              </div>
-              {snapshot && (
-                <p className="text-xs text-muted-foreground">
-                  Using calculator: {snapshot.weight} lbs · {snapshot.size} size
-                </p>
-              )}
-              <div className="space-y-1">
-                <Label>Pet's Name</Label>
-                <Input
-                  value={form.petName}
-                  onChange={(e) => set("petName", e.target.value)}
-                  placeholder="e.g. Buddy"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+            {/* Add form — only shown when weight & activity are entered in the calculator */}
+            {showAddForm && (
+              <div className="space-y-3 rounded-lg border border-border/60 p-4">
                 <div className="space-y-1">
-                  <Label>Breed</Label>
-                  <Input
-                    value={form.breed}
-                    onChange={(e) => set("breed", e.target.value)}
-                    placeholder="e.g. Labrador Retriever"
-                    list="dog-breed-list"
-                  />
-                  <datalist id="dog-breed-list">
-                    {DOG_BREEDS.map((b) => (
-                      <option key={b} value={b} />
-                    ))}
-                  </datalist>
+                  <p className="text-sm font-semibold">Add This Pet</p>
+                  <p className="text-xs text-muted-foreground">
+                    Add the pet you just entered into the calculator.
+                  </p>
                 </div>
-                <div className="space-y-1">
-                  <Label>Age (years)</Label>
-                  <Input
-                    value={form.age}
-                    onChange={(e) => set("age", e.target.value)}
-                    placeholder="e.g. 3"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1">
-                <Label>Sex</Label>
-                <RadioGroup
-                  value={form.sex}
-                  onValueChange={(v) => set("sex", v as "Male" | "Female")}
-                  className="flex gap-4"
-                >
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="Male" id="fd-sex-m" />
-                    <Label htmlFor="fd-sex-m" className="font-normal">
-                      Male
-                    </Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="Female" id="fd-sex-f" />
-                    <Label htmlFor="fd-sex-f" className="font-normal">
-                      Female
-                    </Label>
-                  </div>
-                </RadioGroup>
-              </div>
-
-              <div className="pt-2">
-                <Button
-                  onClick={save}
-                  className="w-full gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
-                >
-                  <Plus className="h-4 w-4" /> Save & Add Another
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Saved dogs list with individual + total costs */}
-          {dogs.length === 0 && isViewOnly && (
-            <div className="rounded-lg border border-border/60 p-6 text-center text-sm text-muted-foreground">
-              No pets entered yet. Enter a dog into the calculator and click
-              &ldquo;Save and Add Another Pet&rdquo;.
-            </div>
-          )}
-
-          {dogs.length > 0 && (
-            <div className="space-y-2">
-              {dogs.map((d) => (
-                <PetFeedingDogCard
-                  key={d.id}
-                  dog={d}
-                  sheet={sheet}
-                  updateDog={updateDog}
-                  deleteDog={deleteDog}
-                />
-              ))}
-
-              {/* Combined totals */}
-              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Total Feeding Cost — All Dogs
-                </p>
-                <div className="mt-1 flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Daily</span>
-                  <span className="font-heading text-xl font-bold text-primary">
-                    ${fmt(totalDaily)}
-                  </span>
-                </div>
-                <div className="mt-1 flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Monthly</span>
-                  <span className="font-heading text-xl font-bold text-primary">
-                    ${fmt(totalMonthly)}
-                  </span>
-                </div>
-                {totalSavingsDaily > 0 && (
-                  <div className="mt-2 border-t border-primary/20 pt-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                      Potential Savings
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      You could save ${fmt(totalSavingsDaily)}/day ($
-                      {fmt(totalSavingsMonthly)}/month) by combining dogs on the
-                      same food into one larger bag — see the options below.
-                    </p>
-                    <div className="mt-2 flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">
-                        Bundled Daily
-                      </span>
-                      <span className="font-heading text-xl font-bold text-primary">
-                        ${fmt(totalDaily - totalSavingsDaily)}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">
-                        Bundled Monthly
-                      </span>
-                      <span className="font-heading text-xl font-bold text-primary">
-                        ${fmt(totalMonthly - totalSavingsMonthly)}
-                      </span>
-                    </div>
-                  </div>
+                {snapshot && (
+                  <p className="text-xs text-muted-foreground">
+                    Using calculator: {snapshot.weight} lbs · {snapshot.size}{" "}
+                    size
+                  </p>
                 )}
-              </div>
+                <div className="space-y-1">
+                  <Label>Pet's Name</Label>
+                  <Input
+                    value={form.petName}
+                    onChange={(e) => set("petName", e.target.value)}
+                    placeholder="e.g. Buddy"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label>Breed</Label>
+                    <Input
+                      value={form.breed}
+                      onChange={(e) => set("breed", e.target.value)}
+                      placeholder="e.g. Labrador Retriever"
+                      list="dog-breed-list"
+                    />
+                    <datalist id="dog-breed-list">
+                      {DOG_BREEDS.map((b) => (
+                        <option key={b} value={b} />
+                      ))}
+                    </datalist>
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Age (years)</Label>
+                    <Input
+                      value={form.age}
+                      onChange={(e) => set("age", e.target.value)}
+                      placeholder="e.g. 3"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label>Sex</Label>
+                  <RadioGroup
+                    value={form.sex}
+                    onValueChange={(v) => set("sex", v as "Male" | "Female")}
+                    className="flex gap-4"
+                  >
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="Male" id="fd-sex-m" />
+                      <Label htmlFor="fd-sex-m" className="font-normal">
+                        Male
+                      </Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="Female" id="fd-sex-f" />
+                      <Label htmlFor="fd-sex-f" className="font-normal">
+                        Female
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                </div>
 
-              {/* Combined-bag optimization offers (one card per system grouping) */}
-              {combinedOffers.map((offer) => (
-                <div
-                  key={offer.systemGroup}
-                  className="rounded-lg border border-primary/30 bg-primary/5 p-4"
-                >
-                  <div className="flex items-start gap-2">
-                    <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-primary">
-                        Feed {offer.groupSize} of your dogs from one{" "}
-                        {offer.sizeLabel} bag of{" "}
-                        {getSystemByGroup(offer.systemGroup)?.shortName ??
-                          "the same food"}
+                <div className="pt-2">
+                  <Button
+                    onClick={save}
+                    className="w-full gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
+                  >
+                    <Plus className="h-4 w-4" /> Save & Add Another
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Saved dogs list with individual + total costs */}
+            {dogs.length === 0 && isViewOnly && (
+              <div className="rounded-lg border border-border/60 p-6 text-center text-sm text-muted-foreground">
+                No pets entered yet. Enter a dog into the calculator and click
+                &ldquo;Save and Add Another Pet&rdquo;.
+              </div>
+            )}
+
+            {dogs.length > 0 && (
+              <div className="space-y-2">
+                {dogs.map((d) => (
+                  <PetFeedingDogCard
+                    key={d.id}
+                    dog={d}
+                    sheet={sheet}
+                    updateDog={updateDog}
+                    deleteDog={deleteDog}
+                  />
+                ))}
+
+                {/* Combined totals */}
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Total Feeding Cost — All Dogs
+                  </p>
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Daily</span>
+                    <span className="font-heading text-xl font-bold text-primary">
+                      ${fmt(totalDaily)}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">
+                      Monthly
+                    </span>
+                    <span className="font-heading text-xl font-bold text-primary">
+                      ${fmt(totalMonthly)}
+                    </span>
+                  </div>
+                  {totalSavingsDaily > 0 && (
+                    <div className="mt-2 border-t border-primary/20 pt-2">
+                      <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                        Potential Savings
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        These {offer.groupSize} dogs weigh{" "}
-                        {fmt(offer.totalWeightLbs, 0)} lbs combined. A{" "}
-                        {offer.bagWeight}lb {offer.sizeLabel} bag fits them all
-                        and costs less per serving.
+                        You could save ${fmt(totalSavingsDaily)}/day ($
+                        {fmt(totalSavingsMonthly)}/month) by combining dogs on
+                        the same food into one larger bag — see the options
+                        below.
                       </p>
-                      <div className="mt-2 space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground">
-                            Individual bags
-                          </span>
-                          <span className="font-semibold line-through text-muted-foreground">
-                            ${fmt(offer.perDogDaily)}/day · $
-                            {fmt(offer.perDogMonthly)}/mo
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground">
-                            One {offer.sizeLabel} bag
-                          </span>
-                          <span className="font-semibold text-primary">
-                            ${fmt(offer.combinedDaily)}/day · $
-                            {fmt(offer.combinedMonthly)}/mo
-                          </span>
-                        </div>
-                        {offer.autoshipDays > 0 && (
+                      <div className="mt-2 flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Bundled Daily
+                        </span>
+                        <span className="font-heading text-xl font-bold text-primary">
+                          ${fmt(totalDaily - totalSavingsDaily)}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Bundled Monthly
+                        </span>
+                        <span className="font-heading text-xl font-bold text-primary">
+                          ${fmt(totalMonthly - totalSavingsMonthly)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Combined-bag optimization offers (one card per system grouping) */}
+                {combinedOffers.map((offer) => (
+                  <div
+                    key={offer.systemGroup}
+                    className="rounded-lg border border-primary/30 bg-primary/5 p-4"
+                  >
+                    <div className="flex items-start gap-2">
+                      <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-primary">
+                          Feed {offer.groupSize} of your dogs from one{" "}
+                          {offer.sizeLabel} bag of{" "}
+                          {getSystemByGroup(offer.systemGroup)?.shortName ??
+                            "the same food"}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          These {offer.groupSize} dogs weigh{" "}
+                          {fmt(offer.totalWeightLbs, 0)} lbs combined. A{" "}
+                          {offer.bagWeight}lb {offer.sizeLabel} bag fits them
+                          all and costs less per serving.
+                        </p>
+                        <div className="mt-2 space-y-1">
                           <div className="flex items-center justify-between text-xs">
                             <span className="text-muted-foreground">
-                              Autoship frequency
+                              Individual bags
                             </span>
-                            <span className="font-semibold text-foreground">
-                              Every {offer.autoshipDays} days
+                            <span className="font-semibold line-through text-muted-foreground">
+                              ${fmt(offer.perDogDaily)}/day · $
+                              {fmt(offer.perDogMonthly)}/mo
                             </span>
                           </div>
-                        )}
-                        <div className="mt-1 flex items-center justify-between border-t border-primary/20 pt-1">
-                          <span className="text-xs font-bold uppercase tracking-wider text-primary">
-                            You save
-                          </span>
-                          <span className="font-heading text-base font-bold text-primary">
-                            ${fmt(offer.savingsDaily)}/day · $
-                            {fmt(offer.savingsMonthly)}/mo
-                          </span>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">
+                              One {offer.sizeLabel} bag
+                            </span>
+                            <span className="font-semibold text-primary">
+                              ${fmt(offer.combinedDaily)}/day · $
+                              {fmt(offer.combinedMonthly)}/mo
+                            </span>
+                          </div>
+                          {offer.autoshipDays > 0 && (
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground">
+                                Autoship frequency
+                              </span>
+                              <span className="font-semibold text-foreground">
+                                Every {offer.autoshipDays} days
+                              </span>
+                            </div>
+                          )}
+                          <div className="mt-1 flex items-center justify-between border-t border-primary/20 pt-1">
+                            <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                              You save
+                            </span>
+                            <span className="font-heading text-base font-bold text-primary">
+                              ${fmt(offer.savingsDaily)}/day · $
+                              {fmt(offer.savingsMonthly)}/mo
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-        <div className="mt-4 flex gap-2 border-t border-border/40 pt-4">
-          <Button
-            className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
-            onClick={() => {
-              setOpen(false);
-              window.dispatchEvent(new CustomEvent("clear-calculator"));
-            }}
-          >
-            Add Another Pet
-          </Button>
-          <Button
-            className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
-            onClick={() => setOpen(false)}
-          >
-            Close
-          </Button>
-        </div>
-      </SheetContent>
-    </Sheet>
+          <div className="mt-4 flex flex-col gap-2 border-t border-border/40 pt-4">
+            {dogs.length > 0 && (
+              <Button
+                variant="outline"
+                className="w-full gap-1.5"
+                onClick={() => setShowPrint(true)}
+              >
+                <Printer className="h-4 w-4" /> Print / Export Feeding Plan
+              </Button>
+            )}
+            <div className="flex gap-2">
+              <Button
+                className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
+                onClick={() => {
+                  setOpen(false);
+                  window.dispatchEvent(new CustomEvent("clear-calculator"));
+                }}
+              >
+                Add Another Pet
+              </Button>
+              <Button
+                className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
+                onClick={() => setOpen(false)}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {showPrint &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <FeedingPlanPrintSheet
+            dogs={dogs}
+            totalDaily={totalDaily}
+            totalMonthly={totalMonthly}
+            combinedOffers={combinedOffers}
+            totalSavingsDaily={totalSavingsDaily}
+            totalSavingsMonthly={totalSavingsMonthly}
+            onClose={() => setShowPrint(false)}
+          />,
+          document.body,
+        )}
+    </>
   );
 }
 
