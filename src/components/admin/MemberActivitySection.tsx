@@ -12,6 +12,7 @@ import {
   Loader2,
   Download,
   FileText,
+  Calculator as CalculatorIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -20,6 +21,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { AdminDashboardData } from "@/lib/admin.server";
 import { formatPhone } from "@/lib/phone";
 import { impersonateUser } from "@/lib/impersonation.functions";
+import { adminSetContributor } from "@/lib/roles.functions";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useImpersonation } from "@/hooks/useImpersonation";
 import { Button } from "@/components/ui/button";
@@ -48,7 +50,14 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
   const { impersonate } = useImpersonation();
   const navigate = useNavigate();
   const impersonateFn = useServerFn(impersonateUser);
+  const toggleContributorFn = useServerFn(adminSetContributor);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  // Optimistic override so the toggle reflects immediately without waiting
+  // for a dashboard refetch.
+  const [contributorOverride, setContributorOverride] = useState<
+    Record<string, boolean>
+  >({});
   const [showAll, setShowAll] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [search, setSearch] = useState("");
@@ -117,6 +126,25 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
     toast.success(
       `Exported ${watchedAllWinners.length} name${watchedAllWinners.length === 1 ? "" : "s"} who watched all videos.`,
     );
+  };
+
+  const handleToggleContributor = async (
+    userId: string,
+    currentlyContributor: boolean,
+  ) => {
+    const grant = !currentlyContributor;
+    setTogglingId(userId);
+    try {
+      await toggleContributorFn({ data: { userId, grant } });
+      setContributorOverride((prev) => ({ ...prev, [userId]: grant }));
+      toast.success(
+        grant ? "Calculator access granted." : "Calculator access revoked.",
+      );
+    } catch {
+      toast.error("Could not update calculator access.");
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const handleSwitchToUser = async (userId: string, email: string) => {
@@ -337,6 +365,7 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                           </span>
                         </div>
                       </th>
+                      <th className="pb-2 pr-4 font-medium">Calculator</th>
                       <th className="pb-2 font-medium">Last active</th>
                       {isSuperAdmin && (
                         <th className="pb-2 pl-4 font-medium">Switch</th>
@@ -433,6 +462,38 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                               </span>
                             )}
                           </div>
+                        </td>
+                        <td className="py-2 pr-4">
+                          {(() => {
+                            const isContrib =
+                              contributorOverride[m.user_id] ??
+                              m.is_contributor;
+                            return (
+                              <button
+                                onClick={() =>
+                                  handleToggleContributor(m.user_id, isContrib)
+                                }
+                                disabled={togglingId === m.user_id}
+                                className={
+                                  isContrib
+                                    ? "inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20 disabled:opacity-50"
+                                    : "inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-50"
+                                }
+                                title={
+                                  isContrib
+                                    ? "Has calculator access — click to revoke"
+                                    : "Grant calculator access"
+                                }
+                              >
+                                {togglingId === m.user_id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <CalculatorIcon className="h-3 w-3" />
+                                )}
+                                {isContrib ? "Yes" : "No"}
+                              </button>
+                            );
+                          })()}
                         </td>
                         <td className="py-2 text-muted-foreground">
                           {m.last_active

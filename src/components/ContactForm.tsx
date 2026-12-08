@@ -20,11 +20,15 @@ import { SUPPORT_CATEGORIES } from "@/lib/support-shared";
 
 const MAX_COMMENTS = 500;
 
-export const ContactForm = () => {
+export const ContactForm = ({
+  defaultCategory = "general",
+}: {
+  defaultCategory?: string;
+}) => {
   const [submitted, setSubmitted] = useState(false);
   const [subject, setSubject] = useState("");
   const [comments, setComments] = useState("");
-  const [category, setCategory] = useState("general");
+  const [category, setCategory] = useState(defaultCategory);
 
   // Silently pull the signed-in user's profile data so it can be sent to
   // the CRM event and the support ticket without making the member re-type

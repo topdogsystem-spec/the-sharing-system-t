@@ -103,6 +103,7 @@ export type AdminDashboardData = {
     watched_total: number;
     premium_status: "active" | "canceled" | null;
     has_promotion_grant: boolean;
+    is_contributor: boolean;
   }[];
 };
 
@@ -610,6 +611,17 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       created_at: r.created_at,
     }));
 
+  // Contributors: members granted early access to the calculator.
+  const contributorRolesRes = await admin
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "contributor");
+  const contributorUsers = new Set<string>(
+    ((contributorRolesRes.data ?? []) as { user_id: string }[]).map(
+      (r) => r.user_id,
+    ),
+  );
+
   // --- Member activity (last-active + sign-in count) ---
   const memberActivity = profiles
     .map((p) => {
@@ -649,6 +661,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         watched_total: watchedTotal,
         premium_status: premiumStatusByUser.get(p.id) ?? null,
         has_promotion_grant: promotionGrantUsers.has(p.id),
+        is_contributor: contributorUsers.has(p.id),
       };
     })
     .sort((a, b) => b.sign_in_count - a.sign_in_count);

@@ -10,6 +10,7 @@ import { useSheetData } from "@/hooks/useSheetData";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { NUTRITIONAL_SYSTEMS } from "@/lib/nutritional-systems";
+import { CalculatorFeedbackButton } from "@/components/CalculatorFeedbackButton";
 
 export const Route = createFileRoute("/calculator-test")({
   head: () => ({
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/calculator-test")({
 function CalculatorTestPage() {
   const sheet = useSheetData();
   const competitors = useCompetitorData();
-  const { isAdmin, loaded } = useIsAdmin();
+  const { isAdmin, isContributor, loaded } = useIsAdmin();
 
   const [systemIndex, setSystemIndex] = useState(0);
   const active = NUTRITIONAL_SYSTEMS[systemIndex];
@@ -55,17 +56,17 @@ function CalculatorTestPage() {
 
   const loading = sheet.loading || competitors.loading || !loaded;
 
-  // Gate the page to admins only. The Testing category is admin-only, so the
-  // share page it links to should be too. Non-admins (or signed-out visitors)
-  // see a restricted notice instead of the calculator.
-  if (loaded && !isAdmin) {
+  // Gate the page to admins and contributors. Contributors are members granted
+  // early access to help shape the calculator. Everyone else (including
+  // signed-out visitors) sees a restricted notice.
+  if (loaded && !isAdmin && !isContributor) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 text-center">
         <ShieldAlert className="h-12 w-12 text-destructive" />
         <h1 className="font-heading text-2xl font-bold">Access restricted</h1>
         <p className="max-w-sm text-sm text-muted-foreground">
-          This is an admin-only test page for previewing the calculator on a
-          Sharing Plus page.
+          The calculator is currently available to a small group of
+          contributors. Check back soon!
         </p>
         <Button asChild variant="outline">
           <Link to="/">
@@ -87,6 +88,13 @@ function CalculatorTestPage() {
           </div>
         ) : (
           <>
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground">
+                You're previewing the calculator as a contributor — your
+                feedback helps shape it.
+              </p>
+              <CalculatorFeedbackButton />
+            </div>
             <div className="mt-4 mb-6">
               <SystemCarousel
                 activeIndex={systemIndex}

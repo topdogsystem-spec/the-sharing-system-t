@@ -26,6 +26,7 @@ export const SUPPORT_CATEGORIES: { label: string; value: string }[] = [
   { label: "Tech Support", value: "tech_support" },
   { label: "My Account", value: "my_account" },
   { label: "Suggestions", value: "suggestions" },
+  { label: "Calculator", value: "calculator" },
   { label: "General", value: "general" },
 ];
 

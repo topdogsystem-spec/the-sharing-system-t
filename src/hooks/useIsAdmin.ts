@@ -17,6 +17,7 @@ import { useViewAsMember } from "@/hooks/useViewAsMember";
 export const useIsAdmin = () => {
   const [isRealAdmin, setIsRealAdmin] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [isContributor, setIsContributor] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const { viewAsMember } = useViewAsMember();
 
@@ -39,6 +40,7 @@ export const useIsAdmin = () => {
       const roles = (data ?? []).map((r) => r.role);
       setIsRealAdmin(roles.includes("admin") || roles.includes("super_admin"));
       setIsSuperAdmin(roles.includes("super_admin"));
+      setIsContributor(roles.includes("contributor"));
       setLoaded(true);
     })();
     return () => {
@@ -55,6 +57,9 @@ export const useIsAdmin = () => {
     // The real, non-overridden super-admin check — used to keep the
     // "view as member" toggle visible even while viewing as a member.
     isRealSuperAdmin: isSuperAdmin,
+    // Contributors have early access to the calculator. Not affected by the
+    // "view as member" override — a contributor is always a contributor.
+    isContributor,
     loaded,
   };
 };
