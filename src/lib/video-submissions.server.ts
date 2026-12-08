@@ -220,23 +220,43 @@ export async function setSubmissionStatusAdmin(
 
 /** Admin: update just the notes on a submission (without changing status).
  *  Lets admins correct typos in the internal admin note or the member-facing
- *  note at any time — not just during approve/reject. */
+ *  note at any time — not just during approve/reject.
+ *
+ *  Partial update: a note argument of `undefined` means "leave this field
+ *  untouched", so saving one note type never clobbers the other with a stale
+ *  null. Only `string` or `null` (explicitly provided) writes to that column. */
 export async function updateSubmissionNotesAdmin(
   admin: SupabaseClient<Database>,
   submissionId: string,
-  adminNotes: string | null,
-  userNotes: string | null,
+  adminNotes: string | null | undefined,
+  userNotes: string | null | undefined,
 ): Promise<VideoSubmission> {
+  type Update = Database["public"]["Tables"]["video_submissions"]["Update"];
+  const update: Update = {};
+  if (adminNotes !== undefined)
+    update.admin_notes = (adminNotes ?? "").trim() || null;
+  if (userNotes !== undefined)
+    update.user_notes = (userNotes ?? "").trim() || null;
+
+  const columns =
+    "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at";
+
+  if (Object.keys(update).length === 0) {
+    // Nothing to change — return the current row unchanged.
+    const { data: cur, error: curErr } = await admin
+      .from("video_submissions")
+      .select(columns)
+      .eq("id", submissionId)
+      .single();
+    if (curErr) throw curErr;
+    return rowToSubmission(cur);
+  }
+
   const { data, error } = await admin
     .from("video_submissions")
-    .update({
-      admin_notes: adminNotes?.trim() || null,
-      user_notes: userNotes?.trim() || null,
-    })
+    .update(update)
     .eq("id", submissionId)
-    .select(
-      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
-    )
+    .select(columns)
     .single();
   if (error) throw error;
   return rowToSubmission(data);

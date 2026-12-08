@@ -144,11 +144,14 @@ export const adminUpdateVideoSubmissionNotes = createServerFn({
     const { supabaseAdmin } =
       await import("@/integrations/supabase/client.server");
     await requireAdminRole(supabaseAdmin, context.userId);
+    // Pass `undefined` through unchanged so only the note field actually
+    // being edited is written — never clobber the other note with a stale
+    // null.
     return updateSubmissionNotesAdmin(
       supabaseAdmin,
       data.id,
-      data.adminNotes ?? null,
-      data.userNotes ?? null,
+      data.adminNotes,
+      data.userNotes,
     );
   });
 

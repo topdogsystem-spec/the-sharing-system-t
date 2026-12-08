@@ -205,10 +205,11 @@ export function VideoSubmissionsAdmin() {
       await updateNotesFn({
         data: {
           id: s.id,
-          adminNotes:
-            editingNotesType === "admin" ? editNotesValue : s.adminNotes,
-          userNotes:
-            editingNotesType === "member" ? editNotesValue : s.userNotes,
+          // Only send the note field actually being edited; leave the other
+          // as `undefined` so the server skips it entirely. This prevents a
+          // stale cached value from overwriting a note that was just saved.
+          adminNotes: editingNotesType === "admin" ? editNotesValue : undefined,
+          userNotes: editingNotesType === "member" ? editNotesValue : undefined,
         },
       });
       toast.success("Notes updated.");
