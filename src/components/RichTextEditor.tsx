@@ -149,14 +149,12 @@ export function RichTextEditor({
   onChange,
   placeholder = "Write your announcement…",
   compact = false,
-  chat = false,
   editorRef,
 }: {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
   compact?: boolean;
-  chat?: boolean;
   editorRef?: React.MutableRefObject<Editor | null>;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -193,7 +191,7 @@ export function RichTextEditor({
     editorProps: {
       attributes: {
         class: `prose prose-sm max-w-none text-foreground ${
-          chat ? "min-h-[44px]" : compact ? "min-h-[100px]" : "min-h-[220px]"
+          compact ? "min-h-[100px]" : "min-h-[220px]"
         } focus:outline-none px-4 py-3 [&_p]:my-3 [&_p:empty]:min-h-[1.25em] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg`,
         tabindex: "0",
       },
@@ -361,13 +359,7 @@ export function RichTextEditor({
   return (
     <div className="overflow-hidden rounded-md border border-border bg-card">
       {/* Toolbar */}
-      <div
-        className={`${
-          chat
-            ? "flex flex-nowrap items-center gap-1 overflow-x-auto"
-            : "flex flex-wrap items-center gap-1"
-        } border-b border-border bg-secondary/30 p-2 text-foreground`}
-      >
+      <div className="flex flex-wrap items-center gap-1 border-b border-border bg-secondary/30 p-2 text-foreground">
         <ToolbarButton
           title="Heading 1"
           onClick={() =>

@@ -282,7 +282,7 @@ export function AdminChatTab({
   const otherAdmins = adminList.filter((a) => a.id !== myUserId);
 
   return (
-    <div className="flex h-[70vh] flex-col overflow-hidden rounded-lg border border-border sm:h-[500px]">
+    <div className="flex h-[70vh] flex-col overflow-hidden rounded-lg border border-border sm:h-[calc(100vh-220px)] sm:min-h-[600px]">
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar — conversation list (desktop only) */}
         <div className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-border lg:flex">
@@ -532,7 +532,6 @@ export function AdminChatTab({
                             value={editDraft}
                             onChange={setEditDraft}
                             compact
-                            chat
                             placeholder="Edit your message…"
                           />
                         </div>
@@ -629,8 +628,8 @@ export function AdminChatTab({
           </div>
 
           {/* Composer */}
-          <div className="border-t border-border p-2">
-            <div className="mb-1">
+          <div className="border-t border-border p-3">
+            <div className="mb-2">
               <RichTextEditor
                 value={chatBody}
                 onChange={setChatBody}
@@ -640,7 +639,6 @@ export function AdminChatTab({
                     : `Message ${threadLabel}…`
                 }
                 compact
-                chat
               />
             </div>
             <div className="flex justify-end">
