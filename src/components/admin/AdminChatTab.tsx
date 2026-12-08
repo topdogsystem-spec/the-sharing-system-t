@@ -532,6 +532,7 @@ export function AdminChatTab({
                             value={editDraft}
                             onChange={setEditDraft}
                             compact
+                            chat
                             placeholder="Edit your message…"
                           />
                         </div>
@@ -628,8 +629,8 @@ export function AdminChatTab({
           </div>
 
           {/* Composer */}
-          <div className="border-t border-border p-3">
-            <div className="mb-2">
+          <div className="border-t border-border p-2">
+            <div className="mb-1">
               <RichTextEditor
                 value={chatBody}
                 onChange={setChatBody}
@@ -639,6 +640,7 @@ export function AdminChatTab({
                     : `Message ${threadLabel}…`
                 }
                 compact
+                chat
               />
             </div>
             <div className="flex justify-end">
