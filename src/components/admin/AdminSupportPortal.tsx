@@ -1,5 +1,11 @@
-import { useState, useEffect } from "react";
-import { MessageSquare, Inbox, Loader2, ThumbsUp } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import {
+  MessageSquare,
+  Inbox,
+  Loader2,
+  ThumbsUp,
+  ArrowLeft,
+} from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { adminGetTickets, adminGetAdminList } from "@/lib/support.functions";
@@ -20,6 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminChatTab } from "@/components/admin/AdminChatTab";
 import { AdminTicketDetail } from "@/components/admin/AdminTicketDetail";
 import { TicketCategoryBadge } from "@/components/TicketCategoryBadge";
+import { Button } from "@/components/ui/button";
 
 type Admin = { id: string; name: string; chatColor: string | null };
 
@@ -50,6 +57,16 @@ export function AdminSupportPortal({
   const [categoryFilter, setCategoryFilter] = useState<"all" | string>("all");
   const [search, setSearch] = useState("");
   const [myUserId, setMyUserId] = useState<string | null>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
+
+  // On phones the ticket list and the conversation are shown one at a time,
+  // so bring the conversation into view when a ticket is opened.
+  useEffect(() => {
+    if (!selectedTicketId || typeof window === "undefined") return;
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [selectedTicketId]);
 
   const fetchTickets = useServerFn(adminGetTickets);
   const fetchAdmins = useServerFn(adminGetAdminList);
@@ -139,7 +156,9 @@ export function AdminSupportPortal({
           <TabsContent value="tickets">
             <div className="grid gap-4 lg:grid-cols-[320px_1fr] max-lg:grid-cols-1">
               {/* Ticket list */}
-              <div className="space-y-3">
+              <div
+                className={`space-y-3 ${selectedTicketId ? "max-lg:hidden" : ""}`}
+              >
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Select
                     value={filter}
@@ -267,7 +286,26 @@ export function AdminSupportPortal({
               </div>
 
               {/* Ticket detail + reply */}
-              <div className="rounded-lg border border-border max-lg:min-h-[300px]">
+              <div
+                ref={detailRef}
+                className={`rounded-lg border border-border max-lg:min-h-[300px] ${
+                  selectedTicketId ? "" : "max-lg:hidden"
+                }`}
+              >
+                {/* Phone-only: return to the ticket list */}
+                {selectedTicket && (
+                  <div className="border-b border-border p-2 lg:hidden">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => setSelectedTicketId(null)}
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      Back to tickets
+                    </Button>
+                  </div>
+                )}
                 {!selectedTicket ? (
                   <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center text-muted-foreground lg:min-h-[400px]">
                     <Inbox className="mb-3 h-10 w-10" />
