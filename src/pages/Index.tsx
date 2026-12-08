@@ -58,11 +58,23 @@ type FlatVideo = {
   categoryBadge: string;
 };
 
-const allVideos: FlatVideo[] = categories.flatMap((c) =>
-  c.videos
-    .filter((v) => !v.special) // special cards aren't real YouTube videos
-    .map((v) => ({ ...v, categoryBadge: c.badge })),
-);
+const allVideos: FlatVideo[] = (() => {
+  // Flatten every category's main video list, then deduplicate by `num` so
+  // a video that appears in more than one category's main list (e.g. #53
+  // "Companion Supplement" is in both Real Experiences and Why Switch) only
+  // shows up once in search results. The first occurrence wins.
+  const seen = new Set<number>();
+  const out: FlatVideo[] = [];
+  for (const c of categories) {
+    for (const v of c.videos) {
+      if (v.special) continue; // special cards aren't real YouTube videos
+      if (v.num != null && seen.has(v.num)) continue;
+      if (v.num != null) seen.add(v.num);
+      out.push({ ...v, categoryBadge: c.badge });
+    }
+  }
+  return out;
+})();
 
 // Unique heading names for autocomplete suggestions
 const allHeadingNames = Array.from(
