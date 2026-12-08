@@ -399,6 +399,11 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                   autoships, and each autoship can vary from 2 weeks to 17 weeks
                   in frequency.
                 </p>
+                <p className="px-1 text-[11px] text-muted-foreground">
+                  These estimates are based on the Waltham calorie formula and
+                  the nutritional system selected for each dog. Actual feeding
+                  amounts may vary.
+                </p>
               </div>
             )}
           </div>

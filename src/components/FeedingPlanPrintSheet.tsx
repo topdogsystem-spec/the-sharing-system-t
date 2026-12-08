@@ -3,7 +3,6 @@
 // shows this summary, not the rest of the app. Pet owners can use it to
 // download (Save as PDF) or print their full feeding routine.
 import { useEffect } from "react";
-import { Bone, Pill } from "lucide-react";
 import { ACTIVITY_LABELS } from "@/lib/calculator-math";
 import { getSystemByGroup } from "@/lib/nutritional-systems";
 import type { FeedingDogWithCost } from "@/hooks/useFeedingList";
@@ -94,15 +93,8 @@ export function FeedingPlanPrintSheet({
                   <td className="py-1 pr-2">{sys?.shortName ?? "—"}</td>
                   <td className="py-1 pr-2">
                     <div>{d.size}</div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-gray-500">
-                      <span className="inline-flex items-center gap-0.5">
-                        <Bone className="h-3 w-3" /> Food
-                      </span>
-                      {d.showSupplement && (
-                        <span className="inline-flex items-center gap-0.5">
-                          <Pill className="h-3 w-3" /> Supp
-                        </span>
-                      )}
+                    <div className="mt-0.5 text-[10px] text-gray-500">
+                      {d.showSupplement ? "Food + Supp" : "Food"}
                     </div>
                   </td>
                   <td className="py-1 pr-2 text-right">${fmt(d.dailyCost)}</td>
@@ -222,7 +214,7 @@ export function FeedingPlanPrintSheet({
           </div>
         )}
 
-        <p className="mt-6 text-xs text-gray-500">
+        <p className="mt-3 text-xs text-gray-500">
           These estimates are based on the Waltham calorie formula and the
           nutritional system selected for each dog. Actual feeding amounts may
           vary.
