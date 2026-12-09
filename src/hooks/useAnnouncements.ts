@@ -13,6 +13,7 @@ import {
 } from "@/lib/announcements.functions";
 import type { AnnouncementsResult } from "@/lib/announcements.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { useImpersonation } from "@/hooks/useImpersonation";
 import { useState } from "react";
 
 export type Announcement = {
@@ -54,6 +55,10 @@ export function useAnnouncements() {
   const fetchAnnouncements = useServerFn(getAnnouncements);
   const markReadFn = useServerFn(markAnnouncementRead);
   const dismissFn = useServerFn(dismissAnnouncement);
+  // When a super admin is impersonating a member, never mutate the member's
+  // read/dismissed state — viewing their notifications must not clear the
+  // numbered badges the real member sees.
+  const { active: isImpersonating } = useImpersonation();
 
   const { data, isLoading } = useQuery<AnnouncementsResult>({
     queryKey: QUERY_KEY,
@@ -100,8 +105,9 @@ export function useAnnouncements() {
   });
 
   // Mark an announcement read + dismiss the auto-popup + record shown id.
+  // Skipped during impersonation so the member's unread badge is preserved.
   const markRead = (announcement: Announcement) => {
-    if (!readIds.has(announcement.id)) {
+    if (!readIds.has(announcement.id) && !isImpersonating) {
       void markMutation.mutate(announcement.id);
     }
     const next = new Set(shownIds);
@@ -120,8 +126,11 @@ export function useAnnouncements() {
   });
 
   // Dismiss (hide) an announcement from the member's notification center.
+  // Skipped during impersonation so the member's notifications are preserved.
   const dismiss = (announcement: Announcement) => {
-    void dismissMutation.mutate(announcement.id);
+    if (!isImpersonating) {
+      void dismissMutation.mutate(announcement.id);
+    }
   };
 
   const dismissAutoPopup = (announcement: Announcement) => {

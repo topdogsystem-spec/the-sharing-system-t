@@ -33,6 +33,7 @@ import type {
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SharingHubNav } from "@/components/SharingHubNav";
+import { useImpersonation } from "@/hooks/useImpersonation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -84,6 +85,10 @@ export function MessagesInbox() {
   const [editSaving, setEditSaving] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const { unreadCount: unreadNotifications } = useAnnouncements();
+  // When a super admin is impersonating a member, never mark their ticket
+  // replies as read — viewing the conversation must not clear the numbered
+  // message badge the real member sees.
+  const { active: isImpersonating } = useImpersonation();
 
   const fetchTickets = useServerFn(getMyTickets);
   const fetchReplies = useServerFn(getMyTicketReplies);
@@ -111,19 +116,24 @@ export function MessagesInbox() {
     try {
       const data = await fetchReplies({ data: { ticketId } });
       setReplies(data);
-      await markRead({ data: { ticketId } });
-      setTickets((prev) =>
-        prev.map((t) =>
-          t.id === ticketId ? { ...t, unreadReplyCount: 0 } : t,
-        ),
-      );
-      setUnreadCount((prev) =>
-        Math.max(
-          0,
-          prev -
-            (tickets.find((t) => t.id === ticketId)?.unreadReplyCount ?? 0),
-        ),
-      );
+      // Skip the server-side mark-as-read during impersonation so the
+      // member's unread badge is preserved. We still load the replies so
+      // the admin can read the conversation; we just don't mutate state.
+      if (!isImpersonating) {
+        await markRead({ data: { ticketId } });
+        setTickets((prev) =>
+          prev.map((t) =>
+            t.id === ticketId ? { ...t, unreadReplyCount: 0 } : t,
+          ),
+        );
+        setUnreadCount((prev) =>
+          Math.max(
+            0,
+            prev -
+              (tickets.find((t) => t.id === ticketId)?.unreadReplyCount ?? 0),
+          ),
+        );
+      }
     } catch {
       // Non-blocking
     } finally {
