@@ -1,4 +1,9 @@
-import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  useSearch,
+  Link,
+  useNavigate,
+} from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Loader2,
@@ -66,6 +71,7 @@ const RELEASE_CLAUSES: string[] = [
 function VideoReleasePage() {
   const sigRef = useRef<SignaturePadHandle>(null);
   const { t: shareToken } = useSearch({ from: "/video-release" });
+  const navigate = useNavigate();
   const recordSignature = useServerFn(markReleaseFormSigned);
   const recordDirect = useServerFn(recordDirectReleaseForm);
   const checkStatus = useServerFn(getReleaseFormShareStatusFn);
@@ -165,8 +171,15 @@ function VideoReleasePage() {
       setPhone("");
       setAccepted(false);
       sigRef.current?.clear();
-      // Lock the form so it cannot be submitted again.
-      setStatus("signed");
+      if (shareToken) {
+        // Arrived via a shared release-form link — lock the form so it
+        // cannot be submitted again.
+        setStatus("signed");
+      } else {
+        // Submitted directly (e.g. from the Submit Video page). Send the
+        // member back there so they can complete their video submission.
+        navigate({ to: "/submit-video" });
+      }
     } catch (err) {
       toast.error(
         err instanceof Error
