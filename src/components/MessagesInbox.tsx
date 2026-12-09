@@ -356,7 +356,7 @@ export function MessagesInbox() {
               </div>
 
               {/* Conversation view */}
-              <div className="rounded-lg border border-border">
+              <div className="rounded-lg border border-border bg-card">
                 {!selectedTicket ? (
                   <div className="flex h-full min-h-[400px] flex-col items-center justify-center rounded-lg bg-card text-center text-muted-foreground">
                     <Mail className="mb-3 h-10 w-10" />
@@ -570,7 +570,7 @@ export function MessagesInbox() {
                                 ) : (
                                   <ThumbsUp className="h-4 w-4" />
                                 )}
-                                Looks good
+                                Sounds good
                               </Button>
                             )}
                             <div className="flex flex-1 gap-2">
