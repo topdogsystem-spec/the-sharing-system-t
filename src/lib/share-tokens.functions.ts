@@ -74,6 +74,9 @@ export const mintShareToken = createServerFn({ method: "POST" })
         token,
         user_id: context.userId,
         youtube_id: data.youtubeId,
+        // Snapshot the affiliate id at mint time so this link stays
+        // credited even if the rep later clears their profile field.
+        snapshot_affiliate_id: affiliateId,
       });
       if (!error) return token;
     }
@@ -267,4 +270,58 @@ export const toggleSharePurchased = createServerFn({ method: "POST" })
       .update({ purchased: data.purchased })
       .eq("token", data.token)
       .eq("user_id", context.userId);
+  });
+
+// Protected: re-credit ALL of the calling rep's existing share links (tokens +
+// bundles) with their current profile affiliate id. This is the escape hatch
+// for a member who intentionally changed reps (or corrected a wrong id) and
+// wants the new id applied to every link they've already shared. New links
+// minted after this point automatically carry the snapshot (see mintShareToken
+// / mintShareBundle), so this is only needed for legacy links.
+export const recreditShareLinks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+
+    // Verify entitlement — same gate as minting (premium or admin).
+    const [premiumRes, adminRes] = await Promise.all([
+      admin.rpc("has_role", { _user_id: context.userId, _role: "premium" }),
+      admin.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    const entitled =
+      (!!premiumRes.data && !premiumRes.error) ||
+      (!!adminRes.data && !adminRes.error);
+    if (!entitled) {
+      throw new Error("Forbidden: share pages are a premium feature");
+    }
+
+    // The rep must have a current affiliate id to re-credit with.
+    const { data: profileRow } = await admin
+      .from("profiles")
+      .select("affiliate_id")
+      .eq("id", context.userId)
+      .maybeSingle();
+    const affiliateId =
+      (
+        profileRow as { affiliate_id?: string | null } | null
+      )?.affiliate_id?.trim() || null;
+    if (!affiliateId) {
+      throw new Error("NO_AFFILIATE_ID");
+    }
+
+    // Back-fill the snapshot on every existing link the rep owns.
+    await Promise.all([
+      admin
+        .from("share_tokens")
+        .update({ snapshot_affiliate_id: affiliateId })
+        .eq("user_id", context.userId),
+      admin
+        .from("share_bundles")
+        .update({ snapshot_affiliate_id: affiliateId })
+        .eq("user_id", context.userId),
+    ]);
+
+    return { recredited: true };
   });

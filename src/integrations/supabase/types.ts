@@ -473,6 +473,7 @@ export type Database = {
           id: string
           purchased: boolean
           recipient_name: string | null
+          snapshot_affiliate_id: string | null
           title: string | null
           token: string
           user_id: string
@@ -484,6 +485,7 @@ export type Database = {
           id?: string
           purchased?: boolean
           recipient_name?: string | null
+          snapshot_affiliate_id?: string | null
           title?: string | null
           token: string
           user_id: string
@@ -494,6 +496,7 @@ export type Database = {
           id?: string
           purchased?: boolean
           recipient_name?: string | null
+          snapshot_affiliate_id?: string | null
           title?: string | null
           token?: string
           user_id?: string
@@ -544,6 +547,7 @@ export type Database = {
           id: string
           purchased: boolean
           recipient_name: string | null
+          snapshot_affiliate_id: string | null
           title: string | null
           token: string
           user_id: string
@@ -555,6 +559,7 @@ export type Database = {
           id?: string
           purchased?: boolean
           recipient_name?: string | null
+          snapshot_affiliate_id?: string | null
           title?: string | null
           token: string
           user_id: string
@@ -565,6 +570,7 @@ export type Database = {
           id?: string
           purchased?: boolean
           recipient_name?: string | null
+          snapshot_affiliate_id?: string | null
           title?: string | null
           token?: string
           user_id?: string

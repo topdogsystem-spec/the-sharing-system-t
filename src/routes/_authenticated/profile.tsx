@@ -40,6 +40,7 @@ import { SharingHubNav } from "@/components/SharingHubNav";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
 import { createPortalSession } from "@/lib/stripe-portal.functions";
 import { UpgradeToPremium } from "@/components/UpgradeToPremium";
+import { RecreditLinksButton } from "@/components/RecreditLinksButton";
 import { useImpersonation } from "@/hooks/useImpersonation";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -406,6 +407,7 @@ function ProfilePage() {
                           the Buy Now links on your shared video pages so you're
                           credited for purchases.
                         </p>
+                        <RecreditLinksButton disabled={impersonating} />
                       </div>
 
                       <Button

@@ -72,6 +72,9 @@ export const mintShareBundle = createServerFn({ method: "POST" })
         user_id: context.userId,
         video_ids: data.videoIds,
         title: titleVal,
+        // Snapshot the affiliate id at mint time so this link stays
+        // credited even if the rep later clears their profile field.
+        snapshot_affiliate_id: affiliateId,
       });
       if (!error) return token;
     }
