@@ -299,3 +299,42 @@ export async function recordDirectReleaseFormData(
   }
   throw new Error("Could not record release form");
 }
+
+// Member-facing, read-only: the calling member's own signed Video Release
+// Forms, so they can reference what they signed at any time. Scoped strictly
+// to the caller's user_id and signed rows; archive status is ignored so an
+// admin archiving the record never hides it from the member.
+export type MySignedReleaseFormRow = {
+  token: string;
+  recipientName: string | null;
+  signerFirstName: string | null;
+  signerLastName: string | null;
+  signerEmail: string | null;
+  signedAt: string | null;
+  signatureDataUrl: string | null;
+  createdAt: string;
+};
+
+export async function getMySignedReleaseFormsData(
+  userId: string,
+): Promise<MySignedReleaseFormRow[]> {
+  const { data, error } = await supabaseAdmin
+    .from("release_form_shares")
+    .select(
+      "token, recipient_name, signer_first_name, signer_last_name, signer_email, signed_at, signature_data_url, created_at",
+    )
+    .eq("user_id", userId)
+    .eq("signed", true)
+    .order("signed_at", { ascending: false });
+  if (error) throw new Error("Could not load your release forms");
+  return (data ?? []).map((r) => ({
+    token: r.token,
+    recipientName: r.recipient_name,
+    signerFirstName: r.signer_first_name,
+    signerLastName: r.signer_last_name,
+    signerEmail: r.signer_email,
+    signedAt: r.signed_at,
+    signatureDataUrl: r.signature_data_url,
+    createdAt: r.created_at,
+  }));
+}

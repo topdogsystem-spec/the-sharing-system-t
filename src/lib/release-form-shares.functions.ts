@@ -22,6 +22,7 @@ import {
   adminDeleteReleaseFormShareData,
   getReleaseFormShareStatus,
   recordDirectReleaseFormData,
+  getMySignedReleaseFormsData,
 } from "./release-form-shares.server";
 
 // Mint an opaque token for the Video Release Form, optionally tagged with the
@@ -68,6 +69,14 @@ export const getReleaseFormShares = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     return getReleaseFormSharesData(context.userId);
+  });
+
+// Protected (any signed-in member): read-only list of the caller's own signed
+// Video Release Forms. No mutations are exposed for members.
+export const getMySignedReleaseForms = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    return getMySignedReleaseFormsData(context.userId);
   });
 
 // Protected (admin): return all release-form shares across all reps.

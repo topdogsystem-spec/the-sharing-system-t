@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MemberReleaseFormsCard } from "@/components/MemberReleaseFormsCard";
 
 export const Route = createFileRoute("/_authenticated/submit-video")({
   ssr: false,
@@ -310,6 +311,8 @@ function SubmitVideoPage() {
             </div>
           </CardContent>
         </Card>
+
+        <MemberReleaseFormsCard />
 
         {/* My submissions */}
         <section>
