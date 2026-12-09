@@ -24,7 +24,7 @@ import {
 export const getMyVideoSubmissions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    return listMySubmissions(context.supabase);
+    return listMySubmissions(context.supabase, context.userId);
   });
 
 /** Create a new submission (YouTube link or file upload). */

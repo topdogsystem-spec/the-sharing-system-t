@@ -91,15 +91,20 @@ export async function requireAdminRole(
   }
 }
 
-/** List a member's own submissions (newest first). */
+/** List a member's own submissions (newest first).
+ *  Always scoped to the caller's user_id — even admins see only their own
+ *  submissions on the member-facing page (the admin "manage all" view goes
+ *  through listAllSubmissionsAdmin + supabaseAdmin). */
 export async function listMySubmissions(
   supabase: SupabaseClient<Database>,
+  userId: string,
 ): Promise<VideoSubmission[]> {
   const { data, error } = await supabase
     .from("video_submissions")
     .select(
       "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
     )
+    .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (data ?? []).map(rowToSubmission);
