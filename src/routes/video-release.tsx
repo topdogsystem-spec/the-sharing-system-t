@@ -203,7 +203,7 @@ function VideoReleasePage() {
         style={{ background: "var(--primary)" }}
       />
 
-      <div className="flex min-h-screen flex-col items-center px-4 pt-28 pb-12">
+      <div className="flex min-h-screen flex-col items-center px-4 pt-36 pb-12">
         <Card className="w-full max-w-2xl border-border/60 shadow-xl">
           <CardHeader className="space-y-2 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
