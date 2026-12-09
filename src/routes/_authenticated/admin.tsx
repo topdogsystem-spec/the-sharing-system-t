@@ -330,9 +330,6 @@ function AdminDashboardPage() {
             <section>
               <MemberActivitySection data={data} />
             </section>
-            <section>
-              <AdminSharedReleaseForms />
-            </section>
           </TabsContent>
 
           {/* CALCULATOR VIEW */}
@@ -343,6 +340,9 @@ function AdminDashboardPage() {
           {/* VIDEOS VIEW — review member-submitted videos */}
           <TabsContent value="videos" className="space-y-6">
             <VideoSubmissionsAdmin />
+            <section>
+              <AdminSharedReleaseForms />
+            </section>
           </TabsContent>
         </main>
       </Tabs>

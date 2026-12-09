@@ -14,6 +14,7 @@ import {
   ThumbsUp,
   ThumbsDown,
   Trash2,
+  FileCheck2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -336,6 +337,14 @@ export function VideoSubmissionsAdmin() {
                               <Upload className="h-3 w-3" />
                             )}
                           </span>
+                          {s.hasSignedRelease && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary"
+                              title="This member has a signed Video Release Form on file"
+                            >
+                              <FileCheck2 className="h-3 w-3" /> Release
+                            </span>
+                          )}
                         </span>
                         <span className="text-[10px] text-muted-foreground">
                           {new Date(s.createdAt).toLocaleDateString()}

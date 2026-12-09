@@ -37,6 +37,9 @@ export type VideoSubmission = {
   // Joined reviewer profile (admin view) — name of the admin who
   // approved or rejected this submission.
   reviewerName?: string | null;
+  // Whether the submitter has a signed Video Release Form on file
+  // (admin view) — powers the "Signed release" badge.
+  hasSignedRelease?: boolean;
 };
 
 /** Admin: count of submissions still awaiting review. */
@@ -142,12 +145,30 @@ export async function listAllSubmissionsAdmin(
     }
   }
 
+  // Which submitters have a signed Video Release Form on file (any signed
+  // row in release_form_shares owned by that user — share-token or direct).
+  const submitterIds = Array.from(
+    new Set(rows.map((r) => r.user_id).filter(Boolean) as string[]),
+  );
+  const signedReleaseUserIds = new Set<string>();
+  if (submitterIds.length > 0) {
+    const { data: signedRows } = await admin
+      .from("release_form_shares")
+      .select("user_id")
+      .eq("signed", true)
+      .in("user_id", submitterIds);
+    for (const sr of (signedRows ?? []) as { user_id: string }[]) {
+      signedReleaseUserIds.add(sr.user_id);
+    }
+  }
+
   return rows.map((r) => {
     const sub = rowToSubmission(r);
     sub.submitterName = profileMap.get(r.user_id) ?? "Unknown";
     sub.reviewerName = r.reviewed_by
       ? (profileMap.get(r.reviewed_by) ?? "Unknown admin")
       : null;
+    sub.hasSignedRelease = signedReleaseUserIds.has(r.user_id);
     return sub;
   });
 }

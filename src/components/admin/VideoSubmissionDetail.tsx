@@ -17,6 +17,7 @@ import {
   ThumbsUp,
   ThumbsDown,
   Video,
+  FileCheck2,
 } from "lucide-react";
 import type { VideoSubmission } from "@/lib/video-submissions.server";
 import { Button } from "@/components/ui/button";
@@ -123,6 +124,14 @@ export function VideoSubmissionDetail({
               </>
             )}
           </span>
+          {s.hasSignedRelease && (
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary"
+              title="This member has a signed Video Release Form on file"
+            >
+              <FileCheck2 className="h-3 w-3" /> Signed release on file
+            </span>
+          )}
         </div>
         {s.description && (
           <p className="text-sm text-muted-foreground">{s.description}</p>
