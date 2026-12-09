@@ -23,6 +23,7 @@ import { trackVideoRelease } from "@/lib/tracking";
 import {
   markReleaseFormSigned,
   getReleaseFormShareStatusFn,
+  recordDirectReleaseForm,
 } from "@/lib/release-form-shares.functions";
 
 export const Route = createFileRoute("/video-release")({
@@ -66,6 +67,7 @@ function VideoReleasePage() {
   const sigRef = useRef<SignaturePadHandle>(null);
   const { t: shareToken } = useSearch({ from: "/video-release" });
   const recordSignature = useServerFn(markReleaseFormSigned);
+  const recordDirect = useServerFn(recordDirectReleaseForm);
   const checkStatus = useServerFn(getReleaseFormShareStatusFn);
   const [loading, setLoading] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -125,9 +127,9 @@ function VideoReleasePage() {
         phone: phone.trim(),
         signatureDataUrl: signature,
       });
-      // If the visitor arrived via a shared release-form link, mark that
-      // share row as signed so the rep (and admins) can see it in their stats.
       if (shareToken) {
+        // Arrived via a shared release-form link — mark that share row as
+        // signed so the rep (and admins) can see it in their stats.
         try {
           await recordSignature({
             data: {
@@ -142,6 +144,19 @@ function VideoReleasePage() {
           // Non-blocking: the CRM event still fired. The share row may have
           // already been signed or the token may be invalid.
         }
+      } else {
+        // No share token — the member submitted directly (e.g. from the
+        // Submit Video or Documents page). Persist a signed row to the
+        // database so admins have a record; without this the submission was
+        // lost (only a CRM event fired while a false success toast showed).
+        await recordDirect({
+          data: {
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            email: email.trim(),
+            signatureDataUrl: signature,
+          },
+        });
       }
       toast.success("Thank you — your Video Release Form has been submitted.");
       setFirstName("");
@@ -150,10 +165,14 @@ function VideoReleasePage() {
       setPhone("");
       setAccepted(false);
       sigRef.current?.clear();
-      // Lock the form so it cannot be submitted again with this token.
-      if (shareToken) setStatus("signed");
-    } catch {
-      toast.error("Something went wrong submitting the form.");
+      // Lock the form so it cannot be submitted again.
+      setStatus("signed");
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong submitting the form.",
+      );
     } finally {
       setLoading(false);
     }

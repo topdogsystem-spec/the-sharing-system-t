@@ -265,3 +265,37 @@ export async function adminDeleteReleaseFormShareData(
   if (error) throw new Error("Could not delete release form share");
   return true;
 }
+
+// Authenticated: record a signed Video Release Form submitted directly by a
+// member (no share token — e.g. they clicked "Video Release Form" from the
+// Submit Video or Documents page). Inserts a new row already marked signed so
+// it appears in the admin archive alongside share-token submissions. The
+// calling member's id is recorded as the row owner so the admin views can
+// resolve their name.
+export async function recordDirectReleaseFormData(
+  userId: string,
+  input: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    signatureDataUrl?: string;
+  },
+): Promise<string> {
+  const admin = supabaseAdmin;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+    const { error } = await admin.from("release_form_shares").insert({
+      token,
+      user_id: userId,
+      recipient_name: `${input.firstName} ${input.lastName}`.trim(),
+      signed: true,
+      signer_first_name: input.firstName,
+      signer_last_name: input.lastName,
+      signer_email: input.email,
+      signed_at: new Date().toISOString(),
+      signature_data_url: input.signatureDataUrl ?? null,
+    });
+    if (!error) return token;
+  }
+  throw new Error("Could not record release form");
+}

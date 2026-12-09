@@ -21,6 +21,7 @@ import {
   deleteReleaseFormShareData,
   adminDeleteReleaseFormShareData,
   getReleaseFormShareStatus,
+  recordDirectReleaseFormData,
 } from "./release-form-shares.server";
 
 // Mint an opaque token for the Video Release Form, optionally tagged with the
@@ -214,4 +215,30 @@ export const adminDeleteReleaseFormShare = createServerFn({ method: "POST" })
       throw new Error("Forbidden: admin access required");
     }
     return adminDeleteReleaseFormShareData(data.token);
+  });
+
+// Authenticated: record a signed Video Release Form submitted directly by a
+// member with no share token (e.g. from the Submit Video or Documents page).
+// Inserts a new signed row so admins can see it in the archive. Without this,
+// a direct submission only fired a CRM tracking event and showed a false
+// success toast while writing nothing to the database.
+export const recordDirectReleaseForm = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        firstName: z.string().min(1).max(100),
+        lastName: z.string().min(1).max(100),
+        email: z.string().email().max(200),
+        signatureDataUrl: z.string().max(500_000).optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    return recordDirectReleaseFormData(context.userId, {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      email: data.email,
+      signatureDataUrl: data.signatureDataUrl,
+    });
   });
