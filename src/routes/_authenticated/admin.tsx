@@ -87,6 +87,7 @@ function AdminDashboardPage() {
   const fetchCounts = useServerFn(adminGetSupportCounts);
   const fetchPendingVideos = useServerFn(adminGetPendingVideoCount);
   const { tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -137,6 +138,20 @@ function AdminDashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Keep the visible tab in step with the ?tab= search param so the header
+  // sub-menu links land on the right tab even when the admin page is already
+  // open.
+  useEffect(() => {
+    if (tab) setActiveTab(tab);
+  }, [tab]);
+
+  // Tab clicks also update the URL, so the header links always reflect the
+  // tab on screen and repeat clicks on the same link still work.
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    void navigate({ search: { tab: value }, replace: true });
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -171,7 +186,7 @@ function AdminDashboardPage() {
     <div className="min-h-screen bg-background font-sans">
       <SiteHeader />
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
         {/* Sticky tab bar — mirrors the Sharing Hub nav: full-width, sticky
             just below the header, centered pill triggers, same height. */}
         <div className="sticky top-16 z-30 mt-16 border-b border-border bg-background/95 backdrop-blur">
