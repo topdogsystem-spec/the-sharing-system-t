@@ -72,7 +72,7 @@ function SubmitVideoPage() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [sourceType, setSourceType] = useState<"youtube" | "upload">("youtube");
+  const [sourceType, setSourceType] = useState<"youtube" | "upload">("upload");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -199,18 +199,6 @@ function SubmitVideoPage() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setSourceType("youtube")}
-                className={`flex items-center justify-center gap-2 rounded-lg border-2 px-4 py-3 text-sm font-medium transition-colors ${
-                  sourceType === "youtube"
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border text-muted-foreground hover:bg-muted"
-                }`}
-              >
-                <Youtube className="h-4 w-4" />
-                YouTube link
-              </button>
-              <button
-                type="button"
                 onClick={() => setSourceType("upload")}
                 className={`flex items-center justify-center gap-2 rounded-lg border-2 px-4 py-3 text-sm font-medium transition-colors ${
                   sourceType === "upload"
@@ -220,6 +208,18 @@ function SubmitVideoPage() {
               >
                 <Upload className="h-4 w-4" />
                 Upload a file
+              </button>
+              <button
+                type="button"
+                onClick={() => setSourceType("youtube")}
+                className={`flex items-center justify-center gap-2 rounded-lg border-2 px-4 py-3 text-sm font-medium transition-colors ${
+                  sourceType === "youtube"
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                <Youtube className="h-4 w-4" />
+                YouTube link
               </button>
             </div>
 
