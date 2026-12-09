@@ -40,6 +40,7 @@ import { SharingHubNav } from "@/components/SharingHubNav";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
 import { createPortalSession } from "@/lib/stripe-portal.functions";
 import { UpgradeToPremium } from "@/components/UpgradeToPremium";
+import { useImpersonation } from "@/hooks/useImpersonation";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   ssr: false,
@@ -78,6 +79,7 @@ function ProfilePage() {
   const [emailLoading, setEmailLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const navigate = useNavigate();
+  const { active: impersonating } = useImpersonation();
 
   // Premium subscription state
   const {
@@ -286,7 +288,29 @@ function ProfilePage() {
 
                   {/* ── Profile information tab ───────────────────────── */}
                   <TabsContent value="info" className="space-y-4">
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    {impersonating && (
+                      <div className="flex items-start gap-3 rounded-lg border border-border bg-secondary/60 p-3 text-sm text-secondary-foreground">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <span>
+                          This account is being viewed by an admin. Profile
+                          changes are locked so the member's details can't be
+                          overwritten. Switch back to your own account to edit.
+                        </span>
+                      </div>
+                    )}
+                    <form
+                      onSubmit={(e) => {
+                        if (impersonating) {
+                          e.preventDefault();
+                          toast.error(
+                            "Profile changes are locked while viewing as an admin.",
+                          );
+                          return;
+                        }
+                        handleSubmit(e);
+                      }}
+                      className="space-y-4"
+                    >
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-2">
                           <Label htmlFor="first-name">First name</Label>
@@ -386,7 +410,7 @@ function ProfilePage() {
 
                       <Button
                         type="submit"
-                        disabled={loading}
+                        disabled={loading || impersonating}
                         className="w-full font-semibold"
                       >
                         {loading ? (
