@@ -1,17 +1,11 @@
 import {
   createFileRoute,
   useSearch,
-  Link,
   useNavigate,
 } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import {
-  Loader2,
-  ShieldCheck,
-  ArrowRight,
-  PenLine,
-  CheckCircle2,
-} from "lucide-react";
+import { SiteHeader } from "@/components/SiteHeader";
+import { Loader2, ShieldCheck, ArrowRight, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -193,6 +187,7 @@ function VideoReleasePage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background font-sans">
+      <SiteHeader />
       {/* Ambient brand backdrop */}
       <div
         aria-hidden
@@ -208,20 +203,7 @@ function VideoReleasePage() {
         style={{ background: "var(--primary)" }}
       />
 
-      <div className="flex min-h-screen flex-col items-center px-4 py-12">
-        <Link
-          to="/"
-          className="mb-8 flex items-center gap-2 transition-opacity hover:opacity-80"
-          aria-label="The Sharing System home"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
-            <PenLine className="h-6 w-6 text-primary-foreground" />
-          </div>
-          <span className="font-heading text-2xl font-bold tracking-tight">
-            The Sharing System
-          </span>
-        </Link>
-
+      <div className="flex min-h-screen flex-col items-center px-4 pt-28 pb-12">
         <Card className="w-full max-w-2xl border-border/60 shadow-xl">
           <CardHeader className="space-y-2 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
