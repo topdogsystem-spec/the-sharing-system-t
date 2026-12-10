@@ -59,7 +59,7 @@ export function CalculatorHeaderRow({
         {/* Left Column: Pet's Name, Activity Level, Dog's Weight */}
         <div className="lg:col-span-7 flex flex-col gap-2">
           {/* Header Instruction */}
-          <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#e86c1c]">
+          <p className="text-center lg:text-left text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#e86c1c]">
             Enter your pet&rsquo;s name, activity level, &amp; weight
           </p>
 

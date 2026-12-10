@@ -135,7 +135,7 @@ export function CalculatorResultsGrid({
         </div>
 
         {/* Right (Food Cost & Food + Supplement Total, each with Monthly beside) */}
-        <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center lg:justify-items-end">
+        <div className="order-first lg:order-none lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center lg:justify-items-end">
           {/* Food Cost (Daily + Monthly) */}
           <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
             <div className="flex items-baseline gap-2">
@@ -205,7 +205,7 @@ export function CalculatorResultsGrid({
           <button
             type="button"
             onClick={onToggleCompare}
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm"
+            className="order-last sm:order-none inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm"
           >
             <span>Compare the Cost of Your Current Brand</span>
             <span className="text-[10px] text-white/70">
