@@ -50,7 +50,9 @@ export type CalculatorResults = {
   monthlyCost: number;
   daysBagWillLast: number;
   foodDailyCost: number;
+  foodMonthlyCost: number;
   suppDailyCost: number;
+  suppMonthlyCost: number;
   totalDailyCost: number;
   totalMonthlyCost: number;
   chewsPerDay: number;
@@ -167,6 +169,8 @@ export function calculateDailyCost(
     selectedSizeLabel,
   );
   const suppDailyCost = supp.dailyCost;
+  const foodMonthlyCost = premiumFoodDailyCost * DAYS_PER_MONTH;
+  const suppMonthlyCost = supp.monthlyCost;
   const totalDailyCost = premiumFoodDailyCost + suppDailyCost;
 
   return {
@@ -175,7 +179,9 @@ export function calculateDailyCost(
     monthlyCost: totalDailyCost * DAYS_PER_MONTH,
     daysBagWillLast,
     foodDailyCost: premiumFoodDailyCost,
+    foodMonthlyCost,
     suppDailyCost,
+    suppMonthlyCost,
     totalDailyCost,
     totalMonthlyCost: totalDailyCost * DAYS_PER_MONTH,
     chewsPerDay: supp.chewsPerDay,

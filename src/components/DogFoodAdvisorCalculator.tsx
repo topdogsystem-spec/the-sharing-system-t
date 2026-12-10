@@ -88,6 +88,7 @@ export function DogFoodAdvisorCalculator({
   embeddedMode = false,
   isPuppyTheme = false,
 }: DogFoodAdvisorCalculatorProps) {
+  const [petName, setPetName] = useState("");
   const [weight, setWeight] = useState(initialWeight);
   const [activityLevel, setActivityLevel] = useState(initialActivityLevel);
   const [selectedSize, setSelectedSize] = useState(initialSelectedSize);
@@ -115,12 +116,16 @@ export function DogFoodAdvisorCalculator({
     if (typeof window === "undefined") return;
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail as {
+        petName?: string;
+        name?: string;
         weight: string;
         activityLevel: string;
         size: string;
         showSupplement?: boolean;
       } | null;
       if (!detail) return;
+      if (typeof detail.petName === "string") setPetName(detail.petName);
+      else if (typeof detail.name === "string") setPetName(detail.name);
       if (typeof detail.weight === "string") setWeight(detail.weight);
       if (typeof detail.activityLevel === "string")
         setActivityLevel(detail.activityLevel);
@@ -137,6 +142,7 @@ export function DogFoodAdvisorCalculator({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handler = () => {
+      setPetName("");
       setWeight("");
       setActivityLevel("");
       setShowInlineCompare(embeddedMode);
@@ -362,6 +368,8 @@ export function DogFoodAdvisorCalculator({
 
   function saveProfileFromCalc() {
     openPetProfile({
+      petName: petName.trim(),
+      name: petName.trim(),
       weight,
       activityLevel,
       size: selectedSize,
@@ -443,8 +451,13 @@ export function DogFoodAdvisorCalculator({
       <div
         className={`rounded-3xl ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
       >
-        {/* Mobile-style header row at all widths */}
+        {/* Header row with instructions, inputs, and bag size options */}
         <CalculatorHeaderRow
+          petName={petName}
+          onPetNameChange={(v) => {
+            setPetName(v);
+            setAwaitingNewInput(false);
+          }}
           weight={weight}
           onWeightChange={(v) => {
             setWeight(v);
@@ -461,26 +474,6 @@ export function DogFoodAdvisorCalculator({
             setTooltipDismissed(true);
           }}
           availableSizes={availableSizes}
-          showFood={showFood}
-          onToggleFood={() => {
-            setShowFood((v) => {
-              // Supplement can't exist without food — turn it off too.
-              if (!v) setShowSupplement(false);
-              return !v;
-            });
-          }}
-          showSupplement={showSupplement}
-          onToggleSupplement={() => {
-            // Supplement can only be added to food, never selected alone.
-            if (!showFood) return;
-            setShowSupplement((v) => !v);
-          }}
-          dailyCostDisplay={
-            hasWeight && activityLevel ? fmt(displayDailyCost) : "0.00"
-          }
-          dailyCostActive={Boolean(
-            hasWeight && activityLevel && displayDailyCost > 0,
-          )}
           currentBagWeight={currentBagWeight}
           includesCount={includesCount}
           pulseSize={pulseSize}
@@ -488,26 +481,38 @@ export function DogFoodAdvisorCalculator({
           onDismissTooltip={() => setTooltipDismissed(true)}
         />
 
-        {/* Stats grid (2x2) + Save & Add Another Pet / View Pets buttons */}
+        {/* Stats grid + Food & Supp (Daily + Monthly) + Action Buttons */}
         <CalculatorResultsGrid
-          dailyCost={hasWeight && activityLevel ? displayDailyCost : 0}
-          monthlyCost={hasWeight && activityLevel ? displayDailyCost * 30 : 0}
           retailPrice={hasWeight && activityLevel ? displayRetail : 0}
           wholesalePrice={hasWeight && activityLevel ? displayWholesale : 0}
           dailyCups={hasWeight && activityLevel ? dailyCups : 0}
           autoshipDays={hasWeight && activityLevel ? autoshipDays : 0}
+          foodDailyCost={
+            hasWeight && activityLevel && results ? results.foodDailyCost : 0
+          }
+          foodMonthlyCost={
+            hasWeight && activityLevel && results ? results.foodMonthlyCost : 0
+          }
+          suppDailyCost={
+            hasWeight && activityLevel && results ? results.suppDailyCost : 0
+          }
+          suppMonthlyCost={
+            hasWeight && activityLevel && results ? results.suppMonthlyCost : 0
+          }
+          active={Boolean(hasWeight && activityLevel)}
           onSaveProfile={
             hasWeight
               ? saveProfileFromCalc
-              : () => openPetProfile({ mode: "add" })
+              : () => openPetProfile({ mode: "add", petName: petName.trim() })
           }
           onViewPets={viewPetsList}
           saveDisabled={hasWeight ? awaitingNewInput : false}
           petsCount={feedingDogs.length}
+          compareOpen={showInlineCompare}
+          onToggleCompare={() => setShowInlineCompare((v) => !v)}
         />
 
-        {/* Thin bottom bar + expanded compare section (portaled when the
-            side-by-side desktop layout provides a full-width slot) */}
+        {/* Expanded compare section (rendered inline or portaled to slot) */}
         <CalculatorCompareBar
           open={showInlineCompare}
           onToggle={() => setShowInlineCompare((v) => !v)}

@@ -42,9 +42,12 @@ const fmt = (n: number, d = 2) =>
   });
 
 type CalcSnapshot = {
+  petName?: string;
+  name?: string;
   weight?: string;
   activityLevel?: string;
   size?: string;
+  nutritionalSystem?: string;
   systemGroup?: string;
   productId?: number;
   dailyCost?: number;
@@ -102,7 +105,10 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail as CalcSnapshot | null;
       setSnapshot(detail ?? null);
-      setForm(EMPTY);
+      setForm({
+        ...EMPTY,
+        petName: detail?.petName ?? detail?.name ?? "",
+      });
       setOpen(true);
     };
     window.addEventListener("open-pet-profile", handler);
@@ -256,7 +262,7 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
             {dogs.length === 0 && isViewOnly && (
               <div className="rounded-lg border border-border/60 p-6 text-center text-sm text-muted-foreground">
                 No pets entered yet. Enter a dog into the calculator and click
-                &ldquo;Save and Add Another Pet&rdquo;.
+                &ldquo;Save &amp; Add More Pet&rsquo;s&rdquo;.
               </div>
             )}
 

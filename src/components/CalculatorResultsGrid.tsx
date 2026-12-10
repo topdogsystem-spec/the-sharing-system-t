@@ -1,6 +1,8 @@
-// 4-container results grid for the inline calculator.
-// Bottom row: Daily Cost, Purchase Price, Daily Cups, Autoship Days.
-import { useEffect, useRef, useState } from "react";
+// Results grid for the inline calculator.
+// Middle row: Left: 4 stats (Retail, Wholesale, Daily Cups, Autoship Days)
+//             Right: Split Food and Supplement calculations (Daily + Monthly)
+// Bottom row: Action buttons (Compare the Cost of Your Current Brand, Save & Add More Pet's, View Pets)
+
 import { Info } from "lucide-react";
 import {
   Tooltip,
@@ -15,155 +17,225 @@ const fmt = (n: number, d = 2) =>
     maximumFractionDigits: d,
   });
 
-/** Count-up animated dollar price. */
-function AnimatedPrice({ value }: { value: number }) {
-  const [display, setDisplay] = useState(0);
-  const raf = useRef<number>(0);
-  useEffect(() => {
-    const start = display;
-    const duration = 400;
-    const t0 = performance.now();
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / duration);
-      setDisplay(start + (value - start) * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-  return <>{fmt(display)}</>;
-}
-
-export function CalculatorResultsGrid({
-  dailyCost,
-  monthlyCost,
-  retailPrice,
-  wholesalePrice,
-  dailyCups,
-  autoshipDays,
-  onSaveProfile,
-  onViewPets,
-  saveDisabled,
-  petsCount = 0,
-}: {
-  dailyCost: number;
-  monthlyCost: number;
+export type CalculatorResultsGridProps = {
   retailPrice: number;
   wholesalePrice: number;
   dailyCups: number;
   autoshipDays: number;
+  foodDailyCost: number;
+  foodMonthlyCost: number;
+  suppDailyCost: number;
+  suppMonthlyCost: number;
+  active: boolean;
   onSaveProfile?: () => void;
   onViewPets?: () => void;
   saveDisabled?: boolean;
   petsCount?: number;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-4 border-b border-white/10 py-4 sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between sm:gap-6">
-      {/* 4 Stats inline without boxed backgrounds */}
-      <div className="grid w-full grid-cols-2 justify-items-center gap-6 sm:w-auto sm:grid-cols-4 sm:gap-8 sm:[&>*]:whitespace-nowrap">
-        {/* Retail */}
-        <div className="flex flex-col items-center justify-center text-center">
-          <p
-            className={`font-heading text-2xl tabular-nums ${
-              retailPrice > 0 ? "text-white" : "text-white/40"
-            }`}
-          >
-            ${retailPrice > 0 ? fmt(retailPrice) : "0.00"}
-          </p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-            Retail
-          </p>
-        </div>
+  compareOpen?: boolean;
+  onToggleCompare?: () => void;
+};
 
-        {/* Wholesale */}
-        <div className="flex flex-col items-center justify-center text-center">
-          <p
-            className={`font-heading text-2xl tabular-nums ${
-              wholesalePrice > 0 ? "text-white" : "text-white/40"
-            }`}
-          >
-            ${wholesalePrice > 0 ? fmt(wholesalePrice) : "0.00"}
-          </p>
-          <div className="mt-1 flex items-center justify-center gap-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-white/60">
-              Wholesale
-            </span>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="text-white/60 hover:text-white"
-                  >
-                    <Info className="h-3.5 w-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs">
-                  Contact the Independent Field Rep of this page for wholesale
-                  pricing.
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+export function CalculatorResultsGrid({
+  retailPrice,
+  wholesalePrice,
+  dailyCups,
+  autoshipDays,
+  foodDailyCost,
+  foodMonthlyCost,
+  suppDailyCost,
+  suppMonthlyCost,
+  active,
+  onSaveProfile,
+  onViewPets,
+  saveDisabled,
+  petsCount = 0,
+  compareOpen = false,
+  onToggleCompare,
+}: CalculatorResultsGridProps) {
+  return (
+    <div className="flex flex-col gap-6 pt-2">
+      {/* Middle Row: 4 Stats on Left, Food & Supp Daily/Monthly on Right */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-6 lg:items-center">
+        {/* Left (4 Stats: Retail, Wholesale, Daily Cups, Autoship Days) */}
+        <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4 justify-items-center">
+          {/* Retail */}
+          <div className="flex flex-col items-center justify-center text-center">
+            <p
+              className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${
+                active && retailPrice > 0 ? "text-white" : "text-white/40"
+              }`}
+            >
+              ${active && retailPrice > 0 ? fmt(retailPrice) : "0.00"}
+            </p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              Retail
+            </p>
+          </div>
+
+          {/* Wholesale */}
+          <div className="flex flex-col items-center justify-center text-center">
+            <p
+              className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${
+                active && wholesalePrice > 0 ? "text-white" : "text-white/40"
+              }`}
+            >
+              ${active && wholesalePrice > 0 ? fmt(wholesalePrice) : "0.00"}
+            </p>
+            <div className="mt-1 flex items-center justify-center gap-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/60">
+                Wholesale
+              </span>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="text-white/60 hover:text-white"
+                      aria-label="Wholesale pricing info"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs border-white/15 bg-[#25461c] text-white">
+                    Contact the Independent Field Rep of this page for wholesale
+                    pricing.
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          </div>
+
+          {/* Daily Cups */}
+          <div className="flex flex-col items-center justify-center text-center">
+            <p
+              className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${
+                active && dailyCups > 0 ? "text-white" : "text-white/40"
+              }`}
+            >
+              {active && dailyCups > 0 ? fmt(dailyCups) : "0"}
+            </p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              Daily Cups
+            </p>
+          </div>
+
+          {/* Autoship Days */}
+          <div className="flex flex-col items-center justify-center text-center">
+            <p
+              className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${
+                active && autoshipDays > 0 ? "text-white" : "text-white/40"
+              }`}
+            >
+              {active && autoshipDays > 0 ? autoshipDays : "0"}
+            </p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              Autoship Days
+            </p>
           </div>
         </div>
 
-        {/* Daily Cups */}
-        <div className="flex flex-col items-center justify-center text-center">
-          <p
-            className={`font-heading text-2xl font-bold tabular-nums ${
-              dailyCups > 0 ? "" : "text-white/40"
-            }`}
-            style={dailyCups > 0 ? { color: "#e86c1c" } : undefined}
-          >
-            {dailyCups > 0 ? fmt(dailyCups) : "0"}
-          </p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-            Daily Cups
-          </p>
-        </div>
+        {/* Right (Food Cost & Supplement Cost with Monthly Cost Beside Each) */}
+        <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center lg:justify-items-end">
+          {/* Food Cost (Daily + Monthly) */}
+          <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
+            <div className="flex items-baseline gap-2">
+              <p
+                className={`font-heading text-xl sm:text-2xl font-extrabold tabular-nums ${
+                  active && foodDailyCost > 0 ? "text-white" : "text-white/40"
+                }`}
+              >
+                ${active && foodDailyCost > 0 ? fmt(foodDailyCost) : "0.00"}
+              </p>
+              <span className="text-xs text-white/50">/</span>
+              <p
+                className={`font-heading text-sm sm:text-base font-bold tabular-nums ${
+                  active && foodMonthlyCost > 0
+                    ? "text-[#e86c1c]"
+                    : "text-white/40"
+                }`}
+              >
+                ${active && foodMonthlyCost > 0 ? fmt(foodMonthlyCost) : "0.00"}
+              </p>
+            </div>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              Daily Cost Food <span className="text-white/40">· Mo</span>
+            </p>
+          </div>
 
-        {/* Autoship Days */}
-        <div className="flex flex-col items-center justify-center text-center">
-          <p
-            className={`font-heading text-2xl font-bold tabular-nums ${
-              autoshipDays > 0 ? "" : "text-white/40"
-            }`}
-            style={autoshipDays > 0 ? { color: "#e86c1c" } : undefined}
-          >
-            {autoshipDays > 0 ? autoshipDays : "0"}
-          </p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-            Autoship Days
-          </p>
+          {/* Supplement Cost (Daily + Monthly) */}
+          <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
+            <div className="flex items-baseline gap-2">
+              <p
+                className={`font-heading text-xl sm:text-2xl font-extrabold tabular-nums ${
+                  active && suppDailyCost > 0 ? "text-white" : "text-white/40"
+                }`}
+              >
+                ${active && suppDailyCost > 0 ? fmt(suppDailyCost) : "0.00"}
+              </p>
+              <span className="text-xs text-white/50">/</span>
+              <p
+                className={`font-heading text-sm sm:text-base font-bold tabular-nums ${
+                  active && suppMonthlyCost > 0
+                    ? "text-[#e86c1c]"
+                    : "text-white/40"
+                }`}
+              >
+                ${active && suppMonthlyCost > 0 ? fmt(suppMonthlyCost) : "0.00"}
+              </p>
+            </div>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              + Supplement <span className="text-white/40">· Mo</span>
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Action Buttons: Save and Add Another Pet + View Pets */}
-      <div className="flex w-full items-stretch justify-center gap-2 self-center sm:w-auto sm:flex-shrink-0 sm:items-center sm:justify-start sm:gap-3 sm:self-auto">
-        {onSaveProfile && (
+      {/* Subtle Horizontal Divider */}
+      <div className="border-t border-white/10" />
+
+      {/* Bottom Action Row */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Left: Compare button */}
+        {onToggleCompare && (
           <button
             type="button"
-            onClick={onSaveProfile}
-            disabled={saveDisabled}
-            style={{
-              backgroundColor: saveDisabled ? "#e86c1c55" : "#e86c1c",
-              cursor: saveDisabled ? "not-allowed" : "pointer",
-            }}
-            className="flex-1 whitespace-nowrap rounded-full px-4 py-2.5 text-center text-xs font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:flex-none sm:px-5 sm:text-sm"
+            onClick={onToggleCompare}
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm"
           >
-            Save & Add Another Pet
+            <span>Compare the Cost of Your Current Brand</span>
+            <span className="text-[10px] text-white/70">
+              {compareOpen ? "▲" : "▼"}
+            </span>
           </button>
         )}
-        {onViewPets && (
-          <button
-            type="button"
-            onClick={onViewPets}
-            className="flex-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-center text-xs font-bold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm sm:flex-none sm:px-5 sm:text-sm"
-          >
-            View Pets{petsCount > 0 ? ` (${petsCount})` : ""}
-          </button>
-        )}
+
+        {/* Right: Save & Add More Pet's + View Pets */}
+        <div className="flex items-center gap-2.5 self-center sm:self-auto">
+          {onSaveProfile && (
+            <button
+              type="button"
+              onClick={onSaveProfile}
+              disabled={saveDisabled}
+              style={{
+                backgroundColor: saveDisabled ? "#e86c1c55" : "#e86c1c",
+                cursor: saveDisabled ? "not-allowed" : "pointer",
+              }}
+              className="flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-center text-xs sm:text-sm font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:flex-none"
+            >
+              Save &amp; Add More Pet&rsquo;s
+            </button>
+          )}
+
+          {onViewPets && (
+            <button
+              type="button"
+              onClick={onViewPets}
+              className="flex-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-4 sm:px-5 py-2.5 text-center text-xs sm:text-sm font-bold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm sm:flex-none"
+            >
+              View Pets{petsCount > 0 ? ` (${petsCount})` : ""}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

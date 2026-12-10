@@ -1,21 +1,20 @@
-// Thin "Compare to Your Current Brand" toggle bar + expanded compare section.
-// When a portalId is given, the expanded compare section renders full width
-// into that slot element (below the carousel and calculator on the
-// side-by-side desktop layout) instead of inside the calculator card.
+// Expanded compare section portal / container.
+// When portalId is given, the expanded compare section renders full width
+// into that slot element instead of inside the calculator card.
+// Toggle button is rendered inside the calculator action row.
 
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 export type CalculatorCompareBarProps = {
   open: boolean;
-  onToggle: () => void;
+  onToggle?: () => void;
   portalId?: string;
   children?: ReactNode;
 };
 
 export function CalculatorCompareBar({
   open,
-  onToggle,
   portalId,
   children,
 }: CalculatorCompareBarProps) {
@@ -29,23 +28,7 @@ export function CalculatorCompareBar({
     setSlot(document.getElementById(portalId));
   }, [portalId]);
 
-  return (
-    <>
-      <div className="border-t border-white/10 pt-3 text-center">
-        <button
-          type="button"
-          onClick={onToggle}
-          className="group inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold tracking-wide text-white/90 transition-all hover:text-white"
-        >
-          <span>Compare to Your Current Brand</span>
-          <span className="text-[10px] text-white/60 transition-transform">
-            {open ? "▲" : "▼"}
-          </span>
-        </button>
-      </div>
-      {open &&
-        children &&
-        (slot ? createPortal(children, slot) : <>{children}</>)}
-    </>
-  );
+  if (!open || !children) return null;
+
+  return <>{slot ? createPortal(children, slot) : children}</>;
 }
