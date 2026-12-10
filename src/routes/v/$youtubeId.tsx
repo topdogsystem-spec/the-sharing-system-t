@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ShoppingBag,
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
 import { resolveShareToken } from "@/lib/share-tokens.functions";
+import { resolveVideoAlias } from "@/lib/video-aliases.functions";
 import { getYouTubeVideoMeta } from "@/lib/youtube-meta.functions";
 import { getVideoPageConfig } from "@/lib/videoPageConfig";
 import { useShareTracking } from "@/lib/share-tracking";
@@ -97,6 +98,24 @@ export const Route = createFileRoute("/v/$youtubeId")({
     context: any;
   }) => {
     const t = deps.t;
+    // If this video was replaced, send the visitor to the current upload so
+    // older links keep working. On lookup failure, keep the URL's id.
+    let currentId = params.youtubeId;
+    try {
+      const resolved = await resolveVideoAlias({
+        data: { youtubeId: params.youtubeId },
+      });
+      currentId = resolved.youtubeId;
+    } catch {
+      // keep the id from the URL
+    }
+    if (currentId !== params.youtubeId) {
+      throw redirect({
+        to: "/v/$youtubeId",
+        params: { youtubeId: currentId },
+        search: { t },
+      });
+    }
     await context.queryClient.ensureQueryData(
       youtubeMetaOptions(params.youtubeId),
     );

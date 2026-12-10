@@ -740,6 +740,28 @@ export type Database = {
         }
         Relationships: []
       }
+      video_aliases: {
+        Row: {
+          created_at: string
+          new_id: string
+          note: string | null
+          old_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          new_id: string
+          note?: string | null
+          old_id: string
+        }
+        Update: {
+          created_at?: string
+          new_id?: string
+          note?: string | null
+          old_id?: string
+        }
+        Relationships: []
+      }
       video_completions: {
         Row: {
           category_badge: string | null
@@ -984,8 +1006,13 @@ export type Database = {
         }
         Returns: boolean
       }
+      replace_video_id: {
+        Args: { _new: string; _note?: string; _old: string }
+        Returns: undefined
+      }
       resolve_share_bundle: { Args: { _token: string }; Returns: Json }
       resolve_share_token: { Args: { _token: string }; Returns: Json }
+      resolve_video_aliases: { Args: { _ids: string[] }; Returns: Json }
     }
     Enums: {
       app_role:

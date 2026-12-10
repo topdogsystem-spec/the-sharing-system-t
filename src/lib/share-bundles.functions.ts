@@ -126,9 +126,14 @@ export const resolveShareBundle = createServerFn({ method: "GET" })
       video_ids?: string[];
       title?: string | null;
     };
+    const rawIds = Array.isArray(parsed.video_ids) ? parsed.video_ids : [];
+    // Swap any retired video ids for their current replacements so bundles
+    // created before a video was replaced keep playing the current upload.
+    const { resolveVideoAliasMap } = await import("@/lib/video-aliases.server");
+    const aliases = await resolveVideoAliasMap(rawIds);
     return {
       affiliateId: parsed.affiliate_id ?? null,
-      videoIds: Array.isArray(parsed.video_ids) ? parsed.video_ids : [],
+      videoIds: rawIds.map((id) => aliases[id] ?? id),
       title: parsed.title ?? null,
     };
   });
