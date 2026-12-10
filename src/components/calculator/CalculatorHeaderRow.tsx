@@ -63,10 +63,10 @@ export function CalculatorHeaderRow({
             Enter your pet&rsquo;s name, activity level, &amp; weight
           </p>
 
-          {/* 3 Pill Inputs */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {/* 3 Pill Inputs: Pet's Name full-width on mobile, Activity + Weight side-by-side */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {/* Pet's Name */}
-            <div className="flex items-center h-10 rounded-xl bg-black/25 px-3 py-1.5 border border-white/15 min-w-0">
+            <div className="col-span-2 sm:col-span-1 flex items-center h-10 rounded-xl bg-black/25 px-3 py-1.5 border border-white/15 min-w-0">
               <input
                 type="text"
                 value={petName}
@@ -129,14 +129,14 @@ export function CalculatorHeaderRow({
         </div>
 
         {/* Right Column: Size Selection */}
-        <div className="lg:col-span-5 flex flex-col gap-2 lg:items-end lg:text-right">
+        <div className="lg:col-span-5 flex flex-col items-center text-center gap-2 lg:items-end lg:text-right">
           {/* Header Instruction */}
           <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#e86c1c]">
             Choose your preferred bag size
           </p>
 
           {/* Size Radios */}
-          <div className="flex flex-col items-start lg:items-end">
+          <div className="flex flex-col items-center lg:items-end">
             <RadioGroup
               value={selectedSize}
               onValueChange={(v) => onSizeChange(v)}

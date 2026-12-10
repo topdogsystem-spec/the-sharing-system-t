@@ -215,7 +215,7 @@ export function CalculatorResultsGrid({
         )}
 
         {/* Right: Save & Add More Pet's + View Pets */}
-        <div className="flex items-center gap-2.5 self-center sm:self-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
           {onSaveProfile && (
             <button
               type="button"
