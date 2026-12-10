@@ -42,6 +42,7 @@ export type VideoSubmission = {
   reviewedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  notesSeenAt: string | null;
   // Joined submitter profile (admin view).
   submitterName?: string | null;
   submitterEmail?: string | null;
@@ -67,7 +68,7 @@ const BUCKET = "video-submissions";
 // Deliberately excludes the legacy admin_notes and user_notes columns: admin
 // and member notes live in their own per-admin tables.
 const SUBMISSION_COLUMNS =
-  "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, reviewed_by, reviewed_at, created_at, updated_at";
+  "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, reviewed_by, reviewed_at, created_at, updated_at, notes_seen_at";
 
 /** Admin: count of submissions still awaiting review. */
 export async function countPendingSubmissions(
@@ -547,5 +548,59 @@ function rowToSubmission(r: any): VideoSubmission {
     reviewedAt: r.reviewed_at,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
+    notesSeenAt: r.notes_seen_at,
   };
+}
+
+/** Member: count submissions with admin notes the member hasn't seen yet. */
+export async function countMyUnseenVideoNotes(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<number> {
+  const { data: subs, error } = await supabase
+    .from("video_submissions")
+    .select("id, notes_seen_at")
+    .eq("user_id", userId);
+  if (error) throw error;
+  if (!subs || subs.length === 0) return 0;
+
+  const ids = subs.map((s) => s.id as string);
+  const { data: notes, error: noteErr } = await supabase
+    .from("video_submission_member_notes")
+    .select("submission_id, updated_at")
+    .in("submission_id", ids);
+  if (noteErr) throw noteErr;
+
+  const seenBySub = new Map<string, string | null>();
+  for (const s of subs) {
+    seenBySub.set(s.id as string, (s.notes_seen_at as string | null) ?? null);
+  }
+
+  const unseenSubs = new Set<string>();
+  for (const n of (notes ?? []) as {
+    submission_id: string;
+    updated_at: string;
+  }[]) {
+    const seen = seenBySub.get(n.submission_id);
+    if (
+      seen === null ||
+      seen === undefined ||
+      new Date(n.updated_at) > new Date(seen)
+    ) {
+      unseenSubs.add(n.submission_id);
+    }
+  }
+  return unseenSubs.size;
+}
+
+/** Member: mark all their submissions' admin notes as seen (now). */
+export async function markMyVideoNotesSeen(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("video_submissions")
+    .update({ notes_seen_at: new Date().toISOString() })
+    .eq("user_id", userId);
+  if (error) throw error;
 }

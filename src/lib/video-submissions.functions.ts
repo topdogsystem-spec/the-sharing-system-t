@@ -5,6 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  countMyUnseenVideoNotes,
   countPendingSubmissions,
   createSubmission,
   deleteMySubmission,
@@ -12,6 +13,7 @@ import {
   getSubmissionDownloadUrlAdmin,
   listAllSubmissionsAdmin,
   listMySubmissions,
+  markMyVideoNotesSeen,
   parseYouTubeId,
   requireAdminRole,
   setSubmissionStatusAdmin,
@@ -189,4 +191,21 @@ export const adminGetPendingVideoCount = createServerFn({ method: "GET" })
       await import("@/integrations/supabase/client.server");
     await requireAdminRole(supabaseAdmin, context.userId);
     return countPendingSubmissions(supabaseAdmin);
+  });
+
+/** Member: count of submissions with admin notes they haven't seen yet.
+ *  Powers the unread badge on the Submit a Video nav item. */
+export const getMyUnseenVideoNotesCount = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    return countMyUnseenVideoNotes(context.supabase, context.userId);
+  });
+
+/** Member: mark all their submissions' admin notes as seen. Called when
+ *  they load the Submit a Video page so the badge clears. */
+export const markMyVideoSubmissionsSeen = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await markMyVideoNotesSeen(context.supabase, context.userId);
+    return { ok: true };
   });

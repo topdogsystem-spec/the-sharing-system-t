@@ -18,6 +18,7 @@ import {
   createVideoSubmission,
   deleteVideoSubmission,
   getMyVideoSubmissions,
+  markMyVideoSubmissionsSeen,
 } from "@/lib/video-submissions.functions";
 import type { VideoSubmission } from "@/lib/video-submissions.server";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -70,6 +71,20 @@ function SubmitVideoPage() {
     queryKey: ["my-video-submissions"],
     queryFn: () => fetchMine(),
   });
+
+  const markSeenFn = useServerFn(markMyVideoSubmissionsSeen);
+
+  useEffect(() => {
+    markSeenFn()
+      .then(
+        () =>
+          void queryClient.invalidateQueries({
+            queryKey: ["unseen-video-notes"],
+          }),
+      )
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");

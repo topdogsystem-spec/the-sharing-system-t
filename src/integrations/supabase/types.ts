@@ -908,6 +908,7 @@ export type Database = {
           file_size: number | null
           id: string
           mime_type: string | null
+          notes_seen_at: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           source_type: string
@@ -928,6 +929,7 @@ export type Database = {
           file_size?: number | null
           id?: string
           mime_type?: string | null
+          notes_seen_at?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           source_type: string
@@ -947,6 +949,7 @@ export type Database = {
           file_size?: number | null
           id?: string
           mime_type?: string | null
+          notes_seen_at?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           source_type?: string
