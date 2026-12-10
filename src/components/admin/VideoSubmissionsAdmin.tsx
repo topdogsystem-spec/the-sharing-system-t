@@ -216,7 +216,7 @@ export function VideoSubmissionsAdmin() {
         return;
       }
       setEditingMemberNoteId(s.id);
-      setMemberNoteValue(s.userNotes ?? "");
+      setMemberNoteValue(s.myMemberNote ?? "");
     }
   };
 

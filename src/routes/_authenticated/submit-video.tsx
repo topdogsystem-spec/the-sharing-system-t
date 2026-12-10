@@ -350,8 +350,6 @@ function SubmissionRow({
 }) {
   // Once an admin has reviewed the submission, show it as "Viewed" to the
   // member rather than the internal approved/rejected status.
-  const reviewed =
-    submission.status === "approved" || submission.status === "rejected";
 
   const statusBadge = (() => {
     if (submission.status === "approved")
@@ -389,11 +387,20 @@ function SubmissionRow({
               {submission.description}
             </p>
           )}
-          {reviewed && submission.userNotes && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              <span className="font-medium">Admin note:</span>{" "}
-              {submission.userNotes}
-            </p>
+          {submission.memberNotes && submission.memberNotes.length > 0 && (
+            <div className="mt-2 space-y-1.5">
+              {submission.memberNotes.map((entry) => (
+                <p
+                  key={entry.updatedAt}
+                  className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground"
+                >
+                  <span className="font-medium text-foreground">
+                    Note from The Sharing System:
+                  </span>{" "}
+                  {entry.note}
+                </p>
+              ))}
+            </div>
           )}
           <p className="mt-1 text-[11px] text-muted-foreground/70">
             {new Date(submission.createdAt).toLocaleDateString()}
