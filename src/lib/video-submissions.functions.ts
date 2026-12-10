@@ -95,6 +95,7 @@ export const adminListVideoSubmissions = createServerFn({ method: "GET" })
     await requireAdminRole(supabaseAdmin, context.userId);
     return listAllSubmissionsAdmin(
       supabaseAdmin,
+      context.userId,
       data.status as SubmissionStatus | undefined,
     ) as Promise<VideoSubmission[]>;
   });
@@ -149,6 +150,7 @@ export const adminUpdateVideoSubmissionNotes = createServerFn({
     // null.
     return updateSubmissionNotesAdmin(
       supabaseAdmin,
+      context.userId,
       data.id,
       data.adminNotes,
       data.userNotes,

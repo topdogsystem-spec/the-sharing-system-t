@@ -6,12 +6,23 @@
 // through the caller-scoped client (context.supabase, RLS-enforced); admin
 // writes go through supabaseAdmin after the calling server fn verifies
 // has_role('admin').
+//
+// Admin Comments are private per admin: each admin's note lives in
+// video_submission_admin_notes keyed by (submission, admin). Every admin can
+// read all of them, but only the author can edit their own.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 export type SubmissionStatus = "pending" | "approved" | "rejected";
 export type SubmissionSourceType = "youtube" | "upload";
+
+export type AdminNoteEntry = {
+  adminUserId: string;
+  adminName: string;
+  note: string;
+  updatedAt: string;
+};
 
 export type VideoSubmission = {
   id: string;
@@ -25,7 +36,6 @@ export type VideoSubmission = {
   fileSize: number | null;
   mimeType: string | null;
   status: SubmissionStatus;
-  adminNotes: string | null;
   userNotes: string | null;
   reviewedBy: string | null;
   reviewedAt: string | null;
@@ -40,7 +50,19 @@ export type VideoSubmission = {
   // Whether the submitter has a signed Video Release Form on file
   // (admin view) — powers the "Signed release" badge.
   hasSignedRelease?: boolean;
+  // Admin view: the calling admin's own private Admin Comments (or null).
+  myAdminNote?: string | null;
+  // Admin view: every admin's Admin Comments on this submission.
+  adminNoteEntries?: AdminNoteEntry[];
 };
+
+const BUCKET = "video-submissions";
+
+// Deliberately excludes the legacy admin_notes column: internal comments are
+// never returned to members. Admin Comments now live in
+// video_submission_admin_notes.
+const SUBMISSION_COLUMNS =
+  "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, user_notes, reviewed_by, reviewed_at, created_at, updated_at";
 
 /** Admin: count of submissions still awaiting review. */
 export async function countPendingSubmissions(
@@ -53,8 +75,6 @@ export async function countPendingSubmissions(
   if (error) throw error;
   return count ?? 0;
 }
-
-const BUCKET = "video-submissions";
 
 /** Extract a YouTube video id from a wide variety of URL/forms. */
 export function parseYouTubeId(input: string): string | null {
@@ -101,25 +121,22 @@ export async function listMySubmissions(
 ): Promise<VideoSubmission[]> {
   const { data, error } = await supabase
     .from("video_submissions")
-    .select(
-      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
-    )
+    .select(SUBMISSION_COLUMNS)
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (data ?? []).map(rowToSubmission);
 }
 
-/** Admin: list all submissions, optionally filtered by status. */
+/** Admin: list all submissions, optionally filtered by status.
+ *  `callerUserId` is the signed-in admin; their own Admin Comments are
+ *  returned as `myAdminNote`, and everyone's as `adminNoteEntries`. */
 export async function listAllSubmissionsAdmin(
   admin: SupabaseClient<Database>,
+  callerUserId: string,
   status?: SubmissionStatus,
 ): Promise<VideoSubmission[]> {
-  let query = admin
-    .from("video_submissions")
-    .select(
-      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
-    );
+  let query = admin.from("video_submissions").select(SUBMISSION_COLUMNS);
   if (status) query = query.eq("status", status);
   const { data, error } = await query.order("created_at", {
     ascending: false,
@@ -129,14 +146,30 @@ export async function listAllSubmissionsAdmin(
   const rows = (data ?? []) as any[];
   if (rows.length === 0) return [];
 
-  // Join submitter + reviewer names from profiles via admin client.
-  // Collect both submitter (user_id) and reviewer (reviewed_by) ids so a
-  // single profiles query resolves both.
+  // Admin Comments for every listed submission.
+  const { data: noteRows, error: noteErr } = await admin
+    .from("video_submission_admin_notes")
+    .select("submission_id, admin_user_id, note, updated_at")
+    .in(
+      "submission_id",
+      rows.map((r) => r.id as string),
+    )
+    .order("updated_at", { ascending: true });
+  if (noteErr) throw noteErr;
+  const notes = (noteRows ?? []) as {
+    submission_id: string;
+    admin_user_id: string;
+    note: string;
+    updated_at: string;
+  }[];
+
+  // Join submitter, reviewer, and note-author names from profiles.
   const idSet = new Set<string>();
   for (const r of rows) {
     if (r.user_id) idSet.add(r.user_id as string);
     if (r.reviewed_by) idSet.add(r.reviewed_by as string);
   }
+  for (const n of notes) idSet.add(n.admin_user_id);
   const profileIds = Array.from(idSet);
   const profileMap = new Map<string, string>();
   if (profileIds.length > 0) {
@@ -147,6 +180,22 @@ export async function listAllSubmissionsAdmin(
     for (const p of profiles ?? []) {
       const name = [p.first_name, p.last_name].filter(Boolean).join(" ");
       profileMap.set(p.id as string, name || "Unknown");
+    }
+  }
+
+  const entriesBySubmission = new Map<string, AdminNoteEntry[]>();
+  const myNoteBySubmission = new Map<string, string>();
+  for (const n of notes) {
+    const list = entriesBySubmission.get(n.submission_id) ?? [];
+    list.push({
+      adminUserId: n.admin_user_id,
+      adminName: profileMap.get(n.admin_user_id) ?? "Unknown admin",
+      note: n.note,
+      updatedAt: n.updated_at,
+    });
+    entriesBySubmission.set(n.submission_id, list);
+    if (n.admin_user_id === callerUserId) {
+      myNoteBySubmission.set(n.submission_id, n.note);
     }
   }
 
@@ -174,6 +223,8 @@ export async function listAllSubmissionsAdmin(
       ? (profileMap.get(r.reviewed_by) ?? "Unknown admin")
       : null;
     sub.hasSignedRelease = signedReleaseUserIds.has(r.user_id);
+    sub.myAdminNote = myNoteBySubmission.get(r.id) ?? null;
+    sub.adminNoteEntries = entriesBySubmission.get(r.id) ?? [];
     return sub;
   });
 }
@@ -207,17 +258,45 @@ export async function createSubmission(
       mime_type: input.mimeType ?? null,
       status: "pending",
     })
-    .select(
-      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
-    )
+    .select(SUBMISSION_COLUMNS)
     .single();
   if (error) throw error;
   return rowToSubmission(data);
 }
 
+/** Save (or clear, when blank) one admin's private Admin Comments. */
+async function saveAdminNote(
+  admin: SupabaseClient<Database>,
+  adminUserId: string,
+  submissionId: string,
+  note: string | null,
+): Promise<void> {
+  const trimmed = (note ?? "").trim();
+  if (!trimmed) {
+    const { error } = await admin
+      .from("video_submission_admin_notes")
+      .delete()
+      .eq("submission_id", submissionId)
+      .eq("admin_user_id", adminUserId);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await admin.from("video_submission_admin_notes").upsert(
+    {
+      submission_id: submissionId,
+      admin_user_id: adminUserId,
+      note: trimmed,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "submission_id,admin_user_id" },
+  );
+  if (error) throw error;
+}
+
 /** Admin: set a submission's status (approve/reject) with optional notes.
- *  `adminNotes` stays internal (admin-only); `userNotes` is the message the
- *  member sees about the status of their video. */
+ *  `adminNotes` is the caller's private Admin Comments (skipped when
+ *  undefined so an empty approve form never wipes an existing note).
+ *  `userNotes` is the message the member sees about their video. */
 export async function setSubmissionStatusAdmin(
   admin: SupabaseClient<Database>,
   adminUserId: string,
@@ -230,59 +309,50 @@ export async function setSubmissionStatusAdmin(
     .from("video_submissions")
     .update({
       status,
-      admin_notes: adminNotes?.trim() || null,
       user_notes: userNotes?.trim() || null,
       reviewed_by: adminUserId,
       reviewed_at: new Date().toISOString(),
     })
     .eq("id", submissionId)
-    .select(
-      "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at",
-    )
+    .select(SUBMISSION_COLUMNS)
     .single();
   if (error) throw error;
+  if (adminNotes !== undefined) {
+    await saveAdminNote(admin, adminUserId, submissionId, adminNotes);
+  }
   return rowToSubmission(data);
 }
 
-/** Admin: update just the notes on a submission (without changing status).
- *  Lets admins correct typos in the internal admin note or the member-facing
- *  note at any time — not just during approve/reject.
- *
- *  Partial update: a note argument of `undefined` means "leave this field
- *  untouched", so saving one note type never clobbers the other with a stale
- *  null. Only `string` or `null` (explicitly provided) writes to that column. */
+/** Admin: update notes without changing status.
+ *  - `adminNotes` writes the caller's own private Admin Comments only.
+ *  - `userNotes` writes the member-facing note.
+ *  A value of `undefined` leaves that field untouched. */
 export async function updateSubmissionNotesAdmin(
   admin: SupabaseClient<Database>,
+  adminUserId: string,
   submissionId: string,
   adminNotes: string | null | undefined,
   userNotes: string | null | undefined,
 ): Promise<VideoSubmission> {
-  type Update = Database["public"]["Tables"]["video_submissions"]["Update"];
-  const update: Update = {};
-  if (adminNotes !== undefined)
-    update.admin_notes = (adminNotes ?? "").trim() || null;
-  if (userNotes !== undefined)
-    update.user_notes = (userNotes ?? "").trim() || null;
-
-  const columns =
-    "id, user_id, title, description, source_type, youtube_id, storage_path, file_name, file_size, mime_type, status, admin_notes, user_notes, reviewed_by, reviewed_at, created_at, updated_at";
-
-  if (Object.keys(update).length === 0) {
-    // Nothing to change — return the current row unchanged.
-    const { data: cur, error: curErr } = await admin
+  if (adminNotes !== undefined) {
+    await saveAdminNote(admin, adminUserId, submissionId, adminNotes);
+  }
+  if (userNotes !== undefined) {
+    type Update = Database["public"]["Tables"]["video_submissions"]["Update"];
+    const update: Update = {
+      user_notes: (userNotes ?? "").trim() || null,
+    };
+    const { error } = await admin
       .from("video_submissions")
-      .select(columns)
-      .eq("id", submissionId)
-      .single();
-    if (curErr) throw curErr;
-    return rowToSubmission(cur);
+      .update(update)
+      .eq("id", submissionId);
+    if (error) throw error;
   }
 
   const { data, error } = await admin
     .from("video_submissions")
-    .update(update)
+    .select(SUBMISSION_COLUMNS)
     .eq("id", submissionId)
-    .select(columns)
     .single();
   if (error) throw error;
   return rowToSubmission(data);
@@ -388,7 +458,6 @@ function rowToSubmission(r: any): VideoSubmission {
     fileSize: r.file_size,
     mimeType: r.mime_type,
     status: r.status,
-    adminNotes: r.admin_notes,
     userNotes: r.user_notes,
     reviewedBy: r.reviewed_by,
     reviewedAt: r.reviewed_at,

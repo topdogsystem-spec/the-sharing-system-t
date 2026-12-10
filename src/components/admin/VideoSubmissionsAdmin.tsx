@@ -68,9 +68,13 @@ export function VideoSubmissionsAdmin() {
   );
   const [memberNoteValue, setMemberNoteValue] = useState("");
 
+  // gcTime 0: drop cached rows when leaving the page. Admin Comments are
+  // per-admin, so cached data from one account (e.g. before impersonating
+  // another admin) must never be shown to a different signed-in account.
   const { data, isLoading } = useQuery({
     queryKey: ["admin-video-submissions", filter],
     queryFn: () => listFn({ data: { status: filter } }),
+    gcTime: 0,
   });
 
   const refresh = () =>
@@ -205,7 +209,7 @@ export function VideoSubmissionsAdmin() {
         return;
       }
       setEditingAdminNoteId(s.id);
-      setAdminNoteValue(s.adminNotes ?? "");
+      setAdminNoteValue(s.myAdminNote ?? "");
     } else {
       if (editingMemberNoteId === s.id) {
         setEditingMemberNoteId(null);

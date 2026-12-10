@@ -827,6 +827,42 @@ export type Database = {
         }
         Relationships: []
       }
+      video_submission_admin_notes: {
+        Row: {
+          admin_user_id: string
+          created_at: string
+          id: string
+          note: string
+          submission_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_user_id: string
+          created_at?: string
+          id?: string
+          note: string
+          submission_id: string
+          updated_at?: string
+        }
+        Update: {
+          admin_user_id?: string
+          created_at?: string
+          id?: string
+          note?: string
+          submission_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_submission_admin_notes_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "video_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       video_submissions: {
         Row: {
           admin_notes: string | null

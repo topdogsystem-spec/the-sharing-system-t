@@ -161,11 +161,24 @@ export function VideoSubmissionDetail({
               : ""}
           </p>
         )}
-        {s.adminNotes && (
-          <p className="text-xs text-muted-foreground">
-            <span className="font-medium text-primary">Admin Comments:</span>{" "}
-            {s.adminNotes}
-          </p>
+        {s.adminNoteEntries && s.adminNoteEntries.length > 0 && (
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-primary">Admin Comments:</p>
+            {s.adminNoteEntries.map((entry) => (
+              <p
+                key={entry.adminUserId}
+                className="text-xs text-muted-foreground"
+              >
+                <span className="font-medium text-foreground">
+                  {entry.adminName}
+                </span>{" "}
+                <span className="text-muted-foreground/70">
+                  · {new Date(entry.updatedAt).toLocaleDateString()}
+                </span>
+                : {entry.note}
+              </p>
+            ))}
+          </div>
         )}
         {s.userNotes && (
           <p className="text-xs text-muted-foreground">
@@ -347,7 +360,8 @@ export function VideoSubmissionDetail({
       {state.editingAdminNoteId === s.id && (
         <div className="space-y-3 rounded-md border border-border bg-secondary/40 p-3">
           <label className="block text-xs font-medium text-muted-foreground">
-            Admin Comments (internal, admins only)
+            Your Admin Comments (internal — other admins can read them, but only
+            you can edit yours)
           </label>
           <textarea
             value={state.adminNoteValue}
