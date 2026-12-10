@@ -1,6 +1,6 @@
 // Results grid for the inline calculator.
 // Middle row: Left: 4 stats (Retail, Wholesale, Daily Cups, Autoship Days)
-//             Right: Split Food and Supplement calculations (Daily + Monthly)
+//             Right: Food daily/monthly + Food + Supplement total daily/monthly
 // Bottom row: Action buttons (Compare the Cost of Your Current Brand, Save & Add More Pet's, View Pets)
 
 import { Info } from "lucide-react";
@@ -24,8 +24,8 @@ export type CalculatorResultsGridProps = {
   autoshipDays: number;
   foodDailyCost: number;
   foodMonthlyCost: number;
-  suppDailyCost: number;
-  suppMonthlyCost: number;
+  totalDailyCost: number;
+  totalMonthlyCost: number;
   active: boolean;
   onSaveProfile?: () => void;
   onViewPets?: () => void;
@@ -42,8 +42,8 @@ export function CalculatorResultsGrid({
   autoshipDays,
   foodDailyCost,
   foodMonthlyCost,
-  suppDailyCost,
-  suppMonthlyCost,
+  totalDailyCost,
+  totalMonthlyCost,
   active,
   onSaveProfile,
   onViewPets,
@@ -54,7 +54,7 @@ export function CalculatorResultsGrid({
 }: CalculatorResultsGridProps) {
   return (
     <div className="flex flex-col gap-6 pt-2">
-      {/* Middle Row: 4 Stats on Left, Food & Supp Daily/Monthly on Right */}
+      {/* Middle Row: 4 Stats on Left, Food & Food + Supplement Daily/Monthly on Right */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-6 lg:items-center">
         {/* Left (4 Stats: Retail, Wholesale, Daily Cups, Autoship Days) */}
         <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4 justify-items-center">
@@ -109,7 +109,7 @@ export function CalculatorResultsGrid({
           <div className="flex flex-col items-center justify-center text-center">
             <p
               className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${
-                active && dailyCups > 0 ? "text-white" : "text-white/40"
+                active && dailyCups > 0 ? "text-[#e86c1c]" : "text-white/40"
               }`}
             >
               {active && dailyCups > 0 ? fmt(dailyCups) : "0"}
@@ -123,7 +123,7 @@ export function CalculatorResultsGrid({
           <div className="flex flex-col items-center justify-center text-center">
             <p
               className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${
-                active && autoshipDays > 0 ? "text-white" : "text-white/40"
+                active && autoshipDays > 0 ? "text-[#e86c1c]" : "text-white/40"
               }`}
             >
               {active && autoshipDays > 0 ? autoshipDays : "0"}
@@ -134,14 +134,16 @@ export function CalculatorResultsGrid({
           </div>
         </div>
 
-        {/* Right (Food Cost & Supplement Cost with Monthly Cost Beside Each) */}
+        {/* Right (Food Cost & Food + Supplement Total, each with Monthly beside) */}
         <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center lg:justify-items-end">
           {/* Food Cost (Daily + Monthly) */}
           <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
             <div className="flex items-baseline gap-2">
               <p
                 className={`font-heading text-xl sm:text-2xl font-extrabold tabular-nums ${
-                  active && foodDailyCost > 0 ? "text-white" : "text-white/40"
+                  active && foodDailyCost > 0
+                    ? "text-[#e86c1c]"
+                    : "text-white/40"
                 }`}
               >
                 ${active && foodDailyCost > 0 ? fmt(foodDailyCost) : "0.00"}
@@ -149,9 +151,7 @@ export function CalculatorResultsGrid({
               <span className="text-xs text-white/50">/</span>
               <p
                 className={`font-heading text-sm sm:text-base font-bold tabular-nums ${
-                  active && foodMonthlyCost > 0
-                    ? "text-[#e86c1c]"
-                    : "text-white/40"
+                  active && foodMonthlyCost > 0 ? "text-white" : "text-white/40"
                 }`}
               >
                 ${active && foodMonthlyCost > 0 ? fmt(foodMonthlyCost) : "0.00"}
@@ -162,29 +162,34 @@ export function CalculatorResultsGrid({
             </p>
           </div>
 
-          {/* Supplement Cost (Daily + Monthly) */}
+          {/* Food + Supplement Total (Daily + Monthly) */}
           <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
             <div className="flex items-baseline gap-2">
               <p
                 className={`font-heading text-xl sm:text-2xl font-extrabold tabular-nums ${
-                  active && suppDailyCost > 0 ? "text-white" : "text-white/40"
-                }`}
-              >
-                ${active && suppDailyCost > 0 ? fmt(suppDailyCost) : "0.00"}
-              </p>
-              <span className="text-xs text-white/50">/</span>
-              <p
-                className={`font-heading text-sm sm:text-base font-bold tabular-nums ${
-                  active && suppMonthlyCost > 0
+                  active && totalDailyCost > 0
                     ? "text-[#e86c1c]"
                     : "text-white/40"
                 }`}
               >
-                ${active && suppMonthlyCost > 0 ? fmt(suppMonthlyCost) : "0.00"}
+                ${active && totalDailyCost > 0 ? fmt(totalDailyCost) : "0.00"}
+              </p>
+              <span className="text-xs text-white/50">/</span>
+              <p
+                className={`font-heading text-sm sm:text-base font-bold tabular-nums ${
+                  active && totalMonthlyCost > 0
+                    ? "text-white"
+                    : "text-white/40"
+                }`}
+              >
+                $
+                {active && totalMonthlyCost > 0
+                  ? fmt(totalMonthlyCost)
+                  : "0.00"}
               </p>
             </div>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              + Supplement <span className="text-white/40">· Mo</span>
+              Food + Supplement <span className="text-white/40">· Mo</span>
             </p>
           </div>
         </div>

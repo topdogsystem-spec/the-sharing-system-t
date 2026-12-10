@@ -493,11 +493,11 @@ export function DogFoodAdvisorCalculator({
           foodMonthlyCost={
             hasWeight && activityLevel && results ? results.foodMonthlyCost : 0
           }
-          suppDailyCost={
-            hasWeight && activityLevel && results ? results.suppDailyCost : 0
+          totalDailyCost={
+            hasWeight && activityLevel && results ? results.totalDailyCost : 0
           }
-          suppMonthlyCost={
-            hasWeight && activityLevel && results ? results.suppMonthlyCost : 0
+          totalMonthlyCost={
+            hasWeight && activityLevel && results ? results.totalMonthlyCost : 0
           }
           active={Boolean(hasWeight && activityLevel)}
           onSaveProfile={
