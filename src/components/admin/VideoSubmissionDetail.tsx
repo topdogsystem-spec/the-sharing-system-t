@@ -2,7 +2,8 @@
 // video preview (YouTube embed or uploaded file via signed URL), full
 // submission metadata, reviewer badge, and all action controls: thumbs
 // up/down (approve/reject with comment forms), note editors, download, and
-// delete confirmation.
+// delete confirmation. Thumbs and the two note editors are fully independent:
+// each one opens and closes on its own without affecting the others.
 
 import {
   Youtube,
@@ -22,6 +23,8 @@ import {
 import type { VideoSubmission } from "@/lib/video-submissions.server";
 import { Button } from "@/components/ui/button";
 
+export type NoteType = "admin" | "member";
+
 export type DetailState = {
   busyId: string | null;
   previewUrl: string | null;
@@ -32,9 +35,10 @@ export type DetailState = {
   rejectingId: string | null;
   rejectNotes: string;
   rejectUserNotes: string;
-  editingNotesId: string | null;
-  editingNotesType: "admin" | "member";
-  editNotesValue: string;
+  editingAdminNoteId: string | null;
+  adminNoteValue: string;
+  editingMemberNoteId: string | null;
+  memberNoteValue: string;
   pendingDelete: string | null;
 };
 
@@ -44,8 +48,10 @@ type Props = {
   onDownload: (id: string) => void;
   onApprove: (id: string) => void;
   onReject: (id: string) => void;
-  onSaveNotes: (s: VideoSubmission) => void;
-  onOpenNoteEditor: (s: VideoSubmission, type: "admin" | "member") => void;
+  onSaveNotes: (s: VideoSubmission, type: NoteType) => void;
+  onToggleNoteEditor: (s: VideoSubmission, type: NoteType) => void;
+  onCloseNoteEditor: (type: NoteType) => void;
+  setNoteValue: (type: NoteType, v: string) => void;
   onDelete: (id: string) => void;
   setApproveNotes: (v: string) => void;
   setApproveUserNotes: (v: string) => void;
@@ -53,9 +59,6 @@ type Props = {
   setRejectNotes: (v: string) => void;
   setRejectUserNotes: (v: string) => void;
   setRejectingId: (v: string | null) => void;
-  setEditNotesValue: (v: string) => void;
-  setEditingNotesId: (v: string | null) => void;
-  setEditingNotesType: (v: "admin" | "member") => void;
   setPendingDelete: (v: string | null) => void;
 };
 
@@ -66,7 +69,9 @@ export function VideoSubmissionDetail({
   onApprove,
   onReject,
   onSaveNotes,
-  onOpenNoteEditor,
+  onToggleNoteEditor,
+  onCloseNoteEditor,
+  setNoteValue,
   onDelete,
   setApproveNotes,
   setApproveUserNotes,
@@ -74,8 +79,6 @@ export function VideoSubmissionDetail({
   setRejectNotes,
   setRejectUserNotes,
   setRejectingId,
-  setEditNotesValue,
-  setEditingNotesId,
   setPendingDelete,
 }: Props) {
   return (
@@ -193,7 +196,6 @@ export function VideoSubmissionDetail({
             setApproveNotes("");
             setApproveUserNotes("");
             setRejectingId(null);
-            setEditingNotesId(null);
           }}
           disabled={state.busyId === s.id}
           className={`rounded-md border p-2 transition-colors disabled:opacity-50 ${
@@ -212,7 +214,6 @@ export function VideoSubmissionDetail({
             setRejectNotes("");
             setRejectUserNotes("");
             setApprovingId(null);
-            setEditingNotesId(null);
           }}
           disabled={state.busyId === s.id}
           className={`rounded-md border p-2 transition-colors disabled:opacity-50 ${
@@ -226,7 +227,7 @@ export function VideoSubmissionDetail({
         <Button
           size="sm"
           variant="outline"
-          onClick={() => onOpenNoteEditor(s, "admin")}
+          onClick={() => onToggleNoteEditor(s, "admin")}
           disabled={state.busyId === s.id}
         >
           <MessageSquare className="mr-1 h-3.5 w-3.5" />
@@ -235,7 +236,7 @@ export function VideoSubmissionDetail({
         <Button
           size="sm"
           variant="outline"
-          onClick={() => onOpenNoteEditor(s, "member")}
+          onClick={() => onToggleNoteEditor(s, "member")}
           disabled={state.busyId === s.id}
         >
           <Mail className="mr-1 h-3.5 w-3.5" />
@@ -342,41 +343,67 @@ export function VideoSubmissionDetail({
         </div>
       )}
 
-      {/* Notes editor inline form */}
-      {state.editingNotesId === s.id && (
+      {/* Admin Comments inline editor (independent) */}
+      {state.editingAdminNoteId === s.id && (
         <div className="space-y-3 rounded-md border border-border bg-secondary/40 p-3">
           <label className="block text-xs font-medium text-muted-foreground">
-            {state.editingNotesType === "admin"
-              ? "Admin Comments (internal, admins only)"
-              : "Note to Member (visible to them)"}
+            Admin Comments (internal, admins only)
           </label>
           <textarea
-            value={state.editNotesValue}
-            onChange={(e) => setEditNotesValue(e.target.value)}
+            value={state.adminNoteValue}
+            onChange={(e) => setNoteValue("admin", e.target.value)}
             maxLength={1000}
             rows={3}
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            placeholder={
-              state.editingNotesType === "admin"
-                ? "Internal context for other admins…"
-                : "Message the member will see about their video…"
-            }
+            placeholder="Internal context for other admins…"
           />
           <div className="flex justify-end gap-2">
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => {
-                setEditingNotesId(null);
-                setEditNotesValue("");
-              }}
+              onClick={() => onCloseNoteEditor("admin")}
             >
               Cancel
             </Button>
             <Button
               size="sm"
               variant="outline"
-              onClick={() => onSaveNotes(s)}
+              onClick={() => onSaveNotes(s, "admin")}
+              disabled={state.busyId === s.id}
+            >
+              <Check className="mr-1 h-3.5 w-3.5" />
+              Save
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Note to Member inline editor (independent) */}
+      {state.editingMemberNoteId === s.id && (
+        <div className="space-y-3 rounded-md border border-border bg-secondary/40 p-3">
+          <label className="block text-xs font-medium text-muted-foreground">
+            Note to Member (visible to them)
+          </label>
+          <textarea
+            value={state.memberNoteValue}
+            onChange={(e) => setNoteValue("member", e.target.value)}
+            maxLength={1000}
+            rows={3}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            placeholder="Message the member will see about their video…"
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onCloseNoteEditor("member")}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onSaveNotes(s, "member")}
               disabled={state.busyId === s.id}
             >
               <Check className="mr-1 h-3.5 w-3.5" />

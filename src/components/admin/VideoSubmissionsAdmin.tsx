@@ -32,6 +32,7 @@ import {
   EmptyDetail,
   StatusBadge,
   type DetailState,
+  type NoteType,
 } from "@/components/admin/VideoSubmissionDetail";
 
 type Filter = "pending" | "approved" | "rejected" | undefined;
@@ -56,11 +57,16 @@ export function VideoSubmissionsAdmin() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
-  const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
-  const [editingNotesType, setEditingNotesType] = useState<"admin" | "member">(
-    "admin",
+  // Admin Comments and Note to Member are independent editors: each has its
+  // own open-submission id and draft value, so both can be open at once.
+  const [editingAdminNoteId, setEditingAdminNoteId] = useState<string | null>(
+    null,
   );
-  const [editNotesValue, setEditNotesValue] = useState("");
+  const [adminNoteValue, setAdminNoteValue] = useState("");
+  const [editingMemberNoteId, setEditingMemberNoteId] = useState<string | null>(
+    null,
+  );
+  const [memberNoteValue, setMemberNoteValue] = useState("");
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-video-submissions", filter],
@@ -190,32 +196,51 @@ export function VideoSubmissionsAdmin() {
     }
   };
 
-  const openNoteEditor = (s: VideoSubmission, type: "admin" | "member") => {
-    setEditingNotesId(s.id);
-    setEditingNotesType(type);
-    setEditNotesValue(
-      type === "admin" ? (s.adminNotes ?? "") : (s.userNotes ?? ""),
-    );
-    setApprovingId(null);
-    setRejectingId(null);
+  // Opens the note editor pre-filled with the saved value; clicking the same
+  // button again closes it. Does not touch the thumbs forms or the other note.
+  const toggleNoteEditor = (s: VideoSubmission, type: NoteType) => {
+    if (type === "admin") {
+      if (editingAdminNoteId === s.id) {
+        setEditingAdminNoteId(null);
+        return;
+      }
+      setEditingAdminNoteId(s.id);
+      setAdminNoteValue(s.adminNotes ?? "");
+    } else {
+      if (editingMemberNoteId === s.id) {
+        setEditingMemberNoteId(null);
+        return;
+      }
+      setEditingMemberNoteId(s.id);
+      setMemberNoteValue(s.userNotes ?? "");
+    }
   };
 
-  const handleSaveNotes = async (s: VideoSubmission) => {
+  const closeNoteEditor = (type: NoteType) => {
+    if (type === "admin") setEditingAdminNoteId(null);
+    else setEditingMemberNoteId(null);
+  };
+
+  const setNoteValue = (type: NoteType, v: string) => {
+    if (type === "admin") setAdminNoteValue(v);
+    else setMemberNoteValue(v);
+  };
+
+  const handleSaveNotes = async (s: VideoSubmission, type: NoteType) => {
+    const value = type === "admin" ? adminNoteValue : memberNoteValue;
     setBusyId(s.id);
     try {
       await updateNotesFn({
         data: {
           id: s.id,
-          // Only send the note field actually being edited; leave the other
-          // as `undefined` so the server skips it entirely. This prevents a
-          // stale cached value from overwriting a note that was just saved.
-          adminNotes: editingNotesType === "admin" ? editNotesValue : undefined,
-          userNotes: editingNotesType === "member" ? editNotesValue : undefined,
+          // Only send the note field being saved; the other is left
+          // `undefined` so the server skips it entirely.
+          adminNotes: type === "admin" ? value : undefined,
+          userNotes: type === "member" ? value : undefined,
         },
       });
       toast.success("Notes updated.");
-      setEditingNotesId(null);
-      setEditNotesValue("");
+      closeNoteEditor(type);
       refresh();
     } catch (err) {
       toast.error(
@@ -236,9 +261,10 @@ export function VideoSubmissionsAdmin() {
     rejectingId,
     rejectNotes,
     rejectUserNotes,
-    editingNotesId,
-    editingNotesType,
-    editNotesValue,
+    editingAdminNoteId,
+    adminNoteValue,
+    editingMemberNoteId,
+    memberNoteValue,
     pendingDelete,
   };
 
@@ -311,7 +337,8 @@ export function VideoSubmissionsAdmin() {
                         setSelectedId(s.id);
                         setApprovingId(null);
                         setRejectingId(null);
-                        setEditingNotesId(null);
+                        setEditingAdminNoteId(null);
+                        setEditingMemberNoteId(null);
                         setPendingDelete(null);
                       }}
                       className="flex-1 text-left"
@@ -363,7 +390,8 @@ export function VideoSubmissionsAdmin() {
                         setPendingDelete(s.id);
                         setApprovingId(null);
                         setRejectingId(null);
-                        setEditingNotesId(null);
+                        setEditingAdminNoteId(null);
+                        setEditingMemberNoteId(null);
                       }}
                       disabled={busyId === s.id}
                       className="mt-0.5 rounded-md p-1 text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
@@ -387,7 +415,9 @@ export function VideoSubmissionsAdmin() {
                   onApprove={handleApprove}
                   onReject={handleReject}
                   onSaveNotes={handleSaveNotes}
-                  onOpenNoteEditor={openNoteEditor}
+                  onToggleNoteEditor={toggleNoteEditor}
+                  onCloseNoteEditor={closeNoteEditor}
+                  setNoteValue={setNoteValue}
                   onDelete={handleDelete}
                   setApproveNotes={setApproveNotes}
                   setApproveUserNotes={setApproveUserNotes}
@@ -395,9 +425,6 @@ export function VideoSubmissionsAdmin() {
                   setRejectNotes={setRejectNotes}
                   setRejectUserNotes={setRejectUserNotes}
                   setRejectingId={setRejectingId}
-                  setEditNotesValue={setEditNotesValue}
-                  setEditingNotesId={setEditingNotesId}
-                  setEditingNotesType={setEditingNotesType}
                   setPendingDelete={setPendingDelete}
                 />
               ) : (
