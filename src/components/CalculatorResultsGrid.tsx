@@ -61,7 +61,7 @@ export function CalculatorResultsGrid({
           {/* Retail */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
-              className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${
+              className={`font-heading text-xl sm:text-2xl tabular-nums line-through ${
                 active && retailPrice > 0 ? "text-white" : "text-white/40"
               }`}
             >
@@ -75,7 +75,7 @@ export function CalculatorResultsGrid({
           {/* Wholesale */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
-              className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${
+              className={`font-heading text-xl sm:text-2xl tabular-nums ${
                 active && wholesalePrice > 0 ? "text-white" : "text-white/40"
               }`}
             >
@@ -150,7 +150,7 @@ export function CalculatorResultsGrid({
               </p>
               <span className="text-xs text-white/50">/</span>
               <p
-                className={`font-heading text-sm sm:text-base font-bold tabular-nums ${
+                className={`font-heading text-sm sm:text-base font-normal tabular-nums ${
                   active && foodMonthlyCost > 0 ? "text-white" : "text-white/40"
                 }`}
               >
@@ -176,7 +176,7 @@ export function CalculatorResultsGrid({
               </p>
               <span className="text-xs text-white/50">/</span>
               <p
-                className={`font-heading text-sm sm:text-base font-bold tabular-nums ${
+                className={`font-heading text-sm sm:text-base font-normal tabular-nums ${
                   active && totalMonthlyCost > 0
                     ? "text-white"
                     : "text-white/40"
