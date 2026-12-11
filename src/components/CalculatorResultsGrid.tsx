@@ -185,7 +185,7 @@ export function CalculatorResultsGrid({
                 </span>
               </div>
             </div>
-            <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
+            <p className="mt-1 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60 whitespace-nowrap">
               DAILY FOOD + SUPPLEMENT
             </p>
           </div>
