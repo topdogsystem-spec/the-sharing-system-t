@@ -487,7 +487,7 @@ export function DogFoodAdvisorCalculator({
   );
 
   return (
-    <div className={className}>
+    <div className={`calc-no-zoom ${className ?? ""}`}>
       <div
         className={`rounded-3xl ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
       >

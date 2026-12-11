@@ -161,6 +161,20 @@
   background-color: #24441b;
 }
 
+/*
+ * Mobile Safari auto-zooms the page whenever a focused form field has a
+ * font-size below 16px. The calculator fields use compact text sizes, so on
+ * phones/tablets we bump just those fields to 16px to keep the viewport from
+ * jumping when a member taps in.
+ */
+@media (max-width: 767px) {
+  .calc-no-zoom input,
+  .calc-no-zoom select,
+  .calc-no-zoom textarea {
+    font-size: 16px;
+  }
+}
+
 @keyframes glow-pulse {
   0%,
   100% {
