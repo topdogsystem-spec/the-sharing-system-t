@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   ShieldCheck,
   ShieldX,
@@ -13,6 +13,7 @@ import {
   Download,
   FileText,
   Calculator as CalculatorIcon,
+  UserX,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -22,11 +23,13 @@ import type { AdminDashboardData } from "@/lib/admin.server";
 import { formatPhone } from "@/lib/phone";
 import { impersonateUser } from "@/lib/impersonation.functions";
 import { adminSetContributor } from "@/lib/roles.functions";
+import { adminListDeactivatedMembers } from "@/lib/member-admin.functions";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useImpersonation } from "@/hooks/useImpersonation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { MemberRemoveControls } from "@/components/admin/MemberRemoveControls";
 
 function EmptyState({ text }: { text: string }) {
   return (
@@ -45,12 +48,19 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: "watched_all", label: "Watched all" },
 ];
 
-export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
+export function MemberActivitySection({
+  data,
+  onRefresh,
+}: {
+  data: AdminDashboardData;
+  onRefresh?: () => void | Promise<void>;
+}) {
   const { isSuperAdmin } = useIsAdmin();
   const { impersonate } = useImpersonation();
   const navigate = useNavigate();
   const impersonateFn = useServerFn(impersonateUser);
   const toggleContributorFn = useServerFn(adminSetContributor);
+  const listDeactivatedFn = useServerFn(adminListDeactivatedMembers);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   // Optimistic override so the toggle reflects immediately without waiting
@@ -61,7 +71,25 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
   const [showAll, setShowAll] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [search, setSearch] = useState("");
+  // Members whose login is banned (deactivated). Hidden from the list unless
+  // the super admin flips on "show deactivated".
+  const [deactivatedIds, setDeactivatedIds] = useState<Set<string>>(new Set());
+  const [showDeactivated, setShowDeactivated] = useState(false);
   const TOP_N = 10;
+
+  // Load which members are deactivated so they can be hidden from the list.
+  useEffect(() => {
+    let active = true;
+    listDeactivatedFn()
+      .then((res) => {
+        if (active) setDeactivatedIds(new Set(res.userIds));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Shared list of members who watched every distinct video in the library.
   const watchedAllWinners = data.memberActivity.filter((m) => m.watched_all);
@@ -171,15 +199,30 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
     }
   };
 
-  // Filter by name/email search, then sort.
+  // Keep the hidden-from-list set in step when a member is deactivated or
+  // reactivated from the row controls.
+  const handleDeactivatedChange = (userId: string, deactivate: boolean) => {
+    setDeactivatedIds((prev) => {
+      const next = new Set(prev);
+      if (deactivate) next.add(userId);
+      else next.delete(userId);
+      return next;
+    });
+  };
+
+  // Filter by name/email search, then sort. Deactivated members stay hidden
+  // unless the super admin turns on "show deactivated".
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return data.memberActivity;
-    return data.memberActivity.filter((m) => {
+    const visible = showDeactivated
+      ? data.memberActivity
+      : data.memberActivity.filter((m) => !deactivatedIds.has(m.user_id));
+    if (!q) return visible;
+    return visible.filter((m) => {
       const name = `${m.first_name ?? ""} ${m.last_name ?? ""}`.toLowerCase();
       return name.includes(q) || m.email.toLowerCase().includes(q);
     });
-  }, [data.memberActivity, search]);
+  }, [data.memberActivity, search, showDeactivated, deactivatedIds]);
 
   const sorted = useMemo(() => {
     if (!sortKey) return filtered;
@@ -279,6 +322,24 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                 <FileText className="h-4 w-4" />
                 <span className="hidden sm:inline">Export names</span>
               </Button>
+              {/* Reveal members whose accounts have been deactivated so a
+                  super admin can reactivate them. */}
+              {isSuperAdmin && deactivatedIds.size > 0 && (
+                <Button
+                  variant={showDeactivated ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setShowDeactivated((v) => !v)}
+                  className="h-9 gap-1.5 text-sm"
+                  title="Show members whose accounts are deactivated"
+                >
+                  <UserX className="h-4 w-4" />
+                  <span className="hidden sm:inline">
+                    {showDeactivated
+                      ? "Hide deactivated"
+                      : `Deactivated (${deactivatedIds.size})`}
+                  </span>
+                </Button>
+              )}
               {/* Search by name/email */}
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -368,7 +429,10 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                       <th className="pb-2 pr-4 font-medium">Calculator</th>
                       <th className="pb-2 font-medium">Last active</th>
                       {isSuperAdmin && (
-                        <th className="pb-2 pl-4 font-medium">Switch</th>
+                        <>
+                          <th className="pb-2 pl-4 font-medium">Switch</th>
+                          <th className="pb-2 pl-4 font-medium">Remove</th>
+                        </>
                       )}
                     </tr>
                   </thead>
@@ -376,7 +440,17 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                     {rows.map((m, i) => (
                       <tr key={i} className="border-b last:border-0">
                         <td className="py-2 pr-4 font-medium">
-                          {m.first_name} {m.last_name}
+                          <div className="flex items-center gap-1.5">
+                            <span>
+                              {m.first_name} {m.last_name}
+                            </span>
+                            {deactivatedIds.has(m.user_id) && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                <UserX className="h-3 w-3" />
+                                Deactivated
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-2 pr-4 text-muted-foreground">
                           {m.email ? (
@@ -517,6 +591,21 @@ export function MemberActivitySection({ data }: { data: AdminDashboardData }) {
                                 <UserCog className="h-4 w-4" />
                               )}
                             </button>
+                          </td>
+                        )}
+                        {isSuperAdmin && (
+                          <td className="py-2 pl-4">
+                            <MemberRemoveControls
+                              userId={m.user_id}
+                              name={
+                                `${m.first_name ?? ""} ${m.last_name ?? ""}`.trim() ||
+                                m.email ||
+                                "this member"
+                              }
+                              isDeactivated={deactivatedIds.has(m.user_id)}
+                              onDeactivatedChange={handleDeactivatedChange}
+                              onDeleted={onRefresh}
+                            />
                           </td>
                         )}
                       </tr>

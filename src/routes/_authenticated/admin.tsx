@@ -152,6 +152,16 @@ function AdminDashboardPage() {
     void navigate({ search: { tab: value }, replace: true });
   };
 
+  // Re-fetch the dashboard after a member is deactivated or deleted so the
+  // member table reflects the change immediately.
+  const refreshDashboard = async () => {
+    try {
+      setData(await fetchDashboard());
+    } catch {
+      // Keep the current data on screen if the refresh fails.
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -343,7 +353,7 @@ function AdminDashboardPage() {
           {/* MEMBERS VIEW */}
           <TabsContent value="members" className="space-y-10">
             <section>
-              <MemberActivitySection data={data} />
+              <MemberActivitySection data={data} onRefresh={refreshDashboard} />
             </section>
           </TabsContent>
 
