@@ -1,7 +1,7 @@
 // Results grid for the inline calculator.
 // Middle row: Left: 4 stats (Retail, Wholesale, Daily Cups, Autoship Days)
 //             Right: Food daily/monthly + Food + Supplement total daily/monthly
-// Bottom row: Action buttons (Compare the Cost of Your Current Brand, Save & Add More Pet's, View Pets)
+// Bottom row: Action buttons (Compare the Cost of Your Current Brand, Save & Add More Pet's, View Saved Pets)
 
 import { Info } from "lucide-react";
 import {
@@ -252,7 +252,7 @@ export function CalculatorResultsGrid({
               onClick={onViewPets}
               className="flex-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-4 sm:px-5 py-2.5 text-center text-xs sm:text-sm font-bold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm sm:flex-none"
             >
-              View Pets{petsCount > 0 ? ` (${petsCount})` : ""}
+              View Saved Pets{petsCount > 0 ? ` (${petsCount})` : ""}
             </button>
           )}
         </div>
