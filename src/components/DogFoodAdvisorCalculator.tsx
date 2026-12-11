@@ -6,7 +6,7 @@
 // Layout uses the mobile-style arrangement at all widths so it stacks
 // cleanly beside the system carousel on the side-by-side desktop layout.
 
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { X } from "lucide-react";
@@ -130,6 +130,18 @@ export function DogFoodAdvisorCalculator({
     setCompareBagWeight,
   } = useCompareSession();
 
+  // True once the member types/picks a brand themselves. The brand list only
+  // auto-fills the price/calories/bag weight on a real edit — never on a
+  // restored brand (refresh or shared link), so their saved values survive.
+  const brandEditedRef = useRef(false);
+  const setCompareBrandFromUser = useCallback(
+    (v: string) => {
+      brandEditedRef.current = true;
+      setCompareBrand(v);
+    },
+    [setCompareBrand],
+  );
+
   // Listen for "refill-calculator" events emitted by the pet dialog's Edit
   // buttons so a saved dog's weight/activity/size can be pulled back into the
   // calculator inputs for editing.
@@ -225,8 +237,11 @@ export function DogFoodAdvisorCalculator({
     }
   }, []);
 
-  // Auto-fill competitor fields on brand match.
+  // Auto-fill competitor fields on brand match — only when the member edits the
+  // brand themselves. A restored brand (refresh, shared link) keeps the values
+  // that were saved with it instead of being overwritten by the brand list.
   useEffect(() => {
+    if (!brandEditedRef.current) return;
     const match = competitorBrands.find(
       (b) => b.brand.toLowerCase() === compareBrand.toLowerCase(),
     );
@@ -504,7 +519,7 @@ export function DogFoodAdvisorCalculator({
         compareBagWeight,
       }}
       handlers={{
-        setCompareBrand,
+        setCompareBrand: setCompareBrandFromUser,
         setCompareOwner,
         setCompareCalories,
         setComparePrice,
