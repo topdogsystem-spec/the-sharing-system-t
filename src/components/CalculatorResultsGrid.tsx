@@ -10,6 +10,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useAnimatedNumber, useValuePulse } from "@/hooks/useAnimatedNumber";
 
 const fmt = (n: number, d = 2) =>
   n.toLocaleString("en-US", {
@@ -52,6 +53,21 @@ export function CalculatorResultsGrid({
   compareOpen = false,
   onToggleCompare,
 }: CalculatorResultsGridProps) {
+  // Animated (count-up) versions of the two daily figures only — the monthly
+  // values stay static so the eye isn't pulled in two directions.
+  const animatedFoodDaily = useAnimatedNumber(
+    active && foodDailyCost > 0 ? foodDailyCost : 0,
+  );
+  const animatedTotalDaily = useAnimatedNumber(
+    active && totalDailyCost > 0 ? totalDailyCost : 0,
+  );
+  const foodPulse = useValuePulse(
+    active && foodDailyCost > 0 ? foodDailyCost : 0,
+  );
+  const totalPulse = useValuePulse(
+    active && totalDailyCost > 0 ? totalDailyCost : 0,
+  );
+
   return (
     <div className="flex flex-col gap-6 pt-2">
       {/* Middle Row: 4 Stats on Left, Food & Food + Supplement Daily/Monthly on Right */}
@@ -140,11 +156,11 @@ export function CalculatorResultsGrid({
           <div className="flex flex-col items-center text-center">
             <div className="flex items-center gap-1.5 sm:gap-2">
               <p
-                className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight ${
-                  active && foodDailyCost > 0 ? "text-white" : "text-white/40"
-                }`}
+                className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight origin-center transition-transform duration-300 ease-out ${
+                  foodPulse ? "scale-110" : "scale-100"
+                } ${active && foodDailyCost > 0 ? "text-white" : "text-white/40"}`}
               >
-                {active && foodDailyCost > 0 ? fmt(foodDailyCost) : "0.00"}
+                {active && foodDailyCost > 0 ? fmt(animatedFoodDaily) : "0.00"}
               </p>
               <div className="flex flex-col items-start text-left leading-tight">
                 <span className="font-heading text-xs sm:text-sm font-bold tabular-nums text-[#e86c1c]">
@@ -167,11 +183,13 @@ export function CalculatorResultsGrid({
           <div className="flex flex-col items-center text-center">
             <div className="flex items-center gap-1.5 sm:gap-2">
               <p
-                className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight ${
-                  active && totalDailyCost > 0 ? "text-white" : "text-white/40"
-                }`}
+                className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight origin-center transition-transform duration-300 ease-out ${
+                  totalPulse ? "scale-110" : "scale-100"
+                } ${active && totalDailyCost > 0 ? "text-white" : "text-white/40"}`}
               >
-                {active && totalDailyCost > 0 ? fmt(totalDailyCost) : "0.00"}
+                {active && totalDailyCost > 0
+                  ? fmt(animatedTotalDaily)
+                  : "0.00"}
               </p>
               <div className="flex flex-col items-start text-left leading-tight">
                 <span className="font-heading text-xs sm:text-sm font-bold tabular-nums text-[#e86c1c]">
