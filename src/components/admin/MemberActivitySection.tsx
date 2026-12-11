@@ -30,7 +30,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MemberRemoveControls } from "@/components/admin/MemberRemoveControls";
-import { cn } from "@/lib/utils";
 
 function EmptyState({ text }: { text: string }) {
   return (
@@ -327,38 +326,8 @@ export function MemberActivitySection({
                 <FileText className="h-4 w-4" />
                 <span className="hidden sm:inline">Export names</span>
               </Button>
-              {/* Filter between all members and only deactivated ones, so a
-                  super admin can restore or delete them. */}
-              {isSuperAdmin && (
-                <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
-                  <button
-                    type="button"
-                    onClick={() => setMemberFilter("all")}
-                    className={cn(
-                      "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                      memberFilter === "all"
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    All members
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMemberFilter("deactivated")}
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                      memberFilter === "deactivated"
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                    title="Show only deactivated members"
-                  >
-                    <UserX className="h-3.5 w-3.5" />
-                    Deactivated ({deactivatedIds.size})
-                  </button>
-                </div>
-              )}
+              {/* Deactivated members live in the sort dropdown below, so a
+                  super admin can restore or delete them from there. */}
               {/* Search by name/email */}
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -381,10 +350,23 @@ export function MemberActivitySection({
               {/* Sort dropdown */}
               <div className="relative">
                 <select
-                  value={sortKey ?? ""}
-                  onChange={(e) =>
-                    setSortKey((e.target.value || null) as SortKey | null)
+                  value={
+                    memberFilter === "deactivated"
+                      ? "deactivated"
+                      : (sortKey ?? "")
                   }
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    // "Deactivated" is a filter, not a sort — it shows only
+                    // banned members so a super admin can restore or delete them.
+                    if (value === "deactivated") {
+                      setMemberFilter("deactivated");
+                      setSortKey(null);
+                      return;
+                    }
+                    setMemberFilter("all");
+                    setSortKey((value || null) as SortKey | null);
+                  }}
                   className="h-9 appearance-none rounded-md border border-input bg-background pl-8 pr-8 text-sm"
                 >
                   <option value="">Sort: Default</option>
@@ -393,6 +375,11 @@ export function MemberActivitySection({
                       {o.label}
                     </option>
                   ))}
+                  {isSuperAdmin && (
+                    <option value="deactivated">
+                      Deactivated members ({deactivatedIds.size})
+                    </option>
+                  )}
                 </select>
                 <ArrowDownUp className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               </div>
