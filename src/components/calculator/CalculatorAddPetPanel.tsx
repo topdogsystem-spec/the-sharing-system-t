@@ -61,8 +61,10 @@ export function CalculatorAddPetPanel({
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <div className="sm:col-span-2">
+      {/* Mobile: Name + Breed on row 1, Age + Sex on row 2.
+          Desktop: all four fields inline on one row. */}
+      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="min-w-0">
           <label className={labelClass} htmlFor="add-pet-name">
             Pet&rsquo;s Name
           </label>
@@ -76,7 +78,7 @@ export function CalculatorAddPetPanel({
           />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label className={labelClass} htmlFor="add-pet-breed">
             Breed
           </label>
@@ -85,7 +87,7 @@ export function CalculatorAddPetPanel({
             type="text"
             value={breed}
             onChange={(e) => onBreedChange(e.target.value)}
-            placeholder="e.g. Labrador Retriever"
+            placeholder="e.g. Labrador"
             list="add-pet-breed-list"
             className={fieldClass}
           />
@@ -96,7 +98,7 @@ export function CalculatorAddPetPanel({
           </datalist>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label className={labelClass} htmlFor="add-pet-age">
             Age (years)
           </label>
@@ -111,14 +113,14 @@ export function CalculatorAddPetPanel({
           />
         </div>
 
-        <div className="sm:col-span-2">
+        <div className="min-w-0">
           <span className={labelClass}>Sex</span>
           <RadioGroup
             value={sex}
             onValueChange={(v) => onSexChange(v as "Male" | "Female")}
-            className="flex h-10 items-center gap-5"
+            className="flex h-10 items-center gap-3"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <RadioGroupItem
                 value="Male"
                 id="add-pet-sex-m"
@@ -131,7 +133,7 @@ export function CalculatorAddPetPanel({
                 Male
               </label>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <RadioGroupItem
                 value="Female"
                 id="add-pet-sex-f"
@@ -153,7 +155,8 @@ export function CalculatorAddPetPanel({
         {activityLabel || "—"} · {sizeLabel || "—"} size
       </p>
 
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      {/* Buttons stay inline on every breakpoint. */}
+      <div className="mt-3 flex flex-row gap-2">
         <button
           type="button"
           onClick={onSave}
