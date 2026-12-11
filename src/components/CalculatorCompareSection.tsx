@@ -53,6 +53,14 @@ const fmt = (n: number, d = 2) =>
     maximumFractionDigits: d,
   });
 
+// Signed price difference between the member's current brand and our cost.
+// A minus sign means our cost is less than their brand; a plus sign means it
+// is more.
+const fmtDiff = (diff: number | null) => {
+  if (diff === null || Math.abs(diff) < 0.005) return "$0.00";
+  return diff > 0 ? `-$${fmt(diff)}` : `+$${fmt(Math.abs(diff))}`;
+};
+
 export function CalculatorCompareSection({
   state,
   handlers,
@@ -313,8 +321,9 @@ export function CalculatorCompareSection({
         </div>
       )}
 
-      {/* 4 Comparison Values (Your Brand, Daily Food, Food + Supplement,
-          Difference) — inline */}
+      {/* Comparison Values (Your Brand, Daily Food, Food + Supplement) with the
+          price difference shown beside each of our two daily figures — the same
+          stacked treatment the monthly cost gets in the calculator above. */}
       {showValues && (
         <>
           <div className="flex flex-row flex-wrap items-start justify-center gap-8 pt-2">
@@ -330,51 +339,65 @@ export function CalculatorCompareSection({
               </p>
             </div>
 
-            {/* Daily Food Cost */}
-            <div className="flex flex-col items-center justify-center text-center">
-              <p
-                className="font-heading text-2xl font-bold tabular-nums"
-                style={{ color: accentColor }}
-              >
-                ${fmt(ourFoodDailyCost)}
-              </p>
+            {/* Daily Food Cost + price difference */}
+            <div className="flex flex-col items-center text-center">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <p
+                  className="font-heading text-2xl font-bold tabular-nums"
+                  style={{ color: accentColor }}
+                >
+                  ${fmt(ourFoodDailyCost)}
+                </p>
+                <div className="flex flex-col items-start text-left leading-tight">
+                  <span
+                    className="font-heading text-xs sm:text-sm font-bold tabular-nums"
+                    style={{ color: accentColor }}
+                  >
+                    {fmtDiff(
+                      competitor.dailyCost !== null
+                        ? competitor.dailyCost - ourFoodDailyCost
+                        : null,
+                    )}
+                  </span>
+                  <span
+                    className="text-[10px] sm:text-xs font-semibold"
+                    style={{ color: accentColor }}
+                  >
+                    vs. your brand
+                  </span>
+                </div>
+              </div>
               <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
                 Daily Food Cost
               </p>
             </div>
 
-            {/* Daily Food + Supplement */}
-            <div className="flex flex-col items-center justify-center text-center">
-              <p
-                className="font-heading text-2xl font-bold tabular-nums"
-                style={{ color: accentColor }}
-              >
-                ${fmt(ourDailyCost)}
-              </p>
+            {/* Daily Food + Supplement + price difference */}
+            <div className="flex flex-col items-center text-center">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <p
+                  className="font-heading text-2xl font-bold tabular-nums"
+                  style={{ color: accentColor }}
+                >
+                  ${fmt(ourDailyCost)}
+                </p>
+                <div className="flex flex-col items-start text-left leading-tight">
+                  <span
+                    className="font-heading text-xs sm:text-sm font-bold tabular-nums"
+                    style={{ color: accentColor }}
+                  >
+                    {fmtDiff(competitor.savingsDaily)}
+                  </span>
+                  <span
+                    className="text-[10px] sm:text-xs font-semibold"
+                    style={{ color: accentColor }}
+                  >
+                    vs. your brand
+                  </span>
+                </div>
+              </div>
               <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
                 Daily Food + Supplement
-              </p>
-            </div>
-
-            {/* Daily Price Difference */}
-            <div className="flex flex-col items-center justify-center text-center">
-              <p
-                className="font-heading text-2xl font-bold tabular-nums"
-                style={{
-                  color:
-                    competitor.savingsDaily !== null
-                      ? "#e86c1c"
-                      : "rgb(255 255 255 / 0.3)",
-                }}
-              >
-                {competitor.savingsDaily !== null
-                  ? competitor.savingsDaily > 0
-                    ? `-$${fmt(competitor.savingsDaily)}`
-                    : `$${fmt(Math.abs(competitor.savingsDaily))}`
-                  : "$0.00"}
-              </p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-                Daily Price Difference
               </p>
             </div>
           </div>
