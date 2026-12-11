@@ -19,6 +19,7 @@ import {
   adminDeleteMember,
   adminSetMemberDeactivated,
 } from "@/lib/member-admin.functions";
+import { cn } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,6 +38,7 @@ export function MemberRemoveControls({
   hasActiveSubscription = false,
   onDeactivatedChange,
   onDeleted,
+  showLabels = false,
 }: {
   userId: string;
   name: string;
@@ -44,6 +46,9 @@ export function MemberRemoveControls({
   hasActiveSubscription?: boolean;
   onDeactivatedChange: (userId: string, deactivate: boolean) => void;
   onDeleted?: () => void | Promise<void>;
+  // Render "Restore" / "Delete" text next to the icons — used in the
+  // deactivated-members filter so both actions are unmistakable.
+  showLabels?: boolean;
 }) {
   const setDeactivatedFn = useServerFn(adminSetMemberDeactivated);
   const deleteMemberFn = useServerFn(adminDeleteMember);
@@ -129,14 +134,17 @@ export function MemberRemoveControls({
       <button
         onClick={handleToggle}
         disabled={busy}
-        className="inline-flex items-center justify-center rounded-full border border-border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+        className={cn(
+          "inline-flex items-center justify-center gap-1.5 rounded-full border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50",
+          showLabels ? "px-2.5 py-1 text-xs font-medium" : "p-1.5",
+        )}
         title={
           isDeactivated
-            ? "Reactivate this member"
+            ? "Restore this member's access"
             : "Deactivate this member (blocks sign-in, keeps their data)"
         }
         aria-label={
-          isDeactivated ? "Reactivate this member" : "Deactivate this member"
+          isDeactivated ? "Restore this member's access" : "Deactivate member"
         }
       >
         {busy ? (
@@ -146,15 +154,20 @@ export function MemberRemoveControls({
         ) : (
           <UserX className="h-4 w-4" />
         )}
+        {showLabels && (isDeactivated ? "Restore" : "Deactivate")}
       </button>
       <button
         onClick={() => setConfirmOpen(true)}
         disabled={busy}
-        className="inline-flex items-center justify-center rounded-full border border-destructive/30 p-1.5 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+        className={cn(
+          "inline-flex items-center justify-center gap-1.5 rounded-full border border-destructive/30 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50",
+          showLabels ? "px-2.5 py-1 text-xs font-medium" : "p-1.5",
+        )}
         title="Delete this member permanently"
         aria-label="Delete this member permanently"
       >
         <Trash2 className="h-4 w-4" />
+        {showLabels && "Delete"}
       </button>
 
       {/* Deactivate confirmation — always shown, and it also warns when the

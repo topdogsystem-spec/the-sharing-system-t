@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MemberRemoveControls } from "@/components/admin/MemberRemoveControls";
+import { cn } from "@/lib/utils";
 
 function EmptyState({ text }: { text: string }) {
   return (
@@ -71,10 +72,13 @@ export function MemberActivitySection({
   const [showAll, setShowAll] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [search, setSearch] = useState("");
-  // Members whose login is banned (deactivated). Hidden from the list unless
-  // the super admin flips on "show deactivated".
+  // Members whose login is banned (deactivated). Hidden from the main list;
+  // the "Deactivated" filter shows only them so a super admin can restore or
+  // permanently delete them.
   const [deactivatedIds, setDeactivatedIds] = useState<Set<string>>(new Set());
-  const [showDeactivated, setShowDeactivated] = useState(false);
+  const [memberFilter, setMemberFilter] = useState<"all" | "deactivated">(
+    "all",
+  );
   const TOP_N = 10;
 
   // Load which members are deactivated so they can be hidden from the list.
@@ -210,19 +214,20 @@ export function MemberActivitySection({
     });
   };
 
-  // Filter by name/email search, then sort. Deactivated members stay hidden
-  // unless the super admin turns on "show deactivated".
+  // Filter by name/email search, then sort. The "Deactivated" filter shows
+  // only banned members; the default view hides them.
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const visible = showDeactivated
-      ? data.memberActivity
-      : data.memberActivity.filter((m) => !deactivatedIds.has(m.user_id));
+    const visible =
+      memberFilter === "deactivated"
+        ? data.memberActivity.filter((m) => deactivatedIds.has(m.user_id))
+        : data.memberActivity.filter((m) => !deactivatedIds.has(m.user_id));
     if (!q) return visible;
     return visible.filter((m) => {
       const name = `${m.first_name ?? ""} ${m.last_name ?? ""}`.toLowerCase();
       return name.includes(q) || m.email.toLowerCase().includes(q);
     });
-  }, [data.memberActivity, search, showDeactivated, deactivatedIds]);
+  }, [data.memberActivity, search, memberFilter, deactivatedIds]);
 
   const sorted = useMemo(() => {
     if (!sortKey) return filtered;
@@ -322,23 +327,37 @@ export function MemberActivitySection({
                 <FileText className="h-4 w-4" />
                 <span className="hidden sm:inline">Export names</span>
               </Button>
-              {/* Reveal members whose accounts have been deactivated so a
-                  super admin can reactivate them. */}
-              {isSuperAdmin && deactivatedIds.size > 0 && (
-                <Button
-                  variant={showDeactivated ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setShowDeactivated((v) => !v)}
-                  className="h-9 gap-1.5 text-sm"
-                  title="Show members whose accounts are deactivated"
-                >
-                  <UserX className="h-4 w-4" />
-                  <span className="hidden sm:inline">
-                    {showDeactivated
-                      ? "Hide deactivated"
-                      : `Deactivated (${deactivatedIds.size})`}
-                  </span>
-                </Button>
+              {/* Filter between all members and only deactivated ones, so a
+                  super admin can restore or delete them. */}
+              {isSuperAdmin && (
+                <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
+                  <button
+                    type="button"
+                    onClick={() => setMemberFilter("all")}
+                    className={cn(
+                      "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                      memberFilter === "all"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    All members
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMemberFilter("deactivated")}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                      memberFilter === "deactivated"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                    title="Show only deactivated members"
+                  >
+                    <UserX className="h-3.5 w-3.5" />
+                    Deactivated ({deactivatedIds.size})
+                  </button>
+                </div>
               )}
               {/* Search by name/email */}
               <div className="relative">
@@ -384,9 +403,27 @@ export function MemberActivitySection({
           {data.memberActivity.length === 0 ? (
             <EmptyState text="No members yet." />
           ) : sorted.length === 0 ? (
-            <EmptyState text="No members match your search." />
+            <EmptyState
+              text={
+                memberFilter === "deactivated"
+                  ? "No deactivated members."
+                  : "No members match your search."
+              }
+            />
           ) : (
             <>
+              {memberFilter === "deactivated" && (
+                <div className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
+                  <UserX className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    Deactivated members cannot sign in. Use{" "}
+                    <span className="font-medium text-foreground">Restore</span>{" "}
+                    to let them back in, or{" "}
+                    <span className="font-medium text-foreground">Delete</span>{" "}
+                    to remove the account permanently.
+                  </span>
+                </div>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -608,6 +645,7 @@ export function MemberActivitySection({
                               }
                               onDeactivatedChange={handleDeactivatedChange}
                               onDeleted={onRefresh}
+                              showLabels={memberFilter === "deactivated"}
                             />
                           </td>
                         )}

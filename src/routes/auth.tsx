@@ -14,6 +14,7 @@ import {
   User,
   Phone,
   Link2,
+  ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -73,6 +74,9 @@ function AuthPage() {
   // Spam protection: honeypot + timing
   const [honeypot, setHoneypot] = useState("");
   const [renderedAt] = useState(() => Date.now());
+  // Shown when the account exists but has been deactivated by an admin. The
+  // raw backend error ("User is banned") is never surfaced to the member.
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   // If a session already exists, skip the auth page.
   useEffect(() => {
@@ -84,6 +88,7 @@ function AuthPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (loading) return;
+    setAuthNotice(null);
     // Spam protection checks
     if (honeypot.trim() !== "") {
       // Usually a bot, but a browser or password manager can autofill this
@@ -181,7 +186,18 @@ function AuthPage() {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Something went wrong.";
-      toast.error(message);
+      // A deactivated (banned) account gets a plain-language explanation
+      // instead of the backend's "User is banned" text.
+      const code = (err as { code?: string } | null)?.code;
+      const isDeactivated = code === "user_banned" || /banned/i.test(message);
+      if (isDeactivated) {
+        const notice =
+          "This account has been deactivated. Please contact support to restore access.";
+        setAuthNotice(notice);
+        toast.error(notice);
+      } else {
+        toast.error(message);
+      }
     } finally {
       setLoading(false);
     }
@@ -268,6 +284,15 @@ function AuthPage() {
           </CardHeader>
 
           <CardContent>
+            {authNotice && (
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{authNotice}</span>
+              </div>
+            )}
             {mode === "forgot" && resetSent ? (
               <div className="space-y-4">
                 <div className="rounded-lg border border-border bg-secondary/60 p-4 text-sm text-secondary-foreground">
