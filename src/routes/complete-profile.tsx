@@ -103,10 +103,6 @@ function CompleteProfilePage() {
       toast.error("Please enter your first and last name.");
       return;
     }
-    if (!affiliateId.trim()) {
-      toast.error("Please enter your Life's Abundance rep ID.");
-      return;
-    }
     setLoading(true);
     try {
       const {
@@ -266,7 +262,7 @@ function CompleteProfilePage() {
                 <div className="space-y-2">
                   <Label htmlFor="affiliate-id">
                     Life's Abundance rep ID{" "}
-                    <span className="text-destructive">*</span>
+                    <span className="text-muted-foreground">(optional)</span>
                   </Label>
                   <div className="relative">
                     <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -275,7 +271,6 @@ function CompleteProfilePage() {
                       type="text"
                       inputMode="numeric"
                       autoComplete="off"
-                      required
                       value={affiliateId}
                       onChange={(e) =>
                         setAffiliateId(e.target.value.replace(/\s/g, ""))
@@ -285,7 +280,8 @@ function CompleteProfilePage() {
                     />
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Your realname ID from Life's Abundance.
+                    Your realname ID from Life's Abundance. You can add this
+                    later in your profile.
                   </p>
                 </div>
 

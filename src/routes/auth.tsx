@@ -86,7 +86,12 @@ function AuthPage() {
     if (loading) return;
     // Spam protection checks
     if (honeypot.trim() !== "") {
-      // Bot filled the honeypot — silently reject without error
+      // Usually a bot, but a browser or password manager can autofill this
+      // hidden field too. Never fail silently — a real member would be left
+      // clicking "Create account" on a form that does nothing at all.
+      toast.error(
+        "We couldn't submit the form. Please refresh the page and try again.",
+      );
       return;
     }
     if (Date.now() - renderedAt < 1500) {
@@ -110,20 +115,22 @@ function AuthPage() {
         if (!phone.trim()) {
           throw new Error("Please enter your phone number.");
         }
-        if (!smsConsent) {
-          throw new Error(
-            "Please consent to receiving text messages to continue.",
-          );
-        }
-        if (!affiliateId.trim()) {
-          throw new Error("Please enter your Life's Abundance rep ID.");
-        }
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) throw error;
+
+        // If email confirmation is required, signUp returns a user but no
+        // session. Say so plainly instead of bouncing them back to sign-in.
+        if (!data.session) {
+          toast.success(
+            "Account created — check your email to confirm it, then sign in.",
+          );
+          setMode("signin");
+          return;
+        }
 
         // Fire-and-forget CRM tracking of the registration — fire it
         // immediately after the account is created so it always reaches the
@@ -148,7 +155,7 @@ function AuthPage() {
               last_name: lastName.trim(),
               phone: phone.trim() || null,
               sms_consent: smsConsent,
-              affiliate_id: affiliateId.trim(),
+              affiliate_id: affiliateId.trim() || null,
             });
           if (profileError) {
             // Profile creation failed — surface it so the user knows, but the
@@ -353,7 +360,6 @@ function AuthPage() {
                     >
                       <Checkbox
                         id="sms-consent"
-                        required
                         checked={smsConsent}
                         onCheckedChange={(v) => setSmsConsent(v === true)}
                         className="mt-0.5"
@@ -361,14 +367,18 @@ function AuthPage() {
                       <span>
                         I consent to receive text messages about future
                         enhancements and updates.{" "}
-                        <span className="text-destructive">*</span>
+                        <span className="text-muted-foreground">
+                          (optional)
+                        </span>
                       </span>
                     </label>
 
                     <div className="space-y-2">
                       <Label htmlFor="affiliate-id">
                         Life's Abundance rep ID{" "}
-                        <span className="text-destructive">*</span>
+                        <span className="text-muted-foreground">
+                          (optional)
+                        </span>
                       </Label>
                       <div className="relative">
                         <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -377,7 +387,6 @@ function AuthPage() {
                           type="text"
                           inputMode="numeric"
                           autoComplete="off"
-                          required
                           value={affiliateId}
                           onChange={(e) =>
                             setAffiliateId(e.target.value.replace(/\s/g, ""))
@@ -389,7 +398,8 @@ function AuthPage() {
                       <p className="text-xs text-muted-foreground">
                         Your realname ID from Life's Abundance. It's added to
                         the Buy Now links on your shared video pages so you're
-                        credited for purchases.
+                        credited for purchases. You can add it later in your
+                        profile.
                       </p>
                     </div>
                   </>
