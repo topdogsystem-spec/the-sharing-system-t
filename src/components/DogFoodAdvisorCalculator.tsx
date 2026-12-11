@@ -21,6 +21,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { usePetProfiles } from "@/hooks/usePetProfiles";
 import { useFeedingList } from "@/hooks/useFeedingList";
 import { useCalculatorCompare } from "@/hooks/useCalculatorCompare";
+import { useCompareSession } from "@/hooks/useCompareSession";
 import {
   calculateDailyCost,
   calculateCompetitorCost,
@@ -108,11 +109,20 @@ export function DogFoodAdvisorCalculator({
   const [petSex, setPetSex] = useState<"Male" | "Female">("Male");
   const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [compareBrand, setCompareBrand] = useState("");
-  const [compareOwner, setCompareOwner] = useState("");
-  const [compareCalories, setCompareCalories] = useState("");
-  const [comparePrice, setComparePrice] = useState("");
-  const [compareBagWeight, setCompareBagWeight] = useState("");
+  // Current-brand details are kept for the browser session so switching
+  // systems, saving pets, or reloading doesn't force the member to retype them.
+  const {
+    compareBrand,
+    compareOwner,
+    compareCalories,
+    comparePrice,
+    compareBagWeight,
+    setCompareBrand,
+    setCompareOwner,
+    setCompareCalories,
+    setComparePrice,
+    setCompareBagWeight,
+  } = useCompareSession();
 
   // Listen for "refill-calculator" events emitted by the pet dialog's Edit
   // buttons so a saved dog's weight/activity/size can be pulled back into the
@@ -156,11 +166,8 @@ export function DogFoodAdvisorCalculator({
       setShowInlineCompare(embeddedMode);
       setShowFood(true);
       setShowSupplement(true);
-      setCompareBrand("");
-      setCompareOwner("");
-      setCompareCalories("");
-      setComparePrice("");
-      setCompareBagWeight("");
+      // Current-brand details are intentionally left alone here: they persist
+      // for the session, so saving a pet doesn't wipe them.
     };
     window.addEventListener("clear-calculator", handler);
     return () => window.removeEventListener("clear-calculator", handler);
