@@ -5,7 +5,7 @@
 // The PetProfileDialog supports per-dog food systems so each saved dog can be
 // on a different system.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSheetData } from "@/hooks/useSheetData";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
 import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
@@ -13,7 +13,10 @@ import { PetProfileDialog } from "@/components/PetProfileDialog";
 import { SystemCarousel } from "@/components/SystemCarousel";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Loader2 } from "lucide-react";
-import { NUTRITIONAL_SYSTEMS } from "@/lib/nutritional-systems";
+import {
+  NUTRITIONAL_SYSTEMS,
+  getSystemByGroup,
+} from "@/lib/nutritional-systems";
 
 export function CalculatorPage() {
   const sheet = useSheetData();
@@ -39,6 +42,22 @@ export function CalculatorPage() {
   const availableSizes = sheet.getSizes(active.group);
   const supplementContainers = sheet.getSupplementContainers(active.group);
   const productPrice = sheet.getProductPrice(active.group);
+
+  // Lets the comparison price each saved pet on its OWN nutritional system,
+  // so editing a pet's food in the slide-out updates the comparison too.
+  const { getSizes, getSupplementContainers, getProductPrice } = sheet;
+  const resolveSystem = useCallback(
+    (group: string) => {
+      const price = getProductPrice(group);
+      return {
+        sizes: getSizes(group),
+        supplements: getSupplementContainers(group),
+        systemPrice: price ? price.wholesalePrice : 0,
+        productId: getSystemByGroup(group)?.productId,
+      };
+    },
+    [getSizes, getSupplementContainers, getProductPrice],
+  );
 
   const loading = sheet.loading || competitors.loading;
 
@@ -76,6 +95,7 @@ export function CalculatorPage() {
               selectedSize="Small"
               competitorBrands={competitors.data}
               buyNowUrl="#"
+              resolveSystem={resolveSystem}
             />
           </>
         )}

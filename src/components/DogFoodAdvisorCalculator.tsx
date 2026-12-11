@@ -20,7 +20,10 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { usePetProfiles } from "@/hooks/usePetProfiles";
 import { useFeedingList } from "@/hooks/useFeedingList";
-import { useCalculatorCompare } from "@/hooks/useCalculatorCompare";
+import {
+  useCalculatorCompare,
+  type ResolveDogSystem,
+} from "@/hooks/useCalculatorCompare";
 import { useCompareSession } from "@/hooks/useCompareSession";
 import {
   calculateDailyCost,
@@ -63,6 +66,8 @@ export type DogFoodAdvisorCalculatorProps = {
   className?: string;
   embeddedMode?: boolean;
   isPuppyTheme?: boolean;
+  /** Resolves a saved pet's own nutritional system data for the comparison. */
+  resolveSystem?: ResolveDogSystem;
 };
 
 const fmt = (n: number, d = 2) =>
@@ -91,6 +96,7 @@ export function DogFoodAdvisorCalculator({
   className,
   embeddedMode = false,
   isPuppyTheme = false,
+  resolveSystem,
 }: DogFoodAdvisorCalculatorProps) {
   const [petName, setPetName] = useState("");
   const [weight, setWeight] = useState(initialWeight);
@@ -349,6 +355,7 @@ export function DogFoodAdvisorCalculator({
     manualDailyCost: displayDailyCost,
     manualCompetitor: competitor,
     hasManualEntry: Boolean(hasWeight && activityLevel),
+    resolveSystem,
   });
 
   const dailyCups =

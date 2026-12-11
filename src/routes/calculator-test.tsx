@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ShieldAlert, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -9,7 +9,10 @@ import { SystemCarousel } from "@/components/SystemCarousel";
 import { useSheetData } from "@/hooks/useSheetData";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { NUTRITIONAL_SYSTEMS } from "@/lib/nutritional-systems";
+import {
+  NUTRITIONAL_SYSTEMS,
+  getSystemByGroup,
+} from "@/lib/nutritional-systems";
 import { CalculatorFeedbackButton } from "@/components/CalculatorFeedbackButton";
 
 export const Route = createFileRoute("/calculator-test")({
@@ -53,6 +56,22 @@ function CalculatorTestPage() {
   const availableSizes = sheet.getSizes(active.group);
   const supplementContainers = sheet.getSupplementContainers(active.group);
   const productPrice = sheet.getProductPrice(active.group);
+
+  // Lets the comparison price each saved pet on its OWN nutritional system,
+  // so editing a pet's food in the slide-out updates the comparison too.
+  const { getSizes, getSupplementContainers, getProductPrice } = sheet;
+  const resolveSystem = useCallback(
+    (group: string) => {
+      const price = getProductPrice(group);
+      return {
+        sizes: getSizes(group),
+        supplements: getSupplementContainers(group),
+        systemPrice: price ? price.wholesalePrice : 0,
+        productId: getSystemByGroup(group)?.productId,
+      };
+    },
+    [getSizes, getSupplementContainers, getProductPrice],
+  );
 
   const loading = sheet.loading || competitors.loading || !loaded;
 
@@ -116,6 +135,7 @@ function CalculatorTestPage() {
               selectedSize="Small"
               competitorBrands={competitors.data}
               buyNowUrl="#"
+              resolveSystem={resolveSystem}
             />
           </>
         )}

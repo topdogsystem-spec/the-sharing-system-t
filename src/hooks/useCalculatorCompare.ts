@@ -6,6 +6,11 @@
 // its own food (or food + supplement) cost on the system currently shown in
 // the calculator. When the member has no saved pets, the comparison falls back
 // to the single manual entry (activity level + weight) from the calculator.
+//
+// Each saved pet can be on a DIFFERENT nutritional system than the one the
+// carousel is showing, so the caller passes `resolveSystem` to look up a pet's
+// own sizes / supplement containers / system price. Without it we fall back to
+// the current system's data (the old behaviour).
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -18,7 +23,18 @@ import {
   type SizeOption,
   type SupplementContainer,
 } from "@/lib/calculator-math";
+import { normalizeSystemGroup } from "@/lib/nutritional-systems";
 import type { FeedingDogWithCost } from "@/hooks/useFeedingList";
+
+/** Per-system data needed to price one saved pet on its own food. */
+export type DogSystemData = {
+  sizes: SizeOption[];
+  supplements: SupplementContainer[];
+  systemPrice: number;
+  productId?: number;
+};
+
+export type ResolveDogSystem = (group: string) => DogSystemData | null;
 
 export type UseCalculatorCompareArgs = {
   savedPets: FeedingDogWithCost[];
@@ -41,6 +57,8 @@ export type UseCalculatorCompareArgs = {
   manualCompetitor: CompetitorResult;
   /** True when the manual entry has both a weight and an activity level. */
   hasManualEntry: boolean;
+  /** Resolves a saved pet's own nutritional system data. */
+  resolveSystem?: ResolveDogSystem;
 };
 
 export type CalculatorCompareState = {
@@ -72,6 +90,7 @@ export function useCalculatorCompare({
   manualDailyCost,
   manualCompetitor,
   hasManualEntry,
+  resolveSystem,
 }: UseCalculatorCompareArgs): CalculatorCompareState {
   const [selectedPetIds, setSelectedPetIds] = useState<string[]>([]);
   // Mirrors the saved list so a newly saved pet starts selected while a pet
@@ -115,26 +134,39 @@ export function useCalculatorCompare({
     let anyComp = false;
 
     for (const dog of selectedPets) {
+      // Price this pet on ITS OWN nutritional system, not necessarily the one
+      // the carousel is currently showing.
+      const dogGroup = normalizeSystemGroup(dog.systemGroup);
+      const dogSys = resolveSystem ? resolveSystem(dogGroup) : null;
+      const dogSizes =
+        dogSys && dogSys.sizes.length > 0 ? dogSys.sizes : availableSizes;
+      const dogSupps =
+        dogSys && dogSys.supplements.length > 0
+          ? dogSys.supplements
+          : supplementContainers;
+      const dogSystemPrice = dogSys ? dogSys.systemPrice : premiumSystemPrice;
+      const dogProductId = dogSys?.productId ?? productId;
+
       const dogWeightNum = parseFloat(dog.weight);
       const rec = isNaN(dogWeightNum) ? null : recommendSize(dogWeightNum);
-      // Use the pet's own saved size when this system offers it, otherwise the
-      // size recommended for its weight, otherwise the current selection.
+      // Use the pet's own saved size when its system offers it, otherwise the
+      // size recommended for its weight, otherwise the first size available.
       const dogSize =
-        availableSizes.find((s) => s.label === dog.size)?.label ??
-        (rec && availableSizes.some((s) => s.label === rec)
+        dogSizes.find((s) => s.label === dog.size)?.label ??
+        (rec && dogSizes.some((s) => s.label === rec)
           ? rec
-          : selectedSize);
-      const sizeRow = availableSizes.find((s) => s.label === dogSize);
+          : (dogSizes[0]?.label ?? selectedSize));
+      const sizeRow = dogSizes.find((s) => s.label === dogSize);
       const dogResults = calculateDailyCost(
         dog.weight,
         dog.activityLevel,
         sizeRow?.kcalCup || premiumKcalCup,
         sizeRow?.bagWeightLbs || premiumBagWeightLbs,
         sizeRow?.bagPrice || premiumBagPrice,
-        premiumSystemPrice,
+        dogSystemPrice,
         dogSize,
-        supplementContainers,
-        productId,
+        dogSupps,
+        dogProductId,
       );
       if (!dogResults) continue;
       const dogTotal = dog.showSupplement
@@ -187,6 +219,7 @@ export function useCalculatorCompare({
     manualResults,
     manualDailyCost,
     manualCompetitor,
+    resolveSystem,
   ]);
 
   const petOptions = useMemo(
