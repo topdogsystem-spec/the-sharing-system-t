@@ -263,23 +263,12 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
                 <Printer className="h-4 w-4" /> Print / Export Feeding Plan
               </Button>
             )}
-            <div className="flex gap-2">
-              <Button
-                className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
-                onClick={() => {
-                  setOpen(false);
-                  window.dispatchEvent(new CustomEvent("clear-calculator"));
-                }}
-              >
-                Add Another Pet
-              </Button>
-              <Button
-                className="flex-1 bg-blue-600 text-white hover:bg-blue-700"
-                onClick={() => setOpen(false)}
-              >
-                Close
-              </Button>
-            </div>
+            <Button
+              className="w-full bg-blue-600 text-white hover:bg-blue-700"
+              onClick={() => setOpen(false)}
+            >
+              Close
+            </Button>
           </div>
         </SheetContent>
       </Sheet>

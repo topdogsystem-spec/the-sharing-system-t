@@ -510,26 +510,38 @@ export function DogFoodAdvisorCalculator({
           onToggleCompare={() => setShowInlineCompare((v) => !v)}
         />
 
-        {/* Inline add-pet expansion (Save & Add More Pet's) */}
-        {showAddPet && (
-          <CalculatorAddPetPanel
-            petName={petName}
-            onPetNameChange={setPetName}
-            breed={petBreed}
-            onBreedChange={setPetBreed}
-            age={petAge}
-            onAgeChange={setPetAge}
-            sex={petSex}
-            onSexChange={setPetSex}
-            weight={weight}
-            activityLabel={
-              activityLevel ? (ACTIVITY_LABELS[activityLevel] ?? "") : ""
-            }
-            sizeLabel={selectedSize}
-            onSave={savePetFromCalc}
-            onCancel={() => setShowAddPet(false)}
-          />
-        )}
+        {/* Inline add-pet expansion (Save & Add More Pet's).
+            Kept mounted and animated with a 0fr → 1fr grid-row transition so
+            the calculator smoothly grows open and collapses shut on save. */}
+        <div
+          className={`grid transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            showAddPet
+              ? "mt-5 grid-rows-[1fr] opacity-100"
+              : "mt-0 grid-rows-[0fr] opacity-0"
+          }`}
+          aria-hidden={!showAddPet}
+          inert={!showAddPet}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <CalculatorAddPetPanel
+              petName={petName}
+              onPetNameChange={setPetName}
+              breed={petBreed}
+              onBreedChange={setPetBreed}
+              age={petAge}
+              onAgeChange={setPetAge}
+              sex={petSex}
+              onSexChange={setPetSex}
+              weight={weight}
+              activityLabel={
+                activityLevel ? (ACTIVITY_LABELS[activityLevel] ?? "") : ""
+              }
+              sizeLabel={selectedSize}
+              onSave={savePetFromCalc}
+              onCancel={() => setShowAddPet(false)}
+            />
+          </div>
+        </div>
 
         {/* Expanded compare section (rendered inline or portaled to slot) */}
         <CalculatorCompareBar

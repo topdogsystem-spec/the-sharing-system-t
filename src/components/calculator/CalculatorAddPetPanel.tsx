@@ -46,7 +46,7 @@ export function CalculatorAddPetPanel({
   onCancel,
 }: CalculatorAddPetPanelProps) {
   return (
-    <div className="animate-in fade-in slide-in-from-top-2 mt-5 rounded-2xl border border-white/15 bg-black/20 p-4 duration-200 sm:p-5">
+    <div className="rounded-2xl border border-white/15 bg-black/20 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="text-[11px] font-bold uppercase tracking-wider text-[#e86c1c] sm:text-xs">
           Save and add as many pets as you have using the calculator
