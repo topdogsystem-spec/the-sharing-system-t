@@ -82,7 +82,11 @@ export function CalculatorHeaderRow({
                 value={activityLevel}
                 onValueChange={(v) => onActivityChange(v)}
               >
-                <SelectTrigger className="h-10 w-full rounded-xl border border-white/15 bg-black/25 text-xs sm:text-sm font-semibold text-white truncate focus:ring-0">
+                <SelectTrigger
+                  className={`h-10 w-full rounded-xl border border-white/15 bg-black/25 text-xs sm:text-sm font-semibold truncate focus:ring-0 ${
+                    activityLevel ? "text-white" : "text-white/50"
+                  }`}
+                >
                   <SelectValue placeholder="Activity Level">
                     {activityLevel
                       ? ACTIVITY_LABELS[activityLevel]
