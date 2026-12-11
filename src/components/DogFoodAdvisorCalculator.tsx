@@ -375,22 +375,20 @@ export function DogFoodAdvisorCalculator({
     return availableSizes.some((s) => s.label === finalRec) ? finalRec : null;
   }
 
-  // Manual size change. When the member overrides the recommended size, a
-  // notification tells them which size the calculator suggests (with a
-  // one-tap way to switch back to it).
+  // Manual size change. When the member overrides the recommended size, the
+  // same orange recommendation popup that appears on weight entry is shown
+  // above the suggested size (no separate toast).
   function handleSizeChange(next: string) {
     setSelectedSize(next);
-    setTooltipDismissed(true);
+    if (pulseTimer.current) clearTimeout(pulseTimer.current);
     const rec = recommendedSizeForWeight();
-    if (!rec || rec === next) return;
-    toast.info(`Recommended size: ${rec}`, {
-      id: "size-recommendation",
-      description: `Based on your pet's weight, the ${rec} system is the best fit. You selected ${next}.`,
-      action: {
-        label: `Use ${rec}`,
-        onClick: () => setSelectedSize(rec),
-      },
-    });
+    if (!rec || rec === next) {
+      setPulseSize(null);
+      return;
+    }
+    setPulseSize(rec);
+    setTooltipDismissed(false);
+    pulseTimer.current = setTimeout(() => setPulseSize(null), 8000);
   }
 
   // Save the pet currently in the calculator straight into the feeding list,
