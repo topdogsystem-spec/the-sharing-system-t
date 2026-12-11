@@ -12,8 +12,7 @@
 
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { toast } from "sonner";
-import { Plus, Dog, PackageCheck, Printer } from "lucide-react";
+import { Dog, PackageCheck, Printer } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -21,15 +20,11 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useFeedingList, type FeedingDog } from "@/hooks/useFeedingList";
+import { useFeedingList } from "@/hooks/useFeedingList";
 import { calculateDailyCost, recommendSize } from "@/lib/calculator-math";
 import type { SheetData } from "@/hooks/useSheetData";
 import { PetFeedingDogCard } from "@/components/PetFeedingDogCard";
 import { FeedingPlanPrintSheet } from "@/components/FeedingPlanPrintSheet";
-import { DOG_BREEDS } from "@/lib/dog-breeds";
 import {
   getSystemByGroup,
   normalizeSystemGroup,
@@ -40,32 +35,6 @@ const fmt = (n: number, d = 2) =>
     minimumFractionDigits: d,
     maximumFractionDigits: d,
   });
-
-type CalcSnapshot = {
-  petName?: string;
-  name?: string;
-  weight?: string;
-  activityLevel?: string;
-  size?: string;
-  nutritionalSystem?: string;
-  systemGroup?: string;
-  productId?: number;
-  dailyCost?: number;
-  showSupplement?: boolean;
-  mode?: "add" | "view";
-};
-
-const EMPTY: Omit<FeedingDog, "id"> = {
-  petName: "",
-  breed: "",
-  age: "",
-  sex: "Male",
-  weight: "",
-  activityLevel: "",
-  size: "",
-  systemGroup: "all_life_stage",
-  showSupplement: true,
-};
 
 export type PetProfileDialogProps = {
   sheet: SheetData;
@@ -82,67 +51,19 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
     [sheet],
   );
 
-  const { dogs, addDog, updateDog, deleteDog, totalDaily, totalMonthly } =
+  const { dogs, updateDog, deleteDog, totalDaily, totalMonthly } =
     useFeedingList({ resolveSizes, resolveSupplements, resolveSystemPrice });
 
   const [open, setOpen] = useState(false);
-  const [snapshot, setSnapshot] = useState<CalcSnapshot | null>(null);
-  const [form, setForm] = useState<Omit<FeedingDog, "id">>(EMPTY);
   const [showPrint, setShowPrint] = useState(false);
 
-  const isViewOnly = snapshot?.mode === "view";
-  const hasValidInputs = Boolean(
-    !isViewOnly &&
-    snapshot &&
-    snapshot.weight &&
-    parseFloat(snapshot.weight) > 0 &&
-    snapshot.activityLevel &&
-    snapshot.activityLevel.trim() !== "",
-  );
-  const showAddForm = hasValidInputs;
-
+  // This slide-out is now a read-only list of entered pets — adding a pet
+  // happens inline in the calculator itself.
   useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail as CalcSnapshot | null;
-      setSnapshot(detail ?? null);
-      setForm({
-        ...EMPTY,
-        petName: detail?.petName ?? detail?.name ?? "",
-      });
-      setOpen(true);
-    };
+    const handler = () => setOpen(true);
     window.addEventListener("open-pet-profile", handler);
     return () => window.removeEventListener("open-pet-profile", handler);
   }, []);
-
-  function save() {
-    if (!form.petName.trim()) {
-      toast.error("Pet name is required.");
-      return;
-    }
-    if (!snapshot || !snapshot.weight || !snapshot.activityLevel) {
-      toast.error("Enter your dog's weight and activity level first.");
-      return;
-    }
-    addDog({
-      ...form,
-      weight: snapshot.weight,
-      activityLevel: snapshot.activityLevel,
-      size: snapshot.size ?? "Small",
-      systemGroup: snapshot.systemGroup ?? "all_life_stage",
-      productId: snapshot.productId,
-      showSupplement: snapshot.showSupplement ?? true,
-    });
-    toast.success(`${form.petName} added.`);
-    setForm(EMPTY);
-    // Return to the calculator to add the next dog.
-    setOpen(false);
-    // Clear the calculator so the previous dog's values don't linger.
-    window.dispatchEvent(new CustomEvent("clear-calculator"));
-  }
-
-  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
-    setForm((f) => ({ ...f, [k]: v }));
 
   // --- Combined-bag optimization offers (one per food group with 2+ dogs) ---
   const combinedOffers = useCombinedOffers(dogs, sheet);
@@ -166,100 +87,18 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
         >
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
-              <Dog className="h-5 w-5" />{" "}
-              {isViewOnly ? "Entered Pets" : "Add Another Pet"}
+              <Dog className="h-5 w-5" /> Entered Pets
             </SheetTitle>
           </SheetHeader>
 
           <div className="mt-4 space-y-4">
             <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">
-              {isViewOnly
-                ? "Here are the pets you've entered into the calculator with their individual and combined feeding costs."
-                : "Add each of your dogs into the calculator to generate a total feeding cost."}
+              Here are the pets you&rsquo;ve entered into the calculator with
+              their individual and combined feeding costs.
             </p>
 
-            {/* Add form — only shown when weight & activity are entered in the calculator */}
-            {showAddForm && (
-              <div className="space-y-3 rounded-lg border border-border/60 p-4">
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold">Add This Pet</p>
-                  <p className="text-xs text-muted-foreground">
-                    Add the pet you just entered into the calculator.
-                  </p>
-                </div>
-                {snapshot && (
-                  <p className="text-xs text-muted-foreground">
-                    Using calculator: {snapshot.weight} lbs · {snapshot.size}{" "}
-                    size
-                  </p>
-                )}
-                <div className="space-y-1">
-                  <Label>Pet's Name</Label>
-                  <Input
-                    value={form.petName}
-                    onChange={(e) => set("petName", e.target.value)}
-                    placeholder="e.g. Buddy"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label>Breed</Label>
-                    <Input
-                      value={form.breed}
-                      onChange={(e) => set("breed", e.target.value)}
-                      placeholder="e.g. Labrador Retriever"
-                      list="dog-breed-list"
-                    />
-                    <datalist id="dog-breed-list">
-                      {DOG_BREEDS.map((b) => (
-                        <option key={b} value={b} />
-                      ))}
-                    </datalist>
-                  </div>
-                  <div className="space-y-1">
-                    <Label>Age (years)</Label>
-                    <Input
-                      value={form.age}
-                      onChange={(e) => set("age", e.target.value)}
-                      placeholder="e.g. 3"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <Label>Sex</Label>
-                  <RadioGroup
-                    value={form.sex}
-                    onValueChange={(v) => set("sex", v as "Male" | "Female")}
-                    className="flex gap-4"
-                  >
-                    <div className="flex items-center gap-2">
-                      <RadioGroupItem value="Male" id="fd-sex-m" />
-                      <Label htmlFor="fd-sex-m" className="font-normal">
-                        Male
-                      </Label>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <RadioGroupItem value="Female" id="fd-sex-f" />
-                      <Label htmlFor="fd-sex-f" className="font-normal">
-                        Female
-                      </Label>
-                    </div>
-                  </RadioGroup>
-                </div>
-
-                <div className="pt-2">
-                  <Button
-                    onClick={save}
-                    className="w-full gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
-                  >
-                    <Plus className="h-4 w-4" /> Save & Add Another
-                  </Button>
-                </div>
-              </div>
-            )}
-
             {/* Saved dogs list with individual + total costs */}
-            {dogs.length === 0 && isViewOnly && (
+            {dogs.length === 0 && (
               <div className="rounded-lg border border-border/60 p-6 text-center text-sm text-muted-foreground">
                 No pets entered yet. Enter a dog into the calculator and click
                 &ldquo;Save &amp; Add More Pet&rsquo;s&rdquo;.

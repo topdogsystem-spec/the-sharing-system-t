@@ -8,6 +8,7 @@
 
 import { useMemo, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { X } from "lucide-react";
 import {
   Select,
@@ -31,6 +32,7 @@ import { CalculatorHeaderRow } from "@/components/calculator/CalculatorHeaderRow
 import { CalculatorCompareBar } from "@/components/calculator/CalculatorCompareBar";
 import { CalculatorCompareSection } from "@/components/CalculatorCompareSection";
 import { CalculatorResultsGrid } from "@/components/CalculatorResultsGrid";
+import { CalculatorAddPetPanel } from "@/components/calculator/CalculatorAddPetPanel";
 import { CalculatorPrintSheet } from "@/components/CalculatorPrintSheet";
 
 export type DogFoodAdvisorCalculatorProps = {
@@ -98,9 +100,11 @@ export function DogFoodAdvisorCalculator({
   const [pulseSize, setPulseSize] = useState<string | null>(null);
   const [printSheet, setPrintSheet] = useState(false);
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
-  // After a pet is saved the calculator is cleared; the save button stays
-  // disabled until fresh weight/activity values are entered.
-  const [awaitingNewInput, setAwaitingNewInput] = useState(false);
+  // Inline "add a pet" expansion opened by the Save & Add More Pet's button.
+  const [showAddPet, setShowAddPet] = useState(false);
+  const [petBreed, setPetBreed] = useState("");
+  const [petAge, setPetAge] = useState("");
+  const [petSex, setPetSex] = useState<"Male" | "Female">("Male");
   const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [compareBrand, setCompareBrand] = useState("");
@@ -145,6 +149,9 @@ export function DogFoodAdvisorCalculator({
       setPetName("");
       setWeight("");
       setActivityLevel("");
+      setPetBreed("");
+      setPetAge("");
+      setPetSex("Male");
       setShowInlineCompare(embeddedMode);
       setShowFood(true);
       setShowSupplement(true);
@@ -153,23 +160,13 @@ export function DogFoodAdvisorCalculator({
       setCompareCalories("");
       setComparePrice("");
       setCompareBagWeight("");
-      setAwaitingNewInput(true);
     };
     window.addEventListener("clear-calculator", handler);
     return () => window.removeEventListener("clear-calculator", handler);
   }, [embeddedMode]);
 
-  // When the user edits a saved dog (refill-calculator), re-enable the button
-  // since the calculator now holds that dog's values.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const handler = () => setAwaitingNewInput(false);
-    window.addEventListener("refill-calculator", handler);
-    return () => window.removeEventListener("refill-calculator", handler);
-  }, []);
-
   usePetProfiles();
-  const { dogs: feedingDogs } = useFeedingList();
+  const { dogs: feedingDogs, addDog } = useFeedingList();
 
   const weightNum = parseFloat(weight);
   const hasWeight = !isNaN(weightNum) && weightNum > 0;
@@ -366,22 +363,37 @@ export function DogFoodAdvisorCalculator({
     );
   }
 
-  function saveProfileFromCalc() {
-    openPetProfile({
-      petName: petName.trim(),
-      name: petName.trim(),
+  // Save the pet currently in the calculator straight into the feeding list,
+  // then collapse the panel and refresh the calculator for the next pet.
+  function savePetFromCalc() {
+    const name = petName.trim();
+    if (!name) {
+      toast.error("Pet name is required.");
+      return;
+    }
+    if (!hasWeight) {
+      toast.error("Enter your dog's weight.");
+      return;
+    }
+    if (!activityLevel) {
+      toast.error("Select an activity level.");
+      return;
+    }
+    addDog({
+      petName: name,
+      breed: petBreed.trim(),
+      age: petAge.trim(),
+      sex: petSex,
       weight,
       activityLevel,
       size: selectedSize,
-      nutritionalSystem: productName,
-      systemGroup,
+      systemGroup: systemGroup ?? "all_life_stage",
       productId,
-      dailyCost: displayDailyCost,
-      dailyCups,
-      autoshipDays,
       showSupplement,
-      mode: "add",
     });
+    toast.success(`${name} added.`);
+    setShowAddPet(false);
+    window.dispatchEvent(new CustomEvent("clear-calculator"));
   }
 
   function viewPetsList() {
@@ -454,20 +466,11 @@ export function DogFoodAdvisorCalculator({
         {/* Header row with instructions, inputs, and bag size options */}
         <CalculatorHeaderRow
           petName={petName}
-          onPetNameChange={(v) => {
-            setPetName(v);
-            setAwaitingNewInput(false);
-          }}
+          onPetNameChange={setPetName}
           weight={weight}
-          onWeightChange={(v) => {
-            setWeight(v);
-            setAwaitingNewInput(false);
-          }}
+          onWeightChange={setWeight}
           activityLevel={activityLevel}
-          onActivityChange={(v) => {
-            setActivityLevel(v);
-            setAwaitingNewInput(false);
-          }}
+          onActivityChange={setActivityLevel}
           selectedSize={selectedSize}
           onSizeChange={(v) => {
             setSelectedSize(v);
@@ -500,17 +503,33 @@ export function DogFoodAdvisorCalculator({
             hasWeight && activityLevel && results ? results.totalMonthlyCost : 0
           }
           active={Boolean(hasWeight && activityLevel)}
-          onSaveProfile={
-            hasWeight
-              ? saveProfileFromCalc
-              : () => openPetProfile({ mode: "add", petName: petName.trim() })
-          }
+          onSaveProfile={() => setShowAddPet((v) => !v)}
           onViewPets={viewPetsList}
-          saveDisabled={hasWeight ? awaitingNewInput : false}
           petsCount={feedingDogs.length}
           compareOpen={showInlineCompare}
           onToggleCompare={() => setShowInlineCompare((v) => !v)}
         />
+
+        {/* Inline add-pet expansion (Save & Add More Pet's) */}
+        {showAddPet && (
+          <CalculatorAddPetPanel
+            petName={petName}
+            onPetNameChange={setPetName}
+            breed={petBreed}
+            onBreedChange={setPetBreed}
+            age={petAge}
+            onAgeChange={setPetAge}
+            sex={petSex}
+            onSexChange={setPetSex}
+            weight={weight}
+            activityLabel={
+              activityLevel ? (ACTIVITY_LABELS[activityLevel] ?? "") : ""
+            }
+            sizeLabel={selectedSize}
+            onSave={savePetFromCalc}
+            onCancel={() => setShowAddPet(false)}
+          />
+        )}
 
         {/* Expanded compare section (rendered inline or portaled to slot) */}
         <CalculatorCompareBar

@@ -8,8 +8,14 @@
 // Per the chosen design: each dog keeps its OWN manual size selection
 // (captured at save), so individual costs use each dog's own size. The
 // combined total is the sum of individual costs — no shared-bag upgrade.
+//
+// The list is shared by several components (the calculator's inline add
+// panel, the Entered Pets slide-out, the saved-pet cards). Every mutation
+// broadcasts a window event so all mounted instances reload from storage and
+// stay in sync — otherwise a pet added in one place would not appear in
+// another until a full page reload.
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import {
   calculateDailyCost,
   type SizeOption,
@@ -18,7 +24,6 @@ import {
 import {
   getSystemByGroup,
   normalizeSystemGroup,
-  type NutritionalSystem,
 } from "@/lib/nutritional-systems";
 
 export type FeedingDog = {
@@ -48,6 +53,7 @@ export type FeedingDogWithCost = FeedingDog & {
 };
 
 const STORAGE_KEY = "feedingDogs";
+const LIST_EVENT = "feeding-list-changed";
 
 function loadDogs(): FeedingDog[] {
   if (typeof window === "undefined") return [];
@@ -80,41 +86,64 @@ export function useFeedingList(args?: Partial<UseFeedingListArgs>) {
   const resolveSupplements = args?.resolveSupplements;
   const resolveSystemPrice = args?.resolveSystemPrice;
   const [dogs, setDogs] = useState<FeedingDog[]>([]);
+  // Mirrors `dogs` synchronously so mutations can build the next list without
+  // waiting for a re-render.
+  const dogsRef = useRef<FeedingDog[]>([]);
+
+  const commit = useCallback((next: FeedingDog[]) => {
+    dogsRef.current = next;
+    setDogs(next);
+    saveDogs(next);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(LIST_EVENT));
+    }
+  }, []);
 
   useEffect(() => {
-    setDogs(loadDogs());
+    const initial = loadDogs();
+    dogsRef.current = initial;
+    setDogs(initial);
+
+    const reload = () => {
+      const next = loadDogs();
+      dogsRef.current = next;
+      setDogs(next);
+    };
+    window.addEventListener(LIST_EVENT, reload);
+    // Keep other tabs in sync too.
+    window.addEventListener("storage", reload);
+    return () => {
+      window.removeEventListener(LIST_EVENT, reload);
+      window.removeEventListener("storage", reload);
+    };
   }, []);
 
-  const addDog = useCallback((dog: Omit<FeedingDog, "id">) => {
-    const newDog: FeedingDog = { ...dog, id: crypto.randomUUID() };
-    setDogs((prev) => {
-      const next = [...prev, newDog];
-      saveDogs(next);
-      return next;
-    });
-    return newDog;
-  }, []);
+  const addDog = useCallback(
+    (dog: Omit<FeedingDog, "id">) => {
+      const newDog: FeedingDog = { ...dog, id: crypto.randomUUID() };
+      commit([...dogsRef.current, newDog]);
+      return newDog;
+    },
+    [commit],
+  );
 
-  const updateDog = useCallback((id: string, dog: Omit<FeedingDog, "id">) => {
-    setDogs((prev) => {
-      const next = prev.map((d) => (d.id === id ? { ...dog, id } : d));
-      saveDogs(next);
-      return next;
-    });
-  }, []);
+  const updateDog = useCallback(
+    (id: string, dog: Omit<FeedingDog, "id">) => {
+      commit(dogsRef.current.map((d) => (d.id === id ? { ...dog, id } : d)));
+    },
+    [commit],
+  );
 
-  const deleteDog = useCallback((id: string) => {
-    setDogs((prev) => {
-      const next = prev.filter((d) => d.id !== id);
-      saveDogs(next);
-      return next;
-    });
-  }, []);
+  const deleteDog = useCallback(
+    (id: string) => {
+      commit(dogsRef.current.filter((d) => d.id !== id));
+    },
+    [commit],
+  );
 
   const clearAll = useCallback(() => {
-    setDogs([]);
-    saveDogs([]);
-  }, []);
+    commit([]);
+  }, [commit]);
 
   // Recompute each dog's cost from its stored inputs + its own system's data.
   const dogsWithCost = useMemo<FeedingDogWithCost[]>(() => {

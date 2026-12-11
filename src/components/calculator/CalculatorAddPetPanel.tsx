@@ -1,0 +1,174 @@
+// Inline "add a pet" panel that expands inside the calculator card.
+// The calculator already holds the pet's name, weight, activity level and bag
+// size, so this panel only collects the remaining details (breed, age, sex)
+// and saves the pet straight into the feeding list — no slide-out needed.
+// Saving collapses the panel and clears the calculator so the next pet can be
+// entered right away.
+
+import { X } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { DOG_BREEDS } from "@/lib/dog-breeds";
+
+const fieldClass =
+  "h-10 w-full min-w-0 rounded-xl border border-white/15 bg-black/25 px-3 text-xs sm:text-sm font-semibold text-white placeholder:text-white/50 focus:border-[#e86c1c] focus:outline-hidden";
+const labelClass =
+  "mb-1 block text-[10px] font-bold uppercase tracking-wider text-white/60";
+
+export type CalculatorAddPetPanelProps = {
+  petName: string;
+  onPetNameChange: (v: string) => void;
+  breed: string;
+  onBreedChange: (v: string) => void;
+  age: string;
+  onAgeChange: (v: string) => void;
+  sex: "Male" | "Female";
+  onSexChange: (v: "Male" | "Female") => void;
+  weight: string;
+  activityLabel: string;
+  sizeLabel: string;
+  onSave: () => void;
+  onCancel: () => void;
+};
+
+export function CalculatorAddPetPanel({
+  petName,
+  onPetNameChange,
+  breed,
+  onBreedChange,
+  age,
+  onAgeChange,
+  sex,
+  onSexChange,
+  weight,
+  activityLabel,
+  sizeLabel,
+  onSave,
+  onCancel,
+}: CalculatorAddPetPanelProps) {
+  return (
+    <div className="animate-in fade-in slide-in-from-top-2 mt-5 rounded-2xl border border-white/15 bg-black/20 p-4 duration-200 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#e86c1c] sm:text-xs">
+          Save and add as many pets as you have using the calculator
+        </p>
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Close add pet form"
+          className="-mt-1 shrink-0 rounded-full p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label className={labelClass} htmlFor="add-pet-name">
+            Pet&rsquo;s Name
+          </label>
+          <input
+            id="add-pet-name"
+            type="text"
+            value={petName}
+            onChange={(e) => onPetNameChange(e.target.value)}
+            placeholder="e.g. Buddy"
+            className={fieldClass}
+          />
+        </div>
+
+        <div>
+          <label className={labelClass} htmlFor="add-pet-breed">
+            Breed
+          </label>
+          <input
+            id="add-pet-breed"
+            type="text"
+            value={breed}
+            onChange={(e) => onBreedChange(e.target.value)}
+            placeholder="e.g. Labrador Retriever"
+            list="add-pet-breed-list"
+            className={fieldClass}
+          />
+          <datalist id="add-pet-breed-list">
+            {DOG_BREEDS.map((b) => (
+              <option key={b} value={b} />
+            ))}
+          </datalist>
+        </div>
+
+        <div>
+          <label className={labelClass} htmlFor="add-pet-age">
+            Age (years)
+          </label>
+          <input
+            id="add-pet-age"
+            type="text"
+            inputMode="decimal"
+            value={age}
+            onChange={(e) => onAgeChange(e.target.value)}
+            placeholder="e.g. 3"
+            className={fieldClass}
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <span className={labelClass}>Sex</span>
+          <RadioGroup
+            value={sex}
+            onValueChange={(v) => onSexChange(v as "Male" | "Female")}
+            className="flex h-10 items-center gap-5"
+          >
+            <div className="flex items-center gap-2">
+              <RadioGroupItem
+                value="Male"
+                id="add-pet-sex-m"
+                className="border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c]"
+              />
+              <label
+                htmlFor="add-pet-sex-m"
+                className="text-xs font-semibold text-white sm:text-sm"
+              >
+                Male
+              </label>
+            </div>
+            <div className="flex items-center gap-2">
+              <RadioGroupItem
+                value="Female"
+                id="add-pet-sex-f"
+                className="border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c]"
+              />
+              <label
+                htmlFor="add-pet-sex-f"
+                className="text-xs font-semibold text-white sm:text-sm"
+              >
+                Female
+              </label>
+            </div>
+          </RadioGroup>
+        </div>
+      </div>
+
+      <p className="mt-3 text-[11px] text-white/70">
+        Using calculator: {weight ? `${weight} lbs` : "—"} ·{" "}
+        {activityLabel || "—"} · {sizeLabel || "—"} size
+      </p>
+
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <button
+          type="button"
+          onClick={onSave}
+          className="flex-1 rounded-full bg-[#e86c1c] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:opacity-95 active:scale-95 sm:text-sm"
+        >
+          Save Pet
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="flex-1 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-white/20 active:scale-95 sm:text-sm"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
