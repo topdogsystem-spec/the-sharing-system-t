@@ -108,7 +108,7 @@ export function CalculatorResultsGrid({
           {/* Daily Cups */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
-              className={`font-heading text-2xl sm:text-3xl font-bold tabular-nums ${
+              className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight ${
                 active && dailyCups > 0 ? "text-[#e86c1c]" : "text-white/40"
               }`}
             >
@@ -122,7 +122,7 @@ export function CalculatorResultsGrid({
           {/* Autoship Days */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
-              className={`font-heading text-2xl sm:text-3xl font-bold tabular-nums ${
+              className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight ${
                 active && autoshipDays > 0 ? "text-[#e86c1c]" : "text-white/40"
               }`}
             >
