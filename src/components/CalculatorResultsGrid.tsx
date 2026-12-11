@@ -138,7 +138,7 @@ export function CalculatorResultsGrid({
         <div className="order-first lg:order-none lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center lg:justify-items-end">
           {/* Food Cost (Daily + Monthly) */}
           <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
-            <div className="flex flex-col items-center lg:items-end">
+            <div className="flex items-baseline gap-2">
               <p
                 className={`font-heading text-2xl sm:text-3xl font-extrabold tabular-nums ${
                   active && foodDailyCost > 0
@@ -148,10 +148,8 @@ export function CalculatorResultsGrid({
               >
                 ${active && foodDailyCost > 0 ? fmt(foodDailyCost) : "0.00"}
               </p>
-              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
-                Daily Cost Food
-              </p>
-              <div className="mt-1.5 flex flex-col items-center lg:items-end">
+              <span className="text-xs text-white/50">/</span>
+              <div className="flex flex-col items-center">
                 <p
                   className={`font-heading text-base sm:text-lg font-normal tabular-nums ${
                     active && foodMonthlyCost > 0
@@ -169,11 +167,14 @@ export function CalculatorResultsGrid({
                 </p>
               </div>
             </div>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              Daily Cost Food
+            </p>
           </div>
 
           {/* Food + Supplement Total (Daily + Monthly) */}
           <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
-            <div className="flex flex-col items-center lg:items-end">
+            <div className="flex items-baseline gap-2">
               <p
                 className={`font-heading text-2xl sm:text-3xl font-extrabold tabular-nums ${
                   active && totalDailyCost > 0
@@ -183,10 +184,8 @@ export function CalculatorResultsGrid({
               >
                 ${active && totalDailyCost > 0 ? fmt(totalDailyCost) : "0.00"}
               </p>
-              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
-                Food + Supplement
-              </p>
-              <div className="mt-1.5 flex flex-col items-center lg:items-end">
+              <span className="text-xs text-white/50">/</span>
+              <div className="flex flex-col items-center">
                 <p
                   className={`font-heading text-base sm:text-lg font-normal tabular-nums ${
                     active && totalMonthlyCost > 0
@@ -204,6 +203,9 @@ export function CalculatorResultsGrid({
                 </p>
               </div>
             </div>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              Food + Supplement
+            </p>
           </div>
         </div>
       </div>
