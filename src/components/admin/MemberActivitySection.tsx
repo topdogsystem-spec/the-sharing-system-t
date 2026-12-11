@@ -603,6 +603,9 @@ export function MemberActivitySection({
                                 "this member"
                               }
                               isDeactivated={deactivatedIds.has(m.user_id)}
+                              hasActiveSubscription={
+                                m.premium_status === "active"
+                              }
                               onDeactivatedChange={handleDeactivatedChange}
                               onDeleted={onRefresh}
                             />

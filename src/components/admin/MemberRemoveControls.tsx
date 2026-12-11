@@ -1,10 +1,14 @@
 // Per-member removal controls for the admin Member activity table.
 //
 // Two actions, super-admin only (enforced server-side):
-//   * Deactivate / reactivate — bans or unbans the login. Reversible, keeps
-//     all data and share links.
+//   * Deactivate / reactivate — bans or unbans the login. Keeps all data and
+//     share links, and can be undone.
 //   * Delete permanently — removes the account and everything attached to it,
 //     behind a confirmation dialog because it cannot be undone.
+//
+// Both actions also cancel any live Stripe subscription, so a removed member is
+// never billed for a site they can no longer sign in to. The confirmation
+// dialogs say so before anything happens.
 
 import { useState } from "react";
 import { Loader2, Trash2, UserCheck, UserX } from "lucide-react";
@@ -30,12 +34,14 @@ export function MemberRemoveControls({
   userId,
   name,
   isDeactivated,
+  hasActiveSubscription = false,
   onDeactivatedChange,
   onDeleted,
 }: {
   userId: string;
   name: string;
   isDeactivated: boolean;
+  hasActiveSubscription?: boolean;
   onDeactivatedChange: (userId: string, deactivate: boolean) => void;
   onDeleted?: () => void | Promise<void>;
 }) {
@@ -43,18 +49,27 @@ export function MemberRemoveControls({
   const deleteMemberFn = useServerFn(adminDeleteMember);
   const [busy, setBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deactivateConfirmOpen, setDeactivateConfirmOpen] = useState(false);
 
-  const handleToggle = async () => {
-    const deactivate = !isDeactivated;
+  const applyDeactivation = async (deactivate: boolean) => {
     setBusy(true);
     try {
-      await setDeactivatedFn({ data: { userId, deactivate } });
+      const res = await setDeactivatedFn({ data: { userId, deactivate } });
       onDeactivatedChange(userId, deactivate);
-      toast.success(
-        deactivate
-          ? "Member deactivated — they can no longer sign in."
-          : "Member reactivated — they can sign in again.",
-      );
+      if (deactivate) {
+        toast.success(
+          res.subscriptionCanceled
+            ? "Member deactivated and their subscription was canceled."
+            : "Member deactivated — they can no longer sign in.",
+        );
+        if (res.subscriptionWarning) {
+          toast.warning(
+            `Their subscription could not be canceled automatically (${res.subscriptionWarning}). Cancel it in Stripe.`,
+          );
+        }
+      } else {
+        toast.success("Member reactivated — they can sign in again.");
+      }
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Could not update this member.";
@@ -65,14 +80,35 @@ export function MemberRemoveControls({
       );
     } finally {
       setBusy(false);
+      setDeactivateConfirmOpen(false);
     }
+  };
+
+  const handleToggle = async () => {
+    const deactivate = !isDeactivated;
+    // Deactivating a paying member also cancels their subscription, which
+    // cannot be undone — confirm that first.
+    if (deactivate && hasActiveSubscription) {
+      setDeactivateConfirmOpen(true);
+      return;
+    }
+    await applyDeactivation(deactivate);
   };
 
   const handleDelete = async () => {
     setBusy(true);
     try {
-      await deleteMemberFn({ data: { userId } });
-      toast.success("Member deleted permanently.");
+      const res = await deleteMemberFn({ data: { userId } });
+      toast.success(
+        res.subscriptionCanceled
+          ? "Member deleted permanently and their subscription was canceled."
+          : "Member deleted permanently.",
+      );
+      if (res.subscriptionWarning) {
+        toast.warning(
+          `Their subscription could not be canceled automatically (${res.subscriptionWarning}). Cancel it in Stripe.`,
+        );
+      }
       setConfirmOpen(false);
       await onDeleted?.();
     } catch (err) {
@@ -121,6 +157,35 @@ export function MemberRemoveControls({
         <Trash2 className="h-4 w-4" />
       </button>
 
+      {/* Deactivate confirmation — only shown when it will also cancel billing. */}
+      <AlertDialog
+        open={deactivateConfirmOpen}
+        onOpenChange={setDeactivateConfirmOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Deactivate {name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This member has an active subscription. Deactivating also cancels
+              that subscription in Stripe, which stops their billing and cannot
+              be undone — if they come back they will need to subscribe again.
+              Their data and share links are kept.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void applyDeactivation(true);
+              }}
+            >
+              Deactivate and cancel subscription
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -129,8 +194,9 @@ export function MemberRemoveControls({
               This removes their login and every record attached to it —
               profile, roles, favorites, reviews, video submissions, release
               forms and share links. Their old share links will stop working.
-              This cannot be undone. To simply block their sign-in instead,
-              cancel and use the deactivate button.
+              Any active subscription is canceled in Stripe so they are not
+              billed again. This cannot be undone. To simply block their sign-in
+              instead, cancel and use the deactivate button.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
