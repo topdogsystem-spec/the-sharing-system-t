@@ -59,6 +59,7 @@ export function CalculatorCompareSection({
   hasWeight,
   competitor,
   ourDailyCost,
+  ourFoodDailyCost,
   accentColor,
   shareUrl,
   buyNowUrl,
@@ -77,6 +78,7 @@ export function CalculatorCompareSection({
   hasWeight: boolean;
   competitor: CompetitorResult;
   ourDailyCost: number;
+  ourFoodDailyCost: number;
   accentColor: string;
   shareUrl: string;
   buyNowUrl: string;
@@ -246,10 +248,11 @@ export function CalculatorCompareSection({
         </div>
       </div>
 
-      {/* 3 Comparison Values (Competitor, System, Difference) — inline */}
+      {/* 4 Comparison Values (Your Brand, Daily Food, Food + Supplement,
+          Difference) — inline */}
       {hasWeight && (
         <div className="flex flex-row flex-wrap items-start justify-center gap-8 pt-2">
-          {/* Competitor Daily Cost */}
+          {/* Your Brand Daily Cost */}
           <div className="flex flex-col items-center justify-center text-center">
             <p className="font-heading text-2xl font-bold tabular-nums text-white">
               {competitor.dailyCost !== null
@@ -257,20 +260,33 @@ export function CalculatorCompareSection({
                 : "$0.00"}
             </p>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              Competitor Daily Cost
+              Your Brand Daily Cost
             </p>
           </div>
 
-          {/* System Daily Cost */}
+          {/* Daily Food Cost */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
               className="font-heading text-2xl font-bold tabular-nums"
-              style={{ color: "#e86c1c" }}
+              style={{ color: accentColor }}
+            >
+              ${fmt(ourFoodDailyCost)}
+            </p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              Daily Food Cost
+            </p>
+          </div>
+
+          {/* Daily Food + Supplement */}
+          <div className="flex flex-col items-center justify-center text-center">
+            <p
+              className="font-heading text-2xl font-bold tabular-nums"
+              style={{ color: accentColor }}
             >
               ${fmt(ourDailyCost)}
             </p>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              System Daily Cost
+              Daily Food + Supplement
             </p>
           </div>
 

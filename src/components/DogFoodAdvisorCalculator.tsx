@@ -478,6 +478,9 @@ export function DogFoodAdvisorCalculator({
       hasWeight={hasWeight}
       competitor={competitor}
       ourDailyCost={displayDailyCost}
+      ourFoodDailyCost={
+        hasWeight && activityLevel && results ? results.foodDailyCost : 0
+      }
       accentColor={accentColor}
       shareUrl={shareUrl}
       buyNowUrl={buyNowUrl}
