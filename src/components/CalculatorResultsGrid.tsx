@@ -135,76 +135,58 @@ export function CalculatorResultsGrid({
         </div>
 
         {/* Right (Food Cost & Food + Supplement Total, each with Monthly beside) */}
-        <div className="order-first lg:order-none lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center lg:justify-items-end">
-          {/* Food Cost (Daily + Monthly) */}
-          <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
-            <div className="flex items-baseline gap-2">
+        <div className="order-first lg:order-none lg:col-span-5 grid grid-cols-2 gap-4 sm:gap-6 justify-items-center">
+          {/* Daily Food Cost */}
+          <div className="flex flex-col items-center text-center">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <p
-                className={`font-heading text-2xl sm:text-3xl font-extrabold tabular-nums ${
-                  active && foodDailyCost > 0
-                    ? "text-[#e86c1c]"
-                    : "text-white/40"
+                className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight ${
+                  active && foodDailyCost > 0 ? "text-white" : "text-white/40"
                 }`}
               >
-                ${active && foodDailyCost > 0 ? fmt(foodDailyCost) : "0.00"}
+                {active && foodDailyCost > 0 ? fmt(foodDailyCost) : "0.00"}
               </p>
-              <span className="text-xs text-white/50">/</span>
-              <div className="flex flex-col items-center">
-                <p
-                  className={`font-heading text-base sm:text-lg font-normal tabular-nums ${
-                    active && foodMonthlyCost > 0
-                      ? "text-white"
-                      : "text-white/40"
-                  }`}
-                >
+              <div className="flex flex-col items-start text-left leading-tight">
+                <span className="font-heading text-xs sm:text-sm font-bold tabular-nums text-[#e86c1c]">
                   $
                   {active && foodMonthlyCost > 0
                     ? fmt(foodMonthlyCost)
                     : "0.00"}
-                </p>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-white/50">
-                  Month
-                </p>
+                </span>
+                <span className="text-[10px] sm:text-xs font-semibold text-[#e86c1c]">
+                  / month
+                </span>
               </div>
             </div>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              Daily Cost Food
+            <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
+              DAILY FOOD COST
             </p>
           </div>
 
-          {/* Food + Supplement Total (Daily + Monthly) */}
-          <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
-            <div className="flex items-baseline gap-2">
+          {/* Daily Food + Supplement */}
+          <div className="flex flex-col items-center text-center">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <p
-                className={`font-heading text-2xl sm:text-3xl font-extrabold tabular-nums ${
-                  active && totalDailyCost > 0
-                    ? "text-[#e86c1c]"
-                    : "text-white/40"
+                className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight ${
+                  active && totalDailyCost > 0 ? "text-white" : "text-white/40"
                 }`}
               >
-                ${active && totalDailyCost > 0 ? fmt(totalDailyCost) : "0.00"}
+                {active && totalDailyCost > 0 ? fmt(totalDailyCost) : "0.00"}
               </p>
-              <span className="text-xs text-white/50">/</span>
-              <div className="flex flex-col items-center">
-                <p
-                  className={`font-heading text-base sm:text-lg font-normal tabular-nums ${
-                    active && totalMonthlyCost > 0
-                      ? "text-white"
-                      : "text-white/40"
-                  }`}
-                >
+              <div className="flex flex-col items-start text-left leading-tight">
+                <span className="font-heading text-xs sm:text-sm font-bold tabular-nums text-[#e86c1c]">
                   $
                   {active && totalMonthlyCost > 0
                     ? fmt(totalMonthlyCost)
                     : "0.00"}
-                </p>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-white/50">
-                  Month
-                </p>
+                </span>
+                <span className="text-[10px] sm:text-xs font-semibold text-[#e86c1c]">
+                  / month
+                </span>
               </div>
             </div>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              Food + Supplement
+            <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
+              DAILY FOOD + SUPPLEMENT
             </p>
           </div>
         </div>
