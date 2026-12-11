@@ -13,6 +13,7 @@ import {
   Printer,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -65,6 +66,12 @@ export function CalculatorCompareSection({
   buyNowUrl,
   fieldRepId,
   onPrint,
+  savedPets,
+  selectedPetIds,
+  onTogglePet,
+  needsManualEntry,
+  noPetSelected,
+  petCount,
 }: {
   state: CompareState;
   handlers: CompareHandlers;
@@ -84,8 +91,23 @@ export function CalculatorCompareSection({
   buyNowUrl: string;
   fieldRepId: string;
   onPrint: () => void;
+  /** Saved pets that can be included in the brand comparison. */
+  savedPets: { id: string; name: string }[];
+  /** Ids of the saved pets currently selected for the comparison. */
+  selectedPetIds: string[];
+  onTogglePet: (id: string) => void;
+  /** No saved pets and no activity level / weight entered yet. */
+  needsManualEntry: boolean;
+  /** Saved pets exist but none are selected. */
+  noPetSelected: boolean;
+  /** How many pets the comparison totals cover. */
+  petCount: number;
 }) {
   const [showShare, setShowShare] = useState(false);
+  // The comparison figures only make sense once there is something to
+  // compare: at least one selected pet, or a complete manual entry.
+  const showValues =
+    !needsManualEntry && !noPetSelected && (savedPets.length > 0 || hasWeight);
 
   function copyShareLink() {
     if (!shareUrl) return;
@@ -248,70 +270,120 @@ export function CalculatorCompareSection({
         </div>
       </div>
 
-      {/* 4 Comparison Values (Your Brand, Daily Food, Food + Supplement,
-          Difference) — inline */}
-      {hasWeight && (
-        <div className="flex flex-row flex-wrap items-start justify-center gap-8 pt-2">
-          {/* Your Brand Daily Cost */}
-          <div className="flex flex-col items-center justify-center text-center">
-            <p className="font-heading text-2xl font-bold tabular-nums text-white">
-              {competitor.dailyCost !== null
-                ? `$${fmt(competitor.dailyCost)}`
-                : "$0.00"}
-            </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              Your Brand Daily Cost
-            </p>
-          </div>
-
-          {/* Daily Food Cost */}
-          <div className="flex flex-col items-center justify-center text-center">
-            <p
-              className="font-heading text-2xl font-bold tabular-nums"
-              style={{ color: accentColor }}
-            >
-              ${fmt(ourFoodDailyCost)}
-            </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              Daily Food Cost
-            </p>
-          </div>
-
-          {/* Daily Food + Supplement */}
-          <div className="flex flex-col items-center justify-center text-center">
-            <p
-              className="font-heading text-2xl font-bold tabular-nums"
-              style={{ color: accentColor }}
-            >
-              ${fmt(ourDailyCost)}
-            </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              Daily Food + Supplement
-            </p>
-          </div>
-
-          {/* Daily Price Difference */}
-          <div className="flex flex-col items-center justify-center text-center">
-            <p
-              className="font-heading text-2xl font-bold tabular-nums"
-              style={{
-                color:
-                  competitor.savingsDaily !== null
-                    ? "#e86c1c"
-                    : "rgb(255 255 255 / 0.3)",
-              }}
-            >
-              {competitor.savingsDaily !== null
-                ? competitor.savingsDaily > 0
-                  ? `-$${fmt(competitor.savingsDaily)}`
-                  : `$${fmt(Math.abs(competitor.savingsDaily))}`
-                : "$0.00"}
-            </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              Daily Price Difference
-            </p>
+      {/* Saved pets selector — the comparison covers every selected pet. */}
+      {savedPets.length > 0 && (
+        <div className="space-y-2 pt-1">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-white/70">
+            Choose which pets to compare
+          </p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {savedPets.map((pet) => (
+              <label
+                key={pet.id}
+                htmlFor={`compare-pet-${pet.id}`}
+                className="flex cursor-pointer items-center gap-1.5 text-xs sm:text-sm font-semibold text-white"
+              >
+                <Checkbox
+                  id={`compare-pet-${pet.id}`}
+                  checked={selectedPetIds.includes(pet.id)}
+                  onCheckedChange={() => onTogglePet(pet.id)}
+                  className="border-white/60 data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c] data-[state=checked]:text-white"
+                />
+                <span>{pet.name}</span>
+              </label>
+            ))}
           </div>
         </div>
+      )}
+
+      {/* Prompts when there is nothing to compare yet */}
+      {needsManualEntry && (
+        <div className="rounded-2xl border border-white/15 bg-black/25 px-4 py-3 text-center">
+          <p className="text-sm font-semibold text-white">
+            Enter your pet&rsquo;s activity level and weight above to compare
+            the cost of your current brand.
+          </p>
+        </div>
+      )}
+      {noPetSelected && (
+        <div className="rounded-2xl border border-white/15 bg-black/25 px-4 py-3 text-center">
+          <p className="text-sm font-semibold text-white">
+            Select at least one pet above to see the comparison.
+          </p>
+        </div>
+      )}
+
+      {/* 4 Comparison Values (Your Brand, Daily Food, Food + Supplement,
+          Difference) — inline */}
+      {showValues && (
+        <>
+          <div className="flex flex-row flex-wrap items-start justify-center gap-8 pt-2">
+            {/* Your Brand Daily Cost */}
+            <div className="flex flex-col items-center justify-center text-center">
+              <p className="font-heading text-2xl font-bold tabular-nums text-white">
+                {competitor.dailyCost !== null
+                  ? `$${fmt(competitor.dailyCost)}`
+                  : "$0.00"}
+              </p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+                Your Brand Daily Cost
+              </p>
+            </div>
+
+            {/* Daily Food Cost */}
+            <div className="flex flex-col items-center justify-center text-center">
+              <p
+                className="font-heading text-2xl font-bold tabular-nums"
+                style={{ color: accentColor }}
+              >
+                ${fmt(ourFoodDailyCost)}
+              </p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+                Daily Food Cost
+              </p>
+            </div>
+
+            {/* Daily Food + Supplement */}
+            <div className="flex flex-col items-center justify-center text-center">
+              <p
+                className="font-heading text-2xl font-bold tabular-nums"
+                style={{ color: accentColor }}
+              >
+                ${fmt(ourDailyCost)}
+              </p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+                Daily Food + Supplement
+              </p>
+            </div>
+
+            {/* Daily Price Difference */}
+            <div className="flex flex-col items-center justify-center text-center">
+              <p
+                className="font-heading text-2xl font-bold tabular-nums"
+                style={{
+                  color:
+                    competitor.savingsDaily !== null
+                      ? "#e86c1c"
+                      : "rgb(255 255 255 / 0.3)",
+                }}
+              >
+                {competitor.savingsDaily !== null
+                  ? competitor.savingsDaily > 0
+                    ? `-$${fmt(competitor.savingsDaily)}`
+                    : `$${fmt(Math.abs(competitor.savingsDaily))}`
+                  : "$0.00"}
+              </p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+                Daily Price Difference
+              </p>
+            </div>
+          </div>
+          {petCount > 1 && (
+            <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-wider text-white/50">
+              Combined total for {petCount} pets
+            </p>
+          )}
+        </>
       )}
 
       {/* Benefits Card & Share Button */}

@@ -20,6 +20,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { usePetProfiles } from "@/hooks/usePetProfiles";
 import { useFeedingList } from "@/hooks/useFeedingList";
+import { useCalculatorCompare } from "@/hooks/useCalculatorCompare";
 import {
   calculateDailyCost,
   calculateCompetitorCost,
@@ -322,6 +323,27 @@ export function DogFoodAdvisorCalculator({
     displayDailyCost,
   ]);
 
+  // Brand comparison across the saved pets the member has selected (falls back
+  // to the single manual entry when nothing is saved).
+  const compare = useCalculatorCompare({
+    savedPets: feedingDogs,
+    availableSizes,
+    supplementContainers,
+    premiumKcalCup,
+    premiumBagWeightLbs,
+    premiumBagPrice,
+    premiumSystemPrice,
+    productId,
+    selectedSize,
+    compareCalories,
+    comparePrice,
+    compareBagWeight,
+    manualResults: results,
+    manualDailyCost: displayDailyCost,
+    manualCompetitor: competitor,
+    hasManualEntry: Boolean(hasWeight && activityLevel),
+  });
+
   const dailyCups =
     results && currentKcalCup > 0 ? results.dailyCalories / currentKcalCup : 0;
   const autoshipDays = results ? Math.round(results.daysBagWillLast) : 0;
@@ -476,11 +498,15 @@ export function DogFoodAdvisorCalculator({
       }}
       competitorBrands={competitorBrands}
       hasWeight={hasWeight}
-      competitor={competitor}
-      ourDailyCost={displayDailyCost}
-      ourFoodDailyCost={
-        hasWeight && activityLevel && results ? results.foodDailyCost : 0
-      }
+      competitor={compare.competitor}
+      ourDailyCost={compare.ourDailyCost}
+      ourFoodDailyCost={compare.ourFoodDailyCost}
+      savedPets={compare.petOptions}
+      selectedPetIds={compare.selectedPetIds}
+      onTogglePet={compare.togglePet}
+      needsManualEntry={compare.needsManualEntry}
+      noPetSelected={compare.noPetSelected}
+      petCount={compare.petCount}
       accentColor={accentColor}
       shareUrl={shareUrl}
       buyNowUrl={buyNowUrl}
