@@ -108,7 +108,7 @@ export function CalculatorResultsGrid({
           {/* Daily Cups */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
-              className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${
+              className={`font-heading text-2xl sm:text-3xl font-bold tabular-nums ${
                 active && dailyCups > 0 ? "text-[#e86c1c]" : "text-white/40"
               }`}
             >
@@ -122,7 +122,7 @@ export function CalculatorResultsGrid({
           {/* Autoship Days */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
-              className={`font-heading text-xl sm:text-2xl font-bold tabular-nums ${
+              className={`font-heading text-2xl sm:text-3xl font-bold tabular-nums ${
                 active && autoshipDays > 0 ? "text-[#e86c1c]" : "text-white/40"
               }`}
             >
@@ -138,9 +138,9 @@ export function CalculatorResultsGrid({
         <div className="order-first lg:order-none lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center lg:justify-items-end">
           {/* Food Cost (Daily + Monthly) */}
           <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
-            <div className="flex items-baseline gap-2">
+            <div className="flex flex-col items-center lg:items-end">
               <p
-                className={`font-heading text-xl sm:text-2xl font-extrabold tabular-nums ${
+                className={`font-heading text-2xl sm:text-3xl font-extrabold tabular-nums ${
                   active && foodDailyCost > 0
                     ? "text-[#e86c1c]"
                     : "text-white/40"
@@ -148,25 +148,34 @@ export function CalculatorResultsGrid({
               >
                 ${active && foodDailyCost > 0 ? fmt(foodDailyCost) : "0.00"}
               </p>
-              <span className="text-xs text-white/50">/</span>
-              <p
-                className={`font-heading text-sm sm:text-base font-normal tabular-nums ${
-                  active && foodMonthlyCost > 0 ? "text-white" : "text-white/40"
-                }`}
-              >
-                ${active && foodMonthlyCost > 0 ? fmt(foodMonthlyCost) : "0.00"}
+              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
+                Daily Cost Food
               </p>
+              <div className="mt-1.5 flex flex-col items-center lg:items-end">
+                <p
+                  className={`font-heading text-base sm:text-lg font-normal tabular-nums ${
+                    active && foodMonthlyCost > 0
+                      ? "text-white"
+                      : "text-white/40"
+                  }`}
+                >
+                  $
+                  {active && foodMonthlyCost > 0
+                    ? fmt(foodMonthlyCost)
+                    : "0.00"}
+                </p>
+                <p className="text-[9px] font-bold uppercase tracking-wider text-white/50">
+                  Month
+                </p>
+              </div>
             </div>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              Daily Cost Food <span className="text-white/40">· Mo</span>
-            </p>
           </div>
 
           {/* Food + Supplement Total (Daily + Monthly) */}
           <div className="flex flex-col items-center lg:items-end text-center lg:text-right">
-            <div className="flex items-baseline gap-2">
+            <div className="flex flex-col items-center lg:items-end">
               <p
-                className={`font-heading text-xl sm:text-2xl font-extrabold tabular-nums ${
+                className={`font-heading text-2xl sm:text-3xl font-extrabold tabular-nums ${
                   active && totalDailyCost > 0
                     ? "text-[#e86c1c]"
                     : "text-white/40"
@@ -174,23 +183,27 @@ export function CalculatorResultsGrid({
               >
                 ${active && totalDailyCost > 0 ? fmt(totalDailyCost) : "0.00"}
               </p>
-              <span className="text-xs text-white/50">/</span>
-              <p
-                className={`font-heading text-sm sm:text-base font-normal tabular-nums ${
-                  active && totalMonthlyCost > 0
-                    ? "text-white"
-                    : "text-white/40"
-                }`}
-              >
-                $
-                {active && totalMonthlyCost > 0
-                  ? fmt(totalMonthlyCost)
-                  : "0.00"}
+              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
+                Food + Supplement
               </p>
+              <div className="mt-1.5 flex flex-col items-center lg:items-end">
+                <p
+                  className={`font-heading text-base sm:text-lg font-normal tabular-nums ${
+                    active && totalMonthlyCost > 0
+                      ? "text-white"
+                      : "text-white/40"
+                  }`}
+                >
+                  $
+                  {active && totalMonthlyCost > 0
+                    ? fmt(totalMonthlyCost)
+                    : "0.00"}
+                </p>
+                <p className="text-[9px] font-bold uppercase tracking-wider text-white/50">
+                  Month
+                </p>
+              </div>
             </div>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
-              Food + Supplement <span className="text-white/40">· Mo</span>
-            </p>
           </div>
         </div>
       </div>
