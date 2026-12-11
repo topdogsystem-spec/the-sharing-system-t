@@ -86,13 +86,13 @@ export function MemberRemoveControls({
 
   const handleToggle = async () => {
     const deactivate = !isDeactivated;
-    // Deactivating a paying member also cancels their subscription, which
-    // cannot be undone — confirm that first.
-    if (deactivate && hasActiveSubscription) {
+    // Always confirm before deactivating — it blocks sign-in, and for a paying
+    // member it also cancels their subscription (which cannot be undone).
+    if (deactivate) {
       setDeactivateConfirmOpen(true);
       return;
     }
-    await applyDeactivation(deactivate);
+    await applyDeactivation(false);
   };
 
   const handleDelete = async () => {
@@ -157,7 +157,8 @@ export function MemberRemoveControls({
         <Trash2 className="h-4 w-4" />
       </button>
 
-      {/* Deactivate confirmation — only shown when it will also cancel billing. */}
+      {/* Deactivate confirmation — always shown, and it also warns when the
+          member is paying because deactivating cancels their billing. */}
       <AlertDialog
         open={deactivateConfirmOpen}
         onOpenChange={setDeactivateConfirmOpen}
@@ -166,10 +167,21 @@ export function MemberRemoveControls({
           <AlertDialogHeader>
             <AlertDialogTitle>Deactivate {name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This member has an active subscription. Deactivating also cancels
-              that subscription in Stripe, which stops their billing and cannot
-              be undone — if they come back they will need to subscribe again.
-              Their data and share links are kept.
+              {hasActiveSubscription ? (
+                <>
+                  This member has an active subscription. Deactivating also
+                  cancels that subscription in Stripe, which stops their billing
+                  and cannot be undone — if they come back they will need to
+                  subscribe again. Their data and share links are kept, and you
+                  can reactivate their login later.
+                </>
+              ) : (
+                <>
+                  Deactivating blocks this member from signing in. Their data
+                  and share links are kept, and you can reactivate them at any
+                  time.
+                </>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -180,7 +192,9 @@ export function MemberRemoveControls({
                 void applyDeactivation(true);
               }}
             >
-              Deactivate and cancel subscription
+              {hasActiveSubscription
+                ? "Deactivate and cancel subscription"
+                : "Deactivate member"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
