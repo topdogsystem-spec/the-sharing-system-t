@@ -329,12 +329,12 @@ export function CalculatorCompareSection({
           <div className="flex flex-row flex-wrap items-start justify-center gap-8 pt-2">
             {/* Your Brand Daily Cost */}
             <div className="flex flex-col items-center justify-center text-center">
-              <p className="font-heading text-2xl font-bold tabular-nums text-white">
+              <p className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight text-white">
                 {competitor.dailyCost !== null
                   ? `$${fmt(competitor.dailyCost)}`
                   : "$0.00"}
               </p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
                 Your Brand Daily Cost
               </p>
             </div>
@@ -342,10 +342,7 @@ export function CalculatorCompareSection({
             {/* Daily Food Cost + price difference */}
             <div className="flex flex-col items-center text-center">
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <p
-                  className="font-heading text-2xl font-bold tabular-nums"
-                  style={{ color: accentColor }}
-                >
+                <p className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight text-white">
                   ${fmt(ourFoodDailyCost)}
                 </p>
                 <div className="flex flex-col items-start text-left leading-tight">
@@ -367,7 +364,7 @@ export function CalculatorCompareSection({
                   </span>
                 </div>
               </div>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
                 Daily Food Cost
               </p>
             </div>
@@ -375,10 +372,7 @@ export function CalculatorCompareSection({
             {/* Daily Food + Supplement + price difference */}
             <div className="flex flex-col items-center text-center">
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <p
-                  className="font-heading text-2xl font-bold tabular-nums"
-                  style={{ color: accentColor }}
-                >
+                <p className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight text-white">
                   ${fmt(ourDailyCost)}
                 </p>
                 <div className="flex flex-col items-start text-left leading-tight">
@@ -396,7 +390,7 @@ export function CalculatorCompareSection({
                   </span>
                 </div>
               </div>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+              <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
                 Daily Food + Supplement
               </p>
             </div>
