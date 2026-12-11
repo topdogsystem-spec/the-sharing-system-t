@@ -363,6 +363,36 @@ export function DogFoodAdvisorCalculator({
     );
   }
 
+  // The size the calculator would pick for the current weight, limited to the
+  // sizes this system actually offers (XL falls back to Large when absent).
+  function recommendedSizeForWeight(): string | null {
+    if (!hasWeight || availableSizes.length === 0) return null;
+    const rec = recommendSize(weightNum);
+    if (!rec) return null;
+    const hasRec = availableSizes.some((s) => s.label === rec);
+    const finalRec = hasRec ? rec : rec === "XL" ? "Large" : null;
+    if (!finalRec) return null;
+    return availableSizes.some((s) => s.label === finalRec) ? finalRec : null;
+  }
+
+  // Manual size change. When the member overrides the recommended size, a
+  // notification tells them which size the calculator suggests (with a
+  // one-tap way to switch back to it).
+  function handleSizeChange(next: string) {
+    setSelectedSize(next);
+    setTooltipDismissed(true);
+    const rec = recommendedSizeForWeight();
+    if (!rec || rec === next) return;
+    toast.info(`Recommended size: ${rec}`, {
+      id: "size-recommendation",
+      description: `Based on your pet's weight, the ${rec} system is the best fit. You selected ${next}.`,
+      action: {
+        label: `Use ${rec}`,
+        onClick: () => setSelectedSize(rec),
+      },
+    });
+  }
+
   // Save the pet currently in the calculator straight into the feeding list,
   // then collapse the panel and refresh the calculator for the next pet.
   function savePetFromCalc() {
@@ -472,10 +502,7 @@ export function DogFoodAdvisorCalculator({
           activityLevel={activityLevel}
           onActivityChange={setActivityLevel}
           selectedSize={selectedSize}
-          onSizeChange={(v) => {
-            setSelectedSize(v);
-            setTooltipDismissed(true);
-          }}
+          onSizeChange={handleSizeChange}
           availableSizes={availableSizes}
           currentBagWeight={currentBagWeight}
           includesCount={includesCount}
