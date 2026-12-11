@@ -144,6 +144,11 @@ export function PetFeedingDogCard({
           <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             {sys?.shortName ?? "—"} · {systemDesc}
           </p>
+          {dog.dailyCups > 0 && (
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              Cups Per Day: {fmt(dog.dailyCups)}
+            </p>
+          )}
           {dog.autoshipDays > 0 && (
             <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               Autoship every {dog.autoshipDays} days

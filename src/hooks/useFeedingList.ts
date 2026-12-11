@@ -50,6 +50,8 @@ export type FeedingDogWithCost = FeedingDog & {
   dailyCost: number;
   monthlyCost: number;
   autoshipDays: number;
+  /** Cups of this dog's food per day (daily calories ÷ kcal per cup). */
+  dailyCups: number;
 };
 
 const STORAGE_KEY = "feedingDogs";
@@ -184,7 +186,15 @@ export function useFeedingList(args?: Partial<UseFeedingListArgs>) {
       const autoshipDays = res
         ? Math.max(1, Math.round(res.daysBagWillLast))
         : 0;
-      return { ...d, dailyCost, monthlyCost: dailyCost * 30, autoshipDays };
+      // Cups per day = daily calories ÷ the kcal/cup of this dog's food.
+      const dailyCups = res && kcalCup > 0 ? res.dailyCalories / kcalCup : 0;
+      return {
+        ...d,
+        dailyCost,
+        monthlyCost: dailyCost * 30,
+        autoshipDays,
+        dailyCups,
+      };
     });
   }, [dogs, resolveSizes, resolveSupplements, resolveSystemPrice]);
 
