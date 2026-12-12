@@ -89,7 +89,7 @@ export function CalculatorResultsGrid({
             >
               ${active && retailPrice > 0 ? fmt(retailPrice) : "0.00"}
             </p>
-            <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
+            <p className="mt-1 whitespace-nowrap text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
               Retail
             </p>
           </div>
@@ -104,7 +104,7 @@ export function CalculatorResultsGrid({
               ${active && wholesalePrice > 0 ? fmt(wholesalePrice) : "0.00"}
             </p>
             <div className="mt-1 flex items-center justify-center gap-1">
-              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
+              <span className="whitespace-nowrap text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
                 Wholesale
               </span>
               <TooltipProvider>
@@ -136,7 +136,7 @@ export function CalculatorResultsGrid({
             >
               {active && dailyCups > 0 ? fmt(dailyCups) : "0"}
             </p>
-            <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
+            <p className="mt-1 whitespace-nowrap text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
               Daily Cups
             </p>
           </div>
@@ -150,7 +150,7 @@ export function CalculatorResultsGrid({
             >
               {active && autoshipDays > 0 ? autoshipDays : "0"}
             </p>
-            <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
+            <p className="mt-1 whitespace-nowrap text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
               Autoship Days
             </p>
           </div>
