@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
 import { PetProfileDialog } from "@/components/PetProfileDialog";
 import { SystemCarousel } from "@/components/SystemCarousel";
-import { CalculatorSystemTabs } from "@/components/calculator/CalculatorSystemTabs";
+import { SystemSelector } from "@/components/calculator/SystemSelector";
 import { useSheetData } from "@/hooks/useSheetData";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -118,6 +118,11 @@ function CalculatorTestPage() {
             <div className="mt-4 mb-6">
               <SystemCarousel activeIndex={systemIndex} />
             </div>
+            <SystemSelector
+              activeIndex={systemIndex}
+              onSelect={setSystemIndex}
+              className="mb-6"
+            />
             <DogFoodAdvisorCalculator
               productName={active.name}
               systemGroup={active.group}
@@ -134,12 +139,6 @@ function CalculatorTestPage() {
               competitorBrands={competitors.data}
               buyNowUrl="#"
               resolveSystem={resolveSystem}
-              systemTabs={
-                <CalculatorSystemTabs
-                  activeIndex={systemIndex}
-                  onSelect={setSystemIndex}
-                />
-              }
             />
           </>
         )}

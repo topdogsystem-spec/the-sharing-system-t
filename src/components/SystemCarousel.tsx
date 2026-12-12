@@ -1,6 +1,6 @@
 // System image/media carousel above the calculator.
-// System selection itself lives in the calculator card as tabs
-// (CalculatorSystemTabs), so this component only renders the media for the
+// System selection itself lives in the white pill row above the calculator
+// (SystemSelector), so this component only renders the media for the
 // currently selected system.
 // Each system can have its own varying set of slides (photos/diagrams/videos).
 //

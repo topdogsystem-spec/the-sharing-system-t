@@ -5,17 +5,8 @@
 // full-width portal slot below the carousel + calculator on desktop).
 // Layout uses the mobile-style arrangement at all widths so it stacks
 // cleanly beside the system carousel on the side-by-side desktop layout.
-//
-// The food-system tabs are passed in as `systemTabs` and render at the top of
-// the calculator card, so choosing a food is part of the calculator itself.
 
-import {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
-  type ReactNode,
-} from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { usePetProfiles } from "@/hooks/usePetProfiles";
 import { useFeedingList } from "@/hooks/useFeedingList";
@@ -72,8 +63,6 @@ export type DogFoodAdvisorCalculatorProps = {
   isPuppyTheme?: boolean;
   /** Resolves a saved pet's own nutritional system data for the comparison. */
   resolveSystem?: ResolveDogSystem;
-  /** Food-system tabs rendered at the top of the calculator card. */
-  systemTabs?: ReactNode;
 };
 
 export function DogFoodAdvisorCalculator({
@@ -97,7 +86,6 @@ export function DogFoodAdvisorCalculator({
   embeddedMode = false,
   isPuppyTheme = false,
   resolveSystem,
-  systemTabs,
 }: DogFoodAdvisorCalculatorProps) {
   const [petName, setPetName] = useState("");
   const [weight, setWeight] = useState(initialWeight);
@@ -342,9 +330,6 @@ export function DogFoodAdvisorCalculator({
       <div
         className={`rounded-3xl ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
       >
-        {/* Food-system tabs (part of the calculator card) */}
-        {systemTabs}
-
         {/* Header row with instructions, inputs, and bag size options */}
         <CalculatorHeaderRow
           petName={petName}
