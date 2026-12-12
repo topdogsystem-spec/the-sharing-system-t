@@ -96,8 +96,17 @@ export function CalculatorPrintSheet({
             margin: 0 !important;
             background: #fff !important;
           }
-          #print-wrapper .print-sheet-body { max-width: 100% !important; }
-          @page { margin: 1cm; }
+          #print-wrapper .print-sheet-body {
+            max-width: 100% !important;
+            /* The page margin is zeroed below, so the breathing room that the
+               margin used to give lives here instead. */
+            padding: 1cm !important;
+          }
+          /* Chrome/Safari print their own header (date, title) and footer
+             (URL, page number) inside the page margin. A zero margin leaves
+             them nowhere to draw, which is the only way to suppress them —
+             they are browser chrome, not part of the document. */
+          @page { margin: 0; }
         }
       `}</style>
       <div className="print-sheet-body mx-auto max-w-2xl">

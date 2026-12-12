@@ -90,10 +90,19 @@ export function FeedingPlanPrintSheet({
           }
           /* The sheet must fit the printable width, or anything pinned to the
              right edge (the restore-code QR) gets clipped off the page. */
-          #print-wrapper .print-sheet-body { max-width: 100% !important; }
+          #print-wrapper .print-sheet-body {
+            max-width: 100% !important;
+            /* The page margin is zeroed below, so the breathing room that the
+               margin used to give lives here instead. */
+            padding: 1cm !important;
+          }
           #print-wrapper tr,
           #print-wrapper .break-inside-avoid { break-inside: avoid; }
-          @page { margin: 1cm; }
+          /* Chrome/Safari print their own header (date, title) and footer
+             (URL, page number) inside the page margin. A zero margin leaves
+             them nowhere to draw, which is the only way to suppress them —
+             they are browser chrome, not part of the document. */
+          @page { margin: 0; }
         }
       `}</style>
       <div className="print-sheet-body mx-auto max-w-3xl">
