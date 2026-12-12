@@ -625,6 +625,37 @@ export type Database = {
         }
         Relationships: []
       }
+      signup_failures: {
+        Row: {
+          created_at: string
+          email: string | null
+          error_code: string | null
+          error_message: string
+          error_status: number | null
+          id: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          error_code?: string | null
+          error_message: string
+          error_status?: number | null
+          id?: string
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          error_code?: string | null
+          error_message?: string
+          error_status?: number | null
+          id?: string
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       support_replies: {
         Row: {
           author_id: string

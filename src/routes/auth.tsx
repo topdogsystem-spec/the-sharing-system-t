@@ -58,6 +58,87 @@ export const Route = createFileRoute("/auth")({
 
 type Mode = "signin" | "signup" | "forgot";
 
+// Turns the backend's raw auth error into a sentence a member can act on.
+function describeAuthError(message: string, code?: string): string {
+  const text = message.toLowerCase();
+  if (code === "user_banned" || text.includes("banned")) {
+    return "This account has been deactivated. Please contact support to restore access.";
+  }
+  if (
+    code === "user_already_exists" ||
+    text.includes("already registered") ||
+    text.includes("already exists")
+  ) {
+    return "An account already exists for that email. Sign in instead, or use “Forgot password?” to reset it.";
+  }
+  if (
+    code === "weak_password" ||
+    text.includes("easy to guess") ||
+    text.includes("pwned") ||
+    text.includes("breach") ||
+    text.includes("weak password")
+  ) {
+    return "That password is too easy to guess — it has appeared in a known data breach. Please choose a different, stronger password.";
+  }
+  if (
+    code === "over_email_send_rate_limit" ||
+    code === "over_request_rate_limit" ||
+    text.includes("rate limit") ||
+    text.includes("too many requests")
+  ) {
+    return "Too many attempts in a short time. Please wait a few minutes, then try again.";
+  }
+  if (
+    text.includes("signups not allowed") ||
+    text.includes("signup is disabled")
+  ) {
+    return "New sign-ups are temporarily unavailable. Please contact support.";
+  }
+  if (
+    text.includes("invalid email") ||
+    text.includes("unable to validate email")
+  ) {
+    return "That email address doesn't look valid. Please double-check it and try again.";
+  }
+  if (text.includes("should contain at least one character of each")) {
+    return "Your password needs at least one uppercase letter, one lowercase letter, and one number.";
+  }
+  if (
+    text.includes("password should be at least") ||
+    text.includes("password must")
+  ) {
+    return "Your password is too short — please use at least 8 characters.";
+  }
+  if (text.includes("failed to fetch") || text.includes("network")) {
+    return "We couldn't reach the server. Please check your connection and try again.";
+  }
+  return message;
+}
+
+// Records the exact backend error so a member's "I got an error" report can be
+// diagnosed instead of guessed at. Never blocks their retry.
+async function logSignupFailure(details: {
+  email: string;
+  message: string;
+  code?: string;
+  status?: number;
+}) {
+  try {
+    await supabase.from("signup_failures").insert({
+      email: details.email.trim() || null,
+      error_message: details.message.slice(0, 500),
+      error_code: details.code ?? null,
+      error_status: details.status ?? null,
+      user_agent:
+        typeof navigator === "undefined"
+          ? null
+          : navigator.userAgent.slice(0, 300),
+    });
+  } catch {
+    // Diagnostics must never get in the way of signing up.
+  }
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("signin");
@@ -89,18 +170,17 @@ function AuthPage() {
     e.preventDefault();
     if (loading) return;
     setAuthNotice(null);
-    // Spam protection checks
-    if (honeypot.trim() !== "") {
-      // Usually a bot, but a browser or password manager can autofill this
-      // hidden field too. Never fail silently — a real member would be left
-      // clicking "Create account" on a form that does nothing at all.
+    // Spam protection. Each signal is soft on its own: a password manager can
+    // autofill the hidden honeypot, and a member pasting a saved password can
+    // submit in under 1.5 seconds. Blocking on either one alone locked real
+    // members out of sign-up with a generic error, so only a submission that
+    // trips BOTH is treated as a bot.
+    const honeypotFilled = honeypot.trim() !== "";
+    const submittedTooFast = Date.now() - renderedAt < 1500;
+    if (honeypotFilled && submittedTooFast) {
       toast.error(
         "We couldn't submit the form. Please refresh the page and try again.",
       );
-      return;
-    }
-    if (Date.now() - renderedAt < 1500) {
-      toast.error("Please take a moment to review your information.");
       return;
     }
     setLoading(true);
@@ -119,6 +199,23 @@ function AuthPage() {
         }
         if (!phone.trim()) {
           throw new Error("Please enter your phone number.");
+        }
+        // Check the password policy here so the member gets a clear message
+        // instead of the backend's "Password should contain at least one
+        // character of each: abcdefghijklmnopqrstuvwxyz, ..." text.
+        if (password.length < 8) {
+          throw new Error(
+            "Please choose a password with at least 8 characters.",
+          );
+        }
+        if (
+          !/[a-z]/.test(password) ||
+          !/[A-Z]/.test(password) ||
+          !/[0-9]/.test(password)
+        ) {
+          throw new Error(
+            "Your password needs at least one uppercase letter, one lowercase letter, and one number.",
+          );
         }
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -186,17 +283,21 @@ function AuthPage() {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Something went wrong.";
-      // A deactivated (banned) account gets a plain-language explanation
-      // instead of the backend's "User is banned" text.
       const code = (err as { code?: string } | null)?.code;
-      const isDeactivated = code === "user_banned" || /banned/i.test(message);
-      if (isDeactivated) {
-        const notice =
-          "This account has been deactivated. Please contact support to restore access.";
-        setAuthNotice(notice);
-        toast.error(notice);
-      } else {
-        toast.error(message);
+      const status = (err as { status?: number } | null)?.status;
+      // Show the reason inline as well as in a toast: a toast disappears
+      // before a member can read it, which is why "I got an error" reports
+      // were impossible to diagnose.
+      const notice = describeAuthError(message, code);
+      setAuthNotice(notice);
+      toast.error(notice);
+      if (mode === "signup") {
+        void logSignupFailure({ email, message, code, status });
+        // The most common sign-up failure is an account that already exists.
+        // Put them on the sign-in form with their email already filled in.
+        if (/already registered|already exists/i.test(message)) {
+          setMode("signin");
+        }
       }
     } finally {
       setLoading(false);
@@ -322,9 +423,12 @@ function AuthPage() {
                   <label htmlFor="company-website">Website (leave blank)</label>
                   <input
                     id="company-website"
+                    name="company-website"
                     type="text"
                     tabIndex={-1}
                     autoComplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
                     value={honeypot}
                     onChange={(e) => setHoneypot(e.target.value)}
                   />
@@ -470,10 +574,10 @@ function AuthPage() {
                             : "new-password"
                         }
                         required
-                        minLength={6}
+                        minLength={8}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="At least 6 characters"
+                        placeholder="At least 8 characters"
                         className="pl-9 pr-10"
                       />
                       <button
@@ -491,6 +595,13 @@ function AuthPage() {
                         )}
                       </button>
                     </div>
+                    {mode === "signup" && (
+                      <p className="text-xs text-muted-foreground">
+                        Use at least 8 characters, including an uppercase
+                        letter, a lowercase letter, and a number. Passwords that
+                        appear in known data breaches are rejected.
+                      </p>
+                    )}
                   </div>
                 )}
 
