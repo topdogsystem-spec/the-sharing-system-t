@@ -77,9 +77,9 @@ export function CalculatorResultsGrid({
   return (
     <div className="flex flex-col gap-6 pt-2">
       {/* Middle Row: 4 Stats on Left, Food & Food + Supplement Daily/Monthly on Right */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-4 lg:items-center">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-4 lg:items-end">
         {/* Left (4 Stats: Retail, Wholesale, Daily Cups, Autoship Days) */}
-        <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3 justify-items-center">
+        <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3 justify-items-center items-end">
           {/* Retail */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
@@ -89,7 +89,7 @@ export function CalculatorResultsGrid({
             >
               ${active && retailPrice > 0 ? fmt(retailPrice) : "0.00"}
             </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+            <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
               Retail
             </p>
           </div>
@@ -104,7 +104,7 @@ export function CalculatorResultsGrid({
               ${active && wholesalePrice > 0 ? fmt(wholesalePrice) : "0.00"}
             </p>
             <div className="mt-1 flex items-center justify-center gap-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white/60">
+              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
                 Wholesale
               </span>
               <TooltipProvider>
@@ -136,7 +136,7 @@ export function CalculatorResultsGrid({
             >
               {active && dailyCups > 0 ? fmt(dailyCups) : "0"}
             </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+            <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
               Daily Cups
             </p>
           </div>
@@ -150,7 +150,7 @@ export function CalculatorResultsGrid({
             >
               {active && autoshipDays > 0 ? autoshipDays : "0"}
             </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-white/60">
+            <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
               Autoship Days
             </p>
           </div>
@@ -163,7 +163,7 @@ export function CalculatorResultsGrid({
           value={includeSupplement ? "supplement" : "food"}
           onValueChange={(v) => onIncludeSupplementChange(v === "supplement")}
           aria-label="Include the supplement with this pet?"
-          className="order-first lg:order-none lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center"
+          className="order-first lg:order-none lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center items-end"
         >
           {/* Daily Food Cost */}
           <div className="flex min-w-0 flex-col items-center text-center">
