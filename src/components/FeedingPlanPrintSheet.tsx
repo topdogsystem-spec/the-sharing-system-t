@@ -9,6 +9,7 @@ import type { FeedingDogWithCost } from "@/hooks/useFeedingList";
 import type { CombinedOffer } from "@/components/PetProfileDialog";
 import { usePlanCode } from "@/hooks/usePlanCode";
 import { formatPlanCode } from "@/lib/calculator-plan-schema";
+import { PlanQrCode } from "@/components/calculator/PlanQrCode";
 
 const fmt = (n: number, d = 2) =>
   n.toLocaleString("en-US", {
@@ -246,14 +247,20 @@ export function FeedingPlanPrintSheet({
         )}
 
         {planCode && (
-          <div className="mt-3 border-t border-gray-300 pt-2 text-xs leading-normal">
-            <p className="m-0 font-bold">
-              Restore code: {formatPlanCode(planCode)}
-            </p>
-            <p className="m-0 text-gray-600">
-              Enter this code in the Dog Food Advisor Calculator to bring back
-              every pet and comparison detail on any device.
-            </p>
+          <div className="mt-3 flex items-center justify-between gap-4 border-t border-gray-300 pt-2 text-xs leading-normal">
+            <div>
+              <p className="m-0 font-bold">
+                Restore code: {formatPlanCode(planCode)}
+              </p>
+              <p className="m-0 text-gray-600">
+                Enter this code in the Dog Food Advisor Calculator to bring back
+                every pet and comparison detail on any device.
+              </p>
+              <p className="m-0 mt-1 text-gray-600">
+                Or scan the QR code with your phone to open this plan.
+              </p>
+            </div>
+            <PlanQrCode code={planCode} size={104} />
           </div>
         )}
 

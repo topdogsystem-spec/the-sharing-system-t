@@ -5,11 +5,15 @@
 // is not a member can save everything they entered and get an 8-character code
 // back; typing that code later rebuilds the plan on any device.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyRound, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useCalculatorPlan } from "@/hooks/useCalculatorPlan";
 import { useFeedingList } from "@/hooks/useFeedingList";
+import {
+  normalizePlanCode,
+  PLAN_CODE_LENGTH,
+} from "@/lib/calculator-plan-schema";
 import {
   RestorePlanDialog,
   SavePlanDialog,
@@ -20,6 +24,61 @@ export function CalculatorPlanControls() {
   const plan = useCalculatorPlan();
   const [showSave, setShowSave] = useState(false);
   const [showRestore, setShowRestore] = useState(false);
+
+  // A printed plan sheet carries a QR code that opens /calculator?plan=<code>.
+  // Restore it once on arrival, then strip the parameter so a refresh — or a
+  // tab reopened later — doesn't rebuild the plan again.
+  const restoreRef = useRef(plan.restore);
+  restoreRef.current = plan.restore;
+  const urlRestoreStarted = useRef(false);
+
+  useEffect(() => {
+    if (urlRestoreStarted.current) return;
+    urlRestoreStarted.current = true;
+    if (typeof window === "undefined") return;
+
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("plan") ?? params.get("restore");
+    if (!raw) return;
+
+    params.delete("plan");
+    params.delete("restore");
+    const qs = params.toString();
+    window.history.replaceState(
+      {},
+      "",
+      `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`,
+    );
+
+    const code = normalizePlanCode(raw);
+    if (code.length !== PLAN_CODE_LENGTH) {
+      toast.error(
+        "That plan link is incomplete. Please check the code and try again.",
+      );
+      return;
+    }
+
+    void (async () => {
+      try {
+        const restored = await restoreRef.current(code);
+        if (!restored) {
+          toast.error(
+            "We couldn't find a plan with that code. It may have expired.",
+          );
+          return;
+        }
+        toast.success(
+          restored.pets.length === 1
+            ? "Plan restored — 1 pet loaded."
+            : `Plan restored — ${restored.pets.length} pets loaded.`,
+        );
+      } catch {
+        toast.error(
+          "Something went wrong restoring your plan. Please try again.",
+        );
+      }
+    })();
+  }, []);
 
   async function handleSave() {
     if (dogs.length === 0) {
