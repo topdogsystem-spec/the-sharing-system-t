@@ -80,13 +80,27 @@ export function CalculatorPrintSheet({
     >
       <style>{`
         @media print {
-          body * { visibility: hidden !important; }
-          #print-wrapper, #print-wrapper * { visibility: visible !important; }
-          #print-wrapper { position: absolute; inset: 0; }
+          /* display:none (not visibility:hidden) so the app's layout height
+             doesn't paginate into blank extra sheets. */
+          body > *:not(#print-wrapper) { display: none !important; }
+          html, body {
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #fff !important;
+          }
+          #print-wrapper {
+            position: static !important;
+            inset: auto !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: #fff !important;
+          }
+          #print-wrapper .print-sheet-body { max-width: 100% !important; }
           @page { margin: 1cm; }
         }
       `}</style>
-      <div className="mx-auto max-w-2xl">
+      <div className="print-sheet-body mx-auto max-w-2xl">
         <div className="mb-3 flex items-center justify-between border-b border-gray-200 pb-2 print:hidden">
           <span className="text-xs text-gray-500">
             Calculator Print Preview

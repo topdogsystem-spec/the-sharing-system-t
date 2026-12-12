@@ -69,12 +69,30 @@ export function FeedingPlanPrintSheet({
     >
       <style>{`
         @media print {
-          body * { visibility: hidden !important; }
-          #print-wrapper, #print-wrapper * { visibility: visible !important; }
-          #print-wrapper { position: absolute; inset: 0; padding: 0 !important; }
+          /* Hide the app with display:none. visibility:hidden keeps the whole
+             page's layout height, so the browser paginates the invisible page
+             and prints blank extra sheets after the plan. */
+          body > *:not(#print-wrapper) { display: none !important; }
+          html, body {
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #fff !important;
+          }
+          /* Static (not fixed/absolute) so the sheet flows at its natural
+             height instead of being clipped to one viewport and spilling. */
+          #print-wrapper {
+            position: static !important;
+            inset: auto !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: #fff !important;
+          }
           /* The sheet must fit the printable width, or anything pinned to the
              right edge (the restore-code QR) gets clipped off the page. */
           #print-wrapper .print-sheet-body { max-width: 100% !important; }
+          #print-wrapper tr,
+          #print-wrapper .break-inside-avoid { break-inside: avoid; }
           @page { margin: 1cm; }
         }
       `}</style>
