@@ -168,11 +168,6 @@ export function CalculatorResultsGrid({
           {/* Daily Food Cost */}
           <div className="flex flex-col items-center text-center">
             <div className="flex items-center gap-1 sm:gap-2">
-              <RadioGroupItem
-                id="calc-cost-food"
-                value="food"
-                className="shrink-0 border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c]"
-              />
               <p
                 className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight origin-center transition-transform duration-300 ease-out ${
                   foodPulse ? "scale-110" : "scale-100"
@@ -192,22 +187,24 @@ export function CalculatorResultsGrid({
                 </span>
               </div>
             </div>
-            <label
-              htmlFor="calc-cost-food"
-              className="mt-1 cursor-pointer text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60"
-            >
-              Daily Food Cost
-            </label>
+            <div className="mt-1 flex items-center justify-center gap-1.5">
+              <RadioGroupItem
+                id="calc-cost-food"
+                value="food"
+                className="shrink-0 border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c]"
+              />
+              <label
+                htmlFor="calc-cost-food"
+                className="cursor-pointer text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60"
+              >
+                Daily Food Cost
+              </label>
+            </div>
           </div>
 
           {/* Daily Food + Supplement */}
           <div className="flex flex-col items-center text-center">
             <div className="flex items-center gap-1 sm:gap-2">
-              <RadioGroupItem
-                id="calc-cost-supplement"
-                value="supplement"
-                className="shrink-0 border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c]"
-              />
               <p
                 className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight origin-center transition-transform duration-300 ease-out ${
                   totalPulse ? "scale-110" : "scale-100"
@@ -229,12 +226,19 @@ export function CalculatorResultsGrid({
                 </span>
               </div>
             </div>
-            <label
-              htmlFor="calc-cost-supplement"
-              className="mt-1 cursor-pointer whitespace-nowrap text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60"
-            >
-              Food + Supplement
-            </label>
+            <div className="mt-1 flex items-center justify-center gap-1.5">
+              <RadioGroupItem
+                id="calc-cost-supplement"
+                value="supplement"
+                className="shrink-0 border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c]"
+              />
+              <label
+                htmlFor="calc-cost-supplement"
+                className="cursor-pointer whitespace-nowrap text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60"
+              >
+                Food + Supplement
+              </label>
+            </div>
           </div>
         </RadioGroup>
       </div>
