@@ -152,6 +152,7 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-calc-bg: var(--calc-bg);
+  --color-calc-orange: var(--calc-orange);
   --animate-glow-pulse: glow-pulse 1.6s ease-in-out infinite;
   --animate-scale-pulse: scale-pulse 1.8s ease-in-out infinite;
 }
@@ -221,6 +222,7 @@
   --ring: oklch(0.64 0.19 255);
   --radius: 1rem;
   --calc-bg: oklch(0.961 0.0095 93.6);
+  --calc-orange: oklch(0.67 0.175 47.2);
   --sidebar-background: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.372 0.01 260);
   --sidebar-primary: oklch(0.205 0.016 260);

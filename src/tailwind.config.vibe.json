@@ -326,7 +326,8 @@
       "youtube-foreground": "var(--youtube-foreground)",
       "info": "var(--info)",
       "info-foreground": "var(--info-foreground)",
-      "calc-bg": "var(--calc-bg)"
+      "calc-bg": "var(--calc-bg)",
+      "calc-orange": "var(--calc-orange)"
     },
     "screens": {
       "sm": "40rem",
