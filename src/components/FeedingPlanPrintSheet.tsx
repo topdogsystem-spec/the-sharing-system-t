@@ -94,9 +94,9 @@ export function FeedingPlanPrintSheet({
               <th className="py-1 pr-2">Sex</th>
               <th className="py-1 pr-2">Weight</th>
               <th className="py-1 pr-2">Activity</th>
-              <th className="py-1 pr-2 whitespace-nowrap text-right">Cups</th>
               <th className="py-1 pr-2">Food</th>
               <th className="py-1 pr-2 whitespace-nowrap">Size</th>
+              <th className="py-1 pr-2 whitespace-nowrap text-right">Cups</th>
               <th className="py-1 pr-2 text-right">Daily</th>
               <th className="py-1 pr-2 text-right">Monthly</th>
               <th className="py-1 text-right">Autoship</th>
@@ -117,15 +117,15 @@ export function FeedingPlanPrintSheet({
                   <td className="py-1 pr-2">
                     {ACTIVITY_LABELS[d.activityLevel] ?? d.activityLevel}
                   </td>
-                  <td className="py-1 pr-2 text-right tabular-nums">
-                    {d.dailyCups > 0 ? fmt(d.dailyCups) : "—"}
-                  </td>
                   <td className="py-1 pr-2">{sys?.shortName ?? "—"}</td>
                   <td className="py-1 pr-2 whitespace-nowrap">
                     <div>{d.size}</div>
                     <div className="mt-0.5 whitespace-nowrap text-[10px] text-gray-500">
                       {d.showSupplement ? "Food + Supp" : "Food"}
                     </div>
+                  </td>
+                  <td className="py-1 pr-2 text-right tabular-nums">
+                    {d.dailyCups > 0 ? fmt(d.dailyCups) : "—"}
                   </td>
                   <td className="py-1 pr-2 text-right">${fmt(d.dailyCost)}</td>
                   <td className="py-1 pr-2 text-right">
