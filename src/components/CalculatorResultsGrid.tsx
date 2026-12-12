@@ -79,11 +79,14 @@ export function CalculatorResultsGrid({
       {/* Middle Row: 4 Stats on Left, Food & Food + Supplement Daily/Monthly on Right */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-4 lg:items-end">
         {/* Left (4 Stats: Retail, Wholesale, Daily Cups, Autoship Days) */}
-        <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3 justify-items-center items-end">
+        {/* Retail/Wholesale can reach 5 digits ($1,234.56), so on desktop they
+            get wider columns than the short Daily Cups / Autoship Days figures
+            and a roomier horizontal gap so the numbers never crowd. */}
+        <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-[1.25fr_1.25fr_0.75fr_0.75fr] gap-x-4 gap-y-3 sm:gap-x-5 justify-items-center items-end">
           {/* Retail */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
-              className={`font-heading text-xl sm:text-2xl tabular-nums line-through ${
+              className={`font-heading text-xl sm:text-2xl lg:text-xl tabular-nums tracking-tight line-through ${
                 active && retailPrice > 0 ? "text-white" : "text-white/40"
               }`}
             >
@@ -97,7 +100,7 @@ export function CalculatorResultsGrid({
           {/* Wholesale */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
-              className={`font-heading text-xl sm:text-2xl tabular-nums ${
+              className={`font-heading text-xl sm:text-2xl lg:text-xl tabular-nums tracking-tight ${
                 active && wholesalePrice > 0 ? "text-white" : "text-white/40"
               }`}
             >
