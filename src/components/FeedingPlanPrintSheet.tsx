@@ -37,8 +37,10 @@ export function FeedingPlanPrintSheet({
   onClose,
 }: FeedingPlanPrintSheetProps) {
   // The restore code for the plan currently in the calculator (if saved), so
-  // the printed sheet can carry it back to the calculator later.
-  const { code: planCode } = usePlanCode();
+  // the printed sheet can carry it back to the calculator later. `dirty` means
+  // the pets changed after the last save — the code still works, it just
+  // restores the previous snapshot until the plan is saved again.
+  const { code: planCode, dirty: planDirty } = usePlanCode();
 
   useEffect(() => {
     let closed = false;
@@ -289,6 +291,12 @@ export function FeedingPlanPrintSheet({
               <p className="m-0 mt-1 text-gray-600">
                 Or scan the QR code with your phone to open this plan.
               </p>
+              {planDirty && (
+                <p className="m-0 mt-1 text-gray-600">
+                  Heads up: the calculator has changed since this code was
+                  saved. Press Save My Plan in the calculator to update it.
+                </p>
+              )}
             </div>
             <PlanQrCode code={planCode} size={96} />
           </div>

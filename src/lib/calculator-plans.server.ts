@@ -11,7 +11,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   calculatorPlanSchema,
+  savedPlanSchema,
   type CalculatorPlan,
+  type SavedPlan,
 } from "./calculator-plan-schema";
 
 function createPublicClient(): SupabaseClient | null {
@@ -40,10 +42,15 @@ function createPublicClient(): SupabaseClient | null {
   });
 }
 
-/** Stores a plan and returns its new restore code. */
+/**
+ * Stores a plan and returns its restore code. Passing the code the caller
+ * already holds updates that same plan in place, so the code never changes;
+ * without a code (or with one that no longer exists) a new code is minted.
+ */
 export async function saveCalculatorPlanRow(
   plan: CalculatorPlan,
-): Promise<string> {
+  code?: string | null,
+): Promise<SavedPlan> {
   const supabase = createPublicClient();
   if (!supabase) {
     throw new Error("Saving plans is unavailable right now.");
@@ -51,15 +58,19 @@ export async function saveCalculatorPlanRow(
 
   const { data, error } = await supabase.rpc("save_calculator_plan", {
     _payload: plan,
+    _code: code ?? null,
   });
   if (error) {
     console.error("save_calculator_plan failed", error.message);
     throw new Error("Could not save the plan.");
   }
-  if (typeof data !== "string" || data.length === 0) {
+
+  // Never trust the RPC's shape — validate before handing it to the client.
+  const parsed = savedPlanSchema.safeParse(data);
+  if (!parsed.success) {
     throw new Error("Could not save the plan.");
   }
-  return data;
+  return parsed.data;
 }
 
 /** Looks a plan up by its restore code. Returns null for unknown/expired codes. */

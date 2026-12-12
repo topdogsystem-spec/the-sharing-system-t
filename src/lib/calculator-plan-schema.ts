@@ -41,6 +41,17 @@ export type PlanPet = z.infer<typeof planPetSchema>;
 export type PlanCompare = z.infer<typeof planCompareSchema>;
 export type CalculatorPlan = z.infer<typeof calculatorPlanSchema>;
 
+/**
+ * What saving returns. `updated` is true when an existing plan was refreshed in
+ * place (the code is unchanged) rather than a new code being minted.
+ */
+export const savedPlanSchema = z.object({
+  code: z.string().min(1).max(32),
+  updated: z.boolean(),
+});
+
+export type SavedPlan = z.infer<typeof savedPlanSchema>;
+
 /** Codes are 8 characters from an alphabet without look-alikes (no 0/O/1/I). */
 export const PLAN_CODE_LENGTH = 8;
 

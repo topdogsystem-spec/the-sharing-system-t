@@ -5,6 +5,10 @@
 // 8-character code. Typing that code later (on any device) rebuilds the plan:
 // the saved pets are replaced, the comparison fields are refilled, and the
 // carousel jumps to the food the first pet is on.
+//
+// There is one code per plan: saving again while a code is already held updates
+// that same plan in place, so the code never changes and a printed sheet never
+// goes stale.
 
 import { useCallback, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,6 +23,7 @@ import {
   normalizePlanCode,
   type CalculatorPlan,
   type PlanPet,
+  type SavedPlan,
 } from "@/lib/calculator-plan-schema";
 
 export function useCalculatorPlan() {
@@ -35,7 +40,7 @@ export function useCalculatorPlan() {
     setComparePrice,
     setCompareBagWeight,
   } = useCompareSession();
-  const { code, setCode, clearCode } = usePlanCode();
+  const { code, dirty, setCode, clearCode } = usePlanCode();
 
   const [saving, setSaving] = useState(false);
   const [restoring, setRestoring] = useState(false);
@@ -43,8 +48,12 @@ export function useCalculatorPlan() {
   const savePlanFn = useServerFn(saveCalculatorPlan);
   const restorePlanFn = useServerFn(restoreCalculatorPlan);
 
-  /** Saves the current plan and returns its code (null when there is nothing to save). */
-  const save = useCallback(async (): Promise<string | null> => {
+  /**
+   * Saves the current plan. When a code is already held the same plan is
+   * updated in place, so the code stays the same. Returns null when there is
+   * nothing to save.
+   */
+  const save = useCallback(async (): Promise<SavedPlan | null> => {
     if (dogs.length === 0) return null;
     setSaving(true);
     try {
@@ -73,10 +82,12 @@ export function useCalculatorPlan() {
         savedAt: new Date().toISOString(),
       };
 
-      const result = await savePlanFn({ data: payload });
+      const result = await savePlanFn({
+        data: { plan: payload, code: code ?? null },
+      });
       if (result?.code) {
         setCode(result.code);
-        return result.code;
+        return result;
       }
       return null;
     } finally {
@@ -84,6 +95,7 @@ export function useCalculatorPlan() {
     }
   }, [
     dogs,
+    code,
     compareBrand,
     compareOwner,
     compareCalories,
@@ -122,6 +134,7 @@ export function useCalculatorPlan() {
         }
 
         // Keep the code on the plan so a re-printed sheet still carries it.
+        // This also clears the "dirty" flag set by the list swap above.
         setCode(normalizePlanCode(raw));
         return plan;
       } finally {
@@ -140,5 +153,5 @@ export function useCalculatorPlan() {
     ],
   );
 
-  return { code, saving, restoring, save, restore, clearCode };
+  return { code, dirty, saving, restoring, save, restore, clearCode };
 }

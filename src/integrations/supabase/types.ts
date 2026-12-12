@@ -1148,7 +1148,10 @@ export type Database = {
       resolve_share_token: { Args: { _token: string }; Returns: Json }
       resolve_video_aliases: { Args: { _ids: string[] }; Returns: Json }
       restore_calculator_plan: { Args: { _code: string }; Returns: Json }
-      save_calculator_plan: { Args: { _payload: Json }; Returns: string }
+      save_calculator_plan: {
+        Args: { _code?: string; _payload: Json }
+        Returns: Json
+      }
     }
     Enums: {
       app_role:

@@ -1,7 +1,8 @@
 // Compact "save my plan" control for the Entered Pets slide-out.
 //
 // Shows the restore code once a plan has been saved (the same code prints on
-// the feeding plan sheet) and lets the member save right before printing.
+// the feeding plan sheet) and lets the member save right before printing. There
+// is one code per plan, so re-saving updates that same plan in place.
 
 import { useState } from "react";
 import { Check, Copy, Save } from "lucide-react";
@@ -17,13 +18,15 @@ export type PlanCodeCardProps = {
 };
 
 export function PlanCodeCard({ petCount }: PlanCodeCardProps) {
-  const { code, saving, save } = useCalculatorPlan();
+  const { code, dirty, saving, save } = useCalculatorPlan();
   const [copied, setCopied] = useState(false);
 
   async function handleSave() {
     try {
-      const next = await save();
-      if (!next) toast.error("Could not save your plan. Please try again.");
+      const saved = await save();
+      if (!saved) toast.error("Could not save your plan. Please try again.");
+      else if (saved.updated)
+        toast.success("Plan updated — your code is unchanged.");
       else toast.success("Plan saved — your code is below.");
     } catch {
       toast.error("Could not save your plan. Please try again.");
@@ -49,7 +52,7 @@ export function PlanCodeCard({ petCount }: PlanCodeCardProps) {
       <p className="mt-1 text-xs text-muted-foreground">
         Get a short code you can enter later — on any device — to bring back
         every pet and comparison detail. The code also prints on your plan
-        sheet.
+        sheet, and saving again keeps the same code.
       </p>
 
       {code ? (
@@ -81,6 +84,24 @@ export function PlanCodeCard({ petCount }: PlanCodeCardProps) {
             <p className="text-[11px] leading-snug text-muted-foreground">
               Scan with your phone to open this plan in the calculator.
             </p>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {dirty
+                ? "Your plan has changed — update it so this code restores your latest pets."
+                : "This code restores your latest saved plan."}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0 gap-1.5"
+              onClick={handleSave}
+              disabled={saving || petCount === 0}
+            >
+              <Save className="h-3.5 w-3.5" />
+              {saving ? "Saving…" : "Update Plan"}
+            </Button>
           </div>
         </div>
       ) : (

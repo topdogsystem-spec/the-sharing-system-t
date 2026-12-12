@@ -26,12 +26,15 @@ export type SavePlanDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   code: string | null;
+  /** True when an existing plan was refreshed, so the code is unchanged. */
+  isUpdate?: boolean;
 };
 
 export function SavePlanDialog({
   open,
   onOpenChange,
   code,
+  isUpdate = false,
 }: SavePlanDialogProps) {
   const [copied, setCopied] = useState(false);
   const display = code ? formatPlanCode(code) : "";
@@ -58,8 +61,9 @@ export function SavePlanDialog({
             <KeyRound className="h-5 w-5 text-primary" /> Your plan code
           </DialogTitle>
           <DialogDescription>
-            Write this code down. Enter it in the calculator on any device to
-            bring back every pet and comparison detail.
+            {isUpdate
+              ? "Plan updated. This is the same code as before — it now restores your latest pets and comparison details."
+              : "Write this code down. Enter it in the calculator on any device to bring back every pet and comparison detail."}
           </DialogDescription>
         </DialogHeader>
 

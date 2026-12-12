@@ -16,12 +16,24 @@ import {
   saveCalculatorPlanRow,
 } from "./calculator-plans.server";
 
-/** Saves the current calculator state and returns its restore code. */
+/**
+ * Saves the current calculator state and returns its restore code. When the
+ * caller passes the code it already holds, that same plan is updated in place
+ * and the code is returned unchanged.
+ */
 export const saveCalculatorPlan = createServerFn({ method: "POST" })
-  .validator((data) => calculatorPlanSchema.parse(data))
+  .validator((data) =>
+    z
+      .object({
+        plan: calculatorPlanSchema,
+        code: z.string().max(32).nullish(),
+      })
+      .parse(data),
+  )
   .handler(async ({ data }) => {
-    const code = await saveCalculatorPlanRow(data);
-    return { code };
+    const normalized = data.code ? normalizePlanCode(data.code) : "";
+    const existing = normalized.length === PLAN_CODE_LENGTH ? normalized : null;
+    return saveCalculatorPlanRow(data.plan, existing);
   });
 
 /** Restores a saved plan from its code. Returns null when no plan matches. */
