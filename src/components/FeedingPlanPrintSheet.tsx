@@ -7,6 +7,8 @@ import { ACTIVITY_LABELS } from "@/lib/calculator-math";
 import { getSystemByGroup } from "@/lib/nutritional-systems";
 import type { FeedingDogWithCost } from "@/hooks/useFeedingList";
 import type { CombinedOffer } from "@/components/PetProfileDialog";
+import { usePlanCode } from "@/hooks/usePlanCode";
+import { formatPlanCode } from "@/lib/calculator-plan-schema";
 
 const fmt = (n: number, d = 2) =>
   n.toLocaleString("en-US", {
@@ -33,6 +35,10 @@ export function FeedingPlanPrintSheet({
   totalSavingsMonthly,
   onClose,
 }: FeedingPlanPrintSheetProps) {
+  // The restore code for the plan currently in the calculator (if saved), so
+  // the printed sheet can carry it back to the calculator later.
+  const { code: planCode } = usePlanCode();
+
   useEffect(() => {
     let closed = false;
     const finish = () => {
@@ -236,6 +242,18 @@ export function FeedingPlanPrintSheet({
                 </p>
               </div>
             )}
+          </div>
+        )}
+
+        {planCode && (
+          <div className="mt-3 border-t border-gray-300 pt-2 text-xs leading-normal">
+            <p className="m-0 font-bold">
+              Restore code: {formatPlanCode(planCode)}
+            </p>
+            <p className="m-0 text-gray-600">
+              Enter this code in the Dog Food Advisor Calculator to bring back
+              every pet and comparison detail on any device.
+            </p>
           </div>
         )}
 

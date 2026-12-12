@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/tooltip";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useAnimatedNumber, useValuePulse } from "@/hooks/useAnimatedNumber";
+import { CalculatorPlanControls } from "@/components/calculator/CalculatorPlanControls";
 
 const fmt = (n: number, d = 2) =>
   n.toLocaleString("en-US", {
@@ -294,6 +295,9 @@ export function CalculatorResultsGrid({
           )}
         </div>
       </div>
+
+      {/* Save / restore the whole plan with a short code */}
+      <CalculatorPlanControls />
     </div>
   );
 }

@@ -1,0 +1,89 @@
+// Save / restore controls for the calculator's "restore code" feature.
+//
+// Self-contained on purpose: it owns the plan hook, the two dialogs, and the
+// footer row, so the calculator itself only mounts one element. A pet owner who
+// is not a member can save everything they entered and get an 8-character code
+// back; typing that code later rebuilds the plan on any device.
+
+import { useState } from "react";
+import { KeyRound, Save } from "lucide-react";
+import { toast } from "sonner";
+import { useCalculatorPlan } from "@/hooks/useCalculatorPlan";
+import { useFeedingList } from "@/hooks/useFeedingList";
+import {
+  RestorePlanDialog,
+  SavePlanDialog,
+} from "@/components/calculator/CalculatorPlanDialogs";
+
+export function CalculatorPlanControls() {
+  const { dogs } = useFeedingList();
+  const plan = useCalculatorPlan();
+  const [showSave, setShowSave] = useState(false);
+  const [showRestore, setShowRestore] = useState(false);
+
+  async function handleSave() {
+    if (dogs.length === 0) {
+      toast.error("Add a pet to the calculator first.");
+      return;
+    }
+    try {
+      const code = await plan.save();
+      if (code) setShowSave(true);
+      else toast.error("Could not save your plan. Please try again.");
+    } catch {
+      toast.error("Could not save your plan. Please try again.");
+    }
+  }
+
+  async function handleRestore(code: string) {
+    const restored = await plan.restore(code);
+    if (!restored) return false;
+    toast.success(
+      restored.pets.length === 1
+        ? "Plan restored — 1 pet loaded."
+        : `Plan restored — ${restored.pets.length} pets loaded.`,
+    );
+    return true;
+  }
+
+  return (
+    <>
+      <div className="mt-5 flex flex-col gap-2.5 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[11px] leading-snug text-white/60">
+          Save your plan to get a short code — enter it later on any device to
+          bring every pet back.
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={plan.saving || dogs.length === 0}
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+          >
+            <Save className="h-3.5 w-3.5" />
+            {plan.saving ? "Saving…" : "Save My Plan"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRestore(true)}
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-transparent px-4 py-2.5 text-xs font-bold text-white/90 transition-all hover:bg-white/10 active:scale-95 shadow-sm sm:text-sm"
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            Restore a Plan
+          </button>
+        </div>
+      </div>
+
+      <SavePlanDialog
+        open={showSave}
+        onOpenChange={setShowSave}
+        code={plan.code}
+      />
+      <RestorePlanDialog
+        open={showRestore}
+        onOpenChange={setShowRestore}
+        onRestore={handleRestore}
+      />
+    </>
+  );
+}

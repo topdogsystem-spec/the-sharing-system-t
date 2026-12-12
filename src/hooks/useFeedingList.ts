@@ -147,6 +147,15 @@ export function useFeedingList(args?: Partial<UseFeedingListArgs>) {
     commit([]);
   }, [commit]);
 
+  // Swap the whole list in one commit — used when a saved plan is restored, so
+  // every mounted instance reloads the restored pets at once.
+  const replaceAll = useCallback(
+    (next: FeedingDog[]) => {
+      commit(next);
+    },
+    [commit],
+  );
+
   // Recompute each dog's cost from its stored inputs + its own system's data.
   const dogsWithCost = useMemo<FeedingDogWithCost[]>(() => {
     return dogs.map((d) => {
@@ -213,6 +222,7 @@ export function useFeedingList(args?: Partial<UseFeedingListArgs>) {
     updateDog,
     deleteDog,
     clearAll,
+    replaceAll,
     totalDaily,
     totalMonthly,
   };

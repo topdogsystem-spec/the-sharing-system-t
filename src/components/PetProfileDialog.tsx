@@ -25,6 +25,7 @@ import { calculateDailyCost, recommendSize } from "@/lib/calculator-math";
 import type { SheetData } from "@/hooks/useSheetData";
 import { PetFeedingDogCard } from "@/components/PetFeedingDogCard";
 import { FeedingPlanPrintSheet } from "@/components/FeedingPlanPrintSheet";
+import { PlanCodeCard } from "@/components/calculator/PlanCodeCard";
 import {
   getSystemByGroup,
   normalizeSystemGroup,
@@ -254,6 +255,7 @@ export function PetProfileDialog({ sheet }: PetProfileDialogProps) {
           </div>
 
           <div className="mt-4 flex flex-col gap-2 border-t border-border/40 pt-4">
+            <PlanCodeCard petCount={dogs.length} />
             {dogs.length > 0 && (
               <Button
                 variant="outline"

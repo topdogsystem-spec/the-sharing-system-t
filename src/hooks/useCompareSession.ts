@@ -13,6 +13,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export const COMPARE_SESSION_KEY = "tsc:calculator-compare";
 
+// Broadcast so every mounted instance (the calculator's own fields and the
+// plan-restore hook) sees a change made by another one.
+const COMPARE_SESSION_EVENT = "tsc:compare-session-changed";
+
 export type CompareSessionValues = {
   compareBrand: string;
   compareOwner: string;
@@ -77,6 +81,8 @@ function writeSession(values: CompareSessionValues) {
   } catch {
     // Storage blocked or full — the memory copy still holds the values.
   }
+  // Let every other mounted instance pick the new values up immediately.
+  window.dispatchEvent(new CustomEvent(COMPARE_SESSION_EVENT));
 }
 
 function sameValues(a: CompareSessionValues, b: CompareSessionValues) {
@@ -103,11 +109,16 @@ export function useCompareSession() {
 
   // The server render has no storage, so pick the stored values up on mount.
   useEffect(() => {
-    const stored = readSession();
-    if (!sameValues(valuesRef.current, stored)) {
-      valuesRef.current = stored;
-      setValues(stored);
-    }
+    const reload = () => {
+      const stored = readSession();
+      if (!sameValues(valuesRef.current, stored)) {
+        valuesRef.current = stored;
+        setValues(stored);
+      }
+    };
+    reload();
+    window.addEventListener(COMPARE_SESSION_EVENT, reload);
+    return () => window.removeEventListener(COMPARE_SESSION_EVENT, reload);
   }, []);
 
   const update = useCallback((patch: Partial<CompareSessionValues>) => {

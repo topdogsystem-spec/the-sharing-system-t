@@ -173,6 +173,34 @@ export type Database = {
         }
         Relationships: []
       }
+      calculator_plans: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          payload: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          payload: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       competitor_brands: {
         Row: {
           bag_weight_lbs: number | null
@@ -1088,6 +1116,8 @@ export type Database = {
       resolve_share_bundle: { Args: { _token: string }; Returns: Json }
       resolve_share_token: { Args: { _token: string }; Returns: Json }
       resolve_video_aliases: { Args: { _ids: string[] }; Returns: Json }
+      restore_calculator_plan: { Args: { _code: string }; Returns: Json }
+      save_calculator_plan: { Args: { _payload: Json }; Returns: string }
     }
     Enums: {
       app_role:
