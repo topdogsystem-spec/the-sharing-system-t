@@ -77,9 +77,9 @@ export function CalculatorResultsGrid({
   return (
     <div className="flex flex-col gap-6 pt-2">
       {/* Middle Row: 4 Stats on Left, Food & Food + Supplement Daily/Monthly on Right */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-6 lg:items-center">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-4 lg:items-center">
         {/* Left (4 Stats: Retail, Wholesale, Daily Cups, Autoship Days) */}
-        <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4 justify-items-center">
+        <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3 justify-items-center">
           {/* Retail */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
@@ -163,19 +163,19 @@ export function CalculatorResultsGrid({
           value={includeSupplement ? "supplement" : "food"}
           onValueChange={(v) => onIncludeSupplementChange(v === "supplement")}
           aria-label="Include the supplement with this pet?"
-          className="order-first lg:order-none lg:col-span-5 grid grid-cols-2 gap-4 sm:gap-6 justify-items-center"
+          className="order-first lg:order-none lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center"
         >
           {/* Daily Food Cost */}
-          <div className="flex flex-col items-center text-center">
-            <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex min-w-0 flex-col items-center text-center">
+            <div className="flex min-w-0 items-center justify-center gap-1 sm:gap-1.5">
               <p
-                className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight origin-center transition-transform duration-300 ease-out ${
+                className={`shrink-0 whitespace-nowrap font-heading text-3xl sm:text-4xl font-extrabold leading-none tabular-nums tracking-tight origin-center transition-transform duration-300 ease-out ${
                   foodPulse ? "scale-110" : "scale-100"
                 } ${active && foodDailyCost > 0 ? "text-white" : "text-white/40"}`}
               >
                 ${active && foodDailyCost > 0 ? fmt(animatedFoodDaily) : "0.00"}
               </p>
-              <div className="flex flex-col items-start text-left leading-tight">
+              <div className="flex shrink-0 flex-col items-start whitespace-nowrap text-left leading-tight">
                 <span className="font-heading text-xs sm:text-sm font-bold tabular-nums text-[#e86c1c]">
                   $
                   {active && foodMonthlyCost > 0
@@ -203,10 +203,10 @@ export function CalculatorResultsGrid({
           </div>
 
           {/* Daily Food + Supplement */}
-          <div className="flex flex-col items-center text-center">
-            <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex min-w-0 flex-col items-center text-center">
+            <div className="flex min-w-0 items-center justify-center gap-1 sm:gap-1.5">
               <p
-                className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight origin-center transition-transform duration-300 ease-out ${
+                className={`shrink-0 whitespace-nowrap font-heading text-3xl sm:text-4xl font-extrabold leading-none tabular-nums tracking-tight origin-center transition-transform duration-300 ease-out ${
                   totalPulse ? "scale-110" : "scale-100"
                 } ${active && totalDailyCost > 0 ? "text-white" : "text-white/40"}`}
               >
@@ -215,7 +215,7 @@ export function CalculatorResultsGrid({
                   ? fmt(animatedTotalDaily)
                   : "0.00"}
               </p>
-              <div className="flex flex-col items-start text-left leading-tight">
+              <div className="flex shrink-0 flex-col items-start whitespace-nowrap text-left leading-tight">
                 <span className="font-heading text-xs sm:text-sm font-bold tabular-nums text-[#e86c1c]">
                   $
                   {active && totalMonthlyCost > 0
