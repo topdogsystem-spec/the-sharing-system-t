@@ -20,6 +20,7 @@ import {
   normalizePlanCode,
   PLAN_CODE_LENGTH,
 } from "@/lib/calculator-plan-schema";
+import { PlanQrCode } from "@/components/calculator/PlanQrCode";
 
 export type SavePlanDialogProps = {
   open: boolean;
@@ -67,6 +68,16 @@ export function SavePlanDialog({
             {display || "—"}
           </p>
         </div>
+
+        {code && (
+          <div className="flex items-center gap-3 rounded-xl border border-border/60 p-3">
+            <PlanQrCode code={code} size={88} />
+            <p className="text-xs leading-snug text-muted-foreground">
+              Scan with your phone to open this plan in the calculator — no
+              typing needed.
+            </p>
+          </div>
+        )}
 
         <p className="text-xs text-muted-foreground">
           It also prints on your feeding plan sheet. Codes stay valid for 90

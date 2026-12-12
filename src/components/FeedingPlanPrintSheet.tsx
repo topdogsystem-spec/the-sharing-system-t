@@ -71,11 +71,14 @@ export function FeedingPlanPrintSheet({
         @media print {
           body * { visibility: hidden !important; }
           #print-wrapper, #print-wrapper * { visibility: visible !important; }
-          #print-wrapper { position: absolute; inset: 0; }
+          #print-wrapper { position: absolute; inset: 0; padding: 0 !important; }
+          /* The sheet must fit the printable width, or anything pinned to the
+             right edge (the restore-code QR) gets clipped off the page. */
+          #print-wrapper .print-sheet-body { max-width: 100% !important; }
           @page { margin: 1cm; }
         }
       `}</style>
-      <div className="mx-auto max-w-3xl">
+      <div className="print-sheet-body mx-auto max-w-3xl">
         <div className="mb-3 flex items-center justify-between border-b border-gray-200 pb-2 print:hidden">
           <span className="text-xs text-gray-500">
             Feeding Plan Print Preview
@@ -247,8 +250,8 @@ export function FeedingPlanPrintSheet({
         )}
 
         {planCode && (
-          <div className="mt-3 flex items-center justify-between gap-4 border-t border-gray-300 pt-2 text-xs leading-normal">
-            <div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 break-inside-avoid border-t border-gray-300 pt-2 text-xs leading-normal">
+            <div className="min-w-0 flex-1">
               <p className="m-0 font-bold">
                 Restore code: {formatPlanCode(planCode)}
               </p>
@@ -260,7 +263,7 @@ export function FeedingPlanPrintSheet({
                 Or scan the QR code with your phone to open this plan.
               </p>
             </div>
-            <PlanQrCode code={planCode} size={104} />
+            <PlanQrCode code={planCode} size={96} />
           </div>
         )}
 

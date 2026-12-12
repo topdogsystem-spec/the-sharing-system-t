@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCalculatorPlan } from "@/hooks/useCalculatorPlan";
 import { formatPlanCode } from "@/lib/calculator-plan-schema";
+import { PlanQrCode } from "@/components/calculator/PlanQrCode";
 
 export type PlanCodeCardProps = {
   /** Number of pets currently in the list — saving needs at least one. */
@@ -52,27 +53,35 @@ export function PlanCodeCard({ petCount }: PlanCodeCardProps) {
       </p>
 
       {code ? (
-        <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2">
-          <span className="font-heading text-base font-extrabold tracking-[0.15em] text-primary">
-            {formatPlanCode(code)}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="gap-1 text-xs"
-            onClick={copyCode}
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5" /> Copied
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" /> Copy
-              </>
-            )}
-          </Button>
+        <div className="mt-2 space-y-2">
+          <div className="flex items-center justify-between gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2">
+            <span className="font-heading text-base font-extrabold tracking-[0.15em] text-primary">
+              {formatPlanCode(code)}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="gap-1 text-xs"
+              onClick={copyCode}
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5" /> Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" /> Copy
+                </>
+              )}
+            </Button>
+          </div>
+          <div className="flex items-center gap-3 rounded-md border border-border/60 px-3 py-2">
+            <PlanQrCode code={code} size={72} />
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              Scan with your phone to open this plan in the calculator.
+            </p>
+          </div>
         </div>
       ) : (
         <Button
