@@ -192,17 +192,37 @@ export async function deleteAnnouncementAdmin(
   if (delErr) throw delErr;
 }
 
-// Admin: list all announcements (newest first) for the management table.
-// Caller must already be verified as admin.
+// Admin: list all announcements (newest first) for the management table, along
+// with a per-announcement count of unique members who have opened it.
+// announcement_reads has a PRIMARY KEY of (announcement_id, user_id), so one
+// row per announcement equals one unique viewer. Caller must already be
+// verified as admin.
 export async function listAllAnnouncementsAdmin(
   admin: SupabaseClient<Database>,
-): Promise<Announcement[]> {
-  const { data, error } = await admin
-    .from("announcements")
-    .select("id, title, body, created_at, is_draft")
-    .order("created_at", { ascending: false });
+): Promise<{
+  announcements: Announcement[];
+  viewCounts: Record<string, number>;
+}> {
+  const [{ data, error }, { data: reads, error: readErr }] = await Promise.all([
+    admin
+      .from("announcements")
+      .select("id, title, body, created_at, is_draft")
+      .order("created_at", { ascending: false }),
+    admin.from("announcement_reads").select("announcement_id"),
+  ]);
   if (error) throw error;
-  return (data ?? []) as Announcement[];
+  if (readErr) throw readErr;
+
+  const viewCounts: Record<string, number> = {};
+  for (const row of reads ?? []) {
+    const id = row.announcement_id as string;
+    viewCounts[id] = (viewCounts[id] ?? 0) + 1;
+  }
+
+  return {
+    announcements: (data ?? []) as Announcement[],
+    viewCounts,
+  };
 }
 
 // Admin: publish a draft announcement (flip is_draft to false) so it becomes

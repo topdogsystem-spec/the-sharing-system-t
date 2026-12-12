@@ -5,7 +5,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { Megaphone, Loader2, Trash2, X, Pencil, Send } from "lucide-react";
+import { Megaphone, Loader2, Trash2, X, Pencil, Send, Eye } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import { toast } from "sonner";
 
@@ -54,6 +54,8 @@ export function AnnouncementManager() {
   const queryClient = useQueryClient();
 
   const [items, setItems] = useState<Announcement[]>([]);
+  // Unique member view count per announcement id.
+  const [viewCounts, setViewCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [pendingDelete, setPendingDelete] = useState<Announcement | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -84,7 +86,8 @@ export function AnnouncementManager() {
     setLoading(true);
     try {
       const data = await listFn();
-      setItems(data as Announcement[]);
+      setItems((data?.announcements ?? []) as Announcement[]);
+      setViewCounts(data?.viewCounts ?? {});
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to load.";
       toast.error(msg);
@@ -190,6 +193,16 @@ export function AnnouncementManager() {
                     </button>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
+                    <Badge
+                      variant="secondary"
+                      className="mr-1 gap-1 tabular-nums"
+                      title={`${viewCounts[a.id] ?? 0} unique ${
+                        (viewCounts[a.id] ?? 0) === 1 ? "view" : "views"
+                      }`}
+                    >
+                      <Eye className="h-3 w-3" aria-hidden />
+                      {viewCounts[a.id] ?? 0}
+                    </Badge>
                     {a.is_draft && (
                       <Badge
                         variant="secondary"

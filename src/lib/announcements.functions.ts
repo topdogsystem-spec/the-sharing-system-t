@@ -25,6 +25,8 @@ export type AnnouncementsResult = {
 
 export type AdminAnnouncementsResult = {
   announcements: Announcement[];
+  // Unique member view count per announcement id.
+  viewCounts: Record<string, number>;
 };
 
 // Returns all announcements + the caller's read ids (newest first).
