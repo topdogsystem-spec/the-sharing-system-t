@@ -173,7 +173,7 @@ export function CalculatorResultsGrid({
                   foodPulse ? "scale-110" : "scale-100"
                 } ${active && foodDailyCost > 0 ? "text-white" : "text-white/40"}`}
               >
-                {active && foodDailyCost > 0 ? fmt(animatedFoodDaily) : "0.00"}
+                ${active && foodDailyCost > 0 ? fmt(animatedFoodDaily) : "0.00"}
               </p>
               <div className="flex flex-col items-start text-left leading-tight">
                 <span className="font-heading text-xs sm:text-sm font-bold tabular-nums text-[#e86c1c]">
@@ -210,6 +210,7 @@ export function CalculatorResultsGrid({
                   totalPulse ? "scale-110" : "scale-100"
                 } ${active && totalDailyCost > 0 ? "text-white" : "text-white/40"}`}
               >
+                $
                 {active && totalDailyCost > 0
                   ? fmt(animatedTotalDaily)
                   : "0.00"}
