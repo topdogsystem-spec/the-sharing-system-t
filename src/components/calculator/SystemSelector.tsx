@@ -33,10 +33,10 @@ export function SystemSelector({
             type="button"
             aria-pressed={isActive}
             onClick={() => onSelect(idx)}
-            className={`rounded-full border px-4 py-2 text-[11px] font-bold uppercase tracking-wide transition-all duration-200 sm:text-xs ${
+            className={`rounded-full px-5 py-2.5 text-sm sm:text-base font-bold transition-all duration-200 shadow-md ${
               isActive
-                ? "border-calc-orange bg-calc-orange text-white shadow-md"
-                : "border-calc-orange/40 bg-card text-calc-orange hover:border-calc-orange hover:bg-calc-orange/10"
+                ? "bg-[#e86c1c] text-white shadow-[#e86c1c]/25"
+                : "bg-white text-[#d9651a] hover:bg-white/95 hover:shadow-lg border-0"
             }`}
           >
             {sys.shortName}
