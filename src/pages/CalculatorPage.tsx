@@ -11,6 +11,7 @@ import { useCompetitorData } from "@/hooks/useCompetitorData";
 import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
 import { PetProfileDialog } from "@/components/PetProfileDialog";
 import { SystemCarousel } from "@/components/SystemCarousel";
+import { CalculatorSystemTabs } from "@/components/calculator/CalculatorSystemTabs";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Loader2 } from "lucide-react";
 import {
@@ -75,10 +76,7 @@ export function CalculatorPage() {
         ) : (
           <>
             <div className="mb-6">
-              <SystemCarousel
-                activeIndex={systemIndex}
-                onSelect={setSystemIndex}
-              />
+              <SystemCarousel activeIndex={systemIndex} />
             </div>
             <DogFoodAdvisorCalculator
               productName={active.name}
@@ -96,6 +94,12 @@ export function CalculatorPage() {
               competitorBrands={competitors.data}
               buyNowUrl="#"
               resolveSystem={resolveSystem}
+              systemTabs={
+                <CalculatorSystemTabs
+                  activeIndex={systemIndex}
+                  onSelect={setSystemIndex}
+                />
+              }
             />
           </>
         )}

@@ -1,14 +1,14 @@
-// System image/media carousel above the calculator, with system-selection
-// pill buttons rendered BELOW the carousel (between it and the calculator).
-// Clicking a system button selects that system (so the calculator uses its
-// pricing/nutrition) and displays that system's dedicated carousel.
+// System image/media carousel above the calculator.
+// System selection itself lives in the calculator card as tabs
+// (CalculatorSystemTabs), so this component only renders the media for the
+// currently selected system.
 // Each system can have its own varying set of slides (photos/diagrams/videos).
 //
 // Both levels of navigation — system-to-system and slide-to-slide — use the
 // same horizontal slide transition (translateX on a flex track) so the motion
 // feels consistent and smooth.
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
 import {
   NUTRITIONAL_SYSTEMS,
@@ -18,13 +18,11 @@ import {
 
 export type SystemCarouselProps = {
   activeIndex: number;
-  onSelect: (index: number) => void;
   className?: string;
 };
 
 export function SystemCarousel({
   activeIndex,
-  onSelect,
   className = "",
 }: SystemCarouselProps) {
   // Each system tracks its own active slide index so flipping between systems
@@ -39,6 +37,12 @@ export function SystemCarousel({
   const setSlideForSystem = useCallback((group: string, slideIdx: number) => {
     setActiveSlideBySystem((prev) => ({ ...prev, [group]: slideIdx }));
   }, []);
+
+  // Switching systems (from the calculator's tabs) always starts that system
+  // on its first slide.
+  useEffect(() => {
+    setSlideForSystem(activeSystem.group, 0);
+  }, [activeIndex, activeSystem.group, setSlideForSystem]);
 
   const nextSlide = useCallback(() => {
     const slides =
@@ -163,31 +167,6 @@ export function SystemCarousel({
             </div>
           </>
         )}
-      </div>
-
-      {/* 2. System Selection Pill Buttons (All 6 systems) — below the carousel */}
-      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-nowrap sm:items-center sm:justify-center sm:gap-2.5">
-        {NUTRITIONAL_SYSTEMS.map((sys, idx) => {
-          const isSelected = idx === activeIndex;
-          return (
-            <button
-              key={sys.group}
-              type="button"
-              onClick={() => {
-                // Always start at the first slide when switching systems.
-                setSlideForSystem(sys.group, 0);
-                onSelect(idx);
-              }}
-              className={`rounded-full px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 shadow-sm border ${
-                isSelected
-                  ? "bg-[#e86c1c] text-white border-[#e86c1c] shadow-md scale-[1.02]"
-                  : "bg-white/90 text-[#e86c1c] hover:bg-white border-white/60 hover:border-[#e86c1c]/40"
-              }`}
-            >
-              {sys.shortName}
-            </button>
-          );
-        })}
       </div>
     </div>
   );
