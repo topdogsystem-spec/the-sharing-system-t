@@ -10,6 +10,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useAnimatedNumber, useValuePulse } from "@/hooks/useAnimatedNumber";
 
 const fmt = (n: number, d = 2) =>
@@ -27,6 +28,9 @@ export type CalculatorResultsGridProps = {
   foodMonthlyCost: number;
   totalDailyCost: number;
   totalMonthlyCost: number;
+  /** Whether the supplement is included in this pet's cost. */
+  includeSupplement: boolean;
+  onIncludeSupplementChange: (v: boolean) => void;
   active: boolean;
   onSaveProfile?: () => void;
   onViewPets?: () => void;
@@ -45,6 +49,8 @@ export function CalculatorResultsGrid({
   foodMonthlyCost,
   totalDailyCost,
   totalMonthlyCost,
+  includeSupplement,
+  onIncludeSupplementChange,
   active,
   onSaveProfile,
   onViewPets,
@@ -150,11 +156,23 @@ export function CalculatorResultsGrid({
           </div>
         </div>
 
-        {/* Right (Food Cost & Food + Supplement Total, each with Monthly beside) */}
-        <div className="order-first lg:order-none lg:col-span-5 grid grid-cols-2 gap-4 sm:gap-6 justify-items-center">
+        {/* Right (Food Cost & Food + Supplement Total, each with Monthly beside).
+            A radio beside each figure lets the member include or exclude the
+            supplement for this pet — Food + Supplement is the default. */}
+        <RadioGroup
+          value={includeSupplement ? "supplement" : "food"}
+          onValueChange={(v) => onIncludeSupplementChange(v === "supplement")}
+          aria-label="Include the supplement with this pet?"
+          className="order-first lg:order-none lg:col-span-5 grid grid-cols-2 gap-4 sm:gap-6 justify-items-center"
+        >
           {/* Daily Food Cost */}
           <div className="flex flex-col items-center text-center">
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
+              <RadioGroupItem
+                id="calc-cost-food"
+                value="food"
+                className="shrink-0 border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c]"
+              />
               <p
                 className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight origin-center transition-transform duration-300 ease-out ${
                   foodPulse ? "scale-110" : "scale-100"
@@ -174,14 +192,22 @@ export function CalculatorResultsGrid({
                 </span>
               </div>
             </div>
-            <p className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60">
-              DAILY FOOD COST
-            </p>
+            <label
+              htmlFor="calc-cost-food"
+              className="mt-1 cursor-pointer text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60"
+            >
+              Daily Food Cost
+            </label>
           </div>
 
           {/* Daily Food + Supplement */}
           <div className="flex flex-col items-center text-center">
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
+              <RadioGroupItem
+                id="calc-cost-supplement"
+                value="supplement"
+                className="shrink-0 border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c]"
+              />
               <p
                 className={`font-heading text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight origin-center transition-transform duration-300 ease-out ${
                   totalPulse ? "scale-110" : "scale-100"
@@ -203,11 +229,14 @@ export function CalculatorResultsGrid({
                 </span>
               </div>
             </div>
-            <p className="mt-1 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60 whitespace-nowrap">
-              DAILY FOOD + SUPPLEMENT
-            </p>
+            <label
+              htmlFor="calc-cost-supplement"
+              className="mt-1 cursor-pointer whitespace-nowrap text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white/60"
+            >
+              Food + Supplement
+            </label>
           </div>
-        </div>
+        </RadioGroup>
       </div>
 
       {/* Subtle Horizontal Divider */}

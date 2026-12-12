@@ -351,6 +351,37 @@ export function DogFoodAdvisorCalculator({
     displayDailyCost,
   ]);
 
+  // The comparison always shows both of our figures (food, and food +
+  // supplement), so it uses the food + supplement total even when the member
+  // has chosen food-only for this pet.
+  const manualTotalDaily = results ? results.dailyCost : 0;
+  const competitorForCompare = useMemo(() => {
+    if (!hasWeight) {
+      return {
+        dailyCost: null,
+        monthlyCost: null,
+        savingsDaily: null,
+        savingsMonthly: null,
+      } as ReturnType<typeof calculateCompetitorCost>;
+    }
+    return calculateCompetitorCost(
+      weight,
+      activityLevel,
+      parseFloat(compareCalories) || 0,
+      parseFloat(comparePrice) || 0,
+      parseFloat(compareBagWeight) || 0,
+      manualTotalDaily,
+    );
+  }, [
+    hasWeight,
+    weight,
+    activityLevel,
+    compareCalories,
+    comparePrice,
+    compareBagWeight,
+    manualTotalDaily,
+  ]);
+
   // Brand comparison across the saved pets the member has selected (falls back
   // to the single manual entry when nothing is saved).
   const compare = useCalculatorCompare({
@@ -367,8 +398,8 @@ export function DogFoodAdvisorCalculator({
     comparePrice,
     compareBagWeight,
     manualResults: results,
-    manualDailyCost: displayDailyCost,
-    manualCompetitor: competitor,
+    manualDailyCost: manualTotalDaily,
+    manualCompetitor: competitorForCompare,
     hasManualEntry: Boolean(hasWeight && activityLevel),
     resolveSystem,
   });
@@ -585,6 +616,8 @@ export function DogFoodAdvisorCalculator({
           totalMonthlyCost={
             hasWeight && activityLevel && results ? results.totalMonthlyCost : 0
           }
+          includeSupplement={showSupplement}
+          onIncludeSupplementChange={setShowSupplement}
           active={Boolean(hasWeight && activityLevel)}
           onSaveProfile={() => setShowAddPet((v) => !v)}
           onViewPets={viewPetsList}
@@ -620,6 +653,7 @@ export function DogFoodAdvisorCalculator({
                 activityLevel ? (ACTIVITY_LABELS[activityLevel] ?? "") : ""
               }
               sizeLabel={selectedSize}
+              includeSupplement={showSupplement}
               onSave={savePetFromCalc}
               onCancel={() => setShowAddPet(false)}
             />

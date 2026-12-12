@@ -26,6 +26,8 @@ export type CalculatorAddPetPanelProps = {
   weight: string;
   activityLabel: string;
   sizeLabel: string;
+  /** Whether this pet's saved cost includes the supplement. */
+  includeSupplement: boolean;
   onSave: () => void;
   onCancel: () => void;
 };
@@ -42,6 +44,7 @@ export function CalculatorAddPetPanel({
   weight,
   activityLabel,
   sizeLabel,
+  includeSupplement,
   onSave,
   onCancel,
 }: CalculatorAddPetPanelProps) {
@@ -152,7 +155,8 @@ export function CalculatorAddPetPanel({
 
       <p className="mt-3 text-[11px] text-white/70">
         Using calculator: {weight ? `${weight} lbs` : "—"} ·{" "}
-        {activityLabel || "—"} · {sizeLabel || "—"} size
+        {activityLabel || "—"} · {sizeLabel || "—"} size ·{" "}
+        {includeSupplement ? "Food + Supplement" : "Food only"}
       </p>
 
       {/* Buttons stay inline on every breakpoint. */}
