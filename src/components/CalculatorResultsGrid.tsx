@@ -1,8 +1,8 @@
 // Results grid for the inline calculator.
 // Middle row: Left: 4 stats (Retail, Wholesale, Daily Cups, Autoship Days)
 //             Right: Food daily/monthly + Food + Supplement total daily/monthly
-// Bottom row: four actions on one row — Compare to Your Brand, Save This Pet,
-//             View Saved Pets, Restore a Plan.
+// Bottom row: four actions on one row — Save This Pet, View Saved Pets,
+//             Restore a Plan, Compare to Your Brand.
 
 import { Info, KeyRound } from "lucide-react";
 import {
@@ -261,20 +261,6 @@ export function CalculatorResultsGrid({
       {/* Bottom Action Row — all four actions on one row on desktop,
           2×2 on phones so the labels stay readable. */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {onToggleCompare && (
-          <button
-            type="button"
-            onClick={onToggleCompare}
-            aria-expanded={compareOpen}
-            className={actionClass}
-          >
-            <span>Compare to Your Brand</span>
-            <span className="text-[9px] text-white/70">
-              {compareOpen ? "▲" : "▼"}
-            </span>
-          </button>
-        )}
-
         {onSaveProfile && (
           <button
             type="button"
@@ -300,6 +286,20 @@ export function CalculatorResultsGrid({
           <button type="button" onClick={onRestorePlan} className={actionClass}>
             <KeyRound className="h-3.5 w-3.5" />
             Restore a Plan
+          </button>
+        )}
+
+        {onToggleCompare && (
+          <button
+            type="button"
+            onClick={onToggleCompare}
+            aria-expanded={compareOpen}
+            className={actionClass}
+          >
+            <span>Compare to Your Brand</span>
+            <span className="text-[9px] text-white/70">
+              {compareOpen ? "▲" : "▼"}
+            </span>
           </button>
         )}
       </div>
