@@ -29,7 +29,6 @@ import {
   calculateDailyCost,
   calculateCompetitorCost,
   recommendSize,
-  ACTIVITY_LABELS,
   type SizeOption,
   type SupplementContainer,
 } from "@/lib/calculator-math";
@@ -618,12 +617,6 @@ export function DogFoodAdvisorCalculator({
               onAgeChange={setPetAge}
               sex={petSex}
               onSexChange={setPetSex}
-              weight={weight}
-              activityLabel={
-                activityLevel ? (ACTIVITY_LABELS[activityLevel] ?? "") : ""
-              }
-              sizeLabel={selectedSize}
-              includeSupplement={showSupplement}
               dailyCost={displayDailyCost}
               monthlyCost={displayDailyCost * 30}
               systemName={systemShortName}

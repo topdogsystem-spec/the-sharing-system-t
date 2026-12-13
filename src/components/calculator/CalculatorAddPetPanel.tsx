@@ -39,11 +39,6 @@ export type CalculatorAddPetPanelProps = {
   /** Empty until the member picks one — sex has no default. */
   sex: "" | "Male" | "Female";
   onSexChange: (v: "Male" | "Female") => void;
-  weight: string;
-  activityLabel: string;
-  sizeLabel: string;
-  /** Whether this pet's saved cost includes the supplement. */
-  includeSupplement: boolean;
   // Live preview figures — the same data the View Saved Pets slide-out shows
   // for a saved pet, so the member sees exactly what will be stored.
   dailyCost: number;
@@ -69,10 +64,6 @@ export function CalculatorAddPetPanel({
   onAgeChange,
   sex,
   onSexChange,
-  weight,
-  activityLabel,
-  sizeLabel,
-  includeSupplement,
   dailyCost,
   monthlyCost,
   systemName,
@@ -228,11 +219,6 @@ export function CalculatorAddPetPanel({
             Autoship every {autoshipDays} days
           </p>
         )}
-        <p className="mt-1.5 text-[11px] text-white/70">
-          Using calculator: {weight ? `${weight} lbs` : "—"} ·{" "}
-          {activityLabel || "—"} · {sizeLabel || "—"} size ·{" "}
-          {includeSupplement ? "Food + Supplement" : "Food only"}
-        </p>
       </div>
 
       {missingFields.length > 0 && (
