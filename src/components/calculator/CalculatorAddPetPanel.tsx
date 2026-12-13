@@ -4,15 +4,24 @@
 // and saves the pet straight into the feeding list — no slide-out needed.
 // Saving collapses the panel and clears the calculator so the next pet can be
 // entered right away.
+//
+// Every field is mandatory. Labels carry an asterisk, and after a save attempt
+// with something missing the empty fields are outlined and listed in red.
 
 import { X } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { DOG_BREEDS } from "@/lib/dog-breeds";
+import { PLAN_PET_FIELD_LABELS, type PlanPetField } from "@/lib/plan-pet";
 
-const fieldClass =
-  "h-10 w-full min-w-0 rounded-xl border border-white/15 bg-black/25 px-3 text-xs sm:text-sm font-semibold text-white placeholder:text-white/50 focus:border-[#e86c1c] focus:outline-hidden";
 const labelClass =
   "mb-1 block text-[10px] font-bold uppercase tracking-wider text-white/60";
+
+const fieldClass = (invalid: boolean) =>
+  `h-10 w-full min-w-0 rounded-xl border bg-black/25 px-3 text-xs sm:text-sm font-semibold text-white placeholder:text-white/50 focus:border-[#e86c1c] focus:outline-hidden ${
+    invalid ? "border-red-400/80" : "border-white/15"
+  }`;
+
+const requiredMark = <span className="text-[#e86c1c]">*</span>;
 
 export type CalculatorAddPetPanelProps = {
   petName: string;
@@ -21,13 +30,16 @@ export type CalculatorAddPetPanelProps = {
   onBreedChange: (v: string) => void;
   age: string;
   onAgeChange: (v: string) => void;
-  sex: "Male" | "Female";
+  /** Empty until the member picks one — sex has no default. */
+  sex: "" | "Male" | "Female";
   onSexChange: (v: "Male" | "Female") => void;
   weight: string;
   activityLabel: string;
   sizeLabel: string;
   /** Whether this pet's saved cost includes the supplement. */
   includeSupplement: boolean;
+  /** Fields still empty after a save attempt — outlined and listed in red. */
+  missingFields?: PlanPetField[];
   onSave: () => void;
   onCancel: () => void;
 };
@@ -45,9 +57,12 @@ export function CalculatorAddPetPanel({
   activityLabel,
   sizeLabel,
   includeSupplement,
+  missingFields = [],
   onSave,
   onCancel,
 }: CalculatorAddPetPanelProps) {
+  const isMissing = (field: PlanPetField) => missingFields.includes(field);
+
   return (
     <div className="rounded-2xl border border-white/15 bg-black/20 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -69,7 +84,7 @@ export function CalculatorAddPetPanel({
       <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="min-w-0">
           <label className={labelClass} htmlFor="add-pet-name">
-            Pet&rsquo;s Name
+            Pet&rsquo;s Name {requiredMark}
           </label>
           <input
             id="add-pet-name"
@@ -77,13 +92,15 @@ export function CalculatorAddPetPanel({
             value={petName}
             onChange={(e) => onPetNameChange(e.target.value)}
             placeholder="e.g. Buddy"
-            className={fieldClass}
+            aria-required="true"
+            aria-invalid={isMissing("petName")}
+            className={fieldClass(isMissing("petName"))}
           />
         </div>
 
         <div className="min-w-0">
           <label className={labelClass} htmlFor="add-pet-breed">
-            Breed
+            Breed {requiredMark}
           </label>
           <input
             id="add-pet-breed"
@@ -92,7 +109,9 @@ export function CalculatorAddPetPanel({
             onChange={(e) => onBreedChange(e.target.value)}
             placeholder="e.g. Labrador"
             list="add-pet-breed-list"
-            className={fieldClass}
+            aria-required="true"
+            aria-invalid={isMissing("breed")}
+            className={fieldClass(isMissing("breed"))}
           />
           <datalist id="add-pet-breed-list">
             {DOG_BREEDS.map((b) => (
@@ -103,7 +122,7 @@ export function CalculatorAddPetPanel({
 
         <div className="min-w-0">
           <label className={labelClass} htmlFor="add-pet-age">
-            Age (years)
+            Age (years) {requiredMark}
           </label>
           <input
             id="add-pet-age"
@@ -112,15 +131,23 @@ export function CalculatorAddPetPanel({
             value={age}
             onChange={(e) => onAgeChange(e.target.value)}
             placeholder="e.g. 3"
-            className={fieldClass}
+            aria-required="true"
+            aria-invalid={isMissing("age")}
+            className={fieldClass(isMissing("age"))}
           />
         </div>
 
         <div className="min-w-0">
-          <span className={labelClass}>Sex</span>
+          <span
+            className={`${labelClass} ${isMissing("sex") ? "text-red-300" : ""}`}
+          >
+            Sex {requiredMark}
+          </span>
           <RadioGroup
             value={sex}
             onValueChange={(v) => onSexChange(v as "Male" | "Female")}
+            aria-label="Sex"
+            aria-required="true"
             className="flex h-10 items-center gap-3"
           >
             <div className="flex items-center gap-1.5">
@@ -158,6 +185,15 @@ export function CalculatorAddPetPanel({
         {activityLabel || "—"} · {sizeLabel || "—"} size ·{" "}
         {includeSupplement ? "Food + Supplement" : "Food only"}
       </p>
+
+      {missingFields.length > 0 && (
+        <p className="mt-2 text-[11px] font-semibold text-red-300">
+          Required:{" "}
+          {missingFields
+            .map((field) => PLAN_PET_FIELD_LABELS[field])
+            .join(", ")}
+        </p>
+      )}
 
       {/* Buttons stay inline on every breakpoint, sized to their label so they
           match the "Save This Pet" action above instead of filling the row. */}

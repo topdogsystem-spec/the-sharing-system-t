@@ -43,6 +43,7 @@ import { useCalculatorPlanFlow } from "@/hooks/useCalculatorPlanFlow";
 import { CalculatorPlanFlowDialogs } from "@/components/calculator/CalculatorPlanFlowDialogs";
 import { useCalculatorShareParams } from "@/hooks/useCalculatorShareParams";
 import { buildCalculatorShareUrl } from "@/lib/calculator-share-url";
+import { missingPlanPetFields, type PlanPetDraft } from "@/lib/plan-pet";
 
 export type DogFoodAdvisorCalculatorProps = {
   productImage?: string;
@@ -116,7 +117,11 @@ export function DogFoodAdvisorCalculator({
   const [showAddPet, setShowAddPet] = useState(false);
   const [petBreed, setPetBreed] = useState("");
   const [petAge, setPetAge] = useState("");
-  const [petSex, setPetSex] = useState<"Male" | "Female">("Male");
+  // No default — every field in the Save This Pet panel is mandatory, so the
+  // member has to pick a sex before the pet can be saved.
+  const [petSex, setPetSex] = useState<"" | "Male" | "Female">("");
+  // Set once a save is attempted so the panel can outline the empty fields.
+  const [saveAttempted, setSaveAttempted] = useState(false);
   const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Current-brand details are kept for the browser session so switching
@@ -184,7 +189,8 @@ export function DogFoodAdvisorCalculator({
       setActivityLevel("");
       setPetBreed("");
       setPetAge("");
-      setPetSex("Male");
+      setPetSex("");
+      setSaveAttempted(false);
       setShowInlineCompare(embeddedMode);
       setShowFood(true);
       setShowSupplement(true);
@@ -463,19 +469,26 @@ export function DogFoodAdvisorCalculator({
   // Save the pet in the calculator, then save the whole plan with it — one
   // action, one code popup. The panel collapses and the calculator clears
   // through the "clear-calculator" event.
-  function savePetFromCalc() {
-    void planFlow.savePet({
-      petName,
-      breed: petBreed,
-      age: petAge,
-      sex: petSex,
-      weight,
-      activityLevel,
-      size: selectedSize,
-      systemGroup,
-      productId,
-      showSupplement,
-    });
+  // Every field in the Save This Pet panel is mandatory. The draft is built
+  // here so the panel can outline whatever is still empty after a save attempt.
+  const petDraft: PlanPetDraft = {
+    petName,
+    breed: petBreed,
+    age: petAge,
+    sex: petSex,
+    weight,
+    activityLevel,
+    size: selectedSize,
+    systemGroup,
+    productId,
+    showSupplement,
+  };
+  const missingPetFields = missingPlanPetFields(petDraft);
+
+  async function savePetFromCalc() {
+    setSaveAttempted(true);
+    const saved = await planFlow.savePet(petDraft);
+    if (saved) setSaveAttempted(false);
   }
 
   function viewPetsList() {
@@ -592,7 +605,10 @@ export function DogFoodAdvisorCalculator({
           includeSupplement={showSupplement}
           onIncludeSupplementChange={setShowSupplement}
           active={Boolean(hasWeight && activityLevel)}
-          onSaveProfile={() => setShowAddPet((v) => !v)}
+          onSaveProfile={() => {
+            setSaveAttempted(false);
+            setShowAddPet((v) => !v);
+          }}
           onViewPets={viewPetsList}
           petsCount={feedingDogs.length}
           compareOpen={showInlineCompare}
@@ -628,8 +644,12 @@ export function DogFoodAdvisorCalculator({
               }
               sizeLabel={selectedSize}
               includeSupplement={showSupplement}
+              missingFields={saveAttempted ? missingPetFields : []}
               onSave={savePetFromCalc}
-              onCancel={() => setShowAddPet(false)}
+              onCancel={() => {
+                setSaveAttempted(false);
+                setShowAddPet(false);
+              }}
             />
           </div>
         </div>
