@@ -4,6 +4,10 @@
 // feeding cost, the combined-bag savings offers, the plan code card, and the
 // print / export button — the same content the old slide-out carried, now in
 // place under the calculator so panels never stack down the page.
+//
+// Styling matches the calculator card it lives in: dark green surface, white
+// text, orange accents. On desktop the pet cards sit two to a row so a long
+// list doesn't run the panel far down the page.
 
 import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
@@ -57,7 +61,7 @@ export function CalculatorSavedPetsPanel({
   );
 
   return (
-    <div className="rounded-2xl border border-white/15 bg-card p-4 text-card-foreground sm:p-5">
+    <div className="rounded-2xl border border-white/15 bg-black/20 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#e86c1c] sm:text-xs">
           <Dog className="h-3.5 w-3.5" />
@@ -67,20 +71,20 @@ export function CalculatorSavedPetsPanel({
           type="button"
           onClick={onClose}
           aria-label="Close saved pets"
-          className="-mt-1 shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="-mt-1 shrink-0 rounded-full p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
       <div className="mt-3 space-y-4">
-        <p className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">
+        <p className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm text-white/70">
           Here are the pets you&rsquo;ve entered into the calculator with their
           individual and combined feeding costs.
         </p>
 
         {dogs.length === 0 && (
-          <div className="rounded-lg border border-border/60 p-6 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border border-white/15 p-6 text-center text-sm text-white/60">
             No pets entered yet. Enter a dog into the calculator and click
             &ldquo;Save This Pet&rdquo;.
           </div>
@@ -88,56 +92,57 @@ export function CalculatorSavedPetsPanel({
 
         {dogs.length > 0 && (
           <div className="space-y-2">
-            {dogs.map((d) => (
-              <PetFeedingDogCard
-                key={d.id}
-                dog={d}
-                sheet={sheet}
-                updateDog={updateDog}
-                deleteDog={deleteDog}
-              />
-            ))}
+            {/* Pet cards: one per row on phones, two per row on desktop. */}
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+              {dogs.map((d) => (
+                <PetFeedingDogCard
+                  key={d.id}
+                  dog={d}
+                  sheet={sheet}
+                  updateDog={updateDog}
+                  deleteDog={deleteDog}
+                />
+              ))}
+            </div>
 
             {/* Combined totals */}
-            <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="rounded-lg border border-[#e86c1c]/30 bg-white/5 p-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-white/60">
                 Total Feeding Cost — All Dogs
               </p>
               <div className="mt-1 flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Daily</span>
-                <span className="font-heading text-xl font-bold text-primary">
+                <span className="text-sm text-white/70">Daily</span>
+                <span className="font-heading text-xl font-bold text-[#e86c1c]">
                   ${fmt(totalDaily)}
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Monthly</span>
-                <span className="font-heading text-xl font-bold text-primary">
+                <span className="text-sm text-white/70">Monthly</span>
+                <span className="font-heading text-xl font-bold text-[#e86c1c]">
                   ${fmt(totalMonthly)}
                 </span>
               </div>
               {totalSavingsDaily > 0 && (
-                <div className="mt-2 border-t border-primary/20 pt-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                <div className="mt-2 border-t border-white/10 pt-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#e86c1c]">
                     Potential Savings
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-xs text-white/60">
                     You could save ${fmt(totalSavingsDaily)}/day ($
                     {fmt(totalSavingsMonthly)}/month) by combining dogs on the
                     same food into one larger bag — see the options below.
                   </p>
                   <div className="mt-2 flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">
-                      Bundled Daily
-                    </span>
-                    <span className="font-heading text-xl font-bold text-primary">
+                    <span className="text-sm text-white/70">Bundled Daily</span>
+                    <span className="font-heading text-xl font-bold text-[#e86c1c]">
                       ${fmt(totalDaily - totalSavingsDaily)}
                     </span>
                   </div>
                   <div className="mt-1 flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-sm text-white/70">
                       Bundled Monthly
                     </span>
-                    <span className="font-heading text-xl font-bold text-primary">
+                    <span className="font-heading text-xl font-bold text-[#e86c1c]">
                       ${fmt(totalMonthly - totalSavingsMonthly)}
                     </span>
                   </div>
@@ -149,12 +154,12 @@ export function CalculatorSavedPetsPanel({
             {combinedOffers.map((offer) => (
               <div
                 key={offer.systemGroup}
-                className="rounded-lg border border-primary/30 bg-primary/5 p-4"
+                className="rounded-lg border border-[#e86c1c]/30 bg-white/5 p-4"
               >
                 <div className="flex items-start gap-2">
-                  <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                  <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#e86c1c]" />
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-primary">
+                    <p className="text-sm font-bold text-[#e86c1c]">
                       Feed {offer.groupSize} of your dogs
                       {offer.petNames.length > 0 && (
                         <> ({offer.petNames.join(", ")})</>
@@ -163,7 +168,7 @@ export function CalculatorSavedPetsPanel({
                       {getSystemByGroup(offer.systemGroup)?.shortName ??
                         "the same food"}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-xs text-white/60">
                       These {offer.groupSize} dogs weigh{" "}
                       {fmt(offer.totalWeightLbs, 0)} lbs combined. A{" "}
                       {offer.bagWeight}lb {offer.sizeLabel} bag fits them all
@@ -171,44 +176,42 @@ export function CalculatorSavedPetsPanel({
                     </p>
                     <div className="mt-2 space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">
-                          Individual bags
-                        </span>
-                        <span className="font-semibold line-through text-muted-foreground">
+                        <span className="text-white/60">Individual bags</span>
+                        <span className="font-semibold text-white/50 line-through">
                           ${fmt(offer.perDogDaily)}/day · $
                           {fmt(offer.perDogMonthly)}/mo
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">
+                        <span className="text-white/60">
                           One {offer.sizeLabel} bag
                         </span>
-                        <span className="font-semibold text-primary">
+                        <span className="font-semibold text-[#e86c1c]">
                           ${fmt(offer.combinedDaily)}/day · $
                           {fmt(offer.combinedMonthly)}/mo
                         </span>
                       </div>
                       {offer.autoshipDays > 0 && (
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground">
+                          <span className="text-white/60">
                             Autoship frequency
                           </span>
-                          <span className="font-semibold text-foreground">
+                          <span className="font-semibold text-white">
                             Every {offer.autoshipDays} days
                           </span>
                         </div>
                       )}
-                      <div className="mt-1 flex items-center justify-between border-t border-primary/20 pt-1">
-                        <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                      <div className="mt-1 flex items-center justify-between border-t border-white/10 pt-1">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#e86c1c]">
                           You save
                         </span>
-                        <span className="font-heading text-base font-bold text-primary">
+                        <span className="font-heading text-base font-bold text-[#e86c1c]">
                           ${fmt(offer.savingsDaily)}/day · $
                           {fmt(offer.savingsMonthly)}/mo
                         </span>
                       </div>
                     </div>
-                    <p className="mt-2 text-[11px] italic text-muted-foreground">
+                    <p className="mt-2 text-[11px] italic text-white/50">
                       {offer.includesSupplement
                         ? "Price reflects food plus supplements."
                         : "Price reflects food only."}
@@ -218,12 +221,12 @@ export function CalculatorSavedPetsPanel({
               </div>
             ))}
 
-            <p className="px-1 text-[11px] text-muted-foreground">
+            <p className="px-1 text-[11px] text-white/50">
               Life&rsquo;s Abundance allows customers to have two individual
               autoships, and each autoship can vary from 2 weeks to 17 weeks in
               frequency.
             </p>
-            <p className="px-1 text-[11px] text-muted-foreground">
+            <p className="px-1 text-[11px] text-white/50">
               These estimates are based on the Waltham calorie formula and the
               nutritional system selected for each dog. Actual feeding amounts
               may vary.
@@ -231,13 +234,13 @@ export function CalculatorSavedPetsPanel({
           </div>
         )}
 
-        <div className="flex flex-col gap-2 border-t border-border/40 pt-3">
+        <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
           <PlanCodeCard petCount={dogs.length} />
           {dogs.length > 0 && (
             <button
               type="button"
               onClick={() => setShowPrint(true)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border/60 px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-muted"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20"
             >
               <Printer className="h-3.5 w-3.5" /> Print / Export Feeding Plan
             </button>

@@ -1,11 +1,14 @@
-// A single saved-dog card for the multi-dog feeding slide-out. It shows the
-// dog's identity, individual feeding cost, and chosen system description.
-// Each dog can be on a different nutritional system — the card resolves
-// that dog's sizes from the sheet data. The Edit button expands an inline
-// form (right inside this card) so the owner can update the dog — including
-// weight, activity level, size, system, and supplement toggle — without
-// leaving the slide-out. The Save button sits at the bottom of that expanded
-// form, next to the fields being edited.
+// A single saved-dog card for the saved-pets panel inside the calculator. It
+// shows the dog's identity, individual feeding cost, and chosen system
+// description. Each dog can be on a different nutritional system — the card
+// resolves that dog's sizes from the sheet data. The Edit button expands an
+// inline form (right inside this card) so the owner can update the dog —
+// including weight, activity level, size, system, and supplement toggle —
+// without leaving the panel. The Save button sits at the bottom of that
+// expanded form, next to the fields being edited.
+//
+// Styling follows the calculator card it sits in: dark surface, white text,
+// orange accents.
 
 import { useState } from "react";
 import { toast } from "sonner";
@@ -51,6 +54,13 @@ const fmt = (n: number, d = 2) =>
     minimumFractionDigits: d,
     maximumFractionDigits: d,
   });
+
+// Shared dark-surface field styling so the edit form matches the calculator.
+const fieldClass =
+  "border-white/15 bg-black/25 text-white placeholder:text-white/40 focus-visible:ring-1 focus-visible:ring-white/30";
+const labelClass = "text-xs text-white/70";
+const radioClass =
+  "border-white/60 text-white data-[state=checked]:border-[#e86c1c] data-[state=checked]:bg-[#e86c1c]";
 
 type EditForm = Omit<FeedingDog, "id">;
 
@@ -131,26 +141,26 @@ export function PetFeedingDogCard({
   const formSizes = sheet.getSizes(form.systemGroup);
 
   return (
-    <div className="rounded-lg border border-border/60 p-3">
+    <div className="rounded-lg border border-white/15 bg-white/5 p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate font-semibold">{dog.petName}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="truncate font-semibold text-white">{dog.petName}</p>
+          <p className="text-xs text-white/60">
             {dog.breed || "—"} · {dog.age || "—"} yrs · {dog.sex}
           </p>
-          <p className="mt-1 text-sm font-semibold text-primary">
+          <p className="mt-1 text-sm font-semibold text-[#e86c1c]">
             ${fmt(dog.dailyCost)}/day · ${fmt(dog.monthlyCost)}/mo
           </p>
-          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
             {sys?.shortName ?? "—"} · {systemDesc}
           </p>
           {dog.dailyCups > 0 && (
-            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
               Cups Per Day: {fmt(dog.dailyCups)}
             </p>
           )}
           {dog.autoshipDays > 0 && (
-            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
               Autoship every {dog.autoshipDays} days
             </p>
           )}
@@ -159,7 +169,7 @@ export function PetFeedingDogCard({
           <Button
             variant="ghost"
             size="icon"
-            className="shrink-0"
+            className="shrink-0 text-white/70 hover:bg-white/10 hover:text-white"
             onClick={toggleEdit}
             title={`Edit ${dog.petName}`}
           >
@@ -167,7 +177,11 @@ export function PetFeedingDogCard({
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" className="shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="shrink-0 text-white/70 hover:bg-white/10 hover:text-white"
+              >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </AlertDialogTrigger>
@@ -196,21 +210,23 @@ export function PetFeedingDogCard({
 
       {/* Inline edit form — expands right inside this card */}
       {editing && (
-        <div className="mt-3 space-y-3 border-t border-border/40 pt-3">
+        <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs">Pet's Name</Label>
+              <Label className={labelClass}>Pet&rsquo;s Name</Label>
               <Input
                 value={form.petName}
                 onChange={(e) => set("petName", e.target.value)}
+                className={fieldClass}
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Breed</Label>
+              <Label className={labelClass}>Breed</Label>
               <Input
                 value={form.breed}
                 onChange={(e) => set("breed", e.target.value)}
                 list="dog-breed-list-edit"
+                className={fieldClass}
               />
             </div>
           </div>
@@ -221,28 +237,43 @@ export function PetFeedingDogCard({
           </datalist>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs">Age (years)</Label>
+              <Label className={labelClass}>Age (years)</Label>
               <Input
                 value={form.age}
                 onChange={(e) => set("age", e.target.value)}
+                className={fieldClass}
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Sex</Label>
+              <Label className={labelClass}>Sex</Label>
               <RadioGroup
                 value={form.sex}
                 onValueChange={(v) => set("sex", v as "Male" | "Female")}
                 className="flex gap-4 pt-1.5"
               >
                 <div className="flex items-center gap-2">
-                  <RadioGroupItem value="Male" id={`ed-sex-m-${dog.id}`} />
-                  <Label htmlFor={`ed-sex-m-${dog.id}`} className="font-normal">
+                  <RadioGroupItem
+                    value="Male"
+                    id={`ed-sex-m-${dog.id}`}
+                    className={radioClass}
+                  />
+                  <Label
+                    htmlFor={`ed-sex-m-${dog.id}`}
+                    className="font-normal text-white"
+                  >
                     Male
                   </Label>
                 </div>
                 <div className="flex items-center gap-2">
-                  <RadioGroupItem value="Female" id={`ed-sex-f-${dog.id}`} />
-                  <Label htmlFor={`ed-sex-f-${dog.id}`} className="font-normal">
+                  <RadioGroupItem
+                    value="Female"
+                    id={`ed-sex-f-${dog.id}`}
+                    className={radioClass}
+                  />
+                  <Label
+                    htmlFor={`ed-sex-f-${dog.id}`}
+                    className="font-normal text-white"
+                  >
                     Female
                   </Label>
                 </div>
@@ -251,21 +282,25 @@ export function PetFeedingDogCard({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs">Weight (lbs)</Label>
+              <Label className={labelClass}>Weight (lbs)</Label>
               <Input
                 type="number"
                 inputMode="decimal"
                 value={form.weight}
                 onChange={(e) => set("weight", e.target.value)}
+                className={fieldClass}
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Activity Level</Label>
+              <Label className={labelClass}>Activity Level</Label>
               <Select
                 value={form.activityLevel}
                 onValueChange={(v) => set("activityLevel", v)}
               >
-                <SelectTrigger className="h-9">
+                <SelectTrigger
+                  className={`h-9 ${fieldClass}`}
+                  aria-label="Activity Level"
+                >
                   <SelectValue placeholder="Activity Level" />
                 </SelectTrigger>
                 <SelectContent>
@@ -279,7 +314,7 @@ export function PetFeedingDogCard({
             </div>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Nutritional System</Label>
+            <Label className={labelClass}>Nutritional System</Label>
             <Select
               value={form.systemGroup}
               onValueChange={(v) => {
@@ -293,7 +328,10 @@ export function PetFeedingDogCard({
                 }
               }}
             >
-              <SelectTrigger className="h-9">
+              <SelectTrigger
+                className={`h-9 ${fieldClass}`}
+                aria-label="Nutritional System"
+              >
                 <SelectValue placeholder="Select system" />
               </SelectTrigger>
               <SelectContent>
@@ -306,7 +344,7 @@ export function PetFeedingDogCard({
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Size System</Label>
+            <Label className={labelClass}>Size System</Label>
             <RadioGroup
               value={form.size}
               onValueChange={(v) => set("size", v)}
@@ -317,10 +355,11 @@ export function PetFeedingDogCard({
                   <RadioGroupItem
                     value={s.label}
                     id={`ed-size-${dog.id}-${s.label}`}
+                    className={radioClass}
                   />
                   <Label
                     htmlFor={`ed-size-${dog.id}-${s.label}`}
-                    className="font-normal"
+                    className="font-normal text-white"
                   >
                     {s.label}
                   </Label>
@@ -329,31 +368,54 @@ export function PetFeedingDogCard({
             </RadioGroup>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Include Companion Supplement?</Label>
+            <Label className={labelClass}>Include Companion Supplement?</Label>
             <RadioGroup
               value={form.showSupplement ? "yes" : "no"}
               onValueChange={(v) => set("showSupplement", v === "yes")}
               className="flex gap-4 pt-1.5"
             >
               <div className="flex items-center gap-2">
-                <RadioGroupItem value="yes" id={`ed-supp-y-${dog.id}`} />
-                <Label htmlFor={`ed-supp-y-${dog.id}`} className="font-normal">
+                <RadioGroupItem
+                  value="yes"
+                  id={`ed-supp-y-${dog.id}`}
+                  className={radioClass}
+                />
+                <Label
+                  htmlFor={`ed-supp-y-${dog.id}`}
+                  className="font-normal text-white"
+                >
                   Yes
                 </Label>
               </div>
               <div className="flex items-center gap-2">
-                <RadioGroupItem value="no" id={`ed-supp-n-${dog.id}`} />
-                <Label htmlFor={`ed-supp-n-${dog.id}`} className="font-normal">
+                <RadioGroupItem
+                  value="no"
+                  id={`ed-supp-n-${dog.id}`}
+                  className={radioClass}
+                />
+                <Label
+                  htmlFor={`ed-supp-n-${dog.id}`}
+                  className="font-normal text-white"
+                >
                   No
                 </Label>
               </div>
             </RadioGroup>
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setEditing(false)}
+              className="text-white/70 hover:bg-white/10 hover:text-white"
+            >
               Cancel
             </Button>
-            <Button size="sm" onClick={save}>
+            <Button
+              size="sm"
+              onClick={save}
+              className="bg-[#e86c1c] text-white hover:opacity-95"
+            >
               Save
             </Button>
           </div>
