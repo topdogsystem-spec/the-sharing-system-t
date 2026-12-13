@@ -61,6 +61,12 @@ const fmtDiff = (diff: number | null) => {
   return diff > 0 ? `-$${fmt(diff)}` : `+$${fmt(Math.abs(diff))}`;
 };
 
+// Feature switch for the bottom of the comparison area: the "Life's Abundance
+// offers these benefits" card, its bullet list, and the Share Calculator
+// Results button. Nothing was deleted — flip this to `true` to show the
+// section again.
+const SHOW_COMPARE_BENEFITS = false;
+
 export function CalculatorCompareSection({
   state,
   handlers,
@@ -403,8 +409,9 @@ export function CalculatorCompareSection({
         </>
       )}
 
-      {/* Benefits Card & Share Button */}
-      {competitor.dailyCost !== null && (
+      {/* Benefits Card & Share Button — temporarily hidden behind
+          SHOW_COMPARE_BENEFITS (see top of file). */}
+      {SHOW_COMPARE_BENEFITS && competitor.dailyCost !== null && (
         <div className="rounded-3xl border border-white/10 bg-black/25 p-6 sm:p-8">
           <p className="mb-6 text-center text-base sm:text-lg font-bold text-white font-heading">
             {competitor.savingsDaily !== null && competitor.savingsDaily < 0 ? (
