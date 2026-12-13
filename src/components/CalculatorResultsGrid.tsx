@@ -1,8 +1,8 @@
 // Results grid for the inline calculator.
 // Middle row: Left: 4 stats (Retail, Wholesale, Daily Cups, Autoship Days)
 //             Right: Food daily/monthly + Food + Supplement total daily/monthly
-// Bottom row: four actions on one row — Save This Pet, View Saved Pets,
-//             Restore a Plan, Compare to Your Brand.
+// Bottom row: four actions on one row — Restore a Plan, Save This Pet,
+//             View Saved Pets, Compare to Your Brand.
 
 import { Info, KeyRound } from "lucide-react";
 import {
@@ -268,6 +268,18 @@ export function CalculatorResultsGrid({
       {/* Bottom Action Row — all four actions on one row on desktop,
           2×2 on phones so the labels stay readable. */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {onRestorePlan && (
+          <button
+            type="button"
+            onClick={onRestorePlan}
+            aria-expanded={openPanel === "restore"}
+            className={actionClass(openPanel === "restore")}
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            Restore a Plan
+          </button>
+        )}
+
         {onSaveProfile && (
           <button
             type="button"
@@ -290,18 +302,6 @@ export function CalculatorResultsGrid({
             className={actionClass(openPanel === "pets")}
           >
             View Saved Pets{petsCount > 0 ? ` (${petsCount})` : ""}
-          </button>
-        )}
-
-        {onRestorePlan && (
-          <button
-            type="button"
-            onClick={onRestorePlan}
-            aria-expanded={openPanel === "restore"}
-            className={actionClass(openPanel === "restore")}
-          >
-            <KeyRound className="h-3.5 w-3.5" />
-            Restore a Plan
           </button>
         )}
 
