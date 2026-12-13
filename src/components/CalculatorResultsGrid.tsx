@@ -1,9 +1,10 @@
 // Results grid for the inline calculator.
 // Middle row: Left: 4 stats (Retail, Wholesale, Daily Cups, Autoship Days)
 //             Right: Food daily/monthly + Food + Supplement total daily/monthly
-// Bottom row: Action buttons (Compare the Cost of Your Current Brand, Save & Add More Pet's, View Saved Pets)
+// Bottom row: four actions on one row — Compare to Your Brand, Save This Pet,
+//             View Saved Pets, Restore a Plan.
 
-import { Info } from "lucide-react";
+import { Info, KeyRound } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -12,13 +13,16 @@ import {
 } from "@/components/ui/tooltip";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useAnimatedNumber, useValuePulse } from "@/hooks/useAnimatedNumber";
-import { CalculatorPlanControls } from "@/components/calculator/CalculatorPlanControls";
 
 const fmt = (n: number, d = 2) =>
   n.toLocaleString("en-US", {
     minimumFractionDigits: d,
     maximumFractionDigits: d,
   });
+
+// Shared look for the four bottom actions so they sit evenly on one row.
+const actionClass =
+  "inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-2.5 py-2.5 text-[11px] font-bold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm sm:text-xs";
 
 export type CalculatorResultsGridProps = {
   retailPrice: number;
@@ -39,6 +43,8 @@ export type CalculatorResultsGridProps = {
   petsCount?: number;
   compareOpen?: boolean;
   onToggleCompare?: () => void;
+  /** Opens the "Restore a Plan" prompt. */
+  onRestorePlan?: () => void;
 };
 
 export function CalculatorResultsGrid({
@@ -59,6 +65,7 @@ export function CalculatorResultsGrid({
   petsCount = 0,
   compareOpen = false,
   onToggleCompare,
+  onRestorePlan,
 }: CalculatorResultsGridProps) {
   // Animated (count-up) versions of the two daily figures only — the monthly
   // values stay static so the eye isn't pulled in two directions.
@@ -251,53 +258,51 @@ export function CalculatorResultsGrid({
       {/* Subtle Horizontal Divider */}
       <div className="border-t border-white/10" />
 
-      {/* Bottom Action Row */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Left: Compare button */}
+      {/* Bottom Action Row — all four actions on one row on desktop,
+          2×2 on phones so the labels stay readable. */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {onToggleCompare && (
           <button
             type="button"
             onClick={onToggleCompare}
-            className="order-last sm:order-none inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm"
+            aria-expanded={compareOpen}
+            className={actionClass}
           >
-            <span>Compare the Cost of Your Current Brand</span>
-            <span className="text-[10px] text-white/70">
+            <span>Compare to Your Brand</span>
+            <span className="text-[9px] text-white/70">
               {compareOpen ? "▲" : "▼"}
             </span>
           </button>
         )}
 
-        {/* Right: Save & Add More Pet's + View Pets */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
-          {onSaveProfile && (
-            <button
-              type="button"
-              onClick={onSaveProfile}
-              disabled={saveDisabled}
-              style={{
-                backgroundColor: saveDisabled ? "#e86c1c55" : "#e86c1c",
-                cursor: saveDisabled ? "not-allowed" : "pointer",
-              }}
-              className="flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-center text-xs sm:text-sm font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:flex-none"
-            >
-              Save &amp; Add More Pet&rsquo;s
-            </button>
-          )}
+        {onSaveProfile && (
+          <button
+            type="button"
+            onClick={onSaveProfile}
+            disabled={saveDisabled}
+            style={{
+              backgroundColor: saveDisabled ? "#e86c1c55" : "#e86c1c",
+              cursor: saveDisabled ? "not-allowed" : "pointer",
+            }}
+            className="inline-flex w-full items-center justify-center whitespace-nowrap rounded-full px-2.5 py-2.5 text-center text-[11px] font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:text-xs"
+          >
+            Save This Pet
+          </button>
+        )}
 
-          {onViewPets && (
-            <button
-              type="button"
-              onClick={onViewPets}
-              className="flex-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-4 sm:px-5 py-2.5 text-center text-xs sm:text-sm font-bold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm sm:flex-none"
-            >
-              View Saved Pets{petsCount > 0 ? ` (${petsCount})` : ""}
-            </button>
-          )}
-        </div>
+        {onViewPets && (
+          <button type="button" onClick={onViewPets} className={actionClass}>
+            View Saved Pets{petsCount > 0 ? ` (${petsCount})` : ""}
+          </button>
+        )}
+
+        {onRestorePlan && (
+          <button type="button" onClick={onRestorePlan} className={actionClass}>
+            <KeyRound className="h-3.5 w-3.5" />
+            Restore a Plan
+          </button>
+        )}
       </div>
-
-      {/* Save / restore the whole plan with a short code */}
-      <CalculatorPlanControls />
     </div>
   );
 }

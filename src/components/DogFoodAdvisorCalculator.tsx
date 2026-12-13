@@ -39,6 +39,10 @@ import { CalculatorCompareSection } from "@/components/CalculatorCompareSection"
 import { CalculatorResultsGrid } from "@/components/CalculatorResultsGrid";
 import { CalculatorAddPetPanel } from "@/components/calculator/CalculatorAddPetPanel";
 import { CalculatorPrintSheet } from "@/components/CalculatorPrintSheet";
+import { useCalculatorPlanFlow } from "@/hooks/useCalculatorPlanFlow";
+import { CalculatorPlanFlowDialogs } from "@/components/calculator/CalculatorPlanFlowDialogs";
+import { useCalculatorShareParams } from "@/hooks/useCalculatorShareParams";
+import { buildCalculatorShareUrl } from "@/lib/calculator-share-url";
 
 export type DogFoodAdvisorCalculatorProps = {
   productImage?: string;
@@ -184,6 +188,7 @@ export function DogFoodAdvisorCalculator({
       setShowInlineCompare(embeddedMode);
       setShowFood(true);
       setShowSupplement(true);
+      setShowAddPet(false);
       // Current-brand details are intentionally left alone here: they persist
       // for the session, so saving a pet doesn't wipe them.
     };
@@ -192,50 +197,32 @@ export function DogFoodAdvisorCalculator({
   }, [embeddedMode]);
 
   usePetProfiles();
-  const { dogs: feedingDogs, addDog } = useFeedingList();
+  const { dogs: feedingDogs } = useFeedingList();
+
+  // Save / restore the whole plan with a short code. Saving a pet saves the
+  // plan in the same action, and editing the comparison re-saves it silently
+  // once a code exists.
+  const planFlow = useCalculatorPlanFlow({
+    compareBrand,
+    compareCalories,
+    comparePrice,
+    compareBagWeight,
+  });
 
   const weightNum = parseFloat(weight);
   const hasWeight = !isNaN(weightNum) && weightNum > 0;
 
   // Read share params from URL on mount.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const p = new URLSearchParams(window.location.search);
-    const [w, a, s, cb, co, cc, cp, cw, sg] = [
-      p.get("w"),
-      p.get("a"),
-      p.get("s"),
-      p.get("cb"),
-      p.get("co"),
-      p.get("cc"),
-      p.get("cp"),
-      p.get("cw"),
-      p.get("sg"),
-    ];
-    if (w) setWeight(w);
-    if (a) setActivityLevel(a);
-    if (s) setSelectedSize(s);
-    if (cb) setCompareBrand(cb);
-    if (co) setCompareOwner(co);
-    if (cc) setCompareCalories(cc);
-    if (cp) setComparePrice(cp);
-    if (cw) setCompareBagWeight(cw);
-    if (sg)
-      window.dispatchEvent(
-        new CustomEvent("calculator-set-system", { detail: sg }),
-      );
-    if (w || a || s || cb) {
-      ["w", "a", "s", "cb", "co", "cc", "cp", "cw", "sg", "p", "picks"].forEach(
-        (k) => p.delete(k),
-      );
-      const qs = p.toString();
-      window.history.replaceState(
-        {},
-        "",
-        `${window.location.pathname}${qs ? `?${qs}` : ""}`,
-      );
-    }
-  }, []);
+  useCalculatorShareParams({
+    setWeight,
+    setActivityLevel,
+    setSelectedSize,
+    setCompareBrand,
+    setCompareOwner,
+    setCompareCalories,
+    setComparePrice,
+    setCompareBagWeight,
+  });
 
   // Auto-fill competitor fields on brand match — only when the member edits the
   // brand themselves. A restored brand (refresh, shared link) keeps the values
@@ -473,69 +460,55 @@ export function DogFoodAdvisorCalculator({
     pulseTimer.current = setTimeout(() => setPulseSize(null), 8000);
   }
 
-  // Save the pet currently in the calculator straight into the feeding list,
-  // then collapse the panel and refresh the calculator for the next pet.
+  // Save the pet in the calculator, then save the whole plan with it — one
+  // action, one code popup. The panel collapses and the calculator clears
+  // through the "clear-calculator" event.
   function savePetFromCalc() {
-    const name = petName.trim();
-    if (!name) {
-      toast.error("Pet name is required.");
-      return;
-    }
-    if (!hasWeight) {
-      toast.error("Enter your dog's weight.");
-      return;
-    }
-    if (!activityLevel) {
-      toast.error("Select an activity level.");
-      return;
-    }
-    addDog({
-      petName: name,
-      breed: petBreed.trim(),
-      age: petAge.trim(),
+    void planFlow.savePet({
+      petName,
+      breed: petBreed,
+      age: petAge,
       sex: petSex,
       weight,
       activityLevel,
       size: selectedSize,
-      systemGroup: systemGroup ?? "all_life_stage",
+      systemGroup,
       productId,
       showSupplement,
     });
-    toast.success(`${name} added.`);
-    setShowAddPet(false);
-    window.dispatchEvent(new CustomEvent("clear-calculator"));
   }
 
   function viewPetsList() {
     openPetProfile({ mode: "view" });
   }
 
-  const shareUrl = useMemo(() => {
-    if (typeof window === "undefined") return "";
-    const params = new URLSearchParams();
-    if (weight) params.set("w", weight);
-    if (activityLevel) params.set("a", activityLevel);
-    if (selectedSize) params.set("s", selectedSize);
-    if (systemGroup) params.set("sg", systemGroup);
-    if (compareBrand) params.set("cb", compareBrand);
-    if (compareOwner) params.set("co", compareOwner);
-    if (compareCalories) params.set("cc", compareCalories);
-    if (comparePrice) params.set("cp", comparePrice);
-    if (compareBagWeight) params.set("cw", compareBagWeight);
-    if (productId != null) params.set("p", String(productId));
-    return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-  }, [
-    weight,
-    activityLevel,
-    selectedSize,
-    systemGroup,
-    compareBrand,
-    compareOwner,
-    compareCalories,
-    comparePrice,
-    compareBagWeight,
-    productId,
-  ]);
+  const shareUrl = useMemo(
+    () =>
+      buildCalculatorShareUrl({
+        weight,
+        activityLevel,
+        selectedSize,
+        systemGroup,
+        compareBrand,
+        compareOwner,
+        compareCalories,
+        comparePrice,
+        compareBagWeight,
+        productId,
+      }),
+    [
+      weight,
+      activityLevel,
+      selectedSize,
+      systemGroup,
+      compareBrand,
+      compareOwner,
+      compareCalories,
+      comparePrice,
+      compareBagWeight,
+      productId,
+    ],
+  );
 
   const themeBg = isPuppyTheme ? "bg-[#00525E]" : "bg-[#25461c]";
   const accentColor = "#e86c1c";
@@ -624,6 +597,7 @@ export function DogFoodAdvisorCalculator({
           petsCount={feedingDogs.length}
           compareOpen={showInlineCompare}
           onToggleCompare={() => setShowInlineCompare((v) => !v)}
+          onRestorePlan={planFlow.openRestore}
         />
 
         {/* Inline add-pet expansion (Save & Add More Pet's).
@@ -695,6 +669,12 @@ export function DogFoodAdvisorCalculator({
           />,
           document.body,
         )}
+
+      <CalculatorPlanFlowDialogs
+        code={planFlow.code}
+        onRestore={planFlow.restore}
+        {...planFlow.dialogs}
+      />
     </div>
   );
 }

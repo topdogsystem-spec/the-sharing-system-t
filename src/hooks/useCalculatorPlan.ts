@@ -52,58 +52,66 @@ export function useCalculatorPlan() {
    * Saves the current plan. When a code is already held the same plan is
    * updated in place, so the code stays the same. Returns null when there is
    * nothing to save.
+   *
+   * `petsOverride` lets a caller save a list that includes a pet it has just
+   * added — the calculator saves the pet and the plan in one action, before the
+   * shared feeding list has re-rendered.
    */
-  const save = useCallback(async (): Promise<SavedPlan | null> => {
-    if (dogs.length === 0) return null;
-    setSaving(true);
-    try {
-      const pets: PlanPet[] = dogs.map((d) => ({
-        petName: d.petName,
-        breed: d.breed,
-        age: d.age,
-        sex: d.sex,
-        weight: d.weight,
-        activityLevel: d.activityLevel,
-        size: d.size,
-        systemGroup: d.systemGroup,
-        productId: d.productId,
-        showSupplement: d.showSupplement,
-      }));
+  const save = useCallback(
+    async (petsOverride?: PlanPet[]): Promise<SavedPlan | null> => {
+      const pets: PlanPet[] =
+        petsOverride ??
+        dogs.map((d) => ({
+          petName: d.petName,
+          breed: d.breed,
+          age: d.age,
+          sex: d.sex,
+          weight: d.weight,
+          activityLevel: d.activityLevel,
+          size: d.size,
+          systemGroup: d.systemGroup,
+          productId: d.productId,
+          showSupplement: d.showSupplement,
+        }));
+      if (pets.length === 0) return null;
+      setSaving(true);
+      try {
+        const payload: CalculatorPlan = {
+          pets,
+          compare: {
+            brand: compareBrand,
+            owner: compareOwner,
+            calories: compareCalories,
+            price: comparePrice,
+            bagWeight: compareBagWeight,
+          },
+          savedAt: new Date().toISOString(),
+        };
 
-      const payload: CalculatorPlan = {
-        pets,
-        compare: {
-          brand: compareBrand,
-          owner: compareOwner,
-          calories: compareCalories,
-          price: comparePrice,
-          bagWeight: compareBagWeight,
-        },
-        savedAt: new Date().toISOString(),
-      };
-
-      const result = await savePlanFn({
-        data: { plan: payload, code: code ?? null },
-      });
-      if (result?.code) {
-        setCode(result.code);
-        return result;
+        const result = await savePlanFn({
+          data: { plan: payload, code: code ?? null },
+        });
+        if (result?.code) {
+          setCode(result.code);
+          return result;
+        }
+        return null;
+      } finally {
+        setSaving(false);
       }
-      return null;
-    } finally {
-      setSaving(false);
-    }
-  }, [
-    dogs,
-    code,
-    compareBrand,
-    compareOwner,
-    compareCalories,
-    comparePrice,
-    compareBagWeight,
-    savePlanFn,
-    setCode,
-  ]);
+    },
+    [
+      dogs,
+      code,
+      compareBrand,
+      compareOwner,
+      compareCalories,
+      comparePrice,
+      compareBagWeight,
+      savePlanFn,
+      setCode,
+    ],
+  );
 
   /** Rebuilds a plan from its code. Returns the plan, or null when no plan matches. */
   const restore = useCallback(
