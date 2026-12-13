@@ -2,14 +2,13 @@
 // the two hooks, renders the system carousel above the calculator, and swaps
 // the calculator's product data (sizes, supplement containers, kcal/cup,
 // system price) as the carousel advances through the six nutritional systems.
-// The PetProfileDialog supports per-dog food systems so each saved dog can be
-// on a different system.
+// Each saved pet keeps its own food system, resolved through `resolveSystem`,
+// and the saved-pets list opens inline under the calculator.
 
 import { useCallback, useEffect, useState } from "react";
 import { useSheetData } from "@/hooks/useSheetData";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
 import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
-import { PetProfileDialog } from "@/components/PetProfileDialog";
 import { SystemCarousel } from "@/components/SystemCarousel";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Loader2 } from "lucide-react";
@@ -96,10 +95,10 @@ export function CalculatorPage() {
               competitorBrands={competitors.data}
               buyNowUrl="#"
               resolveSystem={resolveSystem}
+              sheet={sheet}
             />
           </>
         )}
-        <PetProfileDialog sheet={sheet} />
       </main>
     </div>
   );

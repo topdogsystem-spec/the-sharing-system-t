@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/tooltip";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useAnimatedNumber, useValuePulse } from "@/hooks/useAnimatedNumber";
+import type { CalculatorPanelKey } from "@/components/calculator/CalculatorPanelDeck";
 
 const fmt = (n: number, d = 2) =>
   n.toLocaleString("en-US", {
@@ -20,9 +21,14 @@ const fmt = (n: number, d = 2) =>
     maximumFractionDigits: d,
   });
 
-// Shared look for the four bottom actions so they sit evenly on one row.
-const actionClass =
-  "inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-2.5 py-2.5 text-[11px] font-bold text-white transition-all hover:bg-white/20 active:scale-95 shadow-sm sm:text-xs";
+// Shared look for the four bottom actions so they sit evenly on one row. The
+// action whose panel is open is filled orange, so it reads as selected.
+const actionClass = (isOpen: boolean) =>
+  `inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-2.5 text-[11px] font-bold transition-all active:scale-95 shadow-sm sm:text-xs ${
+    isOpen
+      ? "border-[#e86c1c] bg-[#e86c1c] text-white"
+      : "border-white/20 bg-white/10 text-white hover:bg-white/20"
+  }`;
 
 export type CalculatorResultsGridProps = {
   retailPrice: number;
@@ -41,10 +47,11 @@ export type CalculatorResultsGridProps = {
   onViewPets?: () => void;
   saveDisabled?: boolean;
   petsCount?: number;
-  compareOpen?: boolean;
   onToggleCompare?: () => void;
-  /** Opens the "Restore a Plan" prompt. */
+  /** Opens the "Restore a Plan" panel. */
   onRestorePlan?: () => void;
+  /** Which action panel is currently open, so its button reads as selected. */
+  openPanel?: CalculatorPanelKey | null;
 };
 
 export function CalculatorResultsGrid({
@@ -63,9 +70,9 @@ export function CalculatorResultsGrid({
   onViewPets,
   saveDisabled,
   petsCount = 0,
-  compareOpen = false,
   onToggleCompare,
   onRestorePlan,
+  openPanel = null,
 }: CalculatorResultsGridProps) {
   // Animated (count-up) versions of the two daily figures only — the monthly
   // values stay static so the eye isn't pulled in two directions.
@@ -266,24 +273,37 @@ export function CalculatorResultsGrid({
             type="button"
             onClick={onSaveProfile}
             disabled={saveDisabled}
+            aria-expanded={openPanel === "save"}
             style={{
               backgroundColor: saveDisabled ? "#e86c1c55" : "#e86c1c",
               cursor: saveDisabled ? "not-allowed" : "pointer",
             }}
-            className="inline-flex w-full items-center justify-center whitespace-nowrap rounded-full px-2.5 py-2.5 text-center text-[11px] font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:text-xs"
+            className={`inline-flex w-full items-center justify-center whitespace-nowrap rounded-full px-2.5 py-2.5 text-center text-[11px] font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:text-xs ${
+              openPanel === "save" ? "ring-2 ring-white/70" : ""
+            }`}
           >
             Save This Pet
           </button>
         )}
 
         {onViewPets && (
-          <button type="button" onClick={onViewPets} className={actionClass}>
+          <button
+            type="button"
+            onClick={onViewPets}
+            aria-expanded={openPanel === "pets"}
+            className={actionClass(openPanel === "pets")}
+          >
             View Saved Pets{petsCount > 0 ? ` (${petsCount})` : ""}
           </button>
         )}
 
         {onRestorePlan && (
-          <button type="button" onClick={onRestorePlan} className={actionClass}>
+          <button
+            type="button"
+            onClick={onRestorePlan}
+            aria-expanded={openPanel === "restore"}
+            className={actionClass(openPanel === "restore")}
+          >
             <KeyRound className="h-3.5 w-3.5" />
             Restore a Plan
           </button>
@@ -293,12 +313,12 @@ export function CalculatorResultsGrid({
           <button
             type="button"
             onClick={onToggleCompare}
-            aria-expanded={compareOpen}
-            className={actionClass}
+            aria-expanded={openPanel === "compare"}
+            className={actionClass(openPanel === "compare")}
           >
             <span>Compare to Your Brand</span>
             <span className="text-[9px] text-white/70">
-              {compareOpen ? "▲" : "▼"}
+              {openPanel === "compare" ? "▲" : "▼"}
             </span>
           </button>
         )}

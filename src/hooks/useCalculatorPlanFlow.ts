@@ -35,7 +35,6 @@ export function useCalculatorPlanFlow({
   const { dogs, addDog } = useFeedingList();
 
   const [saveOpen, setSaveOpen] = useState(false);
-  const [restoreOpen, setRestoreOpen] = useState(false);
   const [isUpdate, setIsUpdate] = useState(false);
 
   const restoreRef = useRef(plan.restore);
@@ -193,12 +192,9 @@ export function useCalculatorPlanFlow({
     code: plan.code,
     savePet,
     restore,
-    openRestore: () => setRestoreOpen(true),
     dialogs: {
       saveOpen,
       onSaveOpenChange: setSaveOpen,
-      restoreOpen,
-      onRestoreOpenChange: setRestoreOpen,
       isUpdate,
     },
   };

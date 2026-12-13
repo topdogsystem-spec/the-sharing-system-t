@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { ACTIVITY_LABELS } from "@/lib/calculator-math";
 import { getSystemByGroup } from "@/lib/nutritional-systems";
 import type { FeedingDogWithCost } from "@/hooks/useFeedingList";
-import type { CombinedOffer } from "@/components/PetProfileDialog";
+import type { CombinedOffer } from "@/hooks/useCombinedOffers";
 import { usePlanCode } from "@/hooks/usePlanCode";
 import { formatPlanCode } from "@/lib/calculator-plan-schema";
 import { PlanQrCode } from "@/components/calculator/PlanQrCode";
