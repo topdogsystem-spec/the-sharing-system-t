@@ -159,19 +159,20 @@ export function CalculatorAddPetPanel({
         {includeSupplement ? "Food + Supplement" : "Food only"}
       </p>
 
-      {/* Buttons stay inline on every breakpoint. */}
-      <div className="mt-3 flex flex-row gap-2">
+      {/* Buttons stay inline on every breakpoint, sized to their label so they
+          match the "Save This Pet" action above instead of filling the row. */}
+      <div className="mt-3 flex flex-row flex-wrap gap-2">
         <button
           type="button"
           onClick={onSave}
-          className="flex-1 rounded-full bg-[#e86c1c] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:opacity-95 active:scale-95 sm:text-sm"
+          className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#e86c1c] px-5 py-2.5 text-[11px] font-bold text-white shadow-sm transition-all hover:opacity-95 active:scale-95 sm:text-xs"
         >
-          Save Pet
+          Save Pet &amp; Data
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-white/20 active:scale-95 sm:text-sm"
+          className="inline-flex items-center justify-center whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-[11px] font-bold text-white shadow-sm transition-all hover:bg-white/20 active:scale-95 sm:text-xs"
         >
           Cancel
         </button>
