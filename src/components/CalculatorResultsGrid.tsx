@@ -274,12 +274,8 @@ export function CalculatorResultsGrid({
             onClick={onSaveProfile}
             disabled={saveDisabled}
             aria-expanded={openPanel === "save"}
-            style={{
-              backgroundColor: saveDisabled ? "#e86c1c55" : "#e86c1c",
-              cursor: saveDisabled ? "not-allowed" : "pointer",
-            }}
-            className={`inline-flex w-full items-center justify-center whitespace-nowrap rounded-full px-2.5 py-2.5 text-center text-[11px] font-bold text-white transition-all hover:opacity-95 active:scale-95 shadow-sm sm:text-xs ${
-              openPanel === "save" ? "ring-2 ring-white/70" : ""
+            className={`${actionClass(openPanel === "save")} ${
+              saveDisabled ? "cursor-not-allowed opacity-50" : ""
             }`}
           >
             Save This Pet
