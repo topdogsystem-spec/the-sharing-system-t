@@ -73,14 +73,12 @@ export function CalculatorPage() {
           </div>
         ) : (
           <>
-            <div className="mb-6">
-              <SystemCarousel
-                activeIndex={systemIndex}
-                onSelect={setSystemIndex}
-              />
-            </div>
+            <SystemCarousel activeIndex={systemIndex} connected />
             <DogFoodAdvisorCalculator
               productName={active.name}
+              activeSystemIndex={systemIndex}
+              onSelectSystem={setSystemIndex}
+              connectedTop
               systemGroup={active.group}
               availableSizes={availableSizes}
               supplementContainers={supplementContainers}

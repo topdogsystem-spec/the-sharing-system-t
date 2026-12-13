@@ -33,15 +33,11 @@ import {
   type SupplementContainer,
 } from "@/lib/calculator-math";
 import { CalculatorHeaderRow } from "@/components/calculator/CalculatorHeaderRow";
-import { CalculatorCompareSection } from "@/components/CalculatorCompareSection";
 import { CalculatorResultsGrid } from "@/components/CalculatorResultsGrid";
-import { CalculatorAddPetPanel } from "@/components/calculator/CalculatorAddPetPanel";
-import {
-  CalculatorPanelDeck,
-  type CalculatorPanelKey,
-} from "@/components/calculator/CalculatorPanelDeck";
-import { CalculatorSavedPetsPanel } from "@/components/calculator/CalculatorSavedPetsPanel";
-import { CalculatorRestorePanel } from "@/components/calculator/CalculatorRestorePanel";
+import type { CalculatorPanelKey } from "@/components/calculator/CalculatorPanelDeck";
+import { CalculatorActionPanels } from "@/components/calculator/CalculatorActionPanels";
+import { CalculatorComparePanel } from "@/components/calculator/CalculatorComparePanel";
+import { CalculatorSystemPills } from "@/components/calculator/CalculatorSystemPills";
 import { CalculatorPrintSheet } from "@/components/CalculatorPrintSheet";
 import { useCalculatorPlanFlow } from "@/hooks/useCalculatorPlanFlow";
 import { CalculatorPlanFlowDialogs } from "@/components/calculator/CalculatorPlanFlowDialogs";
@@ -85,6 +81,12 @@ export type DogFoodAdvisorCalculatorProps = {
   resolveSystem?: ResolveDogSystem;
   /** Sheet data, so the inline saved-pets panel can price each pet. */
   sheet?: SheetData;
+  /** Index of the selected nutritional system, for the pills in the card. */
+  activeSystemIndex?: number;
+  /** Renders the system pills inside the calculator card when provided. */
+  onSelectSystem?: (index: number) => void;
+  /** Squares the top corners so the carousel above joins the card. */
+  connectedTop?: boolean;
 };
 
 const fmt = (n: number, d = 2) =>
@@ -115,6 +117,9 @@ export function DogFoodAdvisorCalculator({
   isPuppyTheme = false,
   resolveSystem,
   sheet,
+  activeSystemIndex = 0,
+  onSelectSystem,
+  connectedTop = false,
 }: DogFoodAdvisorCalculatorProps) {
   const [petName, setPetName] = useState("");
   const [weight, setWeight] = useState(initialWeight);
@@ -517,32 +522,20 @@ export function DogFoodAdvisorCalculator({
   const accentColor = "#e86c1c";
 
   const compareSection = (
-    <CalculatorCompareSection
-      state={{
-        compareBrand,
-        compareOwner,
-        compareCalories,
-        comparePrice,
-        compareBagWeight,
-      }}
-      handlers={{
-        setCompareBrand: setCompareBrandFromUser,
-        setCompareOwner,
-        setCompareCalories,
-        setComparePrice,
-        setCompareBagWeight,
-      }}
+    <CalculatorComparePanel
+      compareBrand={compareBrand}
+      compareOwner={compareOwner}
+      compareCalories={compareCalories}
+      comparePrice={comparePrice}
+      compareBagWeight={compareBagWeight}
+      setCompareBrand={setCompareBrandFromUser}
+      setCompareOwner={setCompareOwner}
+      setCompareCalories={setCompareCalories}
+      setComparePrice={setComparePrice}
+      setCompareBagWeight={setCompareBagWeight}
       competitorBrands={competitorBrands}
       hasWeight={hasWeight}
-      competitor={compare.competitor}
-      ourDailyCost={compare.ourDailyCost}
-      ourFoodDailyCost={compare.ourFoodDailyCost}
-      savedPets={compare.petOptions}
-      selectedPetIds={compare.selectedPetIds}
-      onTogglePet={compare.togglePet}
-      needsManualEntry={compare.needsManualEntry}
-      noPetSelected={compare.noPetSelected}
-      petCount={compare.petCount}
+      compare={compare}
       accentColor={accentColor}
       shareUrl={shareUrl}
       buyNowUrl={buyNowUrl}
@@ -554,8 +547,21 @@ export function DogFoodAdvisorCalculator({
   return (
     <div className={`calc-no-zoom ${className ?? ""}`}>
       <div
-        className={`rounded-3xl ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
+        className={`${
+          connectedTop
+            ? "rounded-t-none rounded-b-3xl border-t-0"
+            : "rounded-3xl"
+        } ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
       >
+        {/* System pills — the same white/orange buttons that used to float
+            above the calculator, now inside the green card. */}
+        {onSelectSystem && (
+          <CalculatorSystemPills
+            activeIndex={activeSystemIndex}
+            onSelect={onSelectSystem}
+          />
+        )}
+
         {/* Header row with instructions, inputs, and bag size options */}
         <CalculatorHeaderRow
           petName={petName}
@@ -609,47 +615,32 @@ export function DogFoodAdvisorCalculator({
         {/* One shared slot for the four action panels. Only the selected one is
             open, and switching slides the new panel in place of the old so the
             panels never stack down the page. */}
-        <CalculatorPanelDeck
+        <CalculatorActionPanels
           active={panel}
-          panels={{
-            save: (
-              <CalculatorAddPetPanel
-                petName={petName}
-                onPetNameChange={setPetName}
-                breed={petBreed}
-                onBreedChange={setPetBreed}
-                age={petAge}
-                onAgeChange={setPetAge}
-                sex={petSex}
-                onSexChange={setPetSex}
-                dailyCost={displayDailyCost}
-                monthlyCost={displayDailyCost * 30}
-                systemName={systemShortName}
-                bagDescription={bagDescription}
-                dailyCups={dailyCups}
-                autoshipDays={autoshipDays}
-                missingFields={saveAttempted ? missingPetFields : []}
-                onSave={savePetFromCalc}
-                onCancel={() => {
-                  setSaveAttempted(false);
-                  setPanel(null);
-                }}
-              />
-            ),
-            pets: sheet ? (
-              <CalculatorSavedPetsPanel
-                sheet={sheet}
-                onClose={() => setPanel(null)}
-              />
-            ) : null,
-            restore: (
-              <CalculatorRestorePanel
-                onRestore={planFlow.restore}
-                onClose={() => setPanel(null)}
-              />
-            ),
-            compare: compareSection,
+          onClose={() => setPanel(null)}
+          petName={petName}
+          onPetNameChange={setPetName}
+          breed={petBreed}
+          onBreedChange={setPetBreed}
+          age={petAge}
+          onAgeChange={setPetAge}
+          sex={petSex}
+          onSexChange={setPetSex}
+          dailyCost={displayDailyCost}
+          monthlyCost={displayDailyCost * 30}
+          systemName={systemShortName}
+          bagDescription={bagDescription}
+          dailyCups={dailyCups}
+          autoshipDays={autoshipDays}
+          missingFields={saveAttempted ? missingPetFields : []}
+          onSave={savePetFromCalc}
+          onCancelSave={() => {
+            setSaveAttempted(false);
+            setPanel(null);
           }}
+          sheet={sheet}
+          onRestore={planFlow.restore}
+          comparePanel={compareSection}
         />
       </div>
 

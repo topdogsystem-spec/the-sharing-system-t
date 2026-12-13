@@ -1,14 +1,17 @@
-// System image/media carousel above the calculator, with system-selection
-// pill buttons rendered BELOW the carousel (between it and the calculator).
-// Clicking a system button selects that system (so the calculator uses its
-// pricing/nutrition) and displays that system's dedicated carousel.
-// Each system can have its own varying set of slides (photos/diagrams/videos).
+// System image/media carousel above the calculator.
+//
+// The system-selection pills now live inside the calculator card (see
+// CalculatorSystemPills), so this component is just the media carousel. Each
+// system can have its own varying set of slides (photos/diagrams/videos).
 //
 // Both levels of navigation — system-to-system and slide-to-slide — use the
 // same horizontal slide transition (translateX on a flex track) so the motion
 // feels consistent and smooth.
+//
+// `connected` squares the bottom corners and drops the bottom border so the
+// carousel joins the top of the calculator card as one continuous unit.
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
 import {
   NUTRITIONAL_SYSTEMS,
@@ -18,13 +21,14 @@ import {
 
 export type SystemCarouselProps = {
   activeIndex: number;
-  onSelect: (index: number) => void;
+  /** Squares the bottom edge so the calculator card can sit flush beneath. */
+  connected?: boolean;
   className?: string;
 };
 
 export function SystemCarousel({
   activeIndex,
-  onSelect,
+  connected = false,
   className = "",
 }: SystemCarouselProps) {
   // Each system tracks its own active slide index so flipping between systems
@@ -39,6 +43,12 @@ export function SystemCarousel({
   const setSlideForSystem = useCallback((group: string, slideIdx: number) => {
     setActiveSlideBySystem((prev) => ({ ...prev, [group]: slideIdx }));
   }, []);
+
+  // Picking a system (from the pills inside the calculator) starts that
+  // system's carousel at its first slide.
+  useEffect(() => {
+    setSlideForSystem(activeSystem.group, 0);
+  }, [activeIndex, activeSystem.group, setSlideForSystem]);
 
   const nextSlide = useCallback(() => {
     const slides =
@@ -74,11 +84,15 @@ export function SystemCarousel({
   }, [activeSystem, activeSlideBySystem, setSlideForSystem]);
 
   return (
-    <div className={`space-y-3 ${className}`}>
-      {/* 1. Carousel container — outer track slides between systems,
+    <div className={className}>
+      {/* Carousel container — outer track slides between systems,
           inner track slides between a system's own slides. Both use the
           same translateX transition for consistent, smooth motion. */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/25">
+      <div
+        className={`relative overflow-hidden border border-white/10 bg-black/25 ${
+          connected ? "rounded-t-2xl rounded-b-none border-b-0" : "rounded-2xl"
+        }`}
+      >
         {/* Outer track: one panel per system, slides horizontally on system change */}
         <div
           className="flex transition-transform duration-500 ease-out"
@@ -163,31 +177,6 @@ export function SystemCarousel({
             </div>
           </>
         )}
-      </div>
-
-      {/* 2. System Selection Pill Buttons (All 6 systems) — below the carousel */}
-      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-nowrap sm:items-center sm:justify-center sm:gap-2.5">
-        {NUTRITIONAL_SYSTEMS.map((sys, idx) => {
-          const isSelected = idx === activeIndex;
-          return (
-            <button
-              key={sys.group}
-              type="button"
-              onClick={() => {
-                // Always start at the first slide when switching systems.
-                setSlideForSystem(sys.group, 0);
-                onSelect(idx);
-              }}
-              className={`rounded-full px-3 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 shadow-sm border ${
-                isSelected
-                  ? "bg-[#e86c1c] text-white border-[#e86c1c] shadow-md scale-[1.02]"
-                  : "bg-white/90 text-[#e86c1c] hover:bg-white border-white/60 hover:border-[#e86c1c]/40"
-              }`}
-            >
-              {sys.shortName}
-            </button>
-          );
-        })}
       </div>
     </div>
   );
