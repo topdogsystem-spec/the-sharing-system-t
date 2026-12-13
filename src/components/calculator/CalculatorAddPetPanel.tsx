@@ -23,6 +23,12 @@ const fieldClass = (invalid: boolean) =>
 
 const requiredMark = <span className="text-[#e86c1c]">*</span>;
 
+const fmt = (n: number, d = 2) =>
+  n.toLocaleString("en-US", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+
 export type CalculatorAddPetPanelProps = {
   petName: string;
   onPetNameChange: (v: string) => void;
@@ -38,6 +44,16 @@ export type CalculatorAddPetPanelProps = {
   sizeLabel: string;
   /** Whether this pet's saved cost includes the supplement. */
   includeSupplement: boolean;
+  // Live preview figures — the same data the View Saved Pets slide-out shows
+  // for a saved pet, so the member sees exactly what will be stored.
+  dailyCost: number;
+  monthlyCost: number;
+  /** Short system name, e.g. "All Stage Food". */
+  systemName: string;
+  /** Bag + supplement description, e.g. "20LB BAG & 90CT SUPPLEMENT". */
+  bagDescription: string;
+  dailyCups: number;
+  autoshipDays: number;
   /** Fields still empty after a save attempt — outlined and listed in red. */
   missingFields?: PlanPetField[];
   onSave: () => void;
@@ -57,6 +73,12 @@ export function CalculatorAddPetPanel({
   activityLabel,
   sizeLabel,
   includeSupplement,
+  dailyCost,
+  monthlyCost,
+  systemName,
+  bagDescription,
+  dailyCups,
+  autoshipDays,
   missingFields = [],
   onSave,
   onCancel,
@@ -180,11 +202,38 @@ export function CalculatorAddPetPanel({
         </div>
       </div>
 
-      <p className="mt-3 text-[11px] text-white/70">
-        Using calculator: {weight ? `${weight} lbs` : "—"} ·{" "}
-        {activityLabel || "—"} · {sizeLabel || "—"} size ·{" "}
-        {includeSupplement ? "Food + Supplement" : "Food only"}
-      </p>
+      {/* Live preview — mirrors the saved-pet card in the View Saved Pets
+          slide-out so the member sees everything that will be stored. */}
+      <div className="mt-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">
+          This pet will be saved as
+        </p>
+        <p className="mt-1 text-xs font-semibold text-white sm:text-sm">
+          {breed.trim() || "—"} · {age.trim() ? `${age.trim()} yrs` : "—"} ·{" "}
+          {sex || "—"}
+        </p>
+        <p className="mt-1 text-sm font-bold text-[#e86c1c] sm:text-base">
+          ${fmt(dailyCost)}/day · ${fmt(monthlyCost)}/mo
+        </p>
+        <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
+          {systemName || "—"} · {bagDescription}
+        </p>
+        {dailyCups > 0 && (
+          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
+            Cups Per Day: {fmt(dailyCups)}
+          </p>
+        )}
+        {autoshipDays > 0 && (
+          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
+            Autoship every {autoshipDays} days
+          </p>
+        )}
+        <p className="mt-1.5 text-[11px] text-white/70">
+          Using calculator: {weight ? `${weight} lbs` : "—"} ·{" "}
+          {activityLabel || "—"} · {sizeLabel || "—"} size ·{" "}
+          {includeSupplement ? "Food + Supplement" : "Food only"}
+        </p>
+      </div>
 
       {missingFields.length > 0 && (
         <p className="mt-2 text-[11px] font-semibold text-red-300">

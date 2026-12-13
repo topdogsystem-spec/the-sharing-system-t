@@ -44,6 +44,11 @@ import { CalculatorPlanFlowDialogs } from "@/components/calculator/CalculatorPla
 import { useCalculatorShareParams } from "@/hooks/useCalculatorShareParams";
 import { buildCalculatorShareUrl } from "@/lib/calculator-share-url";
 import { missingPlanPetFields, type PlanPetDraft } from "@/lib/plan-pet";
+import { useCalculatorInputSync } from "@/hooks/useCalculatorInputSync";
+import {
+  getSystemByGroup,
+  normalizeSystemGroup,
+} from "@/lib/nutritional-systems";
 
 export type DogFoodAdvisorCalculatorProps = {
   productImage?: string;
@@ -151,56 +156,22 @@ export function DogFoodAdvisorCalculator({
     [setCompareBrand],
   );
 
-  // Listen for "refill-calculator" events emitted by the pet dialog's Edit
-  // buttons so a saved dog's weight/activity/size can be pulled back into the
-  // calculator inputs for editing.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail as {
-        petName?: string;
-        name?: string;
-        weight: string;
-        activityLevel: string;
-        size: string;
-        showSupplement?: boolean;
-      } | null;
-      if (!detail) return;
-      if (typeof detail.petName === "string") setPetName(detail.petName);
-      else if (typeof detail.name === "string") setPetName(detail.name);
-      if (typeof detail.weight === "string") setWeight(detail.weight);
-      if (typeof detail.activityLevel === "string")
-        setActivityLevel(detail.activityLevel);
-      if (typeof detail.size === "string") setSelectedSize(detail.size);
-      if (typeof detail.showSupplement === "boolean")
-        setShowSupplement(detail.showSupplement);
-    };
-    window.addEventListener("refill-calculator", handler);
-    return () => window.removeEventListener("refill-calculator", handler);
-  }, []);
-
-  // Clear the calculator inputs after a pet is saved from the slide-out so
-  // the previous dog's values don't linger for the next entry.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const handler = () => {
-      setPetName("");
-      setWeight("");
-      setActivityLevel("");
-      setPetBreed("");
-      setPetAge("");
-      setPetSex("");
-      setSaveAttempted(false);
-      setShowInlineCompare(embeddedMode);
-      setShowFood(true);
-      setShowSupplement(true);
-      setShowAddPet(false);
-      // Current-brand details are intentionally left alone here: they persist
-      // for the session, so saving a pet doesn't wipe them.
-    };
-    window.addEventListener("clear-calculator", handler);
-    return () => window.removeEventListener("clear-calculator", handler);
-  }, [embeddedMode]);
+  // Refill / clear the inputs from the saved-pet dialog's window events.
+  useCalculatorInputSync({
+    setPetName,
+    setWeight,
+    setActivityLevel,
+    setSelectedSize,
+    setShowSupplement,
+    setPetBreed,
+    setPetAge,
+    setPetSex,
+    setSaveAttempted,
+    setShowInlineCompare,
+    setShowFood,
+    setShowAddPet,
+    embeddedMode,
+  });
 
   usePetProfiles();
   const { dogs: feedingDogs } = useFeedingList();
@@ -406,6 +377,15 @@ export function DogFoodAdvisorCalculator({
     : selectedSize.toLowerCase().includes("xl")
       ? 135
       : 90;
+
+  // The Save This Pet panel previews the pet exactly as the View Saved Pets
+  // slide-out lists it, so these mirror that card's fields.
+  const systemShortName =
+    getSystemByGroup(normalizeSystemGroup(systemGroup))?.shortName ??
+    productName;
+  const bagDescription = showSupplement
+    ? `${currentBagWeight || "—"}LB BAG & ${includesCount}CT SUPPLEMENT`
+    : `${currentBagWeight || "—"}LB BAG`;
 
   // The supplement container matching the selected size, used to adjust the
   // displayed purchase price when the supplement is toggled off.
@@ -644,6 +624,12 @@ export function DogFoodAdvisorCalculator({
               }
               sizeLabel={selectedSize}
               includeSupplement={showSupplement}
+              dailyCost={displayDailyCost}
+              monthlyCost={displayDailyCost * 30}
+              systemName={systemShortName}
+              bagDescription={bagDescription}
+              dailyCups={dailyCups}
+              autoshipDays={autoshipDays}
               missingFields={saveAttempted ? missingPetFields : []}
               onSave={savePetFromCalc}
               onCancel={() => {
