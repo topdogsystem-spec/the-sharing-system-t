@@ -118,7 +118,10 @@ export function SystemCarousel({
             const isActive = system.group === activeSystem.group;
 
             return (
-              <div key={system.group} className="w-full shrink-0">
+              <div
+                key={system.group}
+                className="w-full min-w-0 shrink-0 overflow-hidden"
+              >
                 {/* Inner track: this system's slides, slides horizontally on slide change */}
                 <div
                   className="flex transition-transform duration-500 ease-out"
@@ -200,14 +203,14 @@ function SystemSlideView({
   active: boolean;
 }) {
   return (
-    <div className="relative w-full shrink-0">
+    <div className="relative w-full min-w-0 shrink-0 overflow-hidden">
       {/* Slide media container — sizes to the image on mobile, fixed on desktop */}
-      <div className="flex w-full items-center justify-center bg-white/95 p-2 sm:h-96">
+      <div className="flex w-full min-w-0 items-center justify-center overflow-hidden bg-white/95 p-2 sm:h-96">
         {slide.url ? (
           <img
             src={slide.url}
             alt={`${system.name} - ${slide.title}`}
-            className="h-auto w-full object-contain drop-shadow-sm sm:h-full sm:max-h-92"
+            className="h-auto w-full max-w-full object-contain drop-shadow-sm sm:h-full sm:max-h-92"
           />
         ) : (
           <div className="flex h-72 w-full flex-col items-center justify-center gap-2.5 px-4 text-center sm:h-full">
