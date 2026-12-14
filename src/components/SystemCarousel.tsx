@@ -11,7 +11,7 @@
 // `connected` squares the bottom corners and drops the bottom border so the
 // carousel joins the top of the calculator card as one continuous unit.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
 import {
   NUTRITIONAL_SYSTEMS,
@@ -31,8 +31,8 @@ export function SystemCarousel({
   connected = false,
   className = "",
 }: SystemCarouselProps) {
-  // Each system tracks its own active slide index so flipping between systems
-  // remembers or resets cleanly.
+  // Each system tracks its own active slide index so the outgoing system keeps
+  // its slide while it slides away.
   const [activeSlideBySystem, setActiveSlideBySystem] = useState<
     Record<string, number>
   >({});
@@ -40,15 +40,23 @@ export function SystemCarousel({
   const activeSystem =
     NUTRITIONAL_SYSTEMS[activeIndex] || NUTRITIONAL_SYSTEMS[0];
 
+  // Picking a system always starts that system at its first slide. This is
+  // adjusted during render (not in an effect) so the incoming system's first
+  // slide is already showing before the browser paints — otherwise the panel
+  // paints on its remembered slide and then visibly slides back to slide 0.
+  const [trackedGroup, setTrackedGroup] = useState(activeSystem.group);
+  if (trackedGroup !== activeSystem.group) {
+    setTrackedGroup(activeSystem.group);
+    setActiveSlideBySystem((prev) =>
+      prev[activeSystem.group] === 0
+        ? prev
+        : { ...prev, [activeSystem.group]: 0 },
+    );
+  }
+
   const setSlideForSystem = useCallback((group: string, slideIdx: number) => {
     setActiveSlideBySystem((prev) => ({ ...prev, [group]: slideIdx }));
   }, []);
-
-  // Picking a system (from the pills inside the calculator) starts that
-  // system's carousel at its first slide.
-  useEffect(() => {
-    setSlideForSystem(activeSystem.group, 0);
-  }, [activeIndex, activeSystem.group, setSlideForSystem]);
 
   const nextSlide = useCallback(() => {
     const slides =
