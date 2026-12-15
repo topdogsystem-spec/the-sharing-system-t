@@ -48,12 +48,6 @@ export function VideoSubmissionsAdmin() {
   const [filter, setFilter] = useState<Filter>(undefined);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
-  const [rejectingId, setRejectingId] = useState<string | null>(null);
-  const [rejectNotes, setRejectNotes] = useState("");
-  const [rejectUserNotes, setRejectUserNotes] = useState("");
-  const [approvingId, setApprovingId] = useState<string | null>(null);
-  const [approveNotes, setApproveNotes] = useState("");
-  const [approveUserNotes, setApproveUserNotes] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -120,21 +114,12 @@ export function VideoSubmissionsAdmin() {
     }
   }, [submissions, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Thumbs up/down save the decision immediately — no comment required.
   const handleApprove = async (id: string) => {
     setBusyId(id);
     try {
-      await setStatusFn({
-        data: {
-          id,
-          status: "approved",
-          adminNotes: approveNotes || undefined,
-          userNotes: approveUserNotes || undefined,
-        },
-      });
+      await setStatusFn({ data: { id, status: "approved" } });
       toast.success("Submission approved.");
-      setApprovingId(null);
-      setApproveNotes("");
-      setApproveUserNotes("");
       refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to approve.");
@@ -146,18 +131,8 @@ export function VideoSubmissionsAdmin() {
   const handleReject = async (id: string) => {
     setBusyId(id);
     try {
-      await setStatusFn({
-        data: {
-          id,
-          status: "rejected",
-          adminNotes: rejectNotes || undefined,
-          userNotes: rejectUserNotes || undefined,
-        },
-      });
+      await setStatusFn({ data: { id, status: "rejected" } });
       toast.success("Submission rejected.");
-      setRejectingId(null);
-      setRejectNotes("");
-      setRejectUserNotes("");
       refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to reject.");
@@ -259,12 +234,6 @@ export function VideoSubmissionsAdmin() {
     busyId,
     previewUrl,
     previewLoading,
-    approvingId,
-    approveNotes,
-    approveUserNotes,
-    rejectingId,
-    rejectNotes,
-    rejectUserNotes,
     editingAdminNoteId,
     adminNoteValue,
     editingMemberNoteId,
@@ -339,8 +308,6 @@ export function VideoSubmissionsAdmin() {
                       type="button"
                       onClick={() => {
                         setSelectedId(s.id);
-                        setApprovingId(null);
-                        setRejectingId(null);
                         setEditingAdminNoteId(null);
                         setEditingMemberNoteId(null);
                         setPendingDelete(null);
@@ -392,8 +359,6 @@ export function VideoSubmissionsAdmin() {
                         e.stopPropagation();
                         setSelectedId(s.id);
                         setPendingDelete(s.id);
-                        setApprovingId(null);
-                        setRejectingId(null);
                         setEditingAdminNoteId(null);
                         setEditingMemberNoteId(null);
                       }}
@@ -423,12 +388,6 @@ export function VideoSubmissionsAdmin() {
                   onCloseNoteEditor={closeNoteEditor}
                   setNoteValue={setNoteValue}
                   onDelete={handleDelete}
-                  setApproveNotes={setApproveNotes}
-                  setApproveUserNotes={setApproveUserNotes}
-                  setApprovingId={setApprovingId}
-                  setRejectNotes={setRejectNotes}
-                  setRejectUserNotes={setRejectUserNotes}
-                  setRejectingId={setRejectingId}
                   setPendingDelete={setPendingDelete}
                 />
               ) : (

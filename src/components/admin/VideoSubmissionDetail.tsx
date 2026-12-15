@@ -29,12 +29,6 @@ export type DetailState = {
   busyId: string | null;
   previewUrl: string | null;
   previewLoading: boolean;
-  approvingId: string | null;
-  approveNotes: string;
-  approveUserNotes: string;
-  rejectingId: string | null;
-  rejectNotes: string;
-  rejectUserNotes: string;
   editingAdminNoteId: string | null;
   adminNoteValue: string;
   editingMemberNoteId: string | null;
@@ -53,12 +47,6 @@ type Props = {
   onCloseNoteEditor: (type: NoteType) => void;
   setNoteValue: (type: NoteType, v: string) => void;
   onDelete: (id: string) => void;
-  setApproveNotes: (v: string) => void;
-  setApproveUserNotes: (v: string) => void;
-  setApprovingId: (v: string | null) => void;
-  setRejectNotes: (v: string) => void;
-  setRejectUserNotes: (v: string) => void;
-  setRejectingId: (v: string | null) => void;
   setPendingDelete: (v: string | null) => void;
 };
 
@@ -73,12 +61,6 @@ export function VideoSubmissionDetail({
   onCloseNoteEditor,
   setNoteValue,
   onDelete,
-  setApproveNotes,
-  setApproveUserNotes,
-  setApprovingId,
-  setRejectNotes,
-  setRejectUserNotes,
-  setRejectingId,
   setPendingDelete,
 }: Props) {
   return (
@@ -216,13 +198,8 @@ export function VideoSubmissionDetail({
         )}
         <button
           type="button"
-          title="Approve"
-          onClick={() => {
-            setApprovingId(s.id);
-            setApproveNotes("");
-            setApproveUserNotes("");
-            setRejectingId(null);
-          }}
+          title="Approve — saves immediately, no comment needed"
+          onClick={() => onApprove(s.id)}
           disabled={state.busyId === s.id}
           className={`rounded-md border p-2 transition-colors disabled:opacity-50 ${
             s.status === "approved"
@@ -234,13 +211,8 @@ export function VideoSubmissionDetail({
         </button>
         <button
           type="button"
-          title="Reject"
-          onClick={() => {
-            setRejectingId(s.id);
-            setRejectNotes("");
-            setRejectUserNotes("");
-            setApprovingId(null);
-          }}
+          title="Reject — saves immediately, no comment needed"
+          onClick={() => onReject(s.id)}
           disabled={state.busyId === s.id}
           className={`rounded-md border p-2 transition-colors disabled:opacity-50 ${
             s.status === "rejected"
@@ -270,104 +242,10 @@ export function VideoSubmissionDetail({
         </Button>
       </div>
 
-      {/* Approve note inline form */}
-      {state.approvingId === s.id && (
-        <div className="space-y-3 rounded-md border border-border bg-secondary/40 p-3">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-muted-foreground">
-              Note to member (optional, visible to them)
-            </label>
-            <textarea
-              value={state.approveUserNotes}
-              onChange={(e) => setApproveUserNotes(e.target.value)}
-              maxLength={1000}
-              rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              placeholder="e.g. Great video — approved and added to the library!"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-muted-foreground">
-              Internal note (optional, admins only)
-            </label>
-            <textarea
-              value={state.approveNotes}
-              onChange={(e) => setApproveNotes(e.target.value)}
-              maxLength={1000}
-              rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              placeholder="e.g. Internal context for other admins."
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setApprovingId(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onApprove(s.id)}
-              disabled={state.busyId === s.id}
-            >
-              <Check className="mr-1 h-3.5 w-3.5" />
-              Confirm approve
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Reject note inline form */}
-      {state.rejectingId === s.id && (
-        <div className="space-y-3 rounded-md border border-border bg-secondary/40 p-3">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-muted-foreground">
-              Note to member (optional, visible to them)
-            </label>
-            <textarea
-              value={state.rejectUserNotes}
-              onChange={(e) => setRejectUserNotes(e.target.value)}
-              maxLength={1000}
-              rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              placeholder="e.g. Please re-record in landscape mode."
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-muted-foreground">
-              Internal note (optional, admins only)
-            </label>
-            <textarea
-              value={state.rejectNotes}
-              onChange={(e) => setRejectNotes(e.target.value)}
-              maxLength={1000}
-              rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              placeholder="e.g. Internal context for other admins."
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setRejectingId(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onReject(s.id)}
-              disabled={state.busyId === s.id}
-            >
-              Confirm reject
-            </Button>
-          </div>
-        </div>
-      )}
+      <p className="text-[11px] text-muted-foreground">
+        Thumbs up or down saves the decision right away — no comment needed. Use
+        Admin Comments or Note to Member to add notes separately.
+      </p>
 
       {/* Admin Comments inline editor (independent) */}
       {state.editingAdminNoteId === s.id && (
