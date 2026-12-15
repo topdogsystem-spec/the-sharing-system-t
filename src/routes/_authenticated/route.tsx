@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 import { supabase } from "@/integrations/supabase/client";
+import { ContestAnnouncementPopup } from "@/components/ContestAnnouncementPopup";
 
 // Bump this when the Responsible Sharing Agreement is updated; existing
 // members will be asked to re-accept the new version.
@@ -37,5 +38,16 @@ export const Route = createFileRoute("/_authenticated")({
 
     return { user: data.user };
   },
-  component: () => <Outlet />,
+  component: AuthenticatedLayout,
 });
+
+// Shared shell for every signed-in page. The contest announcement popup lives
+// here so it appears on whichever page the member lands on after signing in.
+function AuthenticatedLayout() {
+  return (
+    <>
+      <Outlet />
+      <ContestAnnouncementPopup />
+    </>
+  );
+}

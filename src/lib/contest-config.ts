@@ -1,0 +1,51 @@
+// Client-safe configuration for the December referral contest. No server-only
+// imports, so the member announcement popup, the admin leaderboard, and the
+// server-side aggregation all read the same window.
+//
+// Contest: two full weeks, Dec 17 2026 through Dec 31 2026. Two segments are
+// scored from the share-page analytics already recorded per rep:
+//   1. Clicks  — every "Learn More" + "Shop Now" click on a rep's shared links
+//   2. Views   — every page view on a rep's shared links
+// Only Share Plus members are eligible.
+
+// Midnight Pacific (PST = UTC−8) on Dec 17 2026, expressed in UTC.
+export const CONTEST_START = "2026-12-17T08:00:00Z";
+// Midnight Pacific on Dec 31 2026 = exactly 14 days later.
+export const CONTEST_END = "2026-12-31T08:00:00Z";
+
+// The member popup starts announcing the contest before it opens.
+export const CONTEST_ANNOUNCE_START = "2026-12-15T00:00:00Z";
+
+// Human-readable window used in the popup and the admin card.
+export const CONTEST_DATE_LABEL = "December 17 – December 31, 2026";
+
+export type ContestStatus = "upcoming" | "live" | "ended";
+
+export const contestStatus = (now: Date = new Date()): ContestStatus => {
+  const t = now.getTime();
+  if (t < new Date(CONTEST_START).getTime()) return "upcoming";
+  if (t < new Date(CONTEST_END).getTime()) return "live";
+  return "ended";
+};
+
+// True while the contest is running (scoring window).
+export const isContestLive = (now: Date = new Date()): boolean =>
+  contestStatus(now) === "live";
+
+// True while the announcement popup should be shown: from the pre-announcement
+// date through the end of the contest.
+export const isContestAnnouncementActive = (
+  now: Date = new Date(),
+): boolean => {
+  const t = now.getTime();
+  return (
+    t >= new Date(CONTEST_ANNOUNCE_START).getTime() &&
+    t < new Date(CONTEST_END).getTime()
+  );
+};
+
+// Whole days remaining in the contest (0 once it has ended).
+export const contestDaysLeft = (now: Date = new Date()): number => {
+  const ms = new Date(CONTEST_END).getTime() - now.getTime();
+  return ms > 0 ? Math.ceil(ms / 86400000) : 0;
+};
