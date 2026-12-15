@@ -9,6 +9,7 @@
 // (or verified as admin before any cross-user read).
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { byLatestActivity, latestActivityAt } from "./support-activity";
 
 export type SupportTicketStatus = "new" | "assigned" | "resolved";
 
@@ -27,6 +28,9 @@ export type SupportTicketRow = {
   assignedToName: string | null; // resolved admin display name
   createdAt: string;
   updatedAt: string;
+  /** Latest of the ticket's created/updated time and its newest reply, so a
+   *  member follow-up lifts the ticket back to the top of the admin list. */
+  lastActivityAt: string;
   authorName: string; // the user who submitted the ticket
   authorEmail: string;
   replyCount: number;
@@ -70,7 +74,9 @@ export async function getAllSupportTickets(): Promise<SupportTicketRow[]> {
   const [ticketsRes, profilesRes, repliesRes] = await Promise.all([
     admin.from("support_tickets").select("*"),
     admin.from("profiles").select("id, first_name, last_name"),
-    admin.from("support_replies").select("ticket_id, author_role, author_id"),
+    admin
+      .from("support_replies")
+      .select("ticket_id, author_role, author_id, created_at"),
   ]);
 
   const profiles = (profilesRes.data ?? []) as {
@@ -87,14 +93,22 @@ export async function getAllSupportTickets(): Promise<SupportTicketRow[]> {
   const replyCountByTicket = new Map<string, number>();
   const userReplyCountByTicket = new Map<string, number>();
   const adminParticipantsByTicket = new Map<string, Set<string>>();
+  // Newest reply per ticket — a member follow-up is what should lift a ticket
+  // back up the list.
+  const lastReplyAtByTicket = new Map<string, string>();
   for (const r of (repliesRes.data ?? []) as {
     ticket_id: string;
     author_role: string;
     author_id: string;
+    created_at: string;
   }[]) {
     replyCountByTicket.set(
       r.ticket_id,
       (replyCountByTicket.get(r.ticket_id) ?? 0) + 1,
+    );
+    lastReplyAtByTicket.set(
+      r.ticket_id,
+      latestActivityAt(lastReplyAtByTicket.get(r.ticket_id), r.created_at),
     );
     if (r.author_role === "user") {
       userReplyCountByTicket.set(
@@ -128,47 +142,55 @@ export async function getAllSupportTickets(): Promise<SupportTicketRow[]> {
     updated_at: string;
   }[];
 
-  return rows
-    .map((r) => {
-      const participantIds = adminParticipantsByTicket.get(r.id);
-      const assignedId = r.assigned_to ?? null;
-      const participantNames: string[] = [];
-      if (participantIds) {
-        for (const pid of participantIds) {
-          if (pid === assignedId) continue;
-          const nm = nameById.get(pid);
-          if (nm && !participantNames.includes(nm)) participantNames.push(nm);
+  return (
+    rows
+      .map((r) => {
+        const participantIds = adminParticipantsByTicket.get(r.id);
+        const assignedId = r.assigned_to ?? null;
+        const participantNames: string[] = [];
+        if (participantIds) {
+          for (const pid of participantIds) {
+            if (pid === assignedId) continue;
+            const nm = nameById.get(pid);
+            if (nm && !participantNames.includes(nm)) participantNames.push(nm);
+          }
         }
-      }
-      return {
-        id: r.id,
-        userId: r.user_id,
-        subject: r.subject,
-        message: r.message,
-        email: r.email,
-        firstName: r.first_name ?? null,
-        lastName: r.last_name ?? null,
-        phone: r.phone ?? null,
-        category: r.category ?? "general",
-        status: (r.status === "assigned" || r.status === "resolved"
-          ? r.status
-          : "new") as SupportTicketStatus,
-        assignedTo: r.assigned_to ?? null,
-        assignedToName: r.assigned_to
-          ? (nameById.get(r.assigned_to) ?? null)
-          : null,
-        createdAt: r.created_at,
-        updatedAt: r.updated_at,
-        authorName: nameById.get(r.user_id) ?? "Unknown",
-        authorEmail: r.email,
-        replyCount: replyCountByTicket.get(r.id) ?? 0,
-        unreadReplyCount: 0,
-        userAcknowledged: r.user_acknowledged ?? false,
-        userReplyCount: userReplyCountByTicket.get(r.id) ?? 0,
-        participantAdminNames: participantNames,
-      };
-    })
-    .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
+        return {
+          id: r.id,
+          userId: r.user_id,
+          subject: r.subject,
+          message: r.message,
+          email: r.email,
+          firstName: r.first_name ?? null,
+          lastName: r.last_name ?? null,
+          phone: r.phone ?? null,
+          category: r.category ?? "general",
+          status: (r.status === "assigned" || r.status === "resolved"
+            ? r.status
+            : "new") as SupportTicketStatus,
+          assignedTo: r.assigned_to ?? null,
+          assignedToName: r.assigned_to
+            ? (nameById.get(r.assigned_to) ?? null)
+            : null,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at,
+          lastActivityAt: latestActivityAt(
+            r.created_at,
+            r.updated_at,
+            lastReplyAtByTicket.get(r.id),
+          ),
+          authorName: nameById.get(r.user_id) ?? "Unknown",
+          authorEmail: r.email,
+          replyCount: replyCountByTicket.get(r.id) ?? 0,
+          unreadReplyCount: 0,
+          userAcknowledged: r.user_acknowledged ?? false,
+          userReplyCount: userReplyCountByTicket.get(r.id) ?? 0,
+          participantAdminNames: participantNames,
+        };
+      })
+      // Newest activity first: a member follow-up moves its ticket to the top.
+      .sort(byLatestActivity)
+  );
 }
 
 /** Get the calling user's own tickets with reply counts and unread counts. */
@@ -186,13 +208,14 @@ export async function getUserTickets(
   const repliesRes = ticketIds.length
     ? await admin
         .from("support_replies")
-        .select("id, ticket_id, author_role")
+        .select("id, ticket_id, author_role, created_at")
         .in("ticket_id", ticketIds)
     : {
         data: [] as {
           id: string;
           ticket_id: string;
           author_role: string;
+          created_at: string;
         }[],
         error: null,
       };
@@ -201,6 +224,7 @@ export async function getUserTickets(
     id: string;
     ticket_id: string;
     author_role: string;
+    created_at: string;
   }[];
 
   const adminReplyIds = replies
@@ -219,10 +243,15 @@ export async function getUserTickets(
 
   const replyCountByTicket = new Map<string, number>();
   const unreadAdminByTicket = new Map<string, number>();
+  const lastReplyAtByTicket = new Map<string, string>();
   for (const r of replies) {
     replyCountByTicket.set(
       r.ticket_id,
       (replyCountByTicket.get(r.ticket_id) ?? 0) + 1,
+    );
+    lastReplyAtByTicket.set(
+      r.ticket_id,
+      latestActivityAt(lastReplyAtByTicket.get(r.ticket_id), r.created_at),
     );
     if (r.author_role === "admin" && !readReplyIds.has(r.id)) {
       unreadAdminByTicket.set(
@@ -267,6 +296,11 @@ export async function getUserTickets(
       assignedToName: null,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
+      lastActivityAt: latestActivityAt(
+        r.created_at,
+        r.updated_at,
+        lastReplyAtByTicket.get(r.id),
+      ),
       authorName:
         [r.first_name, r.last_name].filter(Boolean).join(" ") || "Unknown",
       authorEmail: r.email,
@@ -275,5 +309,5 @@ export async function getUserTickets(
       userAcknowledged: r.user_acknowledged ?? false,
       participantAdminNames: [],
     }))
-    .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1));
+    .sort(byLatestActivity);
 }

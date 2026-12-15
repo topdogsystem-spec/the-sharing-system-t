@@ -71,11 +71,11 @@ export function AdminSupportPortal({
   const fetchTickets = useServerFn(adminGetTickets);
   const fetchAdmins = useServerFn(adminGetAdminList);
 
-  const loadTickets = async () => {
+  const loadTickets = async (silent = false) => {
     try {
       setTickets(await fetchTickets());
     } catch {
-      toast.error("Could not load support tickets.");
+      if (!silent) toast.error("Could not load support tickets.");
     } finally {
       setLoading(false);
     }
@@ -102,6 +102,16 @@ export function AdminSupportPortal({
         // Non-blocking
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Poll quietly so a member reply lifts its ticket to the top of the list
+  // without the admin having to reload the page.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      void loadTickets(true);
+    }, 30000);
+    return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -254,8 +264,11 @@ export function AdminSupportPortal({
                                 </span>
                               )}
                             </span>
-                            <span className="text-[10px] text-muted-foreground">
-                              {new Date(t.createdAt).toLocaleDateString()}
+                            <span
+                              className="shrink-0 text-[10px] text-muted-foreground"
+                              title="Last activity on this ticket"
+                            >
+                              {new Date(t.lastActivityAt).toLocaleDateString()}
                             </span>
                           </div>
                           <p className="truncate text-sm font-medium">
