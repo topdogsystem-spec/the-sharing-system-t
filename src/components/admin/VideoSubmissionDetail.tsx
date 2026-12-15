@@ -242,11 +242,6 @@ export function VideoSubmissionDetail({
         </Button>
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
-        Thumbs up or down saves the decision right away — no comment needed. Use
-        Admin Comments or Note to Member to add notes separately.
-      </p>
-
       {/* Admin Comments inline editor (independent) */}
       {state.editingAdminNoteId === s.id && (
         <div className="space-y-3 rounded-md border border-border bg-secondary/40 p-3">
