@@ -423,8 +423,6 @@ export function MemberActivitySection({
                           </span>
                         </div>
                       </th>
-                      <th className="pb-2 pr-4 font-medium">Email</th>
-                      <th className="pb-2 pr-4 font-medium">Phone</th>
                       <th className="pb-2 pr-4 font-medium">Sign-ins</th>
                       <th className="pb-2 pr-4 font-medium">
                         <div className="flex items-center gap-1.5">
@@ -475,29 +473,27 @@ export function MemberActivitySection({
                               </span>
                             )}
                           </div>
-                        </td>
-                        <td className="py-2 pr-4 text-muted-foreground">
-                          {m.email ? (
-                            <a
-                              href={`mailto:${m.email}`}
-                              className="text-primary hover:underline"
-                            >
-                              {m.email}
-                            </a>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td className="py-2 pr-4 text-muted-foreground">
-                          {m.phone ? (
-                            <a
-                              href={`tel:${m.phone.replace(/[^+\d]/g, "")}`}
-                              className="text-primary hover:underline"
-                            >
-                              {formatPhone(m.phone)}
-                            </a>
-                          ) : (
-                            "—"
+                          {/* Email and phone sit under the name to save a
+                              column of horizontal space. */}
+                          {(m.email || m.phone) && (
+                            <div className="mt-0.5 flex flex-col gap-0.5 text-xs font-normal text-muted-foreground">
+                              {m.email && (
+                                <a
+                                  href={`mailto:${m.email}`}
+                                  className="text-primary hover:underline"
+                                >
+                                  {m.email}
+                                </a>
+                              )}
+                              {m.phone && (
+                                <a
+                                  href={`tel:${m.phone.replace(/[^+\d]/g, "")}`}
+                                  className="text-primary hover:underline"
+                                >
+                                  {formatPhone(m.phone)}
+                                </a>
+                              )}
+                            </div>
                           )}
                         </td>
                         <td className="py-2 pr-4 tabular-nums">
