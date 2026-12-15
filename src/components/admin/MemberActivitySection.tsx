@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 import {
   ShieldCheck,
   ShieldX,
-  Check,
   Sparkles,
   Gift,
   Search,
@@ -280,15 +279,10 @@ export function MemberActivitySection({
   const agreementAcceptedCount = data.memberActivity.filter((m) =>
     Boolean(m.agreement_accepted_at),
   ).length;
-  const watchedAllCount = data.memberActivity.filter(
-    (m) => m.watched_all,
-  ).length;
   const agreementPct =
     totalMembers > 0
       ? Math.round((agreementAcceptedCount / totalMembers) * 100)
       : 0;
-  const watchedAllPct =
-    totalMembers > 0 ? Math.round((watchedAllCount / totalMembers) * 100) : 0;
   const premiumCount = data.memberActivity.filter(
     (m) => m.premium_status === "active",
   ).length;
@@ -423,20 +417,11 @@ export function MemberActivitySection({
                           </span>
                         </div>
                       </th>
-                      <th className="pb-2 pr-4 font-medium">Sign-ins</th>
                       <th className="pb-2 pr-4 font-medium">
                         <div className="flex items-center gap-1.5">
                           Agreement
                           <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
                             {agreementPct}%
-                          </span>
-                        </div>
-                      </th>
-                      <th className="pb-2 pr-4 font-medium">
-                        <div className="flex items-center gap-1.5">
-                          Watched all
-                          <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
-                            {watchedAllPct}%
                           </span>
                         </div>
                       </th>
@@ -496,9 +481,6 @@ export function MemberActivitySection({
                             </div>
                           )}
                         </td>
-                        <td className="py-2 pr-4 tabular-nums">
-                          {m.sign_in_count}
-                        </td>
                         <td className="py-2 pr-4">
                           {m.agreement_accepted_at ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
@@ -509,25 +491,6 @@ export function MemberActivitySection({
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                               <ShieldX className="h-3 w-3" />
                               Not accepted
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-2 pr-4">
-                          {m.watched_all ? (
-                            <span className="inline-flex items-center justify-center">
-                              <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                            </span>
-                          ) : (
-                            <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                              {Math.round(
-                                m.watched_total > 0
-                                  ? (m.watched_count / m.watched_total) * 100
-                                  : 0,
-                              )}
-                              %
-                              <span className="ml-1 text-muted-foreground/60">
-                                ({m.watched_count}/{m.watched_total})
-                              </span>
                             </span>
                           )}
                         </td>
