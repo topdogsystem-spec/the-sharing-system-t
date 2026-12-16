@@ -230,6 +230,15 @@ export function VideoSubmissionDetail({
         >
           <MessageSquare className="mr-1 h-3.5 w-3.5" />
           Admin Comments
+          {/* Number badge: total Admin Comments from every admin. */}
+          {(s.adminNoteEntries?.length ?? 0) > 0 && (
+            <span
+              className="ml-1.5 inline-flex items-center justify-center rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary"
+              title={`${s.adminNoteEntries?.length} admin comment${s.adminNoteEntries?.length === 1 ? "" : "s"}`}
+            >
+              {s.adminNoteEntries?.length}
+            </span>
+          )}
         </Button>
         <Button
           size="sm"

@@ -15,6 +15,7 @@ import {
   ThumbsDown,
   Trash2,
   FileCheck2,
+  MessageSquare,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -295,6 +296,8 @@ export function VideoSubmissionsAdmin() {
             <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1 lg:max-h-[520px]">
               {submissions.map((s) => {
                 const isSelected = s.id === selectedId;
+                // How many admins have left an Admin Comment on this video.
+                const adminCommentCount = s.adminNoteEntries?.length ?? 0;
                 return (
                   <div
                     key={s.id}
@@ -341,6 +344,17 @@ export function VideoSubmissionsAdmin() {
                               title="This member has a signed Video Release Form on file"
                             >
                               <FileCheck2 className="h-3 w-3" /> Release
+                            </span>
+                          )}
+                          {/* Number badge: how many admins have commented on
+                              this video. Appears as soon as a comment is saved. */}
+                          {adminCommentCount > 0 && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-primary"
+                              title={`${adminCommentCount} admin comment${adminCommentCount === 1 ? "" : "s"} on this video`}
+                            >
+                              <MessageSquare className="h-3 w-3" />
+                              {adminCommentCount}
                             </span>
                           )}
                         </span>
