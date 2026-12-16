@@ -23,6 +23,7 @@ import {
   adminDeleteVideoSubmission,
   adminDownloadVideoSubmission,
   adminListVideoSubmissions,
+  adminMarkVideoCommentsSeen,
   adminSetVideoSubmissionStatus,
   adminUpdateVideoSubmissionNotes,
 } from "@/lib/video-submissions.functions";
@@ -38,12 +39,19 @@ import {
 
 type Filter = "pending" | "approved" | "rejected" | undefined;
 
-export function VideoSubmissionsAdmin() {
+export function VideoSubmissionsAdmin({
+  onCommentsSeen,
+}: {
+  /** Called once this admin has opened the tab, so the parent can clear the
+   *  comment badge it renders on the Videos tab. */
+  onCommentsSeen?: () => void;
+} = {}) {
   const listFn = useServerFn(adminListVideoSubmissions);
   const setStatusFn = useServerFn(adminSetVideoSubmissionStatus);
   const downloadFn = useServerFn(adminDownloadVideoSubmission);
   const deleteFn = useServerFn(adminDeleteVideoSubmission);
   const updateNotesFn = useServerFn(adminUpdateVideoSubmissionNotes);
+  const markSeenFn = useServerFn(adminMarkVideoCommentsSeen);
   const queryClient = useQueryClient();
 
   const [filter, setFilter] = useState<Filter>(undefined);
@@ -81,6 +89,27 @@ export function VideoSubmissionsAdmin() {
   // comments saved or removed here.
   const refreshCommentBadge = () =>
     void queryClient.invalidateQueries({ queryKey: ["admin-video-comments"] });
+
+  // Opening the Videos tab counts as having seen the other admins' comments,
+  // so the comment badge clears here and in the header. Comments left after
+  // this moment still light it back up.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        await markSeenFn();
+        if (cancelled) return;
+        refreshCommentBadge();
+        onCommentsSeen?.();
+      } catch {
+        // Non-blocking — the badge simply stays until the next visit.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submissions = data ?? [];
   const selected = submissions.find((s) => s.id === selectedId) ?? null;

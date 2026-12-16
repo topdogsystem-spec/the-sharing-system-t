@@ -5,15 +5,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
-  countAdminComments,
   countMyUnseenVideoNotes,
   countPendingSubmissions,
+  countUnseenAdminComments,
   createSubmission,
   deleteMySubmission,
   deleteSubmissionAdmin,
   getSubmissionDownloadUrlAdmin,
   listAllSubmissionsAdmin,
   listMySubmissions,
+  markAdminCommentsSeen,
   markMyVideoNotesSeen,
   parseYouTubeId,
   requireAdminRole,
@@ -194,15 +195,28 @@ export const adminGetPendingVideoCount = createServerFn({ method: "GET" })
     return countPendingSubmissions(supabaseAdmin);
   });
 
-/** Admin: total Admin Comments across all submissions. Powers the comment
- *  badge on the Admin menu and the Videos submenu. */
+/** Admin: count of Admin Comments left by OTHER admins since this admin last
+ *  opened the Videos tab. Powers the comment badge on the Admin menu and the
+ *  Videos submenu; it clears once the admin has looked. */
 export const adminGetAdminCommentCount = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } =
       await import("@/integrations/supabase/client.server");
     await requireAdminRole(supabaseAdmin, context.userId);
-    return countAdminComments(supabaseAdmin);
+    return countUnseenAdminComments(supabaseAdmin, context.userId);
+  });
+
+/** Admin: mark other admins' comments as seen (called when the Videos tab
+ *  opens) so the comment badge clears. */
+export const adminMarkVideoCommentsSeen = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    await requireAdminRole(supabaseAdmin, context.userId);
+    await markAdminCommentsSeen(supabaseAdmin, context.userId);
+    return { ok: true };
   });
 
 /** Member: count of submissions with admin notes they haven't seen yet.

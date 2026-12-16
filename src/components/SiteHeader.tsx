@@ -182,12 +182,12 @@ export function SiteHeader() {
                         {adminPendingVideos}
                       </span>
                     )}
-                    {/* Admin Comments left on any video — alerts the admin
-                        that a comment has been made. */}
+                    {/* New Admin Comments from other admins — clears once the
+                        Videos tab has been opened. */}
                     {adminVideoComments > 0 && (
                       <span
                         className={`${adminPendingVideos > 0 ? "" : "ml-auto"} rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary`}
-                        title={`${adminVideoComments} admin comment${adminVideoComments === 1 ? "" : "s"} on member videos`}
+                        title={`${adminVideoComments} new admin comment${adminVideoComments === 1 ? "" : "s"} from other admins`}
                       >
                         {adminVideoComments}
                       </span>

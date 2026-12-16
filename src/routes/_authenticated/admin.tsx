@@ -266,11 +266,12 @@ function AdminDashboardPage() {
                     {pendingVideos}
                   </span>
                 )}
-                {/* Admin Comments left on any video. */}
+                {/* New Admin Comments from other admins — clears once the
+                    Videos tab has been opened. */}
                 {adminComments > 0 && (
                   <span
                     className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary/15 px-1 text-[11px] font-bold leading-none text-primary"
-                    title={`${adminComments} admin comment${adminComments === 1 ? "" : "s"} on member videos`}
+                    title={`${adminComments} new admin comment${adminComments === 1 ? "" : "s"} from other admins`}
                   >
                     {adminComments}
                   </span>
@@ -389,7 +390,9 @@ function AdminDashboardPage() {
 
           {/* VIDEOS VIEW — review member-submitted videos */}
           <TabsContent value="videos" className="space-y-6">
-            <VideoSubmissionsAdmin />
+            {/* Opening this tab marks other admins' comments as seen, so the
+                comment badges clear. */}
+            <VideoSubmissionsAdmin onCommentsSeen={() => setAdminComments(0)} />
             <section>
               <AdminSharedReleaseForms />
             </section>

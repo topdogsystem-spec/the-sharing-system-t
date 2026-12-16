@@ -14,6 +14,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import {
+  countUnseenComments,
+  type AdminCommentRow,
+} from "./video-comment-badge";
 
 export type SubmissionStatus = "pending" | "approved" | "rejected";
 export type SubmissionSourceType = "youtube" | "upload";
@@ -82,17 +86,46 @@ export async function countPendingSubmissions(
   return count ?? 0;
 }
 
-/** Admin: total number of Admin Comments across every submission — the same
- *  count the per-video badge shows, summed up. Powers the comment badge on
- *  the Admin menu and the Videos submenu. */
-export async function countAdminComments(
+/** Admin: number of Admin Comments left by OTHER admins since this admin last
+ *  opened the Videos tab. Powers the comment badge on the Admin menu and the
+ *  Videos submenu — it alerts the admin that someone else commented, then
+ *  clears once they've looked. The admin's own comments never count. */
+export async function countUnseenAdminComments(
   admin: SupabaseClient<Database>,
+  callerUserId: string,
 ): Promise<number> {
-  const { count, error } = await admin
+  const { data: seenRow, error: seenErr } = await admin
+    .from("video_admin_comment_seen")
+    .select("seen_at")
+    .eq("admin_user_id", callerUserId)
+    .maybeSingle();
+  if (seenErr) throw seenErr;
+
+  const { data: notes, error } = await admin
     .from("video_submission_admin_notes")
-    .select("submission_id", { count: "exact", head: true });
+    .select("admin_user_id, updated_at");
   if (error) throw error;
-  return count ?? 0;
+
+  return countUnseenComments(
+    (notes ?? []) as AdminCommentRow[],
+    callerUserId,
+    (seenRow?.seen_at as string | undefined) ?? null,
+  );
+}
+
+/** Admin: mark every other admin's Admin Comments as seen (now). Called when
+ *  the admin opens the Videos tab, so the comment badge clears. */
+export async function markAdminCommentsSeen(
+  admin: SupabaseClient<Database>,
+  callerUserId: string,
+): Promise<void> {
+  const { error } = await admin
+    .from("video_admin_comment_seen")
+    .upsert(
+      { admin_user_id: callerUserId, seen_at: new Date().toISOString() },
+      { onConflict: "admin_user_id" },
+    );
+  if (error) throw error;
 }
 
 /** Extract a YouTube video id from a wide variety of URL/forms. */

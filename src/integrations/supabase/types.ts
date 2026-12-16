@@ -799,6 +799,22 @@ export type Database = {
         }
         Relationships: []
       }
+      video_admin_comment_seen: {
+        Row: {
+          admin_user_id: string
+          seen_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_user_id: string
+          seen_at?: string
+        }
+        Update: {
+          admin_user_id?: string
+          seen_at?: string
+        }
+        Relationships: []
+      }
       video_aliases: {
         Row: {
           created_at: string
