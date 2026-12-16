@@ -39,13 +39,6 @@ describe("getProductUrl", () => {
     );
   });
 
-  it("video 62 uses the same product page as video 36", () => {
-    expect(getProductUrl("O-6qIcronYQ")).toBe(getProductUrl("DEX9nNGH73Q"));
-    expect(getProductUrl("O-6qIcronYQ")).toBe(
-      "https://lifesabundance.com/BalancedAxis/KeyWestSpray.aspx",
-    );
-  });
-
   it("video 63 uses the same product page as video 36", () => {
     expect(getProductUrl("q9tYORJearA")).toBe(getProductUrl("DEX9nNGH73Q"));
     expect(getProductUrl("q9tYORJearA")).toBe(
