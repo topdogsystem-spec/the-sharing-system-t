@@ -77,6 +77,11 @@ export function VideoSubmissionsAdmin() {
       queryKey: ["admin-video-submissions"],
     });
 
+  // Keep the comment badge on the Admin / Videos menu items in step with the
+  // comments saved or removed here.
+  const refreshCommentBadge = () =>
+    void queryClient.invalidateQueries({ queryKey: ["admin-video-comments"] });
+
   const submissions = data ?? [];
   const selected = submissions.find((s) => s.id === selectedId) ?? null;
 
@@ -169,6 +174,7 @@ export function VideoSubmissionsAdmin() {
         setPreviewUrl(null);
       }
       refresh();
+      refreshCommentBadge();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Delete failed.");
     } finally {
@@ -222,6 +228,7 @@ export function VideoSubmissionsAdmin() {
       toast.success("Notes updated.");
       closeNoteEditor(type);
       refresh();
+      refreshCommentBadge();
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to update notes.",

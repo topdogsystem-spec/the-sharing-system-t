@@ -82,6 +82,19 @@ export async function countPendingSubmissions(
   return count ?? 0;
 }
 
+/** Admin: total number of Admin Comments across every submission — the same
+ *  count the per-video badge shows, summed up. Powers the comment badge on
+ *  the Admin menu and the Videos submenu. */
+export async function countAdminComments(
+  admin: SupabaseClient<Database>,
+): Promise<number> {
+  const { count, error } = await admin
+    .from("video_submission_admin_notes")
+    .select("submission_id", { count: "exact", head: true });
+  if (error) throw error;
+  return count ?? 0;
+}
+
 /** Extract a YouTube video id from a wide variety of URL/forms. */
 export function parseYouTubeId(input: string): string | null {
   const raw = input.trim();

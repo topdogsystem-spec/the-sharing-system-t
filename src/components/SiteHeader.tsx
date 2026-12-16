@@ -39,6 +39,7 @@ export function SiteHeader() {
     newTickets: adminNewTickets,
     chatCount: adminChatCount,
     pendingVideos: adminPendingVideos,
+    adminComments: adminVideoComments,
   } = useAdminCounts(isAdmin);
   const { active: impersonating } = useImpersonation();
 
@@ -179,6 +180,16 @@ export function SiteHeader() {
                     {adminPendingVideos > 0 && (
                       <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
                         {adminPendingVideos}
+                      </span>
+                    )}
+                    {/* Admin Comments left on any video — alerts the admin
+                        that a comment has been made. */}
+                    {adminVideoComments > 0 && (
+                      <span
+                        className={`${adminPendingVideos > 0 ? "" : "ml-auto"} rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary`}
+                        title={`${adminVideoComments} admin comment${adminVideoComments === 1 ? "" : "s"} on member videos`}
+                      >
+                        {adminVideoComments}
                       </span>
                     )}
                   </Link>

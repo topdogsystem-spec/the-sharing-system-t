@@ -5,6 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  countAdminComments,
   countMyUnseenVideoNotes,
   countPendingSubmissions,
   createSubmission,
@@ -191,6 +192,17 @@ export const adminGetPendingVideoCount = createServerFn({ method: "GET" })
       await import("@/integrations/supabase/client.server");
     await requireAdminRole(supabaseAdmin, context.userId);
     return countPendingSubmissions(supabaseAdmin);
+  });
+
+/** Admin: total Admin Comments across all submissions. Powers the comment
+ *  badge on the Admin menu and the Videos submenu. */
+export const adminGetAdminCommentCount = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    await requireAdminRole(supabaseAdmin, context.userId);
+    return countAdminComments(supabaseAdmin);
   });
 
 /** Member: count of submissions with admin notes they haven't seen yet.

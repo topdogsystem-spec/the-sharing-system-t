@@ -42,7 +42,10 @@ import { CalculatorAdminSection } from "@/components/admin/CalculatorAdminSectio
 import { VideoSubmissionsAdmin } from "@/components/admin/VideoSubmissionsAdmin";
 import { SiteHeader } from "@/components/SiteHeader";
 import { adminGetSupportCounts } from "@/lib/support.functions";
-import { adminGetPendingVideoCount } from "@/lib/video-submissions.functions";
+import {
+  adminGetAdminCommentCount,
+  adminGetPendingVideoCount,
+} from "@/lib/video-submissions.functions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -87,6 +90,7 @@ function AdminDashboardPage() {
   const fetchDashboard = useServerFn(getDashboard);
   const fetchCounts = useServerFn(adminGetSupportCounts);
   const fetchPendingVideos = useServerFn(adminGetPendingVideoCount);
+  const fetchAdminComments = useServerFn(adminGetAdminCommentCount);
   const { tab } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [data, setData] = useState<AdminDashboardData | null>(null);
@@ -98,6 +102,9 @@ function AdminDashboardPage() {
     chatCount: number;
   }>({ newTickets: 0, chatCount: 0 });
   const [pendingVideos, setPendingVideos] = useState(0);
+  // Total Admin Comments across all submissions — powers the comment badge
+  // on the Videos tab.
+  const [adminComments, setAdminComments] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -119,11 +126,16 @@ function AdminDashboardPage() {
       }
     })();
     const refreshCounts = () =>
-      Promise.all([fetchCounts(), fetchPendingVideos().catch(() => 0)])
-        .then(([c, pv]) => {
+      Promise.all([
+        fetchCounts(),
+        fetchPendingVideos().catch(() => 0),
+        fetchAdminComments().catch(() => 0),
+      ])
+        .then(([c, pv, ac]) => {
           if (active) {
             setSupportCounts(c);
             setPendingVideos(pv);
+            setAdminComments(ac);
           }
         })
         .catch(() => {});
@@ -252,6 +264,15 @@ function AdminDashboardPage() {
                 {pendingVideos > 0 && (
                   <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground">
                     {pendingVideos}
+                  </span>
+                )}
+                {/* Admin Comments left on any video. */}
+                {adminComments > 0 && (
+                  <span
+                    className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary/15 px-1 text-[11px] font-bold leading-none text-primary"
+                    title={`${adminComments} admin comment${adminComments === 1 ? "" : "s"} on member videos`}
+                  >
+                    {adminComments}
                   </span>
                 )}
               </TabsTrigger>
