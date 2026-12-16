@@ -7,10 +7,11 @@
 // writes go through supabaseAdmin after the calling server fn verifies
 // has_role('admin').
 //
-// Admin Comments and Notes to Member are both per admin: each admin's note
-// lives in its own table keyed by (submission, admin). Every admin can read
-// all of them, but only the author can edit their own. Members see every
-// Note to Member on their own submissions (without admin identities).
+// Admin Comments are per admin: each admin's comment lives in its own row
+// keyed by (submission, admin), and only the author can edit it. Notes to
+// Member are an append-only thread — every admin can send as many as they
+// like, and members see all of them on their own submissions (without admin
+// identities). Every admin can read both kinds.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -60,7 +61,7 @@ export type VideoSubmission = {
   myAdminNote?: string | null;
   // Admin view: every admin's Admin Comments on this submission.
   adminNoteEntries?: NoteEntry[];
-  // Admin view: the calling admin's own Note to Member (or null).
+  // Admin view: the calling admin's most recent Note to Member (or null).
   myMemberNote?: string | null;
   // Every Note to Member on this submission. Admin view includes the author;
   // member view has adminUserId/adminName set to null.
@@ -402,39 +403,33 @@ async function saveAdminNote(
   if (error) throw error;
 }
 
-/** Save (or clear, when blank) one admin's Note to Member. */
-async function saveMemberNote(
+/** Append a new Note to Member from this admin. Notes to Member are an
+ *  append-only thread: every send inserts a new row, so the member keeps each
+ *  message and the admin can send another one straight away. A blank note is
+ *  a no-op. */
+async function addMemberNote(
   admin: SupabaseClient<Database>,
   adminUserId: string,
   submissionId: string,
-  note: string | null,
+  note: string | null | undefined,
 ): Promise<void> {
   const trimmed = (note ?? "").trim();
-  if (!trimmed) {
-    const { error } = await admin
-      .from("video_submission_member_notes")
-      .delete()
-      .eq("submission_id", submissionId)
-      .eq("admin_user_id", adminUserId);
-    if (error) throw error;
-    return;
-  }
-  const { error } = await admin.from("video_submission_member_notes").upsert(
-    {
-      submission_id: submissionId,
-      admin_user_id: adminUserId,
-      note: trimmed,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "submission_id,admin_user_id" },
-  );
+  if (!trimmed) return;
+  const now = new Date().toISOString();
+  const { error } = await admin.from("video_submission_member_notes").insert({
+    submission_id: submissionId,
+    admin_user_id: adminUserId,
+    note: trimmed,
+    created_at: now,
+    updated_at: now,
+  });
   if (error) throw error;
 }
 
 /** Admin: set a submission's status (approve/reject) with optional notes.
- *  `adminNotes` is the caller's private Admin Comments and `userNotes` is
- *  the caller's Note to Member. Each is skipped when undefined so an empty
- *  approve form never wipes an existing note. */
+ *  `adminNotes` is the caller's private Admin Comments and `userNotes` is a
+ *  Note to Member appended to the member's thread. Each is skipped when
+ *  undefined so an empty approve form never touches an existing note. */
 export async function setSubmissionStatusAdmin(
   admin: SupabaseClient<Database>,
   adminUserId: string,
@@ -458,14 +453,14 @@ export async function setSubmissionStatusAdmin(
     await saveAdminNote(admin, adminUserId, submissionId, adminNotes);
   }
   if (userNotes !== undefined) {
-    await saveMemberNote(admin, adminUserId, submissionId, userNotes);
+    await addMemberNote(admin, adminUserId, submissionId, userNotes);
   }
   return rowToSubmission(data);
 }
 
 /** Admin: update notes without changing status.
  *  - `adminNotes` writes the caller's own private Admin Comments only.
- *  - `userNotes` writes the caller's own Note to Member only.
+ *  - `userNotes` appends a new Note to Member from the caller.
  *  A value of `undefined` leaves that field untouched. */
 export async function updateSubmissionNotesAdmin(
   admin: SupabaseClient<Database>,
@@ -478,7 +473,7 @@ export async function updateSubmissionNotesAdmin(
     await saveAdminNote(admin, adminUserId, submissionId, adminNotes);
   }
   if (userNotes !== undefined) {
-    await saveMemberNote(admin, adminUserId, submissionId, userNotes);
+    await addMemberNote(admin, adminUserId, submissionId, userNotes);
   }
 
   const { data, error } = await admin

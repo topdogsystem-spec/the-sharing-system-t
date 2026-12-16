@@ -227,7 +227,9 @@ export function VideoSubmissionsAdmin({
         return;
       }
       setEditingMemberNoteId(s.id);
-      setMemberNoteValue(s.myMemberNote ?? "");
+      // Notes to Member are a thread, so the box always starts empty — the
+      // admin writes a fresh message instead of editing the last one.
+      setMemberNoteValue("");
     }
   };
 
@@ -243,6 +245,10 @@ export function VideoSubmissionsAdmin({
 
   const handleSaveNotes = async (s: VideoSubmission, type: NoteType) => {
     const value = type === "admin" ? adminNoteValue : memberNoteValue;
+    if (type === "member" && !value.trim()) {
+      toast.error("Write a note before sending it.");
+      return;
+    }
     setBusyId(s.id);
     try {
       await updateNotesFn({
@@ -254,8 +260,15 @@ export function VideoSubmissionsAdmin({
           userNotes: type === "member" ? value : undefined,
         },
       });
-      toast.success("Notes updated.");
-      closeNoteEditor(type);
+      if (type === "member") {
+        // Notes to Member are a thread: clear the box and keep the editor
+        // open so the admin can send another message straight away.
+        toast.success("Note sent to the member.");
+        setMemberNoteValue("");
+      } else {
+        toast.success("Notes updated.");
+        closeNoteEditor(type);
+      }
       refresh();
       refreshCommentBadge();
     } catch (err) {

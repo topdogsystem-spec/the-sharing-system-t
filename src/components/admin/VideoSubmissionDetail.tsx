@@ -15,6 +15,7 @@ import {
   Loader2,
   MessageSquare,
   Mail,
+  Send,
   ThumbsUp,
   ThumbsDown,
   Video,
@@ -167,7 +168,7 @@ export function VideoSubmissionDetail({
             <p className="text-xs font-medium text-primary">Notes to Member:</p>
             {s.memberNotes.map((entry) => (
               <p
-                key={entry.adminUserId ?? entry.updatedAt}
+                key={`${entry.adminUserId ?? "admin"}-${entry.updatedAt}`}
                 className="text-xs text-muted-foreground"
               >
                 <span className="font-medium text-foreground">
@@ -287,12 +288,14 @@ export function VideoSubmissionDetail({
         </div>
       )}
 
-      {/* Note to Member inline editor (independent) */}
+      {/* Note to Member inline editor (independent). Notes are a thread: the
+          box starts empty and clears after each send, so the admin can send
+          another message without retyping or overwriting the last one. */}
       {state.editingMemberNoteId === s.id && (
         <div className="space-y-3 rounded-md border border-border bg-secondary/40 p-3">
           <label className="block text-xs font-medium text-muted-foreground">
-            Your Note to Member (visible to the member — other admins can read
-            it, but only you can edit yours)
+            Send a Note to Member (visible to the member — other admins can read
+            it too)
           </label>
           <textarea
             value={state.memberNoteValue}
@@ -302,6 +305,10 @@ export function VideoSubmissionDetail({
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             placeholder="Message the member will see about their video…"
           />
+          <p className="text-[11px] text-muted-foreground/70">
+            Each note is added to the member's thread. The box clears after you
+            send, so you can send another.
+          </p>
           <div className="flex justify-end gap-2">
             <Button
               size="sm"
@@ -316,8 +323,8 @@ export function VideoSubmissionDetail({
               onClick={() => onSaveNotes(s, "member")}
               disabled={state.busyId === s.id}
             >
-              <Check className="mr-1 h-3.5 w-3.5" />
-              Save
+              <Send className="mr-1 h-3.5 w-3.5" />
+              Send
             </Button>
           </div>
         </div>
