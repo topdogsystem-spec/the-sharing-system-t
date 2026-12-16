@@ -62,19 +62,26 @@ export const PRODUCT_URLS: Record<string, string> = {
   // Video #48 — Weight Loss Dog Food
   QjfRMxnqOxg:
     "https://lifesabundance.com/Pets/LifesAbundance/WeightLossDogFood.aspx",
+  // Video #57 — Canned Dog Food (same product page as video #38)
+  EGPcGAPUMgE: "https://lifesabundance.com/Category/DogFood.aspx",
   // Video #49 — Why Life's Abundance (home page)
   NBkt_t1TEOg: "https://lifesabundance.com/Home.aspx",
   // Video #51 — Dream Wild Cat Food (Salmon & Trout)
   _sQx_94LpNo: "https://lifesabundance.com/Pets/Dreamwild/Cat/SalmonTrout.aspx",
-  // Videos #21, #37, #53 — Companion Supplement
+  // Videos #21, #37, #53, #56, #58 — Companion Supplement
   CasRQOQ2w2A:
     "https://lifesabundance.com/Pets/Supplements/CompanionSupplements.aspx",
   zd7woAsYdy4:
     "https://lifesabundance.com/Pets/Supplements/CompanionSupplements.aspx",
   "-gukOE4ZPRk":
     "https://lifesabundance.com/Pets/Supplements/CompanionSupplements.aspx",
-  // Video #35 — Core Body Spray (Balanced Axis)
+  c8Za0ftw150:
+    "https://lifesabundance.com/Pets/Supplements/CompanionSupplements.aspx",
+  fJxKc270ncE:
+    "https://lifesabundance.com/Pets/Supplements/CompanionSupplements.aspx",
+  // Videos #35, #59 — Core Body Spray (Balanced Axis)
   "6lSB4yDS8-g": "https://lifesabundance.com/BalancedAxis/CoreSpray.aspx",
+  "5DCqtJ57Asc": "https://lifesabundance.com/BalancedAxis/CoreSpray.aspx",
   // Video #36 — Key West Body Spray (Balanced Axis)
   DEX9nNGH73Q: "https://lifesabundance.com/BalancedAxis/KeyWestSpray.aspx",
   // Video #41 — Bio Base Cleaners
@@ -91,6 +98,8 @@ export const PRODUCT_URLS: Record<string, string> = {
   // Video #52 — Bath Fresh Mist
   YFSMfELMaeQ:
     "https://lifesabundance.com/Category/Products/Dogs/PetCare/BathFreshMist.aspx",
+  // Video #61 — Dog Breeder (same product page as video #34)
+  NHqXexC4TXA: "https://lifesabundance.com/Category/DogFood.aspx",
 };
 
 /**
