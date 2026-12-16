@@ -283,11 +283,11 @@ export function MemberActivitySection({
     totalMembers > 0
       ? Math.round((agreementAcceptedCount / totalMembers) * 100)
       : 0;
+  // Total number of Share Plus members (active subscribers), shown in the
+  // column header badge.
   const premiumCount = data.memberActivity.filter(
     (m) => m.premium_status === "active",
   ).length;
-  const premiumPct =
-    totalMembers > 0 ? Math.round((premiumCount / totalMembers) * 100) : 0;
 
   return (
     <section>
@@ -429,7 +429,7 @@ export function MemberActivitySection({
                         <div className="flex items-center gap-1.5">
                           Share Plus
                           <span className="inline-flex items-center rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
-                            {premiumPct}%
+                            {premiumCount}
                           </span>
                         </div>
                       </th>
