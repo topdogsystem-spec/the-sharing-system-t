@@ -102,6 +102,8 @@ export const PRODUCT_URLS: Record<string, string> = {
   NHqXexC4TXA: "https://lifesabundance.com/Category/DogFood.aspx",
   // Video #62 — Dog Groomer (same product page as video #36)
   "O-6qIcronYQ": "https://lifesabundance.com/BalancedAxis/KeyWestSpray.aspx",
+  // Video #63 — Dog Groomer (same product page as video #36)
+  q9tYORJearA: "https://lifesabundance.com/BalancedAxis/KeyWestSpray.aspx",
 };
 
 /**
