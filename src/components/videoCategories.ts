@@ -56,6 +56,7 @@ export const categories: Category[] = [
       { num: 57, id: "EGPcGAPUMgE", name: "Canned Dog Food" },
       { num: 58, id: "fJxKc270ncE", name: "Companion Supplement" },
       { num: 59, id: "5DCqtJ57Asc", name: "Skin Care" },
+      { num: 60, id: "ysiStQqOTFA", name: "Buffalo Lungs" },
     ],
     subCategories: [
       {
@@ -76,7 +77,10 @@ export const categories: Category[] = [
       },
       {
         name: "Pet Treats",
-        videos: [{ num: 8, id: "csFw5Yzb_qs", name: "Bully Stick Treats" }],
+        videos: [
+          { num: 8, id: "csFw5Yzb_qs", name: "Bully Stick Treats" },
+          { num: 60, id: "ysiStQqOTFA", name: "Buffalo Lungs" },
+        ],
       },
       {
         name: "Pet Supplements",
