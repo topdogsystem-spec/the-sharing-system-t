@@ -130,7 +130,11 @@ export function ContestAnnouncementPopup() {
                   <p className="text-xs text-muted-foreground">
                     Every <span className="font-medium">Learn More</span> and{" "}
                     <span className="font-medium">Shop Now</span> click on the
-                    links you share counts toward this segment.
+                    links you share counts toward this segment.{" "}
+                    <span className="font-medium text-foreground">
+                      Winner will receive a $100 Life&apos;s Abundance gift
+                      certificate.
+                    </span>
                   </p>
                 </div>
               </div>
@@ -140,7 +144,11 @@ export function ContestAnnouncementPopup() {
                   <p className="text-sm font-semibold">Most page views</p>
                   <p className="text-xs text-muted-foreground">
                     Every view of the pages you share counts toward this
-                    segment.
+                    segment.{" "}
+                    <span className="font-medium text-foreground">
+                      Winner will receive a $50 Life&apos;s Abundance gift
+                      certificate.
+                    </span>
                   </p>
                 </div>
               </div>
