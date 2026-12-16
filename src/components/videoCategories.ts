@@ -55,9 +55,13 @@ export const categories: Category[] = [
       { num: 56, id: "c8Za0ftw150", name: "Companion Supplement" },
       { num: 57, id: "EGPcGAPUMgE", name: "Canned Dog Food" },
       { num: 58, id: "fJxKc270ncE", name: "Companion Supplement" },
+      { num: 59, id: "5DCqtJ57Asc", name: "Skin Care" },
     ],
     subCategories: [
-      { name: "People", videos: [] },
+      {
+        name: "People",
+        videos: [{ num: 59, id: "5DCqtJ57Asc", name: "Skin Care" }],
+      },
       {
         name: "Pet Food",
         videos: [
