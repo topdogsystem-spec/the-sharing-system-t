@@ -180,7 +180,10 @@ export const categories: Category[] = [
   },
   {
     badge: "Pet Professional Corner",
-    videos: [{ num: 34, id: "DHfCCfu3tjM", name: "Dog Breeder" }],
+    videos: [
+      { num: 34, id: "DHfCCfu3tjM", name: "Dog Breeder" },
+      { num: 61, id: "NHqXexC4TXA", name: "Dog Breeder" },
+    ],
   },
   // Admin-only category for previewing in-progress features before they go
   // live to members. The category button + its cards are only rendered when
