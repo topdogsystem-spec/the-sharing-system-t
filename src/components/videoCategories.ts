@@ -183,6 +183,7 @@ export const categories: Category[] = [
     videos: [
       { num: 34, id: "DHfCCfu3tjM", name: "Dog Breeder" },
       { num: 61, id: "NHqXexC4TXA", name: "Dog Breeder" },
+      { num: 62, id: "O-6qIcronYQ", name: "Dog Groomer" },
     ],
   },
   // Admin-only category for previewing in-progress features before they go

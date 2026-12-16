@@ -38,4 +38,11 @@ describe("getProductUrl", () => {
       "https://lifesabundance.com/Category/DogFood.aspx",
     );
   });
+
+  it("video 62 uses the same product page as video 36", () => {
+    expect(getProductUrl("O-6qIcronYQ")).toBe(getProductUrl("DEX9nNGH73Q"));
+    expect(getProductUrl("O-6qIcronYQ")).toBe(
+      "https://lifesabundance.com/BalancedAxis/KeyWestSpray.aspx",
+    );
+  });
 });
