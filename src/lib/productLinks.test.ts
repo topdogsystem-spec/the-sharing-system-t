@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { getProductUrl } from "./productLinks";
+import {
+  buildBuyNowUrl,
+  getProductUrl,
+  resolveProductUrl,
+} from "./productLinks";
 
 /**
  * The Buy Now button on each video page must point at that video's LA product
@@ -43,6 +47,35 @@ describe("getProductUrl", () => {
     expect(getProductUrl("q9tYORJearA")).toBe(getProductUrl("DEX9nNGH73Q"));
     expect(getProductUrl("q9tYORJearA")).toBe(
       "https://lifesabundance.com/BalancedAxis/KeyWestSpray.aspx",
+    );
+  });
+});
+
+/**
+ * A link edited on the Super Admin page must win over the built-in default for
+ * that video, and the default must still apply when nothing was edited.
+ */
+describe("resolveProductUrl", () => {
+  const videoId = "DHfCCfu3tjM";
+  const editedUrl = "https://lifesabundance.com/NewProductPage.aspx";
+
+  it("uses the edited link instead of the built-in default", () => {
+    expect(resolveProductUrl(videoId, { [videoId]: editedUrl })).toBe(
+      editedUrl,
+    );
+    expect(resolveProductUrl(videoId, { [videoId]: editedUrl })).not.toBe(
+      getProductUrl(videoId),
+    );
+  });
+
+  it("falls back to the built-in default when the video was not edited", () => {
+    expect(resolveProductUrl(videoId, {})).toBe(getProductUrl(videoId));
+    expect(resolveProductUrl(videoId, null)).toBe(getProductUrl(videoId));
+  });
+
+  it("keeps the rep credit on an edited link", () => {
+    expect(buildBuyNowUrl(videoId, "10037947", { [videoId]: editedUrl })).toBe(
+      `${editedUrl}?realname=10037947`,
     );
   });
 });

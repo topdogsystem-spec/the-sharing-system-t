@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
+import { videoPageLinksQueryOptions } from "@/lib/video-page-links";
 import { resolveShareToken } from "@/lib/share-tokens.functions";
 import { resolveVideoAlias } from "@/lib/video-aliases.functions";
 import { getYouTubeVideoMeta } from "@/lib/youtube-meta.functions";
@@ -119,6 +120,9 @@ export const Route = createFileRoute("/v/$youtubeId")({
     await context.queryClient.ensureQueryData(
       youtubeMetaOptions(params.youtubeId),
     );
+    // Links edited on the Super Admin page — primed here so the Shop Now /
+    // Learn More buttons never point at a stale product page.
+    await context.queryClient.ensureQueryData(videoPageLinksQueryOptions);
     // Resolve the opaque share token server-side during SSR so social crawlers,
     // iMessage, SMS apps, etc. receive the rep-chosen custom title in og:title/meta.
     let title: string | null = null;
@@ -141,6 +145,7 @@ function VideoPage() {
   const { youtubeId } = Route.useParams();
   const navigate = useNavigate();
   const { data: meta } = useSuspenseQuery(youtubeMetaOptions(youtubeId));
+  const { data: linkOverrides } = useSuspenseQuery(videoPageLinksQueryOptions);
 
   const resolveToken = useServerFn(resolveShareToken);
   const fetchTestimonials = useServerFn(getVideoTestimonials);
@@ -254,7 +259,7 @@ function VideoPage() {
   // Token credit always wins; the profile id is only a fallback for a rep
   // viewing their own page directly (no share token in the URL).
   const creditId = tokenAffiliateId || profileAffiliateId;
-  const buyNowUrl = buildBuyNowUrl(youtubeId, creditId);
+  const buyNowUrl = buildBuyNowUrl(youtubeId, creditId, linkOverrides);
 
   const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";
   // Cap portrait video width on desktop so its 9:16 height never exceeds the

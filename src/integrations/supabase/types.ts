@@ -868,6 +868,28 @@ export type Database = {
         }
         Relationships: []
       }
+      video_page_links: {
+        Row: {
+          product_url: string
+          updated_at: string
+          updated_by: string | null
+          youtube_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          product_url: string
+          updated_at?: string
+          updated_by?: string | null
+          youtube_id: string
+        }
+        Update: {
+          product_url?: string
+          updated_at?: string
+          updated_by?: string | null
+          youtube_id?: string
+        }
+        Relationships: []
+      }
       video_reviews: {
         Row: {
           created_at: string

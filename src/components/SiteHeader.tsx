@@ -14,6 +14,7 @@ import {
   FileText,
   Library,
   Video,
+  Crown,
 } from "lucide-react";
 
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -33,7 +34,7 @@ import {
 // brand, a Sharing Hub dropdown (all members), an admin link (admins only),
 // a Messages link, and the announcement bell.
 export function SiteHeader() {
-  const { isAdmin } = useIsAdmin();
+  const { isAdmin, isSuperAdmin } = useIsAdmin();
   const {
     total: adminTotal,
     newTickets: adminNewTickets,
@@ -119,6 +120,21 @@ export function SiteHeader() {
                   Admin sections
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                {/* Owner-only workspace — hidden from every other admin. */}
+                {isSuperAdmin && (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link
+                        to="/super-admin"
+                        className="flex items-center gap-2 font-semibold text-primary"
+                      >
+                        <Crown className="h-4 w-4" />
+                        Super Admin
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 <DropdownMenuItem asChild>
                   <Link
                     to="/admin"

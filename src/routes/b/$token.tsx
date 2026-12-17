@@ -7,6 +7,7 @@ import { resolveShareBundle } from "@/lib/share-bundles.functions";
 import { getYouTubeVideoMetas } from "@/lib/youtube-meta.functions";
 import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
+import { videoPageLinksQueryOptions } from "@/lib/video-page-links";
 import { Button } from "@/components/ui/button";
 import {
   Carousel,
@@ -93,6 +94,7 @@ export const Route = createFileRoute("/b/$token")({
         bundleMetasOptions(data.videoIds),
       );
     }
+    await context.queryClient.ensureQueryData(videoPageLinksQueryOptions);
     return data;
   },
   component: BundlePage,
@@ -338,6 +340,8 @@ function BundlePage() {
   const affiliateId = data.affiliateId;
   const videoIds = data.videoIds;
   const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
+  // Product links edited on the Super Admin page (primed by the loader).
+  const { data: linkOverrides } = useSuspenseQuery(videoPageLinksQueryOptions);
   const { trackView, trackBuyClick, trackCompletion, trackLearnMore } =
     useShareTracking();
   const fetchTestimonials = useServerFn(getVideoTestimonialsBulk);
@@ -453,7 +457,11 @@ function BundlePage() {
                 <BundleVideoBlock
                   youtubeId={youtubeId}
                   displayTitle={titleFor(youtubeId)}
-                  buyNowUrl={buildBuyNowUrl(youtubeId, affiliateId)}
+                  buyNowUrl={buildBuyNowUrl(
+                    youtubeId,
+                    affiliateId,
+                    linkOverrides,
+                  )}
                   isActive={index === activeIndex || recentlyActive.has(index)}
                   onComplete={(watchPct) =>
                     trackCompletion({

@@ -113,6 +113,18 @@ export function getProductUrl(youtubeId: string): string {
 }
 
 /**
+ * The link actually used for a video: a link edited on the Super Admin page
+ * wins, otherwise the built-in default above applies.
+ */
+export function resolveProductUrl(
+  youtubeId: string,
+  overrides?: Record<string, string> | null,
+): string {
+  const edited = overrides?.[youtubeId]?.trim();
+  return edited || getProductUrl(youtubeId);
+}
+
+/**
  * Build a credit-bearing Buy Now URL for a video + rep affiliate id.
  *
  * The rep's `realname` id (e.g. "10037947") is appended as a query param so
@@ -123,8 +135,9 @@ export function getProductUrl(youtubeId: string): string {
 export function buildBuyNowUrl(
   youtubeId: string,
   affiliateId?: string | null,
+  overrides?: Record<string, string> | null,
 ): string {
-  const base = getProductUrl(youtubeId);
+  const base = resolveProductUrl(youtubeId, overrides);
   if (!affiliateId) return base;
   const sep = base.includes("?") ? "&" : "?";
   return `${base}${sep}realname=${encodeURIComponent(affiliateId)}`;
