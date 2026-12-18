@@ -98,6 +98,8 @@ export const PRODUCT_URLS: Record<string, string> = {
   // Video #52 — Bath Fresh Mist
   YFSMfELMaeQ:
     "https://lifesabundance.com/Category/Products/Dogs/PetCare/BathFreshMist.aspx",
+  // Video #60 — Buffalo Lungs (same product page as video #45)
+  ysiStQqOTFA: "https://lifesabundance.com/Pets/Treats/DogTreats.aspx",
   // Video #61 — Dog Breeder (same product page as video #34)
   NHqXexC4TXA: "https://lifesabundance.com/Category/DogFood.aspx",
   // Video #63 — Dog Groomer (same product page as video #36)

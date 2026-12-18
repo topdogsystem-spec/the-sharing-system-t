@@ -49,6 +49,13 @@ describe("getProductUrl", () => {
       "https://lifesabundance.com/BalancedAxis/KeyWestSpray.aspx",
     );
   });
+
+  it("video 60 uses the same product page as video 45", () => {
+    expect(getProductUrl("ysiStQqOTFA")).toBe(getProductUrl("Q523e7G6bbs"));
+    expect(getProductUrl("ysiStQqOTFA")).toBe(
+      "https://lifesabundance.com/Pets/Treats/DogTreats.aspx",
+    );
+  });
 });
 
 /**
