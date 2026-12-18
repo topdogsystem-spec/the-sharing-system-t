@@ -375,8 +375,10 @@ const Index = () => {
           <div className="space-y-8 mb-10 px-4 md:px-12">
             {/* Category dropdown + search + submit — one row */}
             <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-start sm:justify-center sm:gap-3">
-              {/* Category dropdown; watched progress sits under the name */}
-              <div className="flex flex-col gap-1 sm:w-56">
+              {/* Category dropdown; watched progress sits under the name.
+                  On mobile this sits last (below search), so it carries
+                  order-3 and the submit button order-1. */}
+              <div className="order-3 flex flex-col gap-1 sm:order-1 sm:w-56">
                 <Select
                   value={activeCategory}
                   onValueChange={handleCategoryChange}
@@ -405,7 +407,7 @@ const Index = () => {
                   </SelectContent>
                 </Select>
                 {!isFavoritesCategory && (
-                  <span className="px-1 text-center text-[11px] leading-tight text-muted-foreground sm:text-left">
+                  <span className="px-1 text-center text-[11px] leading-tight text-muted-foreground">
                     {activeDone === activeTotal ? (
                       <span className="font-medium text-primary">
                         All {activeTotal} watched
@@ -420,7 +422,10 @@ const Index = () => {
               </div>
 
               {/* Search input */}
-              <div ref={searchContainerRef} className="relative w-full sm:w-64">
+              <div
+                ref={searchContainerRef}
+                className="relative order-2 w-full sm:order-2 sm:w-64"
+              >
                 <div className="relative flex items-center">
                   <Search className="absolute left-3 w-4 h-4 text-muted-foreground pointer-events-none" />
                   <input
@@ -470,7 +475,11 @@ const Index = () => {
               </div>
 
               {/* Submit a Video */}
-              <Button asChild size="sm" className="h-9 rounded-full px-4">
+              <Button
+                asChild
+                size="sm"
+                className="order-1 h-9 rounded-full px-4 sm:order-3"
+              >
                 <Link to="/submit-video">
                   <Video className="mr-2 h-4 w-4" />
                   Submit a Video
