@@ -1,47 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Check, Copy, Heart, Lock, Play, Quote, Star, X } from "lucide-react";
+import { Check, Copy, Heart, Lock, Play } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  trackVideoView,
-  trackCopyLinkClick,
-  trackVideoCompletion,
-} from "@/lib/analytics-tracking";
-import { buildShareUrl, PRODUCT_URLS } from "@/lib/productLinks";
+import { trackVideoView, trackVideoCompletion } from "@/lib/analytics-tracking";
+import { PRODUCT_URLS } from "@/lib/productLinks";
 import { useServerFn } from "@tanstack/react-start";
-import { Link } from "@tanstack/react-router";
-import { mintShareToken } from "@/lib/share-tokens.functions";
 import { getYouTubeVideoMeta } from "@/lib/youtube-meta.functions";
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
-import {
-  Dialog,
-  DialogContent,
-  DialogClose,
-  DialogTitle,
-  DialogHeader,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useInView } from "@/hooks/useInView";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useIsPremium } from "@/hooks/useIsPremium";
 import { useAffiliateId } from "@/hooks/useAffiliateId";
+import { useVideoShareLink } from "@/hooks/useVideoShareLink";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
-import { ShareDialog } from "@/components/ShareDialog";
 import { InlineVideoPlayer } from "@/components/InlineVideoPlayer";
 import { AdminTestimonialsButton } from "@/components/AdminTestimonialsButton";
+import { VideoCardDialogs } from "@/components/VideoCardDialogs";
 import type { VideoRatingSummary } from "@/hooks/useVideoReviews";
 
 // Videos the signed-in member has opened/played at least once during this
@@ -104,6 +82,11 @@ export const VideoCard = ({
   useEffect(() => {
     if (isWatched) setHasViewed(true);
   }, [isWatched]);
+  // Lazy-mount the YouTube embed (and its oEmbed title lookup) only once this
+  // card is near the viewport. A category can hold 14+ cards and each YouTube
+  // iframe pulls a full player bundle, so mounting every card up front made
+  // the library slow to load. Cards mount as they scroll into view.
+  const { ref: thumbRef, inView: thumbInView } = useInView<HTMLDivElement>();
   const isMobile = useIsMobile();
   const { isAdmin } = useIsAdmin();
   const { isPremium } = useIsPremium();
@@ -129,21 +112,15 @@ export const VideoCard = ({
     bundlePhase === "naming";
   const flowBlocking = bundlePhase === "prompt" || bundlePhase === "naming";
 
-  // Mint (or reuse) an opaque share token for this video so the Copy Page
-  // button can produce a credit-bearing share link. The token — not the raw
-  // affiliate id — goes in the URL, so non-entitled reps can't self-credit by
-  // editing the link. Minted lazily on first click and cached per card.
-  const mintToken = useServerFn(mintShareToken);
   const fetchMeta = useServerFn(getYouTubeVideoMeta);
   const [ytTitle, setYtTitle] = useState<string | null>(null);
-  const [shareToken, setShareToken] = useState<string | null>(null);
-  const [copyingPage, setCopyingPage] = useState(false);
-  const [copyingLink, setCopyingLink] = useState(false);
 
   // Fetch the real YouTube video title (via oEmbed) once per card so it can
-  // be shown squeezed under the library title. Fire-and-forget; on failure
-  // we simply omit it.
+  // be shown squeezed under the library title. Deferred until the card is
+  // near the viewport so a 14-card category doesn't fire 14 lookups on load.
+  // Fire-and-forget; on failure we simply omit it.
   useEffect(() => {
+    if (!thumbInView) return;
     let cancelled = false;
     fetchMeta({ data: { youtubeId: item.id } })
       .then((meta) => {
@@ -153,19 +130,23 @@ export const VideoCard = ({
     return () => {
       cancelled = true;
     };
-  }, [item.id, fetchMeta]);
-  // Share dialog (YouTube-style: Text / Email / Copy). Holds the ready-to-share
-  // URL once a token has been minted. When open, the dialog owns the copy/SMS/
-  // email actions; the buttons below just mint the URL and open this dialog.
-  const [shareDialog, setShareDialog] = useState<{
-    url: string;
-    name?: string;
-  } | null>(null);
+  }, [item.id, fetchMeta, thumbInView]);
 
-  // NOTE: the share token is intentionally NOT pre-minted on hover/focus.
-  // Minting inserts a row into share_tokens, which would show up as a
-  // phantom row in the rep's Videos Sent list just from hovering the
-  // button. Instead the token is minted only on an explicit click below.
+  const {
+    shareDialog,
+    setShareDialog,
+    copyingLink,
+    copyingPage,
+    openSingleLink,
+    startPlusLink,
+  } = useVideoShareLink({
+    youtubeId: item.id,
+    videoName: item.name,
+    categoryBadge: category.badge,
+    isLandscape: item.isLandscape,
+    canSharePlus,
+    toast,
+  });
 
   // Stable library ID for this placement. Favorited videos are stored without
   // `num`, so fall back to a lookup by category + YouTube id.
@@ -198,21 +179,6 @@ export const VideoCard = ({
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         void trackVideoCompletion({
-          userId: data.user.id,
-          youtubeId: item.id,
-          videoName: item.name,
-          categoryBadge: category.badge,
-        });
-      }
-    });
-  };
-
-  // Record a Copy Link click for analytics. Fire-and-forget; only records
-  // for a signed-in user. Called once per copy interaction.
-  const recordCopyLink = () => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) {
-        void trackCopyLinkClick({
           userId: data.user.id,
           youtubeId: item.id,
           videoName: item.name,
@@ -264,6 +230,7 @@ export const VideoCard = ({
       <div className="group flex flex-col w-full rounded-2xl overflow-hidden shadow-lg border border-border/50 bg-card transition-all hover:shadow-xl hover:border-primary/30">
         <div
           data-video-thumb
+          ref={thumbRef}
           className={`w-full ${item.isLandscape ? "aspect-video" : "aspect-[9/16]"} overflow-hidden bg-muted relative`}
         >
           {/* Desktop: click overlay to make the iframe interactive (preserves carousel drag).
@@ -310,13 +277,17 @@ export const VideoCard = ({
               </span>
             </div>
           )}
-          <InlineVideoPlayer
-            videoId={item.id}
-            src={`https://www.youtube.com/embed/${item.id}?rel=0&enablejsapi=1`}
-            title={category.badge}
-            enabled={isInteractive && !isMobile}
-            callbacksRef={inlineCallbacksRef}
-          />
+          {/* The embed mounts only once the card is near the viewport (or the
+              member has clicked to play it), so off-screen cards cost nothing. */}
+          {(thumbInView || isInteractive) && (
+            <InlineVideoPlayer
+              videoId={item.id}
+              src={`https://www.youtube.com/embed/${item.id}?rel=0&enablejsapi=1`}
+              title={category.badge}
+              enabled={isInteractive && !isMobile}
+              callbacksRef={inlineCallbacksRef}
+            />
+          )}
           {/* Admin select-mode overlay: tap to add/remove this video from the
             current bundle selection (max 4). Shown only when select mode is on. */}
           {selectMode && (
@@ -446,48 +417,7 @@ export const VideoCard = ({
                 setShowAffiliatePrompt(true);
                 return;
               }
-              // Record the copy-link click for admin analytics (fire-and-forget).
-              recordCopyLink();
-
-              // Entitled reps (premium/admin) mint an opaque share token so the
-              // single-video link is credit-bearing AND registered in their
-              // Videos Sent dashboard. Non-entitled members just share the raw
-              // YouTube URL — no token, no dashboard row.
-              let textToCopy: string;
-              if (canSharePlus) {
-                let token = shareToken;
-                if (!token) {
-                  setCopyingLink(true);
-                  try {
-                    token = await mintToken({ data: { youtubeId: item.id } });
-                    setShareToken(token);
-                  } catch {
-                    toast({
-                      title: "Copy failed",
-                      description: "Could not create your share link.",
-                      variant: "destructive",
-                    });
-                    setCopyingLink(false);
-                    return;
-                  }
-                  setCopyingLink(false);
-                }
-                textToCopy = buildShareUrl(
-                  item.id,
-                  window.location.origin,
-                  token,
-                );
-              } else {
-                textToCopy = item.isLandscape
-                  ? `https://youtu.be/${item.id}`
-                  : `https://youtube.com/shorts/${item.id}`;
-              }
-
-              // Open the YouTube-style share dialog (Text / Email / Copy).
-              setShareDialog({
-                url: textToCopy,
-                name: item.name,
-              });
+              await openSingleLink();
             }}
           >
             <Copy className="w-3 h-3 mr-2" />
@@ -501,7 +431,7 @@ export const VideoCard = ({
           </Button>
           {canSharePlus ? (
             <Button
-              variant={selected ? "default" : "default"}
+              variant="default"
               size="sm"
               className="w-full text-xs rounded-full"
               disabled={copyingPage}
@@ -516,28 +446,12 @@ export const VideoCard = ({
                   setShowAffiliatePrompt(true);
                   return;
                 }
-                recordCopyLink();
-                let token = shareToken;
-                if (!token) {
-                  setCopyingPage(true);
-                  try {
-                    token = await mintToken({ data: { youtubeId: item.id } });
-                    setShareToken(token);
-                  } catch {
-                    toast({
-                      title: "Copy failed",
-                      description: "Could not create your share link.",
-                      variant: "destructive",
-                    });
-                    setCopyingPage(false);
-                    return;
-                  }
-                  setCopyingPage(false);
-                }
                 // Start the bundle flow — the share dialog opens at the END of
                 // the flow (after the rep finalizes their video selections), not
                 // here on the first click. Passing the minted single-video token
                 // lets the naming phase tag it if they choose "No" (single video).
+                const token = await startPlusLink();
+                if (!token) return;
                 onStartBundleFromVideo?.(item.id, token, item.name);
               }}
             >
@@ -590,102 +504,22 @@ export const VideoCard = ({
         }}
       />
 
-      <Dialog open={showAffiliatePrompt} onOpenChange={setShowAffiliatePrompt}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add your Life's Abundance rep ID</DialogTitle>
-            <DialogDescription>
-              Your rep ID is added to the Buy Now links on your shared pages so
-              you're credited for purchases. Add it on your profile before
-              creating a Sharing Plus Link.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              variant="outline"
-              onClick={() => setShowAffiliatePrompt(false)}
-            >
-              Later
-            </Button>
-            <Button asChild>
-              <Link to="/profile">Add rep ID</Link>
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={showUnsavePrompt} onOpenChange={setShowUnsavePrompt}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove from Favorites?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you'd like to unsave this video? It will be removed
-              from your Favorites list.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                onToggleFavorite();
-                setShowUnsavePrompt(false);
-              }}
-            >
-              Unsave
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Full-viewport video player (mobile). Closes via the X button,
-          Escape, or clicking outside — and the iframe is unmounted on
-          close so playback/audio stops immediately. */}
-      <Dialog open={showFullscreen} onOpenChange={setShowFullscreen}>
-        <DialogContent
-          className="left-0 top-0 translate-x-0 translate-y-0 flex h-screen w-screen max-h-none max-w-none flex-col items-center justify-center gap-0 rounded-none border-0 bg-black p-4 sm:p-6"
-          aria-describedby={undefined}
-        >
-          <DialogTitle className="sr-only">
-            {item.name || `${category.badge} — ${item.id}`}
-          </DialogTitle>
-          <div
-            className={`relative ${
-              item.isLandscape
-                ? "aspect-video w-full max-w-5xl"
-                : "aspect-[9/16] w-full max-w-[calc(100dvh*9/16)] max-h-[100dvh]"
-            }`}
-          >
-            <iframe
-              key={item.id}
-              ref={fullscreenIframeRef}
-              className="absolute inset-0 h-full w-full overflow-hidden rounded-lg"
-              src={`https://www.youtube.com/embed/${item.id}?rel=0&autoplay=1&playsinline=1&modestbranding=1&enablejsapi=1`}
-              title={item.name || category.badge}
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            ></iframe>
-          </div>
-          <DialogClose
-            className="absolute right-4 top-4 z-[60] flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/40"
-            aria-label="Close video"
-          >
-            <X className="h-6 w-6" />
-          </DialogClose>
-        </DialogContent>
-      </Dialog>
-
-      {/* YouTube-style share dialog (Text / Email / Copy) for the single
-          Sharing Link only. The Sharing Plus Link path is driven by the
-          bundle flow (useBundleSelection) and its dialog renders at the page
-          level — not here. */}
-      <ShareDialog
-        open={shareDialog !== null}
-        onOpenChange={(v) => {
-          if (!v) setShareDialog(null);
+      <VideoCardDialogs
+        item={item}
+        category={category}
+        showAffiliatePrompt={showAffiliatePrompt}
+        onAffiliatePromptChange={setShowAffiliatePrompt}
+        showUnsavePrompt={showUnsavePrompt}
+        onUnsavePromptChange={setShowUnsavePrompt}
+        onConfirmUnsave={() => {
+          onToggleFavorite();
+          setShowUnsavePrompt(false);
         }}
-        url={shareDialog?.url ?? ""}
-        videoName={shareDialog?.name}
+        showFullscreen={showFullscreen}
+        onFullscreenChange={setShowFullscreen}
+        fullscreenIframeRef={fullscreenIframeRef}
+        shareDialog={shareDialog}
+        onShareDialogChange={setShareDialog}
       />
     </div>
   );
