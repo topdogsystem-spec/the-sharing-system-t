@@ -27,6 +27,7 @@ import {
   PROMOTION_DURATION_DAYS,
   PROMOTION_GRACE_DAYS,
 } from "./promotion-config";
+import { computePromotionStatus } from "./promotion-status";
 
 // Claim the promotional premium grant for a member. Verifies the promotion
 // window is active and the member has watched every distinct video in the
@@ -123,7 +124,7 @@ export async function getPromotionStatusForUser(userId: string): Promise<{
   graceActive: boolean;
 }> {
   const admin = supabaseAdmin;
-  const active = isPromotionWindowActive();
+  const windowActive = isPromotionWindowActive();
 
   // Lazy purge: if the grace period has elapsed and the member hasn't
   // upgraded, delete their free-period stats.
@@ -134,44 +135,32 @@ export async function getPromotionStatusForUser(userId: string): Promise<{
     .select("expires_at, purge_at, purged_at")
     .eq("user_id", userId)
     .maybeSingle();
-  if (!grant) {
-    return {
-      active,
-      claimed: false,
-      expiresAt: null,
-      daysLeft: null,
-      graceDaysLeft: null,
-      purged: false,
-      graceActive: false,
-    };
+
+  // A paid subscription supersedes the promotional grant. A member who
+  // upgraded keeps full access, so the free-period countdown — and its
+  // "your free-period stats will be deleted" warning — must never show for
+  // them. Clear the stale grant row so the banner stops appearing.
+  const { data: sub } = await admin
+    .from("premium_subscriptions")
+    .select("status")
+    .eq("user_id", userId)
+    .maybeSingle();
+  const hasActiveSubscription = sub?.status === "active";
+  if (hasActiveSubscription && grant) {
+    await admin.from("premium_promotion_grants").delete().eq("user_id", userId);
   }
-  const expiresAt = new Date(grant.expires_at as string);
-  const purgeAt = grant.purge_at
-    ? new Date(grant.purge_at as string)
-    : new Date(
-        expiresAt.getTime() + PROMOTION_GRACE_DAYS * 24 * 60 * 60 * 1000,
-      );
-  const purgedAt = grant.purged_at ? new Date(grant.purged_at as string) : null;
-  const now = new Date();
 
-  const msLeft = expiresAt.getTime() - now.getTime();
-  const daysLeft = Math.max(0, Math.ceil(msLeft / (24 * 60 * 60 * 1000)));
-  const graceMsLeft = purgeAt.getTime() - now.getTime();
-  const graceDaysLeft = Math.max(
-    0,
-    Math.ceil(graceMsLeft / (24 * 60 * 60 * 1000)),
-  );
-  const graceActive = expiresAt <= now && purgeAt > now && !purgedAt;
-
-  return {
-    active,
-    claimed: true,
-    expiresAt: grant.expires_at as string,
-    daysLeft,
-    graceDaysLeft,
-    purged: !!purgedAt,
-    graceActive,
-  };
+  return computePromotionStatus({
+    windowActive,
+    grant: hasActiveSubscription
+      ? null
+      : ((grant as {
+          expires_at: string;
+          purge_at: string | null;
+          purged_at: string | null;
+        } | null) ?? null),
+    hasActiveSubscription,
+  });
 }
 
 // Lazy revocation: if the member's promotion grant has expired and they are

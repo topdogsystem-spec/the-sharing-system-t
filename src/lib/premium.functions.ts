@@ -43,7 +43,12 @@ export const getIsPremium = createServerFn({ method: "GET" })
     // Check both premium and admin roles separately. Admins always get
     // access, but the client hook masks the admin role in "view as member"
     // mode while keeping the premium role (promotion/subscription) visible.
-    const [premiumRes, adminRes] = await Promise.all([
+    //
+    // An active subscription row also counts as premium on its own: the
+    // billing record is the source of truth for a paying member, so a missing
+    // or lagging 'premium' role row can never leave a paying subscriber
+    // staring at an "Upgrade to Share Plus" prompt.
+    const [premiumRes, adminRes, subRes] = await Promise.all([
       admin.rpc("has_role", {
         _user_id: context.userId,
         _role: "premium",
@@ -52,10 +57,18 @@ export const getIsPremium = createServerFn({ method: "GET" })
         _user_id: context.userId,
         _role: "admin",
       }),
+      admin
+        .from("premium_subscriptions")
+        .select("status")
+        .eq("user_id", context.userId)
+        .maybeSingle(),
     ]);
 
+    const hasActiveSubscription = subRes.data?.status === "active";
+
     return {
-      premium: !!premiumRes.data && !premiumRes.error,
+      premium:
+        (!!premiumRes.data && !premiumRes.error) || hasActiveSubscription,
       admin: !!adminRes.data && !adminRes.error,
     };
   });
