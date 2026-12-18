@@ -57,6 +57,13 @@ describe("getProductUrl", () => {
       "https://lifesabundance.com/Pets/Treats/DogTreats.aspx",
     );
   });
+
+  it("video 54 uses the same product page as video 39", () => {
+    expect(getProductUrl("_-xbAa4RO0c")).toBe(getProductUrl("ttjYpDNypVI"));
+    expect(getProductUrl("_-xbAa4RO0c")).toBe(
+      "https://lifesabundance.com/Pets/LifesAbundance/PerformanceRecipe.aspx",
+    );
+  });
 });
 
 /**
