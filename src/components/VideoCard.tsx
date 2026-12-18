@@ -7,6 +7,11 @@ import { findVideoNum } from "@/components/videoCategories";
 import { supabase } from "@/integrations/supabase/client";
 import { trackVideoView, trackVideoCompletion } from "@/lib/analytics-tracking";
 import { PRODUCT_URLS } from "@/lib/productLinks";
+import {
+  formatVideoDuration,
+  getStaticVideoDuration,
+} from "@/lib/videoDurations";
+import { getVideoDuration } from "@/lib/video-duration.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { getYouTubeVideoMeta } from "@/lib/youtube-meta.functions";
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
@@ -115,6 +120,14 @@ export const VideoCard = ({
   const fetchMeta = useServerFn(getYouTubeVideoMeta);
   const [ytTitle, setYtTitle] = useState<string | null>(null);
 
+  // Runtime (length) of this video, shown beside its library number. Seeded
+  // from the static duration map so it paints immediately; a video added to
+  // the library without a map entry fills in from the server once in view.
+  const fetchDuration = useServerFn(getVideoDuration);
+  const [durationSeconds, setDurationSeconds] = useState<number | null>(() =>
+    getStaticVideoDuration(item.id),
+  );
+
   // Fetch the real YouTube video title (via oEmbed) once per card so it can
   // be shown squeezed under the library title. Deferred until the card is
   // near the viewport so a 14-card category doesn't fire 14 lookups on load.
@@ -131,6 +144,21 @@ export const VideoCard = ({
       cancelled = true;
     };
   }, [item.id, fetchMeta, thumbInView]);
+
+  // Fallback length lookup for a video that isn't in the static map yet.
+  // Only fires when the card is near the viewport and the length is unknown.
+  useEffect(() => {
+    if (!thumbInView || durationSeconds != null) return;
+    let cancelled = false;
+    fetchDuration({ data: { youtubeId: item.id } })
+      .then((res) => {
+        if (!cancelled && res?.seconds) setDurationSeconds(res.seconds);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [item.id, fetchDuration, thumbInView, durationSeconds]);
 
   const {
     shareDialog,
@@ -151,6 +179,7 @@ export const VideoCard = ({
   // Stable library ID for this placement. Favorited videos are stored without
   // `num`, so fall back to a lookup by category + YouTube id.
   const num = item.num ?? findVideoNum(category.badge, item.id);
+  const durationLabel = formatVideoDuration(durationSeconds);
 
   // Record a video view (play) for analytics. Fire-and-forget; only records
   // for a signed-in user. Called once per play interaction. This does NOT
@@ -321,16 +350,30 @@ export const VideoCard = ({
         {/* Action footer — info + controls grouped as one region */}
         <div className="flex flex-col gap-1 p-3 border-t border-border/40">
           <div className="flex flex-col">
-            {num != null && (
-              <span
-                className={`text-center text-[11px] font-medium tabular-nums ${
-                  PRODUCT_URLS[item.id]
-                    ? "text-primary"
-                    : "text-muted-foreground/70"
-                }`}
-              >
-                #{num}
-              </span>
+            {(num != null || durationLabel) && (
+              <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium tabular-nums">
+                {num != null && (
+                  <span
+                    className={
+                      PRODUCT_URLS[item.id]
+                        ? "text-primary"
+                        : "text-muted-foreground/70"
+                    }
+                  >
+                    #{num}
+                  </span>
+                )}
+                {num != null && durationLabel && (
+                  <span className="text-muted-foreground/80" aria-hidden="true">
+                    ·
+                  </span>
+                )}
+                {durationLabel && (
+                  <span className="text-muted-foreground/80">
+                    {durationLabel}
+                  </span>
+                )}
+              </div>
             )}
             <h3 className="text-primary font-heading font-semibold text-center text-sm leading-tight line-clamp-2">
               {item.name || `${category.badge} — ${item.id}`}
