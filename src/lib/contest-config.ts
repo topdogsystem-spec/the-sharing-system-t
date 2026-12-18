@@ -4,9 +4,10 @@
 //
 // Contest: two full weeks, Dec 17 2026 through Dec 31 2026. Two segments are
 // scored from the share-page analytics already recorded per rep:
-//   1. Clicks  — every "Learn More" + "Shop Now" click on a rep's shared links
-//   2. Views   — every page view on a rep's shared links
-// Only Share Plus members are eligible.
+//   1. Clicks  — a prospect's first "Learn More" or "Shop Now" click
+//   2. Views   — a prospect's first page view
+// Each prospect counts once per segment, no matter how many times they click
+// or view. Only Share Plus members are eligible.
 
 // Midnight Pacific (PST = UTC−8) on Dec 17 2026, expressed in UTC.
 export const CONTEST_START = "2026-12-17T08:00:00Z";

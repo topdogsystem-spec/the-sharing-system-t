@@ -193,7 +193,9 @@ export function ContestLeaderboardCard() {
               {board.totals.views.toLocaleString()} page view
               {board.totals.views === 1 ? "" : "s"} across{" "}
               {board.totals.participants} Share Plus member
-              {board.totals.participants === 1 ? "" : "s"} in this window.
+              {board.totals.participants === 1 ? "" : "s"} in this window. Each
+              prospect counts once per segment — only their first view and first
+              click score.
             </>
           )}
         </p>

@@ -7,6 +7,11 @@
 //   - views  = view events inside the contest window
 // Only Share Plus members (premium role or an active subscription) are ranked.
 //
+// Contest totals count ENGAGEMENT, not raw traffic: each prospect (the
+// anonymous visitor id stored by the share pages) contributes at most one view
+// and at most one click to a member's score — see contest-scoring.ts. The
+// member's own "Videos Sent" stats still record every view and click.
+//
 // Uses the admin client (bypasses RLS) — only ever reached after the calling
 // server function has verified the caller is an admin.
 
@@ -18,6 +23,7 @@ import {
   contestStatus,
   type ContestStatus,
 } from "./contest-config";
+import { scoreContestEvents } from "./contest-scoring";
 
 export type ContestLeaderRow = {
   userId: string;
@@ -66,30 +72,26 @@ export async function getContestLeaderboard(): Promise<ContestLeaderboard> {
     premiumIds.add(r.user_id);
   }
 
-  // Every share-page event inside the contest window.
+  // Every share-page event inside the contest window, oldest first so the
+  // first view / first click per prospect is the one that scores.
   const { data: eventRows } = await admin
     .from("share_page_events")
-    .select("user_id, event_type, occurred_at")
+    .select("user_id, visitor_id, event_type, occurred_at")
     .gte("occurred_at", CONTEST_START)
     .lt("occurred_at", CONTEST_END)
+    .order("occurred_at", { ascending: true })
     .limit(100000);
 
-  const byUser = new Map<string, { clicks: number; views: number }>();
-  for (const e of (eventRows ?? []) as {
-    user_id: string;
-    event_type: string;
-  }[]) {
-    if (!premiumIds.has(e.user_id)) continue;
-    const entry = byUser.get(e.user_id) ?? { clicks: 0, views: 0 };
-    if (e.event_type === "view") {
-      entry.views += 1;
-    } else if (e.event_type === "learn_more" || e.event_type === "buy_click") {
-      entry.clicks += 1;
-    }
-    byUser.set(e.user_id, entry);
-  }
+  const scores = scoreContestEvents(
+    (eventRows ?? []) as {
+      user_id: string;
+      visitor_id: string | null;
+      event_type: string;
+    }[],
+    premiumIds,
+  );
 
-  const all = Array.from(byUser.entries()).map(([userId, v]) => ({
+  const all = Array.from(scores.entries()).map(([userId, v]) => ({
     userId,
     clicks: v.clicks,
     views: v.views,
