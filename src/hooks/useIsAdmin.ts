@@ -24,9 +24,15 @@ export const useIsAdmin = () => {
   useEffect(() => {
     let active = true;
     (async () => {
+      // Read the persisted session rather than getUser(): getUser() awaits a
+      // network round-trip, and when several components mount at once the
+      // later calls can resolve before the session is restored, reporting "no
+      // user" and leaving that component's isAdmin stuck at false. The role
+      // rows are RLS-protected, so an unverified session cannot over-report.
       const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user ?? null;
       if (!active) return;
       if (!user) {
         setLoaded(true);

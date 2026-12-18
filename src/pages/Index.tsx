@@ -22,6 +22,14 @@ import {
 } from "@/components/ui/dialog";
 import { Video, QrCode, Search, X, Heart } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import type { Category } from "@/components/videoCategories";
 import { ContactForm } from "@/components/ContactForm";
@@ -155,6 +163,14 @@ const Index = () => {
   const activeCategoryData: Category = isFavoritesCategory
     ? favoritesCategory
     : categories.find((c) => c.badge === activeCategory) || categories[0];
+
+  // Watched progress for the active category — shown under the category
+  // dropdown ("9 of 10 watched").
+  const activeCategoryIds = categoryVideoIds(activeCategoryData);
+  const activeTotal = activeCategoryIds.size;
+  const activeDone = [...activeCategoryIds].filter((id) =>
+    watched.has(id),
+  ).length;
 
   const handleCategoryChange = (badge: string) => {
     setActiveCategory(badge);
@@ -354,19 +370,56 @@ const Index = () => {
               exacltly why this system works. Just copy, paste, and send — no
               pressure, just share.{" "}
             </p>
-            <div className="mt-6 flex justify-center">
-              <Button asChild size="lg">
-                <Link to="/submit-video">
-                  <Video className="mr-2 h-4 w-4" />
-                  Submit a Video
-                </Link>
-              </Button>
-            </div>
           </div>
 
           <div className="space-y-8 mb-10 px-4 md:px-12">
-            {/* Search input (above category buttons) */}
-            <div className="flex justify-center">
+            {/* Category dropdown + search + submit — one row */}
+            <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-start sm:justify-center sm:gap-3">
+              {/* Category dropdown; watched progress sits under the name */}
+              <div className="flex flex-col gap-1 sm:w-56">
+                <Select
+                  value={activeCategory}
+                  onValueChange={handleCategoryChange}
+                >
+                  <SelectTrigger
+                    aria-label="Choose a category"
+                    className="h-9 rounded-full border-input bg-background px-4 text-sm font-medium text-primary focus:ring-primary/40"
+                  >
+                    <SelectValue placeholder="Choose a category" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-80">
+                    {categories
+                      .filter((c) => c.badge !== "Testing" || isAdmin)
+                      .map((c) => (
+                        <SelectItem key={c.badge} value={c.badge}>
+                          {c.badge}
+                        </SelectItem>
+                      ))}
+                    <SelectSeparator />
+                    <SelectItem value="Favorites">
+                      <span className="flex items-center gap-1.5">
+                        <Heart className="h-3.5 w-3.5 text-youtube" />
+                        Favorites
+                      </span>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                {!isFavoritesCategory && (
+                  <span className="px-1 text-center text-[11px] leading-tight text-muted-foreground sm:text-left">
+                    {activeDone === activeTotal ? (
+                      <span className="font-medium text-primary">
+                        All {activeTotal} watched
+                      </span>
+                    ) : (
+                      <>
+                        {activeDone} of {activeTotal} watched
+                      </>
+                    )}
+                  </span>
+                )}
+              </div>
+
+              {/* Search input */}
               <div ref={searchContainerRef} className="relative w-full sm:w-64">
                 <div className="relative flex items-center">
                   <Search className="absolute left-3 w-4 h-4 text-muted-foreground pointer-events-none" />
@@ -415,83 +468,15 @@ const Index = () => {
                   </div>
                 )}
               </div>
-            </div>
 
-            {/* Main category buttons */}
-            <div className="flex flex-wrap items-start justify-center gap-2 md:gap-4">
-              {categories.map((category, i) => {
-                // The "Testing" category is admin-only — hide it from
-                // non-admins so the calculator test page stays internal.
-                if (category.badge === "Testing" && !isAdmin) return null;
-                const ids = categoryVideoIds(category);
-                const total = ids.size;
-                const done = [...ids].filter((id) => watched.has(id)).length;
-                const isActive =
-                  !searchActive && activeCategory === category.badge;
-                return (
-                  <div key={i} className="flex flex-col items-center gap-0.5">
-                    <button
-                      onClick={() => handleCategoryChange(category.badge)}
-                      className={`relative px-4 py-2 text-sm font-medium rounded-full transition-colors ${
-                        isActive
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-primary/10 text-primary hover:bg-primary/20"
-                      }`}
-                    >
-                      {category.badge}
-                      <span
-                        className={`ml-1.5 text-xs tabular-nums ${
-                          isActive
-                            ? "text-primary-foreground/70"
-                            : "text-primary/60"
-                        }`}
-                      >
-                        {total}
-                      </span>
-                      {done === total && total > 0 && (
-                        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
-                          ✓
-                        </span>
-                      )}
-                    </button>
-                    {isActive && (
-                      <span className="text-[11px] leading-tight text-muted-foreground">
-                        {done === total ? (
-                          <span className="font-medium text-primary">
-                            All {total} watched ✓
-                          </span>
-                        ) : (
-                          <>
-                            {done} of {total} watched
-                          </>
-                        )}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-              <div className="flex flex-col items-center gap-0.5">
-                <button
-                  onClick={() => handleCategoryChange("Favorites")}
-                  className={`px-4 py-2 text-sm font-medium rounded-full transition-colors flex items-center gap-1.5 ${
-                    !searchActive && isFavoritesCategory
-                      ? "bg-youtube text-youtube-foreground"
-                      : "bg-youtube/10 text-youtube hover:bg-youtube/20"
-                  }`}
-                >
-                  <Heart
-                    className={`w-3.5 h-3.5 ${isFavoritesCategory ? "fill-current" : ""}`}
-                  />
-                  Favorites
-                  {favorites.length > 0 && (
-                    <span className="ml-1 text-xs opacity-80">
-                      ({favorites.length})
-                    </span>
-                  )}
-                </button>
-              </div>
+              {/* Submit a Video */}
+              <Button asChild size="sm" className="h-9 rounded-full px-4">
+                <Link to="/submit-video">
+                  <Video className="mr-2 h-4 w-4" />
+                  Submit a Video
+                </Link>
+              </Button>
             </div>
-
             {/* Sub-category buttons */}
             {!searchActive && activeCategoryData.subCategories && (
               <div className="flex flex-wrap justify-center gap-2 md:gap-3">
