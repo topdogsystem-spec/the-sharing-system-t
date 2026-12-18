@@ -1,11 +1,17 @@
-// Admin server function for the referral contest leaderboard. Thin wrapper —
-// all real work lives in contest-leaderboard.server.ts. Protected:
-// requireSupabaseAuth verifies the caller's identity, then has_role('admin')
-// is checked before any data is served.
+// Server functions for the referral contest leaderboard. Thin wrappers — all
+// real work lives in contest-leaderboard.server.ts.
+//   - adminGetContestLeaderboard  → requireSupabaseAuth + has_role('admin');
+//                                   returns counts and emails.
+//   - memberGetContestLeaderboard → requireSupabaseAuth only; returns the
+//                                   ranked NAMES for the home-page card, with
+//                                   no counts and no emails.
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { getContestLeaderboard } from "@/lib/contest-leaderboard.server";
+import {
+  getContestLeaderboard,
+  getMemberContestLeaderboard,
+} from "@/lib/contest-leaderboard.server";
 
 export const adminGetContestLeaderboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -20,4 +26,10 @@ export const adminGetContestLeaderboard = createServerFn({ method: "GET" })
       throw new Error("Forbidden: admin access required");
     }
     return await getContestLeaderboard();
+  });
+
+export const memberGetContestLeaderboard = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    return await getMemberContestLeaderboard();
   });

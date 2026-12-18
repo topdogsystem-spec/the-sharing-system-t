@@ -12,8 +12,11 @@
 // and at most one click to a member's score — see contest-scoring.ts. The
 // member's own "Videos Sent" stats still record every view and click.
 //
-// Uses the admin client (bypasses RLS) — only ever reached after the calling
-// server function has verified the caller is an admin.
+// Uses the admin client (bypasses RLS) — only ever reached from a server
+// function that has verified the caller. Two entry points:
+//   - getContestLeaderboard()       → admin only, includes counts + emails
+//   - getMemberContestLeaderboard() → any signed-in member, NAMES ONLY (no
+//                                     counts, no emails) for the home-page card
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
@@ -24,6 +27,12 @@ import {
   type ContestStatus,
 } from "./contest-config";
 import { scoreContestEvents } from "./contest-scoring";
+import {
+  toMemberLeaderboard,
+  type MemberContestLeaderboard,
+} from "./contest-member-view";
+
+export type { MemberContestLeaderboard };
 
 export type ContestLeaderRow = {
   userId: string;
@@ -175,4 +184,11 @@ export async function getContestLeaderboard(): Promise<ContestLeaderboard> {
       participants: all.filter((r) => r.clicks > 0 || r.views > 0).length,
     },
   };
+}
+
+// Member-facing shape: the same ranked names, but never the counts or emails.
+// The stripping itself lives in contest-member-view.ts (pure + unit tested).
+export async function getMemberContestLeaderboard(): Promise<MemberContestLeaderboard> {
+  const board = await getContestLeaderboard();
+  return toMemberLeaderboard(board);
 }

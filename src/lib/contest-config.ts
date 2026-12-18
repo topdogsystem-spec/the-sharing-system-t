@@ -17,8 +17,13 @@ export const CONTEST_END = "2026-12-31T08:00:00Z";
 // The member popup starts announcing the contest before it opens.
 export const CONTEST_ANNOUNCE_START = "2026-12-15T00:00:00Z";
 
-// Human-readable window used in the popup and the admin card.
+// Human-readable window used in the popup and the leaderboard cards.
 export const CONTEST_DATE_LABEL = "December 17 – December 31, 2026";
+
+// Prize for each segment, in dollars of Life's Abundance gift certificate.
+// Shown on the member-facing leaderboard so the incentive stays visible.
+export const CONTEST_CLICK_PRIZE = 100;
+export const CONTEST_VIEW_PRIZE = 50;
 
 export type ContestStatus = "upcoming" | "live" | "ended";
 

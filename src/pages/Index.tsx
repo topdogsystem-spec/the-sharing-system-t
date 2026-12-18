@@ -46,6 +46,7 @@ import { PromotionClaimedDialog } from "@/components/PromotionClaimedDialog";
 import { usePromotionClaim } from "@/hooks/usePromotionClaim";
 import { useAllVideosWatchedTrigger } from "@/hooks/useAllVideosWatchedTrigger";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { MemberContestLeaderboardCard } from "@/components/MemberContestLeaderboardCard";
 
 /** Distinct YouTube ids shown for a category (main list + all subcategories). */
 const categoryVideoIds = (c: Category): Set<string> => {
@@ -359,6 +360,12 @@ const Index = () => {
       {/* Bento Grid Features Section */}
       <section id="features" className="py-20 bg-secondary/80">
         <div className="container mx-auto px-4 max-w-6xl">
+          {/* Referral contest standings for members — names only, no counts,
+              with the prize for each segment so the incentive stays visible. */}
+          <div className="mb-10">
+            <MemberContestLeaderboardCard />
+          </div>
+
           <div className="text-center mb-8">
             <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
               <span className="text-primary">Get to Know</span>
