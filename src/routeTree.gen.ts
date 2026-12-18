@@ -15,7 +15,9 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CalculatorRouteImport } from './routes/calculator'
 import { Route as CalculatorTestRouteImport } from './routes/calculator-test'
 import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VideoReleaseRouteImport } from './routes/video-release'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -59,9 +61,19 @@ const CompleteProfileRoute = CompleteProfileRouteImport.update({
   path: '/complete-profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VideoReleaseRoute = VideoReleaseRouteImport.update({
@@ -138,7 +150,9 @@ export interface FileRoutesByFullPath {
   '/calculator': typeof CalculatorRoute
   '/calculator-test': typeof CalculatorTestRoute
   '/complete-profile': typeof CompleteProfileRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/video-release': typeof VideoReleaseRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/documents': typeof AuthenticatedDocumentsRoute
@@ -158,7 +172,9 @@ export interface FileRoutesByTo {
   '/calculator': typeof CalculatorRoute
   '/calculator-test': typeof CalculatorTestRoute
   '/complete-profile': typeof CompleteProfileRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/video-release': typeof VideoReleaseRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/documents': typeof AuthenticatedDocumentsRoute
@@ -181,7 +197,9 @@ export interface FileRoutesById {
   '/calculator': typeof CalculatorRoute
   '/calculator-test': typeof CalculatorTestRoute
   '/complete-profile': typeof CompleteProfileRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/video-release': typeof VideoReleaseRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/documents': typeof AuthenticatedDocumentsRoute
@@ -205,7 +223,9 @@ export interface FileRouteTypes {
     | '/calculator'
     | '/calculator-test'
     | '/complete-profile'
+    | '/privacy'
     | '/reset-password'
+    | '/terms'
     | '/video-release'
     | '/admin'
     | '/documents'
@@ -225,7 +245,9 @@ export interface FileRouteTypes {
     | '/calculator'
     | '/calculator-test'
     | '/complete-profile'
+    | '/privacy'
     | '/reset-password'
+    | '/terms'
     | '/video-release'
     | '/admin'
     | '/documents'
@@ -247,7 +269,9 @@ export interface FileRouteTypes {
     | '/calculator'
     | '/calculator-test'
     | '/complete-profile'
+    | '/privacy'
     | '/reset-password'
+    | '/terms'
     | '/video-release'
     | '/_authenticated/admin'
     | '/_authenticated/documents'
@@ -270,7 +294,9 @@ export interface RootRouteChildren {
   CalculatorRoute: typeof CalculatorRoute
   CalculatorTestRoute: typeof CalculatorTestRoute
   CompleteProfileRoute: typeof CompleteProfileRoute
+  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TermsRoute: typeof TermsRoute
   VideoReleaseRoute: typeof VideoReleaseRoute
   ApiPaymentsWebhookRoute: typeof ApiPaymentsWebhookRoute
   BTokenRoute: typeof BTokenRoute
@@ -321,11 +347,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompleteProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/video-release': {
@@ -456,7 +496,9 @@ const rootRouteChildren: RootRouteChildren = {
   CalculatorRoute: CalculatorRoute,
   CalculatorTestRoute: CalculatorTestRoute,
   CompleteProfileRoute: CompleteProfileRoute,
+  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TermsRoute: TermsRoute,
   VideoReleaseRoute: VideoReleaseRoute,
   ApiPaymentsWebhookRoute: ApiPaymentsWebhookRoute,
   BTokenRoute: BTokenRoute,

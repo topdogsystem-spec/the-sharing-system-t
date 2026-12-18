@@ -645,7 +645,21 @@ function AuthPage() {
 
         <p className="mt-6 max-w-sm text-center text-xs text-muted-foreground">
           Free membership. Your information is used only to manage your access
-          to the library.
+          to the library. By continuing you agree to our{" "}
+          <Link
+            to="/terms"
+            className="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            Terms &amp; Conditions
+          </Link>{" "}
+          and{" "}
+          <Link
+            to="/privacy"
+            className="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            Privacy Policy
+          </Link>
+          , including how we use the phone number you provide for text messages.
         </p>
       </div>
     </div>

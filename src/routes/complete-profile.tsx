@@ -243,21 +243,43 @@ function CompleteProfilePage() {
                   </div>
                 </div>
 
-                <label
-                  htmlFor="sms-consent"
-                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-secondary/40 p-3 text-sm text-muted-foreground"
-                >
-                  <Checkbox
-                    id="sms-consent"
-                    checked={smsConsent}
-                    onCheckedChange={(v) => setSmsConsent(v === true)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    I consent to receive text messages about future enhancements
-                    and updates.
-                  </span>
-                </label>
+                <div className="rounded-lg border border-border bg-secondary/40 p-3">
+                  <label
+                    htmlFor="sms-consent"
+                    className="flex cursor-pointer items-start gap-3 text-sm text-muted-foreground"
+                  >
+                    <Checkbox
+                      id="sms-consent"
+                      checked={smsConsent}
+                      onCheckedChange={(v) => setSmsConsent(v === true)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      I agree to receive text messages from The Sharing System
+                      at this number about account notices, updates, and member
+                      promotions. Message frequency varies. Message and data
+                      rates may apply. Reply STOP to cancel or HELP for help.
+                      Consent is not a condition of purchase.
+                    </span>
+                  </label>
+                  <p className="mt-2 pl-7 text-xs text-muted-foreground">
+                    See our{" "}
+                    <Link
+                      to="/terms"
+                      className="font-medium text-primary underline-offset-2 hover:underline"
+                    >
+                      Terms &amp; Conditions
+                    </Link>{" "}
+                    and{" "}
+                    <Link
+                      to="/privacy"
+                      className="font-medium text-primary underline-offset-2 hover:underline"
+                    >
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
+                </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="affiliate-id">
