@@ -1,4 +1,4 @@
-// Client-safe configuration for the December referral contest. No server-only
+// Client-safe configuration for the Holiday Sharing Contest. No server-only
 // imports, so the member announcement popup, the admin leaderboard, and the
 // server-side aggregation all read the same window.
 //
@@ -16,6 +16,9 @@ export const CONTEST_END = "2026-12-31T08:00:00Z";
 
 // The member popup starts announcing the contest before it opens.
 export const CONTEST_ANNOUNCE_START = "2026-12-15T00:00:00Z";
+
+// Contest name, shown on the leaderboard cards and in the announcement popup.
+export const CONTEST_NAME = "Holiday Sharing Contest";
 
 // Human-readable window used in the popup and the leaderboard cards.
 export const CONTEST_DATE_LABEL = "December 17 – December 31, 2026";

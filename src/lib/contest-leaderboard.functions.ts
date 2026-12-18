@@ -1,4 +1,4 @@
-// Server functions for the referral contest leaderboard. Thin wrappers — all
+// Server functions for the Holiday Sharing Contest leaderboard. Thin wrappers — all
 // real work lives in contest-leaderboard.server.ts.
 //   - adminGetContestLeaderboard  → requireSupabaseAuth + has_role('admin');
 //                                   returns counts and emails.

@@ -1,4 +1,4 @@
-// Server-only data layer for the December referral contest leaderboard.
+// Server-only data layer for the Holiday Sharing Contest leaderboard.
 //
 // Scoring reads the share-page analytics that are already recorded per rep on
 // every public share page (share_page_events, attributed to the rep's user_id

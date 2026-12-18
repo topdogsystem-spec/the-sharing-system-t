@@ -375,7 +375,7 @@ function AdminDashboardPage() {
 
           {/* MEMBERS VIEW */}
           <TabsContent value="members" className="space-y-10">
-            {/* Referral contest leaderboard sits above the member table so the
+            {/* Holiday Sharing Contest leaderboard sits above the member table so the
                 top performers in each segment are visible at a glance. */}
             <ContestLeaderboardCard />
             <section>

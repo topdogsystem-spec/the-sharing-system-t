@@ -360,7 +360,7 @@ const Index = () => {
       {/* Bento Grid Features Section */}
       <section id="features" className="py-20 bg-secondary/80">
         <div className="container mx-auto px-4 max-w-6xl">
-          {/* Referral contest standings for members — names only, no counts,
+          {/* Holiday Sharing Contest standings for members — names only, no counts,
               with the prize for each segment so the incentive stays visible. */}
           <div className="mb-10">
             <MemberContestLeaderboardCard />

@@ -13,10 +13,10 @@ import type {
   ContestLeaderboard,
   ContestLeaderRow,
 } from "@/lib/contest-leaderboard.server";
-import { CONTEST_DATE_LABEL } from "@/lib/contest-config";
+import { CONTEST_DATE_LABEL, CONTEST_NAME } from "@/lib/contest-config";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-// Top-5 leaderboard for the December referral contest, shown above the Member
+// Top-5 leaderboard for the Holiday Sharing Contest, shown above the Member
 // activity card in the admin Members tab. Two segments are scored from the
 // share-page analytics already recorded per rep: clicks (Learn More + Shop
 // Now) and page views. Only Share Plus members are ranked.
@@ -132,7 +132,7 @@ export function ContestLeaderboardCard() {
           <div>
             <CardTitle className="flex items-center gap-2 font-heading text-lg">
               <Trophy className="h-5 w-5 text-primary" />
-              Referral Contest — Top Performers
+              {CONTEST_NAME} — Top Performers
             </CardTitle>
             <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
               <CalendarDays className="h-3.5 w-3.5" />

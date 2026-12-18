@@ -1,4 +1,4 @@
-// Pure scoring rules for the referral contest leaderboard. Client-safe (no
+// Pure scoring rules for the Holiday Sharing Contest leaderboard. Client-safe (no
 // server-only imports) so the rules can be unit tested and reused.
 //
 // The contest counts ENGAGEMENT, not raw traffic: each prospect (identified by

@@ -14,11 +14,12 @@ import type { MemberContestLeaderboard } from "@/lib/contest-member-view";
 import {
   CONTEST_CLICK_PRIZE,
   CONTEST_DATE_LABEL,
+  CONTEST_NAME,
   CONTEST_VIEW_PRIZE,
 } from "@/lib/contest-config";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-// Member-facing twin of the admin "Referral Contest — Top Performers" card.
+// Member-facing twin of the admin "Holiday Sharing Contest — Top Performers" card.
 // Same two segments and the same ranked names, but NO counts: members only see
 // who currently sits in the top 5, plus the prize for each segment. The server
 // function behind it returns names only (never counts or emails).
@@ -130,7 +131,7 @@ export function MemberContestLeaderboardCard() {
           <div>
             <CardTitle className="flex items-center gap-2 font-heading text-lg">
               <Trophy className="h-5 w-5 text-primary" />
-              Referral Contest — Top Performers
+              {CONTEST_NAME} — Top Performers
             </CardTitle>
             <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
               <CalendarDays className="h-3.5 w-3.5" />

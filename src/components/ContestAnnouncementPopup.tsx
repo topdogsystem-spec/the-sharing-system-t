@@ -10,6 +10,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import {
   CONTEST_DATE_LABEL,
+  CONTEST_NAME,
   isContestAnnouncementActive,
 } from "@/lib/contest-config";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-// Announcement popup for the December referral contest. Shown to every signed-in
+// Announcement popup for the Holiday Sharing Contest. Shown to every signed-in
 // member on each visit until they acknowledge it:
 //   - "Got it"          → never shown again for that member (localStorage)
 //   - "Remind me later" → hidden for the rest of the browser session
@@ -104,7 +105,7 @@ export function ContestAnnouncementPopup() {
             <div>
               <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
                 <Sparkles className="h-3 w-3" />
-                New Promotion
+                {CONTEST_NAME}
               </span>
               <DialogTitle className="mt-1.5 font-heading text-xl font-bold leading-tight">
                 Two Weeks. Two Ways to Win.

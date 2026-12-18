@@ -1,4 +1,4 @@
-// Client-safe view of the referral-contest leaderboard for the member-facing
+// Client-safe view of the Holiday Sharing Contest leaderboard for the member-facing
 // card on the home page. Members see the ranked NAMES only — never the click or
 // page-view counts, and never another member's email — so the mapping that
 // strips those fields lives here, in a pure module that is easy to test.
