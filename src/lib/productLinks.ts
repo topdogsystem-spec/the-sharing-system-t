@@ -127,6 +127,19 @@ export function resolveProductUrl(
 }
 
 /**
+ * Whether a video has a real product page assigned — either a built-in default
+ * or a link edited on the Super Admin page. The library card colors its number
+ * blue when this is true and gray when the video still falls back to the LA
+ * home page, so an edited link must count even without a built-in default.
+ */
+export function hasProductLink(
+  youtubeId: string,
+  overrides?: Record<string, string> | null,
+): boolean {
+  return Boolean(overrides?.[youtubeId]?.trim() || PRODUCT_URLS[youtubeId]);
+}
+
+/**
  * Build a credit-bearing Buy Now URL for a video + rep affiliate id.
  *
  * The rep's `realname` id (e.g. "10037947") is appended as a query param so

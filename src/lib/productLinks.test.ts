@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildBuyNowUrl,
   getProductUrl,
+  hasProductLink,
   resolveProductUrl,
 } from "./productLinks";
 
@@ -84,5 +85,36 @@ describe("resolveProductUrl", () => {
     expect(buildBuyNowUrl(videoId, "10037947", { [videoId]: editedUrl })).toBe(
       `${editedUrl}?realname=10037947`,
     );
+  });
+});
+
+/**
+ * The library card colors a video's number blue only when that video has a real
+ * product page. A link typed on the Super Admin page must count on its own, so
+ * a video with no built-in default turns blue as soon as it is edited.
+ */
+describe("hasProductLink", () => {
+  const noDefaultVideo = "NotInTheBuiltInMap";
+
+  it("is true for a video with a built-in default and no edit", () => {
+    expect(hasProductLink("ysiStQqOTFA")).toBe(true);
+    expect(hasProductLink("ysiStQqOTFA", {})).toBe(true);
+  });
+
+  it("is false for a video with no default and no edit", () => {
+    expect(hasProductLink(noDefaultVideo)).toBe(false);
+    expect(hasProductLink(noDefaultVideo, {})).toBe(false);
+    expect(hasProductLink(noDefaultVideo, null)).toBe(false);
+    expect(hasProductLink(noDefaultVideo, { [noDefaultVideo]: "   " })).toBe(
+      false,
+    );
+  });
+
+  it("is true once a link is edited on the Super Admin page", () => {
+    expect(
+      hasProductLink(noDefaultVideo, {
+        [noDefaultVideo]: "https://lifesabundance.com/NewProductPage.aspx",
+      }),
+    ).toBe(true);
   });
 });

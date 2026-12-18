@@ -6,7 +6,7 @@ import type { VideoItem, Category } from "@/components/videoCategories";
 import { findVideoNum } from "@/components/videoCategories";
 import { supabase } from "@/integrations/supabase/client";
 import { trackVideoView, trackVideoCompletion } from "@/lib/analytics-tracking";
-import { PRODUCT_URLS } from "@/lib/productLinks";
+import { hasProductLink } from "@/lib/productLinks";
 import {
   formatVideoDuration,
   getStaticVideoDuration,
@@ -21,6 +21,7 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useIsPremium } from "@/hooks/useIsPremium";
 import { useAffiliateId } from "@/hooks/useAffiliateId";
 import { useVideoShareLink } from "@/hooks/useVideoShareLink";
+import { useVideoPageLinks } from "@/hooks/useVideoPageLinks";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
 import { InlineVideoPlayer } from "@/components/InlineVideoPlayer";
 import { AdminTestimonialsButton } from "@/components/AdminTestimonialsButton";
@@ -180,6 +181,12 @@ export const VideoCard = ({
   // `num`, so fall back to a lookup by category + YouTube id.
   const num = item.num ?? findVideoNum(category.badge, item.id);
   const durationLabel = formatVideoDuration(durationSeconds);
+  // A video's number is blue when it has a real product page and gray when its
+  // Buy Now still falls back to the LA home page. A link edited on the Super
+  // Admin page counts too, so the color follows the live link, not just the
+  // built-in defaults.
+  const linkOverrides = useVideoPageLinks();
+  const hasLink = hasProductLink(item.id, linkOverrides);
 
   // Record a video view (play) for analytics. Fire-and-forget; only records
   // for a signed-in user. Called once per play interaction. This does NOT
@@ -355,9 +362,7 @@ export const VideoCard = ({
                 {num != null && (
                   <span
                     className={
-                      PRODUCT_URLS[item.id]
-                        ? "text-primary"
-                        : "text-muted-foreground/70"
+                      hasLink ? "text-primary" : "text-muted-foreground/70"
                     }
                   >
                     #{num}
