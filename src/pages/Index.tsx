@@ -20,18 +20,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Video, QrCode, Search, X, Heart } from "lucide-react";
+import { Video, QrCode, Search, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import type { Category } from "@/components/videoCategories";
+import { LibraryCategoryPicker } from "@/components/LibraryCategoryPicker";
+import { useLibraryCategorySelection } from "@/hooks/useLibraryCategorySelection";
 import { ContactForm } from "@/components/ContactForm";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAllVideoReviews } from "@/hooks/useAllVideoReviews";
@@ -48,15 +41,6 @@ import { useAllVideosWatchedTrigger } from "@/hooks/useAllVideosWatchedTrigger";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { MemberContestLeaderboardCard } from "@/components/MemberContestLeaderboardCard";
 
-/** Distinct YouTube ids shown for a category (main list + all subcategories). */
-const categoryVideoIds = (c: Category): Set<string> => {
-  const ids = new Set<string>();
-  for (const v of c.videos) if (!v.special) ids.add(v.id);
-  for (const sub of c.subCategories ?? []) {
-    for (const v of sub.videos) if (!v.special) ids.add(v.id);
-  }
-  return ids;
-};
 
 // Flatten all videos across categories for search, preserving category context
 type FlatVideo = {
@@ -97,7 +81,12 @@ const allHeadingNames = Array.from(
 const Index = () => {
   const { toast } = useToast();
   const { isAdmin } = useIsAdmin();
-  const { favorites, isFavorite, toggleFavorite } = useFavorites();
+  const {
+    favorites,
+    isFavorite,
+    toggleFavorite,
+    loaded: favoritesLoaded,
+  } = useFavorites();
   const { isWatched, toggleWatched, watched } = useWatchedVideos();
   const {
     justClaimed,
@@ -127,7 +116,22 @@ const Index = () => {
     shareDialog: bundleShareDialog,
     closeShareDialog,
   } = useBundleSelection(toast);
-  const [activeCategory, setActiveCategory] = useState("Furry Fans");
+  const {
+    activeCategory,
+    activeCategoryData,
+    availableCategoryBadges,
+    isFavoritesCategory,
+    isAllVideosCategory,
+    savedDefault,
+    saveDefault,
+    defaultNote,
+    selectCategory,
+  } = useLibraryCategorySelection({
+    favorites,
+    favoritesLoaded,
+    isAdmin,
+  });
+
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(
     null,
   );
@@ -148,33 +152,8 @@ const Index = () => {
     true,
   );
 
-  const isFavoritesCategory = activeCategory === "Favorites";
-
-  const favoritesCategory = useMemo<Category>(
-    () => ({
-      badge: "Favorites",
-      videos: favorites.map((f) => ({
-        ...f.video,
-        categoryBadge: f.categoryBadge,
-      })) as any,
-    }),
-    [favorites],
-  );
-
-  const activeCategoryData: Category = isFavoritesCategory
-    ? favoritesCategory
-    : categories.find((c) => c.badge === activeCategory) || categories[0];
-
-  // Watched progress for the active category — shown under the category
-  // dropdown ("9 of 10 watched").
-  const activeCategoryIds = categoryVideoIds(activeCategoryData);
-  const activeTotal = activeCategoryIds.size;
-  const activeDone = [...activeCategoryIds].filter((id) =>
-    watched.has(id),
-  ).length;
-
   const handleCategoryChange = (badge: string) => {
-    setActiveCategory(badge);
+    selectCategory(badge);
     setActiveSubCategory(null);
     setSearchQuery("");
     setSearchActive(false);
@@ -284,7 +263,7 @@ const Index = () => {
       }
     }
     if (ownerBadge) {
-      setActiveCategory(ownerBadge);
+      selectCategory(ownerBadge);
       setActiveSubCategory(null);
       setSearchQuery("");
       setSearchActive(false);
@@ -294,7 +273,7 @@ const Index = () => {
         block: "start",
       });
     }
-  }, []);
+  }, [selectCategory]);
 
   return (
     <div className="min-h-screen bg-background font-sans selection:bg-primary/20">
@@ -385,48 +364,17 @@ const Index = () => {
               {/* Category dropdown; watched progress sits under the name.
                   On mobile this sits last (below search), so it carries
                   order-3 and the submit button order-1. */}
-              <div className="order-3 flex flex-col gap-1 sm:order-1 sm:w-56">
-                <Select
-                  value={activeCategory}
-                  onValueChange={handleCategoryChange}
-                >
-                  <SelectTrigger
-                    aria-label="Choose a category"
-                    className="h-9 rounded-full border-input bg-background px-4 text-sm font-medium text-primary focus:ring-primary/40"
-                  >
-                    <SelectValue placeholder="Choose a category" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-80">
-                    {categories
-                      .filter((c) => c.badge !== "Testing" || isAdmin)
-                      .map((c) => (
-                        <SelectItem key={c.badge} value={c.badge}>
-                          {c.badge}
-                        </SelectItem>
-                      ))}
-                    <SelectSeparator />
-                    <SelectItem value="Favorites">
-                      <span className="flex items-center gap-1.5">
-                        <Heart className="h-3.5 w-3.5 text-youtube" />
-                        Favorites
-                      </span>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                {!isFavoritesCategory && (
-                  <span className="px-1 text-center text-[11px] leading-tight text-muted-foreground">
-                    {activeDone === activeTotal ? (
-                      <span className="font-medium text-primary">
-                        All {activeTotal} watched
-                      </span>
-                    ) : (
-                      <>
-                        {activeDone} of {activeTotal} watched
-                      </>
-                    )}
-                  </span>
-                )}
-              </div>
+              <LibraryCategoryPicker
+                activeCategory={activeCategory}
+                activeCategoryData={activeCategoryData}
+                availableCategoryBadges={availableCategoryBadges}
+                savedDefault={savedDefault}
+                defaultNote={defaultNote}
+                isFavoritesCategory={isFavoritesCategory}
+                watched={watched}
+                onCategoryChange={handleCategoryChange}
+                onSaveDefault={saveDefault}
+              />
 
               {/* Search input */}
               <div
@@ -552,6 +500,9 @@ const Index = () => {
                 onStartBundleFromVideo={startFromVideo}
                 isWatched={isWatched}
                 onToggleWatched={toggleWatched}
+                layout={
+                  isAllVideosCategory && !searchActive ? "grid" : "carousel"
+                }
               />
             </div>
           </div>

@@ -414,6 +414,7 @@ export type Database = {
           affiliate_id: string | null
           chat_color: string | null
           created_at: string
+          default_library_category: string | null
           first_name: string
           id: string
           last_name: string
@@ -426,6 +427,7 @@ export type Database = {
           affiliate_id?: string | null
           chat_color?: string | null
           created_at?: string
+          default_library_category?: string | null
           first_name: string
           id: string
           last_name: string
@@ -437,6 +439,7 @@ export type Database = {
           affiliate_id?: string | null
           chat_color?: string | null
           created_at?: string
+          default_library_category?: string | null
           first_name?: string
           id?: string
           last_name?: string

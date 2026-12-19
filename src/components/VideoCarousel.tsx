@@ -48,6 +48,8 @@ type Props = {
   scrollToVideoId?: string | null;
   /** Called after a programmatic scroll completes (clears the trigger). */
   onScrollDone?: () => void;
+  /** "grid" renders a wrapped grid (used for the All Videos view). */
+  layout?: "carousel" | "grid";
 };
 
 export const VideoCarousel = ({
@@ -76,6 +78,7 @@ export const VideoCarousel = ({
   onApiReady,
   scrollToVideoId,
   onScrollDone,
+  layout = "carousel",
 }: Props) => {
   const showEmptySearch = searchActive && searchResults.length === 0;
   const showEmptyFavorites =
@@ -151,6 +154,58 @@ export const VideoCarousel = ({
     );
   }
 
+  const renderCard = (item: VideoItem | FlatVideo) => {
+    const searchCategory =
+      searchActive && "categoryBadge" in item
+        ? categories.find(
+            (c) => c.badge === (item as FlatVideo).categoryBadge,
+          ) || activeCategoryData
+        : activeCategoryData;
+    const itemCategoryBadge =
+      "categoryBadge" in item ? (item as FlatVideo).categoryBadge : activeCategory;
+    return item.special === "calculator" ? (
+      <CalculatorTestCard name={item.name} num={item.num} />
+    ) : (
+      <VideoCard
+        item={item}
+        category={searchCategory}
+        toast={toast}
+        isFavorite={isFavorite(itemCategoryBadge, item.id)}
+        onToggleFavorite={() => toggleFavorite(itemCategoryBadge, item)}
+        ratingSummary={ratingSummaryFor(item.id)}
+        onReviewsChanged={onReviewsChanged}
+        selectMode={selectMode}
+        selected={selectedIds.includes(item.id)}
+        onToggleSelect={
+          onToggleSelect ? () => onToggleSelect(item.id) : undefined
+        }
+        bundlePhase={bundlePhase}
+        onStartBundleFromVideo={
+          onStartBundleFromVideo
+            ? (videoId: string, token?: string, name?: string) =>
+                onStartBundleFromVideo(videoId, token, name)
+            : undefined
+        }
+        isWatched={isWatched ? isWatched(item.id) : false}
+        onToggleWatched={onToggleWatched}
+      />
+    );
+  };
+
+  // All Videos: a wrapped grid — the whole library is reachable by ordinary
+  // scrolling instead of paging through a 40-slide strip.
+  if (layout === "grid") {
+    return (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {displayVideos.map((item, j) => (
+          <div key={`${item.id}-${j}`} className="min-w-0">
+            {renderCard(item)}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <Carousel
       opts={{ align: "start", dragFree: true }}
@@ -172,54 +227,14 @@ export const VideoCarousel = ({
         }
       >
         <CarouselContent>
-          {displayVideos.map((item, j) => {
-            const searchCategory =
-              searchActive && "categoryBadge" in item
-                ? categories.find(
-                    (c) => c.badge === (item as FlatVideo).categoryBadge,
-                  ) || activeCategoryData
-                : activeCategoryData;
-            const itemCategoryBadge =
-              "categoryBadge" in item
-                ? (item as FlatVideo).categoryBadge
-                : activeCategory;
-            return (
-              <CarouselItem
-                key={j}
-                className="basis-[85%] md:basis-1/3 lg:basis-1/4"
-              >
-                {item.special === "calculator" ? (
-                  <CalculatorTestCard name={item.name} num={item.num} />
-                ) : (
-                  <VideoCard
-                    item={item}
-                    category={searchCategory}
-                    toast={toast}
-                    isFavorite={isFavorite(itemCategoryBadge, item.id)}
-                    onToggleFavorite={() =>
-                      toggleFavorite(itemCategoryBadge, item)
-                    }
-                    ratingSummary={ratingSummaryFor(item.id)}
-                    onReviewsChanged={onReviewsChanged}
-                    selectMode={selectMode}
-                    selected={selectedIds.includes(item.id)}
-                    onToggleSelect={
-                      onToggleSelect ? () => onToggleSelect(item.id) : undefined
-                    }
-                    bundlePhase={bundlePhase}
-                    onStartBundleFromVideo={
-                      onStartBundleFromVideo
-                        ? (videoId: string, token?: string, name?: string) =>
-                            onStartBundleFromVideo(videoId, token, name)
-                        : undefined
-                    }
-                    isWatched={isWatched ? isWatched(item.id) : false}
-                    onToggleWatched={onToggleWatched}
-                  />
-                )}
-              </CarouselItem>
-            );
-          })}
+          {displayVideos.map((item, j) => (
+            <CarouselItem
+              key={j}
+              className="basis-[85%] md:basis-1/3 lg:basis-1/4"
+            >
+              {renderCard(item)}
+            </CarouselItem>
+          ))}
         </CarouselContent>
         <div className="hidden md:block">
           <CarouselPrevious
