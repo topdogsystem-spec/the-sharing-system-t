@@ -135,7 +135,7 @@ export const LibraryCategoryPicker = ({
   };
 
   return (
-    <div className="order-3 flex flex-col gap-1 sm:order-1 sm:w-80">
+    <div className="order-3 flex flex-col gap-1 sm:order-1 sm:w-64">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
@@ -157,12 +157,12 @@ export const LibraryCategoryPicker = ({
         </PopoverTrigger>
         <PopoverContent
           align="start"
-          className="w-[var(--radix-popover-trigger-width)] min-w-56 p-0"
+          className="w-[var(--radix-popover-trigger-width)] p-0"
         >
           {/* Heading stays above the scrolling list, where "All Videos" used to sit. */}
           <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Set as Default
+            <span className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Set Your Default Category
             </span>
             {savedDefault && (
               <button
