@@ -181,9 +181,7 @@ export const LibraryCategoryPicker = ({
             className="max-h-72 overflow-y-auto py-1"
           >
             {row(ALL_VIDEOS_CATEGORY)}
-            <div className="my-1 h-px bg-border" aria-hidden="true" />
             {availableCategoryBadges.map((badge) => row(badge))}
-            <div className="my-1 h-px bg-border" aria-hidden="true" />
             {row(FAVORITES_CATEGORY, true)}
           </div>
         </PopoverContent>
