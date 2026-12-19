@@ -349,9 +349,7 @@ const Index = () => {
 
           <div className="text-center mb-8">
             <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
-              <span className="text-primary">Get to Know</span>
-              <br />
-              Life's Abundance Video Library
+              <span className="text-primary">Sharing System</span> Library
             </h2>
             <p className="text-muted-foreground text-sm md:text-lg max-w-2xl mx-auto">
               We naturally share things we love. It's how we communicate. That's
