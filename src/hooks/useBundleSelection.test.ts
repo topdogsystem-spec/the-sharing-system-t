@@ -23,7 +23,9 @@ import { useBundleSelection } from "./useBundleSelection";
 
 const writeText = vi.fn();
 
-const startBundle = (result: { current: ReturnType<typeof useBundleSelection> }) => {
+const startBundle = (result: {
+  current: ReturnType<typeof useBundleSelection>;
+}) => {
   act(() => result.current.startFromVideo("videoA", "singleToken", "Video A"));
   act(() => result.current.acceptPrompt());
 };
