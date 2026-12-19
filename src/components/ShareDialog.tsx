@@ -7,6 +7,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Copy, Mail, MessageSquare, Check } from "lucide-react";
+import { copyText } from "@/lib/clipboard";
 
 // YouTube-style share dialog. Given a ready-to-share URL, lets the user pick
 // how to share it: Text message (sms:), Email (mailto:), or Copy to clipboard.
@@ -26,30 +27,7 @@ export const ShareDialog = ({
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    let success = false;
-    try {
-      if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-        success = true;
-      } else {
-        throw new Error("Clipboard API not available");
-      }
-    } catch {
-      try {
-        const textArea = document.createElement("textarea");
-        textArea.value = url;
-        textArea.style.position = "fixed";
-        textArea.style.left = "-999999px";
-        textArea.style.top = "-999999px";
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        success = document.execCommand("copy");
-        textArea.remove();
-      } catch {
-        success = false;
-      }
-    }
+    const success = await copyText(url);
     if (success) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);

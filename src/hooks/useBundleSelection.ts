@@ -6,6 +6,7 @@ import {
   deleteShareToken,
 } from "@/lib/share-tokens.functions";
 import { buildBundleShareUrl, buildShareUrl } from "@/lib/productLinks";
+import { copyText } from "@/lib/clipboard";
 
 // Admin-only multi-video bundle selection, reworked around the Copy Page
 // button. Instead of a dedicated "Select Videos" toggle, the flow is:
@@ -140,6 +141,12 @@ export const useBundleSelection = (toast: any) => {
       setNamingToken(token ?? null);
       setNamingType("video");
       setShareDialogName(name ?? null);
+      // A fresh bundle must never inherit the previous recipient's name or
+      // page title. Leaving them set made the next link preview as the last
+      // person's page ("Hey Jon…") even though the videos were new.
+      setRecipientName("");
+      setPageTitle("");
+      setPendingShareUrl(null);
       setPhase("prompt");
       setAckMessage(null);
     },
@@ -158,9 +165,19 @@ export const useBundleSelection = (toast: any) => {
         namingToken,
       );
       setPendingShareUrl(url);
+      // Copy now, inside the click gesture. Staging the URL alone left the
+      // clipboard holding whatever was copied last time.
+      void copyText(url).then((copied) => {
+        if (copied) {
+          toast({
+            title: "Link copied",
+            description: "Your new share link is on your clipboard.",
+          });
+        }
+      });
     }
     setPhase("naming");
-  }, [namingToken, selectedIds]);
+  }, [namingToken, selectedIds, toast]);
 
   // "Yes" on the prompt: enter build mode. The seeded video stays selected.
   // Delete the single-video token that was minted/copied for the first video
@@ -246,6 +263,26 @@ export const useBundleSelection = (toast: any) => {
     // Stage the bundle link for sharing. The share dialog opens only after
     // the rep saves or skips the recipient name in the naming phase.
     setPendingShareUrl(url);
+
+    // Put THIS bundle's link on the clipboard now. Previously the button only
+    // staged the URL and relied on the share dialog's Copy tile, so a rep who
+    // clicked "Copy Bundle Link" and pasted straight into a text message
+    // pasted whatever was copied last time — the previous recipient's bundle.
+    const copied = await copyText(url);
+    if (copied) {
+      toast({
+        title: "Bundle link copied",
+        description: "Your new bundle link is on your clipboard.",
+      });
+    } else {
+      toast({
+        title: "Couldn't copy automatically",
+        description:
+          "Use the Copy button in the share dialog to copy your bundle link.",
+        variant: "destructive",
+      });
+    }
+
     setPhase("naming");
   }, [selectedIds, cachedBundle, mintBundle, toast]);
 
