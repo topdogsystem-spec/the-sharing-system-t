@@ -41,7 +41,6 @@ import { useAllVideosWatchedTrigger } from "@/hooks/useAllVideosWatchedTrigger";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { MemberContestLeaderboardCard } from "@/components/MemberContestLeaderboardCard";
 
-
 // Flatten all videos across categories for search, preserving category context
 type FlatVideo = {
   id: string;
@@ -248,32 +247,35 @@ const Index = () => {
    * user can find the video by its number badge. Switches category only — no
    * auto-scroll to the specific video.
    */
-  const handleJumpToVideo = useCallback((youtubeId: string) => {
-    let ownerBadge: string | null = null;
-    for (const c of categories) {
-      if (c.videos.some((v) => v.id === youtubeId)) {
-        ownerBadge = c.badge;
-        break;
+  const handleJumpToVideo = useCallback(
+    (youtubeId: string) => {
+      let ownerBadge: string | null = null;
+      for (const c of categories) {
+        if (c.videos.some((v) => v.id === youtubeId)) {
+          ownerBadge = c.badge;
+          break;
+        }
+        if (
+          c.subCategories?.some((s) => s.videos.some((v) => v.id === youtubeId))
+        ) {
+          ownerBadge = c.badge;
+          break;
+        }
       }
-      if (
-        c.subCategories?.some((s) => s.videos.some((v) => v.id === youtubeId))
-      ) {
-        ownerBadge = c.badge;
-        break;
+      if (ownerBadge) {
+        selectCategory(ownerBadge);
+        setActiveSubCategory(null);
+        setSearchQuery("");
+        setSearchActive(false);
+        // Scroll the carousel into view so the user can start navigating.
+        carouselRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
       }
-    }
-    if (ownerBadge) {
-      selectCategory(ownerBadge);
-      setActiveSubCategory(null);
-      setSearchQuery("");
-      setSearchActive(false);
-      // Scroll the carousel into view so the user can start navigating.
-      carouselRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }
-  }, [selectCategory]);
+    },
+    [selectCategory],
+  );
 
   return (
     <div className="min-h-screen bg-background font-sans selection:bg-primary/20">

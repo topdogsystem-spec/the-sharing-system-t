@@ -162,7 +162,9 @@ export const VideoCarousel = ({
           ) || activeCategoryData
         : activeCategoryData;
     const itemCategoryBadge =
-      "categoryBadge" in item ? (item as FlatVideo).categoryBadge : activeCategory;
+      "categoryBadge" in item
+        ? (item as FlatVideo).categoryBadge
+        : activeCategory;
     return item.special === "calculator" ? (
       <CalculatorTestCard name={item.name} num={item.num} />
     ) : (

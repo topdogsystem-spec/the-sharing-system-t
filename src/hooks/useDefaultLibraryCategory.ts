@@ -38,24 +38,27 @@ export const useDefaultLibraryCategory = () => {
   }, []);
 
   /** Save (or clear, with `null`) the member's default category. */
-  const saveDefault = useCallback(async (category: string | null) => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return false;
+  const saveDefault = useCallback(
+    async (category: string | null) => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return false;
 
-    const previous = savedDefault;
-    setSavedDefault(category);
-    const { error } = await supabase
-      .from("profiles")
-      .update({ default_library_category: category })
-      .eq("id", user.id);
-    if (error) {
-      setSavedDefault(previous);
-      return false;
-    }
-    return true;
-  }, [savedDefault]);
+      const previous = savedDefault;
+      setSavedDefault(category);
+      const { error } = await supabase
+        .from("profiles")
+        .update({ default_library_category: category })
+        .eq("id", user.id);
+      if (error) {
+        setSavedDefault(previous);
+        return false;
+      }
+      return true;
+    },
+    [savedDefault],
+  );
 
   return { savedDefault, loaded, saveDefault };
 };
