@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { ReactNode } from "react";
 import {
   Share2,
@@ -100,11 +100,24 @@ function AdminDashboardPage() {
   const [supportCounts, setSupportCounts] = useState<{
     newTickets: number;
     chatCount: number;
-  }>({ newTickets: 0, chatCount: 0 });
+    memberReplies: number;
+  }>({ newTickets: 0, chatCount: 0, memberReplies: 0 });
   const [pendingVideos, setPendingVideos] = useState(0);
   // Total Admin Comments across all submissions — powers the comment badge
   // on the Videos tab.
   const [adminComments, setAdminComments] = useState(0);
+
+  // Refresh just the support counts. Called by the Support portal the moment a
+  // ticket's member replies are opened, so the Support tab badge drops without
+  // waiting for the next poll.
+  const refreshSupportCounts = useCallback(async () => {
+    try {
+      setSupportCounts(await fetchCounts());
+    } catch {
+      // Keep the counts already on screen if the refresh fails.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -236,8 +249,19 @@ function AdminDashboardPage() {
                 <LifeBuoy className="h-4 w-4" />
                 <span className="hidden sm:inline">Support</span>
                 {supportCounts.newTickets > 0 && (
-                  <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground">
+                  <span
+                    className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground"
+                    title={`${supportCounts.newTickets} new ticket${supportCounts.newTickets === 1 ? "" : "s"} awaiting a reply`}
+                  >
                     {supportCounts.newTickets}
+                  </span>
+                )}
+                {supportCounts.memberReplies > 0 && (
+                  <span
+                    className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground"
+                    title={`${supportCounts.memberReplies} new member repl${supportCounts.memberReplies === 1 ? "y" : "ies"} to read`}
+                  >
+                    {supportCounts.memberReplies}
                   </span>
                 )}
               </TabsTrigger>
@@ -370,6 +394,7 @@ function AdminDashboardPage() {
               onChatRead={() =>
                 setSupportCounts((c) => ({ ...c, chatCount: 0 }))
               }
+              onCountsChanged={refreshSupportCounts}
             />
           </TabsContent>
 

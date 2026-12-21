@@ -20,7 +20,11 @@ export function useAdminCounts(enabled: boolean = true) {
   const fetchPendingVideos = useServerFn(adminGetPendingVideoCount);
   const fetchAdminComments = useServerFn(adminGetAdminCommentCount);
 
-  const { data } = useQuery<{ newTickets: number; chatCount: number }>({
+  const { data } = useQuery<{
+    newTickets: number;
+    chatCount: number;
+    memberReplies: number;
+  }>({
     queryKey: ["admin-counts"],
     queryFn: () => fetchCounts(),
     enabled,
@@ -56,11 +60,17 @@ export function useAdminCounts(enabled: boolean = true) {
   const adminComments = adminCommentsData ?? 0;
   const newTickets = data?.newTickets ?? 0;
   const chatCount = data?.chatCount ?? 0;
-  const total = newTickets + chatCount + pendingVideos + adminComments;
+  // Member follow-up replies this admin has not opened yet — a member
+  // answering an existing ticket raises this even though the ticket's status
+  // stays "assigned", so it needs its own count.
+  const memberReplies = data?.memberReplies ?? 0;
+  const total =
+    newTickets + chatCount + pendingVideos + adminComments + memberReplies;
   return {
     total,
     newTickets,
     chatCount,
+    memberReplies,
     pendingVideos,
     adminComments,
   };

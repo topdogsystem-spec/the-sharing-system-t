@@ -16,6 +16,7 @@
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { SupportTicketStatus } from "./support-tickets.server";
+import { getUnreadMemberReplyTotal } from "./support-tickets.server";
 
 // Re-export the ticket types + CRUD from the focused module.
 export {
@@ -24,6 +25,9 @@ export {
   createSupportTicket,
   getAllSupportTickets,
   getUserTickets,
+  getUnreadMemberReplyCounts,
+  getUnreadMemberReplyTotal,
+  markMemberRepliesRead,
 } from "./support-tickets.server";
 
 // ---------------------------------------------------------------------------
@@ -523,22 +527,29 @@ export async function getDmThreads(
   return { sharedRoomUnread, threads };
 }
 
-/** Admin counts for the Support tab badge: new (waiting) tickets + unread
- *  admin-chat messages for this admin (across all threads). */
+/** Admin counts for the Support tab badge: new (waiting) tickets, unread
+ *  admin-chat messages for this admin (across all threads), and member
+ *  follow-up replies this admin has not opened yet.
+ *
+ *  memberReplies is what makes a member's answer to an existing ticket raise
+ *  a badge: a follow-up leaves the ticket "assigned" (or reopens a resolved
+ *  one), so the status-based newTickets count never moves for it. */
 export async function getSupportCounts(
   userId: string,
-): Promise<{ newTickets: number; chatCount: number }> {
+): Promise<{ newTickets: number; chatCount: number; memberReplies: number }> {
   const admin = supabaseAdmin;
-  const [ticketsRes, unreadChat] = await Promise.all([
+  const [ticketsRes, unreadChat, memberReplies] = await Promise.all([
     admin
       .from("support_tickets")
       .select("id", { count: "exact", head: true })
       .eq("status", "new"),
     getUnreadChatCount(userId),
+    getUnreadMemberReplyTotal(userId),
   ]);
   return {
     newTickets: ticketsRes.count ?? 0,
     chatCount: unreadChat,
+    memberReplies,
   };
 }
 

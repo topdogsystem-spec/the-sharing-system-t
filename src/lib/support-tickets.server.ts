@@ -10,6 +10,10 @@
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { byLatestActivity, latestActivityAt } from "./support-activity";
+import {
+  countUnreadMemberReplies,
+  totalUnreadMemberReplies,
+} from "./member-reply-badge";
 
 export type SupportTicketStatus = "new" | "assigned" | "resolved";
 
@@ -35,6 +39,9 @@ export type SupportTicketRow = {
   authorEmail: string;
   replyCount: number;
   unreadReplyCount: number;
+  /** Admin view: member follow-up replies on this ticket that the viewing
+   *  admin has not opened yet. Powers the "member replied" badge. */
+  unreadMemberReplyCount: number;
   userAcknowledged: boolean; // member confirmed a resolved ticket (thumbs up)
   userReplyCount?: number; // admin view: count of member follow-up replies
   participantAdminNames: string[]; // admins who have replied (excl. assigned)
@@ -69,15 +76,22 @@ export async function createSupportTicket(input: {
 }
 
 /** All tickets across all users, with assignee name and reply counts. */
-export async function getAllSupportTickets(): Promise<SupportTicketRow[]> {
+export async function getAllSupportTickets(
+  viewerId?: string,
+): Promise<SupportTicketRow[]> {
   const admin = supabaseAdmin;
-  const [ticketsRes, profilesRes, repliesRes] = await Promise.all([
-    admin.from("support_tickets").select("*"),
-    admin.from("profiles").select("id, first_name, last_name"),
-    admin
-      .from("support_replies")
-      .select("ticket_id, author_role, author_id, created_at"),
-  ]);
+  const [ticketsRes, profilesRes, repliesRes, unreadMemberByTicket] =
+    await Promise.all([
+      admin.from("support_tickets").select("*"),
+      admin.from("profiles").select("id, first_name, last_name"),
+      admin
+        .from("support_replies")
+        .select("ticket_id, author_role, author_id, created_at"),
+      // Member replies this admin has not opened yet, per ticket.
+      viewerId
+        ? getUnreadMemberReplyCounts(viewerId)
+        : Promise.resolve(new Map<string, number>()),
+    ]);
 
   const profiles = (profilesRes.data ?? []) as {
     id: string;
@@ -183,6 +197,7 @@ export async function getAllSupportTickets(): Promise<SupportTicketRow[]> {
           authorEmail: r.email,
           replyCount: replyCountByTicket.get(r.id) ?? 0,
           unreadReplyCount: 0,
+          unreadMemberReplyCount: unreadMemberByTicket.get(r.id) ?? 0,
           userAcknowledged: r.user_acknowledged ?? false,
           userReplyCount: userReplyCountByTicket.get(r.id) ?? 0,
           participantAdminNames: participantNames,
@@ -306,8 +321,78 @@ export async function getUserTickets(
       authorEmail: r.email,
       replyCount: replyCountByTicket.get(r.id) ?? 0,
       unreadReplyCount: unreadAdminByTicket.get(r.id) ?? 0,
+      unreadMemberReplyCount: 0,
       userAcknowledged: r.user_acknowledged ?? false,
       participantAdminNames: [],
     }))
     .sort(byLatestActivity);
+}
+
+// ---------------------------------------------------------------------------
+// Member-reply read tracking (admin side)
+//
+// A member follow-up lands in support_replies with author_role = 'user'. The
+// admin badge that says "a member replied" needs a per-admin read marker, so
+// we reuse support_reply_reads — the same (reply_id, user_id) table members
+// use to mark admin replies read. An admin's marker therefore never clears
+// another admin's badge, and re-opening a ticket is idempotent.
+// ---------------------------------------------------------------------------
+
+/** Per-ticket counts of member replies the given admin has not opened yet. */
+export async function getUnreadMemberReplyCounts(
+  viewerId: string,
+): Promise<Map<string, number>> {
+  const admin = supabaseAdmin;
+  const { data: replies, error } = await admin
+    .from("support_replies")
+    .select("id, ticket_id")
+    .eq("author_role", "user");
+  if (error || !replies) return new Map();
+  const rows = replies as { id: string; ticket_id: string }[];
+  if (rows.length === 0) return new Map();
+
+  const { data: reads, error: readErr } = await admin
+    .from("support_reply_reads")
+    .select("reply_id")
+    .eq("user_id", viewerId)
+    .in(
+      "reply_id",
+      rows.map((r) => r.id),
+    );
+  const readIds = readErr
+    ? []
+    : ((reads ?? []) as { reply_id: string }[]).map((r) => r.reply_id);
+
+  return countUnreadMemberReplies(rows, readIds);
+}
+
+/** Total member replies waiting to be opened by this admin, across all
+ *  tickets. This is the number on the blue "member replied" badge. */
+export async function getUnreadMemberReplyTotal(
+  viewerId: string,
+): Promise<number> {
+  return totalUnreadMemberReplies(await getUnreadMemberReplyCounts(viewerId));
+}
+
+/** Mark every member reply on a ticket as opened by this admin. Idempotent —
+ *  the primary key is (reply_id, user_id). */
+export async function markMemberRepliesRead(
+  viewerId: string,
+  ticketId: string,
+): Promise<boolean> {
+  const admin = supabaseAdmin;
+  const { data: replies, error } = await admin
+    .from("support_replies")
+    .select("id")
+    .eq("ticket_id", ticketId)
+    .eq("author_role", "user");
+  if (error) throw new Error("Could not fetch replies");
+  const ids = ((replies ?? []) as { id: string }[]).map((r) => r.id);
+  if (ids.length === 0) return true;
+  const { error: readErr } = await admin.from("support_reply_reads").upsert(
+    ids.map((id) => ({ reply_id: id, user_id: viewerId })),
+    { onConflict: "reply_id,user_id" },
+  );
+  if (readErr) throw new Error("Could not mark member replies as read");
+  return true;
 }

@@ -26,6 +26,7 @@ import {
   getUserTicketReplies,
   markTicketRepliesRead,
   getUnreadReplyCount,
+  markMemberRepliesRead,
   type SupportTicketRow,
   type SupportReplyRow,
   type AdminChatMessageRow,
@@ -100,7 +101,29 @@ export const adminGetTickets = createServerFn({ method: "GET" })
     if (!adminRes.data || adminRes.error) {
       throw new Error("Forbidden: admin access required");
     }
-    return getAllSupportTickets();
+    // Pass the viewer so each ticket carries the count of member replies THIS
+    // admin has not opened yet (the per-ticket "member replied" badge).
+    return getAllSupportTickets(context.userId);
+  });
+
+/** Mark a ticket's member follow-up replies as opened by the calling admin,
+ *  which clears the blue "member replied" badge for that ticket. Admin-gated;
+ *  the read marker is per-admin (support_reply_reads is keyed by reply+user). */
+export const adminMarkMemberRepliesRead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) => z.object({ ticketId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+    const adminRes = await admin.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!adminRes.data || adminRes.error) {
+      throw new Error("Forbidden: admin access required");
+    }
+    return markMemberRepliesRead(context.userId, data.ticketId);
   });
 
 export const adminGetTicketReplies = createServerFn({ method: "GET" })

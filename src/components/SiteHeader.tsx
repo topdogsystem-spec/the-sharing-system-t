@@ -39,6 +39,7 @@ export function SiteHeader() {
     total: adminTotal,
     newTickets: adminNewTickets,
     chatCount: adminChatCount,
+    memberReplies: adminMemberReplies,
     pendingVideos: adminPendingVideos,
     adminComments: adminVideoComments,
   } = useAdminCounts(isAdmin);
@@ -163,14 +164,33 @@ export function SiteHeader() {
                   >
                     <LifeBuoy className="h-4 w-4" />
                     Support
-                    {adminNewTickets > 0 && (
-                      <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
-                        {adminNewTickets}
-                      </span>
-                    )}
-                    {adminChatCount > 0 && (
-                      <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary">
-                        {adminChatCount}
+                    {(adminNewTickets > 0 ||
+                      adminMemberReplies > 0 ||
+                      adminChatCount > 0) && (
+                      <span className="ml-auto flex items-center gap-1">
+                        {adminNewTickets > 0 && (
+                          <span
+                            className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground"
+                            title={`${adminNewTickets} new ticket${adminNewTickets === 1 ? "" : "s"} awaiting a reply`}
+                          >
+                            {adminNewTickets}
+                          </span>
+                        )}
+                        {/* A member answered an existing ticket — clears once
+                            that ticket's conversation has been opened. */}
+                        {adminMemberReplies > 0 && (
+                          <span
+                            className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground"
+                            title={`${adminMemberReplies} new member repl${adminMemberReplies === 1 ? "y" : "ies"} to read`}
+                          >
+                            {adminMemberReplies}
+                          </span>
+                        )}
+                        {adminChatCount > 0 && (
+                          <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary">
+                            {adminChatCount}
+                          </span>
+                        )}
                       </span>
                     )}
                   </Link>

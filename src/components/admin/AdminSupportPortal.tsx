@@ -7,8 +7,13 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { adminGetTickets, adminGetAdminList } from "@/lib/support.functions";
+import {
+  adminGetTickets,
+  adminGetAdminList,
+  adminMarkMemberRepliesRead,
+} from "@/lib/support.functions";
 import type {
   SupportTicketRow,
   SupportTicketStatus,
@@ -45,9 +50,14 @@ const cleanSubject = (s: string) =>
 export function AdminSupportPortal({
   initialUnreadChat = 0,
   onChatRead,
+  onCountsChanged,
 }: {
   initialUnreadChat?: number;
   onChatRead?: () => void;
+  /** Called after a ticket's member replies are marked read, so the header
+   *  and Support tab badges can drop immediately instead of waiting for the
+   *  next poll. */
+  onCountsChanged?: () => void;
 }) {
   const [tickets, setTickets] = useState<SupportTicketRow[]>([]);
   const [admins, setAdmins] = useState<Admin[]>([]);
@@ -70,6 +80,8 @@ export function AdminSupportPortal({
 
   const fetchTickets = useServerFn(adminGetTickets);
   const fetchAdmins = useServerFn(adminGetAdminList);
+  const markMemberRepliesReadFn = useServerFn(adminMarkMemberRepliesRead);
+  const queryClient = useQueryClient();
 
   const loadTickets = async (silent = false) => {
     try {
@@ -115,6 +127,31 @@ export function AdminSupportPortal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Opening a ticket's conversation is what "reads" its member replies, so
+  // clear that ticket's blue badge here and refresh the header/Support tab
+  // counts right away. The read marker is per-admin and idempotent.
+  useEffect(() => {
+    if (!selectedTicketId) return;
+    const opened = tickets.find((t) => t.id === selectedTicketId);
+    if (!opened || (opened.unreadMemberReplyCount ?? 0) === 0) return;
+    let active = true;
+    (async () => {
+      try {
+        await markMemberRepliesReadFn({ data: { ticketId: selectedTicketId } });
+        if (!active) return;
+        await loadTickets(true);
+        onCountsChanged?.();
+        void queryClient.invalidateQueries({ queryKey: ["admin-counts"] });
+      } catch {
+        // Non-blocking — the badge simply stays until the next successful open.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTicketId]);
+
   const filteredTickets = tickets.filter((t) => {
     if (filter !== "all" && t.status !== filter) return false;
     if (categoryFilter !== "all" && t.category !== categoryFilter) return false;
@@ -130,6 +167,13 @@ export function AdminSupportPortal({
   });
 
   const selectedTicket = tickets.find((t) => t.id === selectedTicketId);
+  const newTicketCount = tickets.filter((t) => t.status === "new").length;
+  // Member follow-ups this admin has not opened yet — the "a member replied"
+  // count on the Tickets tab.
+  const unreadMemberReplyCount = tickets.reduce(
+    (sum, t) => sum + (t.unreadMemberReplyCount ?? 0),
+    0,
+  );
 
   return (
     <Card className="border-border/60">
@@ -145,9 +189,20 @@ export function AdminSupportPortal({
             <TabsTrigger value="tickets" className="gap-1.5">
               <Inbox className="h-4 w-4" />
               Tickets
-              {tickets.filter((t) => t.status === "new").length > 0 && (
-                <span className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
-                  {tickets.filter((t) => t.status === "new").length}
+              {newTicketCount > 0 && (
+                <span
+                  className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground"
+                  title={`${newTicketCount} new ticket${newTicketCount === 1 ? "" : "s"} awaiting a reply`}
+                >
+                  {newTicketCount}
+                </span>
+              )}
+              {unreadMemberReplyCount > 0 && (
+                <span
+                  className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground"
+                  title={`${unreadMemberReplyCount} new member repl${unreadMemberReplyCount === 1 ? "y" : "ies"} to read`}
+                >
+                  {unreadMemberReplyCount}
                 </span>
               )}
             </TabsTrigger>
@@ -240,6 +295,16 @@ export function AdminSupportPortal({
                               >
                                 {style.label}
                               </span>
+                              {/* Member replied and this admin hasn't opened
+                                  it yet. */}
+                              {(t.unreadMemberReplyCount ?? 0) > 0 && (
+                                <span
+                                  className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground"
+                                  title={`${t.unreadMemberReplyCount} new member repl${(t.unreadMemberReplyCount ?? 0) === 1 ? "y" : "ies"}`}
+                                >
+                                  {t.unreadMemberReplyCount}
+                                </span>
+                              )}
                               <TicketCategoryBadge category={t.category} />
                               {t.assignedToName && (
                                 <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
