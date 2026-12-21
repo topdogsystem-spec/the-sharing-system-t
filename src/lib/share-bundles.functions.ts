@@ -33,9 +33,8 @@ export const mintShareBundle = createServerFn({ method: "POST" })
 
     // Verify entitlement: the caller must have either the 'premium' role
     // (paid subscriber) or the 'admin' role. Admins always get full access.
-    const { assertShareEntitled } = await import(
-      "./premium-entitlement.server"
-    );
+    const { assertShareEntitled } =
+      await import("./premium-entitlement.server");
     await assertShareEntitled(context.userId);
 
     // Safeguard: the rep must have entered their Life's Abundance rep id

@@ -51,9 +51,8 @@ export const getIsPremium = createServerFn({ method: "GET" })
     // Same rule the share server functions use (see premium-entitlement), so
     // the button the member sees and the gate that accepts their click can
     // never disagree.
-    const { getPremiumEntitlement } = await import(
-      "./premium-entitlement.server"
-    );
+    const { getPremiumEntitlement } =
+      await import("./premium-entitlement.server");
     return getPremiumEntitlement(context.userId);
   });
 

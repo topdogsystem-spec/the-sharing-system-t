@@ -43,7 +43,9 @@ const resetPremiumCache = () => {
   pendingCheck = null;
 };
 
-const runCheck = (fetcher: () => Promise<PremiumResult>): Promise<PremiumResult> => {
+const runCheck = (
+  fetcher: () => Promise<PremiumResult>,
+): Promise<PremiumResult> => {
   if (cachedResult) return Promise.resolve(cachedResult);
   if (pendingCheck) return pendingCheck;
 

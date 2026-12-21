@@ -32,9 +32,8 @@ export const mintShareToken = createServerFn({ method: "POST" })
     // Shared entitlement rule (premium role OR admin OR active subscription),
     // so a paying subscriber is never refused here while the client shows them
     // the Sharing Plus Link button.
-    const { assertShareEntitled } = await import(
-      "./premium-entitlement.server"
-    );
+    const { assertShareEntitled } =
+      await import("./premium-entitlement.server");
     await assertShareEntitled(context.userId);
 
     // Safeguard: the rep must have entered their Life's Abundance rep id
@@ -153,9 +152,8 @@ export const updateShareRecipientName = createServerFn({ method: "POST" })
     const admin = supabaseAdmin;
 
     // Verify entitlement — same gate as minting (premium or admin).
-    const { assertShareEntitled } = await import(
-      "./premium-entitlement.server"
-    );
+    const { assertShareEntitled } =
+      await import("./premium-entitlement.server");
     await assertShareEntitled(context.userId);
 
     const table = data.pageType === "video" ? "share_tokens" : "share_bundles";
@@ -195,9 +193,8 @@ export const deleteShareToken = createServerFn({ method: "POST" })
     const admin = supabaseAdmin;
 
     // Verify entitlement — same gate as minting (premium or admin).
-    const { assertShareEntitled } = await import(
-      "./premium-entitlement.server"
-    );
+    const { assertShareEntitled } =
+      await import("./premium-entitlement.server");
     await assertShareEntitled(context.userId);
 
     const table = data.pageType === "video" ? "share_tokens" : "share_bundles";
@@ -238,9 +235,8 @@ export const toggleSharePurchased = createServerFn({ method: "POST" })
     const admin = supabaseAdmin;
 
     // Verify entitlement — same gate as minting (premium or admin).
-    const { assertShareEntitled } = await import(
-      "./premium-entitlement.server"
-    );
+    const { assertShareEntitled } =
+      await import("./premium-entitlement.server");
     await assertShareEntitled(context.userId);
 
     const table = data.pageType === "video" ? "share_tokens" : "share_bundles";
@@ -264,17 +260,13 @@ export const recreditShareLinks = createServerFn({ method: "POST" })
       await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin;
 
-    // Verify entitlement — same gate as minting (premium or admin).
-    const [premiumRes, adminRes] = await Promise.all([
-      admin.rpc("has_role", { _user_id: context.userId, _role: "premium" }),
-      admin.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
-    ]);
-    const entitled =
-      (!!premiumRes.data && !premiumRes.error) ||
-      (!!adminRes.data && !adminRes.error);
-    if (!entitled) {
-      throw new Error("Forbidden: share pages are a premium feature");
-    }
+    // Verify entitlement — same shared gate as every other Share Plus action
+    // (premium role OR active subscription OR admin). Using the shared rule
+    // keeps a paying subscriber from being refused here while the client shows
+    // them the Sharing Plus Link button.
+    const { assertShareEntitled } =
+      await import("./premium-entitlement.server");
+    await assertShareEntitled(context.userId);
 
     // The rep must have a current affiliate id to re-credit with.
     const { data: profileRow } = await admin

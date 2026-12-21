@@ -38,9 +38,8 @@ export const mintReleaseFormShare = createServerFn({ method: "POST" })
     const admin = supabaseAdmin;
 
     // Verify entitlement: premium or admin.
-    const { assertShareEntitled } = await import(
-      "./premium-entitlement.server"
-    );
+    const { assertShareEntitled } =
+      await import("./premium-entitlement.server");
     await assertShareEntitled(
       context.userId,
       "Forbidden: sharing release forms is a premium feature",
