@@ -38,16 +38,13 @@ export const mintReleaseFormShare = createServerFn({ method: "POST" })
     const admin = supabaseAdmin;
 
     // Verify entitlement: premium or admin.
-    const [premiumRes, adminRes] = await Promise.all([
-      admin.rpc("has_role", { _user_id: context.userId, _role: "premium" }),
-      admin.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
-    ]);
-    const entitled =
-      (!!premiumRes.data && !premiumRes.error) ||
-      (!!adminRes.data && !adminRes.error);
-    if (!entitled) {
-      throw new Error("Forbidden: sharing release forms is a premium feature");
-    }
+    const { assertShareEntitled } = await import(
+      "./premium-entitlement.server"
+    );
+    await assertShareEntitled(
+      context.userId,
+      "Forbidden: sharing release forms is a premium feature",
+    );
 
     const recipientName = data.recipientName?.trim() || null;
 

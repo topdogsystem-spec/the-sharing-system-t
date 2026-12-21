@@ -48,29 +48,13 @@ export const getIsPremium = createServerFn({ method: "GET" })
     // billing record is the source of truth for a paying member, so a missing
     // or lagging 'premium' role row can never leave a paying subscriber
     // staring at an "Upgrade to Share Plus" prompt.
-    const [premiumRes, adminRes, subRes] = await Promise.all([
-      admin.rpc("has_role", {
-        _user_id: context.userId,
-        _role: "premium",
-      }),
-      admin.rpc("has_role", {
-        _user_id: context.userId,
-        _role: "admin",
-      }),
-      admin
-        .from("premium_subscriptions")
-        .select("status")
-        .eq("user_id", context.userId)
-        .maybeSingle(),
-    ]);
-
-    const hasActiveSubscription = subRes.data?.status === "active";
-
-    return {
-      premium:
-        (!!premiumRes.data && !premiumRes.error) || hasActiveSubscription,
-      admin: !!adminRes.data && !adminRes.error,
-    };
+    // Same rule the share server functions use (see premium-entitlement), so
+    // the button the member sees and the gate that accepts their click can
+    // never disagree.
+    const { getPremiumEntitlement } = await import(
+      "./premium-entitlement.server"
+    );
+    return getPremiumEntitlement(context.userId);
   });
 
 export const getSubscriptionStatus = createServerFn({ method: "GET" })

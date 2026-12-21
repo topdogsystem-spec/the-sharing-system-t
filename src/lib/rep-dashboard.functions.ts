@@ -19,13 +19,8 @@ export const getRepDashboard = createServerFn({ method: "GET" })
     const { supabaseAdmin } =
       await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin;
-    const [premiumRes, adminRes] = await Promise.all([
-      admin.rpc("has_role", { _user_id: context.userId, _role: "premium" }),
-      admin.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
-    ]);
-    const entitled =
-      (!!premiumRes.data && !premiumRes.error) ||
-      (!!adminRes.data && !adminRes.error);
+    const { isShareEntitled } = await import("./premium-entitlement.server");
+    const entitled = await isShareEntitled(context.userId);
     if (!entitled) {
       // Return an empty stats payload so non-subscribers can see the page
       // shell along with the upgrade / promo offer, rather than a hard crash.
