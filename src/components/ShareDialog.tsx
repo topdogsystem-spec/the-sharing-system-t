@@ -8,11 +8,16 @@ import {
 } from "@/components/ui/dialog";
 import { Copy, Mail, MessageSquare, Check } from "lucide-react";
 import { copyText } from "@/lib/clipboard";
+import { useCanText } from "@/hooks/useCanText";
+import { cn } from "@/lib/utils";
 
 // YouTube-style share dialog. Given a ready-to-share URL, lets the user pick
 // how to share it: Text message (sms:), Email (mailto:), or Copy to clipboard.
 // The parent owns the URL (already minted / built) and decides what happens
 // after the dialog closes (e.g. starting the bundle flow for Sharing Plus).
+//
+// The Text option is dropped on devices with no SMS handler (Windows, Linux
+// and ChromeOS desktops), where clicking it would silently do nothing.
 export const ShareDialog = ({
   open,
   onOpenChange,
@@ -25,6 +30,7 @@ export const ShareDialog = ({
   videoName?: string;
 }) => {
   const [copied, setCopied] = useState(false);
+  const canText = useCanText();
 
   const handleCopy = async () => {
     const success = await copyText(url);
@@ -61,17 +67,24 @@ export const ShareDialog = ({
         </DialogHeader>
 
         {/* Share option buttons */}
-        <div className="grid grid-cols-3 gap-3 py-2">
-          <button
-            type="button"
-            onClick={handleText}
-            className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-primary/5"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <MessageSquare className="h-5 w-5" />
-            </span>
-            <span className="text-sm font-medium">Text</span>
-          </button>
+        <div
+          className={cn(
+            "grid gap-3 py-2",
+            canText ? "grid-cols-3" : "grid-cols-2",
+          )}
+        >
+          {canText && (
+            <button
+              type="button"
+              onClick={handleText}
+              className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-primary/5"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <MessageSquare className="h-5 w-5" />
+              </span>
+              <span className="text-sm font-medium">Text</span>
+            </button>
+          )}
 
           <button
             type="button"
