@@ -30,12 +30,16 @@ export const ShareDialog = ({
   videoName?: string;
 }) => {
   const [copied, setCopied] = useState(false);
+  // Shown under the buttons after a copy so members know the link is now on
+  // their device and ready to paste. Stays until the dialog is closed.
+  const [showCopyHint, setShowCopyHint] = useState(false);
   const canText = useCanText();
 
   const handleCopy = async () => {
     const success = await copyText(url);
     if (success) {
       setCopied(true);
+      setShowCopyHint(true);
       setTimeout(() => setCopied(false), 2500);
     }
   };
@@ -54,7 +58,10 @@ export const ShareDialog = ({
     <Dialog
       open={open}
       onOpenChange={(v) => {
-        if (!v) setCopied(false);
+        if (!v) {
+          setCopied(false);
+          setShowCopyHint(false);
+        }
         onOpenChange(v);
       }}
     >
@@ -114,6 +121,14 @@ export const ShareDialog = ({
             </span>
           </button>
         </div>
+
+        {showCopyHint && (
+          <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+            The link is now saved on this device. Paste it into a text message,
+            email, or social post whenever you're ready — it stays there until
+            you copy something else.
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );
