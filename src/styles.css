@@ -152,6 +152,13 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-calc-bg: var(--calc-bg);
+  /* Prospect heat tiers: warm is a light red chip, hot is a solid dark red. */
+  --color-prospect-warm: var(--prospect-warm);
+  --color-prospect-warm-border: var(--prospect-warm-border);
+  --color-prospect-warm-foreground: var(--prospect-warm-foreground);
+  --color-prospect-hot: var(--prospect-hot);
+  --color-prospect-hot-border: var(--prospect-hot-border);
+  --color-prospect-hot-foreground: var(--prospect-hot-foreground);
   --animate-glow-pulse: glow-pulse 1.6s ease-in-out infinite;
   --animate-scale-pulse: scale-pulse 1.8s ease-in-out infinite;
 }
@@ -212,6 +219,14 @@
   --accent-foreground: oklch(0.64 0.19 255);
   --destructive: oklch(0.637 0.237 25);
   --destructive-foreground: oklch(0.985 0.008 247);
+  /* Warm prospect: pale red chip with readable red lettering. */
+  --prospect-warm: oklch(0.965 0.028 25);
+  --prospect-warm-border: oklch(0.885 0.07 25);
+  --prospect-warm-foreground: oklch(0.53 0.19 25);
+  /* Hot prospect: solid dark red chip with white lettering. */
+  --prospect-hot: oklch(0.42 0.16 25);
+  --prospect-hot-border: oklch(0.42 0.16 25);
+  --prospect-hot-foreground: oklch(0.99 0.006 25);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
   --info: oklch(0.88 0.06 250);
@@ -248,6 +263,13 @@
   --accent-foreground: oklch(0.985 0.008 247);
   --destructive: oklch(0.396 0.133 25);
   --destructive-foreground: oklch(0.985 0.008 247);
+  /* Dark-mode tiers keep the same light-red / dark-red relationship. */
+  --prospect-warm: oklch(0.32 0.07 25);
+  --prospect-warm-border: oklch(0.45 0.11 25);
+  --prospect-warm-foreground: oklch(0.87 0.09 25);
+  --prospect-hot: oklch(0.5 0.18 25);
+  --prospect-hot-border: oklch(0.5 0.18 25);
+  --prospect-hot-foreground: oklch(0.99 0.006 25);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
   --info: oklch(0.3 0.08 255);

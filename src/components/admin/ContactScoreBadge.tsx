@@ -3,21 +3,23 @@ import { Flame, Snowflake, Sun, Thermometer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ContactTier } from "@/lib/contact-types";
 
-// Tier styling stays on design tokens: hot borrows the destructive (red) hue,
-// warm borrows primary (the brand orange), and the two cooler tiers stay
-// neutral. No hardcoded colors.
+// Tier styling stays on design tokens (see src/styles.css): hot is a solid dark
+// red chip with white lettering, warm is a pale red chip with red lettering, and
+// the two cooler tiers stay neutral. No hardcoded colors.
 const TIERS: Record<
   ContactTier,
   { label: string; className: string; Icon: typeof Flame }
 > = {
   hot: {
     label: "Hot",
-    className: "border-destructive/30 bg-destructive/10 text-destructive",
+    className:
+      "border-prospect-hot-border bg-prospect-hot text-prospect-hot-foreground",
     Icon: Flame,
   },
   warm: {
     label: "Warm",
-    className: "border-primary/30 bg-primary/10 text-primary",
+    className:
+      "border-prospect-warm-border bg-prospect-warm text-prospect-warm-foreground",
     Icon: Sun,
   },
   cool: {

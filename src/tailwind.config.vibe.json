@@ -326,7 +326,13 @@
       "youtube-foreground": "var(--youtube-foreground)",
       "info": "var(--info)",
       "info-foreground": "var(--info-foreground)",
-      "calc-bg": "var(--calc-bg)"
+      "calc-bg": "var(--calc-bg)",
+      "prospect-warm": "var(--prospect-warm)",
+      "prospect-warm-border": "var(--prospect-warm-border)",
+      "prospect-warm-foreground": "var(--prospect-warm-foreground)",
+      "prospect-hot": "var(--prospect-hot)",
+      "prospect-hot-border": "var(--prospect-hot-border)",
+      "prospect-hot-foreground": "var(--prospect-hot-foreground)"
     },
     "screens": {
       "sm": "40rem",
