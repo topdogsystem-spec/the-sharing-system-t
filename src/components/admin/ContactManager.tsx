@@ -245,7 +245,10 @@ export function ContactManager() {
                           {contactFullName(contact)}
                         </span>
                         <span className="block truncate text-xs text-muted-foreground">
-                          {contact.email || contact.phone || "No contact info"}
+                          {contact.email || "No email"}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {contact.phone || "No phone"}
                         </span>
                       </span>
                       <ContactScoreBadge

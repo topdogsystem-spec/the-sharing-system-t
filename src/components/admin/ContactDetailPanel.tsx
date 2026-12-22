@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
 import {
+  ChevronDown,
   Clock,
   Eye,
   Film,
@@ -27,6 +28,11 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -115,11 +121,14 @@ export function ContactDetailPanel({
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Details start folded so the engagement numbers get the room.
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   // Switching to another contact in the list loads that contact's fields.
   useEffect(() => {
     setValues(toFormValues(contact));
     setError(null);
+    setDetailsOpen(false);
   }, [contact.id, contact.updatedAt]);
 
   const dirty = (Object.keys(values) as (keyof ContactFormValues)[]).some(
@@ -170,6 +179,10 @@ export function ContactDetailPanel({
       })
     : "No activity yet";
 
+  const detailsSummary = [contact.email, contact.phone]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <Card className="border-border/60">
       <CardContent className="p-4 sm:p-5">
@@ -183,6 +196,9 @@ export function ContactDetailPanel({
               <h3 className="truncate font-heading text-lg font-bold leading-tight">
                 {contactFullName(contact)}
               </h3>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                {detailsSummary || "No email or phone yet"}
+              </p>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <ContactScoreBadge tier={contact.tier} score={contact.score} />
                 {contact.stats.purchased && (
@@ -211,13 +227,36 @@ export function ContactDetailPanel({
           </div>
         </div>
 
-        {/* Contact data left, stats right on desktop; stats stack below on
-            mobile. */}
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div>
-            <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Contact details
-            </h4>
+        {/* Contact details — folded by default, full width when open. */}
+        <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-left transition-colors hover:bg-accent"
+              aria-expanded={detailsOpen}
+            >
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+                  detailsOpen && "rotate-180",
+                )}
+              />
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Contact details
+              </span>
+              {!detailsOpen && detailsSummary && (
+                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                  {detailsSummary}
+                </span>
+              )}
+              {dirty && (
+                <span className="ml-auto shrink-0 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                  Unsaved
+                </span>
+              )}
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-3">
             <ContactFormFields
               values={values}
               onChange={setValues}
@@ -246,69 +285,70 @@ export function ContactDetailPanel({
                 </Button>
               )}
             </div>
+          </CollapsibleContent>
+        </Collapsible>
+
+        {/* Engagement — its own full-width row. */}
+        <div className="mt-4">
+          <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            Engagement
+          </h4>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            <StatTile
+              icon={<Send className="h-3.5 w-3.5" />}
+              label="Links sent"
+              value={contact.stats.linksSent}
+            />
+            <StatTile
+              icon={<Eye className="h-3.5 w-3.5" />}
+              label="Page views"
+              value={contact.stats.pageViews}
+            />
+            <StatTile
+              icon={<MousePointerClick className="h-3.5 w-3.5" />}
+              label="Buy clicks"
+              value={contact.stats.buyClicks}
+            />
+            <StatTile
+              icon={<PlayCircle className="h-3.5 w-3.5" />}
+              label="Completed"
+              value={contact.stats.completions}
+            />
+            <StatTile
+              icon={<Users className="h-3.5 w-3.5" />}
+              label="Visitors"
+              value={contact.stats.uniqueVisitors}
+            />
+            <StatTile
+              icon={<Clock className="h-3.5 w-3.5" />}
+              label="Last activity"
+              value={
+                <span className="text-sm font-semibold">{lastActivity}</span>
+              }
+            />
           </div>
 
-          <div>
-            <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Engagement
-            </h4>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <StatTile
-                icon={<Send className="h-3.5 w-3.5" />}
-                label="Links sent"
-                value={contact.stats.linksSent}
-              />
-              <StatTile
-                icon={<Eye className="h-3.5 w-3.5" />}
-                label="Page views"
-                value={contact.stats.pageViews}
-              />
-              <StatTile
-                icon={<MousePointerClick className="h-3.5 w-3.5" />}
-                label="Buy clicks"
-                value={contact.stats.buyClicks}
-              />
-              <StatTile
-                icon={<PlayCircle className="h-3.5 w-3.5" />}
-                label="Completed"
-                value={contact.stats.completions}
-              />
-              <StatTile
-                icon={<Users className="h-3.5 w-3.5" />}
-                label="Visitors"
-                value={contact.stats.uniqueVisitors}
-              />
-              <StatTile
-                icon={<Clock className="h-3.5 w-3.5" />}
-                label="Last activity"
-                value={
-                  <span className="text-sm font-semibold">{lastActivity}</span>
-                }
-              />
-            </div>
-
-            <h4 className="mb-1 mt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              What you&apos;ve sent
-            </h4>
-            {contact.history.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
-                Nothing sent yet. Use Share to build a bundle for{" "}
-                {contact.firstName}.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border/60">
-                {contact.history.slice(0, 8).map((item) => (
-                  <HistoryRow key={item.id} item={item} />
-                ))}
-              </ul>
-            )}
-            {contact.history.length > 8 && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                +{contact.history.length - 8} earlier{" "}
-                {contact.history.length - 8 === 1 ? "send" : "sends"}
-              </p>
-            )}
-          </div>
+          <h4 className="mb-1 mt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            What you&apos;ve sent
+          </h4>
+          {contact.history.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+              Nothing sent yet. Use Share to build a bundle for{" "}
+              {contact.firstName}.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border/60">
+              {contact.history.slice(0, 8).map((item) => (
+                <HistoryRow key={item.id} item={item} />
+              ))}
+            </ul>
+          )}
+          {contact.history.length > 8 && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              +{contact.history.length - 8} earlier{" "}
+              {contact.history.length - 8 === 1 ? "send" : "sends"}
+            </p>
+          )}
         </div>
       </CardContent>
 
