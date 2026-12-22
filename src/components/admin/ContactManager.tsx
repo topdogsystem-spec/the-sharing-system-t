@@ -28,6 +28,31 @@ import { ContactScoreBadge } from "./ContactScoreBadge";
 
 type SortMode = "hot" | "recent" | "name";
 
+// One sort control, rendered twice: inline with the search box on narrow
+// screens and beside the "shown" count on wide ones.
+function SortControl({
+  sort,
+  onChange,
+  triggerClassName,
+}: {
+  sort: SortMode;
+  onChange: (value: SortMode) => void;
+  triggerClassName: string;
+}) {
+  return (
+    <Select value={sort} onValueChange={(v) => onChange(v as SortMode)}>
+      <SelectTrigger className={triggerClassName} aria-label="Sort contacts">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="hot">Hottest first</SelectItem>
+        <SelectItem value="recent">Most recent</SelectItem>
+        <SelectItem value="name">Name A–Z</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}
+
 const matchesQuery = (contact: ContactWithStats, query: string) => {
   if (!query) return true;
   const haystack = [
@@ -193,14 +218,23 @@ export function ContactManager() {
         {/* Contact list */}
         <Card className="border-border/60">
           <CardContent className="p-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search contacts…"
-                aria-label="Search contacts"
-                className="pl-9"
+            {/* Narrow screens: search and sort share one row at the same
+                height. Wide screens: sort sits beside the "shown" count. */}
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search contacts…"
+                  aria-label="Search contacts"
+                  className="pl-9"
+                />
+              </div>
+              <SortControl
+                sort={sort}
+                onChange={setSort}
+                triggerClassName="h-10 w-[132px] shrink-0 text-xs lg:hidden"
               />
             </div>
 
@@ -208,22 +242,11 @@ export function ContactManager() {
               <span className="text-xs text-muted-foreground">
                 {filtered.length} shown
               </span>
-              <Select
-                value={sort}
-                onValueChange={(v) => setSort(v as SortMode)}
-              >
-                <SelectTrigger
-                  className="h-8 w-[132px] text-xs"
-                  aria-label="Sort contacts"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="hot">Hottest first</SelectItem>
-                  <SelectItem value="recent">Most recent</SelectItem>
-                  <SelectItem value="name">Name A–Z</SelectItem>
-                </SelectContent>
-              </Select>
+              <SortControl
+                sort={sort}
+                onChange={setSort}
+                triggerClassName="hidden h-8 w-[132px] text-xs lg:flex"
+              />
             </div>
 
             <div className="mt-2 max-h-none space-y-1 overflow-y-auto pr-1 lg:max-h-[520px]">

@@ -48,7 +48,8 @@ export function ContactFormFields({
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* First and last name sit side by side at every width. */}
+      <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <Label htmlFor={`${idPrefix}-first`}>First name</Label>
           <Input
@@ -68,6 +69,9 @@ export function ContactFormFields({
             maxLength={80}
           />
         </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`${idPrefix}-email`}>Email</Label>
           <Input
@@ -103,14 +107,17 @@ export function ContactFormFields({
           maxLength={200}
         />
       </div>
-      <Input
-        aria-label="Address line 2"
-        value={values.addressLine2}
-        onChange={(e) => set("addressLine2")(e.target.value)}
-        placeholder="Apartment, suite, etc."
-        maxLength={200}
-      />
-      <div className="grid gap-3 sm:grid-cols-3">
+      {/* Narrow screens pair apartment+city, then state+ZIP; wide screens keep
+          the apartment on its own full-width row. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Input
+          aria-label="Address line 2"
+          className="sm:col-span-3"
+          value={values.addressLine2}
+          onChange={(e) => set("addressLine2")(e.target.value)}
+          placeholder="Apt, suite, etc."
+          maxLength={200}
+        />
         <Input
           aria-label="City"
           value={values.city}
