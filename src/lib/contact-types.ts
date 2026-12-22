@@ -37,12 +37,7 @@ export type ContactStats = {
  * "article", … without a schema change.
  */
 export type ContactActivityKind =
-  | "video"
-  | "bundle"
-  | "calculator"
-  | "feeding_plan"
-  | "article"
-  | "other";
+  "video" | "bundle" | "calculator" | "feeding_plan" | "article" | "other";
 
 export type ContactActivityItem = {
   id: string;
@@ -67,7 +62,9 @@ export function contactFullName(contact: {
   lastName?: string | null;
 }): string {
   const last = (contact.lastName ?? "").trim();
-  return last ? `${contact.firstName.trim()} ${last}` : contact.firstName.trim();
+  return last
+    ? `${contact.firstName.trim()} ${last}`
+    : contact.firstName.trim();
 }
 
 /** Up to two initials for the avatar chip. */

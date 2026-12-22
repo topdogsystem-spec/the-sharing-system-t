@@ -527,32 +527,32 @@ const Index = () => {
                 </div>
               )}
               <ShareContactProvider contact={shareContact}>
-              <VideoCarousel
-                displayVideos={displayVideos}
-                searchActive={searchActive}
-                activeCategory={activeCategory}
-                activeCategoryData={activeCategoryData}
-                activeSubCategory={activeSubCategory}
-                searchQuery={searchQuery}
-                searchResults={searchResults}
-                isFavoritesCategory={isFavoritesCategory}
-                favoritesCount={favorites.length}
-                toast={toast}
-                isFavorite={isFavorite}
-                toggleFavorite={toggleFavorite}
-                ratingSummaryFor={ratingSummaryFor}
-                onReviewsChanged={refetchReviews}
-                selectMode={phase === "build"}
-                selectedIds={selectedIds}
-                onToggleSelect={toggleSelect}
-                bundlePhase={phase}
-                onStartBundleFromVideo={startFromVideo}
-                isWatched={isWatched}
-                onToggleWatched={toggleWatched}
-                layout={
-                  isAllVideosCategory && !searchActive ? "grid" : "carousel"
-                }
-              />
+                <VideoCarousel
+                  displayVideos={displayVideos}
+                  searchActive={searchActive}
+                  activeCategory={activeCategory}
+                  activeCategoryData={activeCategoryData}
+                  activeSubCategory={activeSubCategory}
+                  searchQuery={searchQuery}
+                  searchResults={searchResults}
+                  isFavoritesCategory={isFavoritesCategory}
+                  favoritesCount={favorites.length}
+                  toast={toast}
+                  isFavorite={isFavorite}
+                  toggleFavorite={toggleFavorite}
+                  ratingSummaryFor={ratingSummaryFor}
+                  onReviewsChanged={refetchReviews}
+                  selectMode={phase === "build"}
+                  selectedIds={selectedIds}
+                  onToggleSelect={toggleSelect}
+                  bundlePhase={phase}
+                  onStartBundleFromVideo={startFromVideo}
+                  isWatched={isWatched}
+                  onToggleWatched={toggleWatched}
+                  layout={
+                    isAllVideosCategory && !searchActive ? "grid" : "carousel"
+                  }
+                />
               </ShareContactProvider>
             </div>
           </div>

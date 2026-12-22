@@ -167,13 +167,25 @@ export async function loadContactManagerData(
   // links actually attributed to them.
   const byToken = new Map<
     string,
-    { views: number; buy: number; learn: number; completions: number; visitors: Set<string>; last: string | null }
+    {
+      views: number;
+      buy: number;
+      learn: number;
+      completions: number;
+      visitors: Set<string>;
+      last: string | null;
+    }
   >();
   for (const e of events) {
     if (!e.share_token) continue;
-    const agg =
-      byToken.get(e.share_token) ??
-      { views: 0, buy: 0, learn: 0, completions: 0, visitors: new Set<string>(), last: null };
+    const agg = byToken.get(e.share_token) ?? {
+      views: 0,
+      buy: 0,
+      learn: 0,
+      completions: 0,
+      visitors: new Set<string>(),
+      last: null,
+    };
     if (e.event_type === "view") agg.views += 1;
     else if (e.event_type === "buy_click") agg.buy += 1;
     else if (e.event_type === "learn_more") agg.learn += 1;
@@ -246,7 +258,8 @@ export async function loadContactManagerData(
       bundles.some((b) => b.contact_id === contact.id && b.purchased);
 
     const history = (historyByContact.get(contact.id) ?? []).sort(
-      (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
+      (a, b) =>
+        new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
     );
     // A send with no engagement yet still counts as the last touch.
     for (const item of history) {
@@ -261,7 +274,7 @@ export async function loadContactManagerData(
 
 export type ContactInput = {
   firstName: string;
-  lastName?: string;
+  lastName?: string | null;
   email?: string | null;
   phone?: string | null;
   addressLine1?: string | null;
@@ -362,7 +375,11 @@ export async function getContactShareTarget(
     .eq("user_id", userId)
     .maybeSingle();
   if (!data) return null;
-  const row = data as { id: string; first_name: string; last_name: string | null };
+  const row = data as {
+    id: string;
+    first_name: string;
+    last_name: string | null;
+  };
   const name = [row.first_name, row.last_name].filter(Boolean).join(" ").trim();
   return { id: row.id, name };
 }

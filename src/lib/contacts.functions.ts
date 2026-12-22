@@ -16,12 +16,7 @@ import {
 } from "./contacts.server";
 
 const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .optional()
-    .nullable();
+  z.string().trim().max(max).optional().nullable();
 
 const contactSchema = z.object({
   firstName: z.string().trim().min(1).max(80),

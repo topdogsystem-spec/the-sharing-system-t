@@ -88,7 +88,9 @@ export function ContactManager() {
           new Date(a.stats.lastActivityAt ?? a.createdAt).getTime(),
       );
     } else {
-      sorted.sort((a, b) => contactFullName(a).localeCompare(contactFullName(b)));
+      sorted.sort((a, b) =>
+        contactFullName(a).localeCompare(contactFullName(b)),
+      );
     }
     return sorted;
   }, [contacts, query, sort]);

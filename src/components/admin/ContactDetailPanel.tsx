@@ -60,7 +60,7 @@ function StatTile({
 }: {
   icon: React.ReactNode;
   label: string;
-  value: string | number;
+  value: React.ReactNode;
 }) {
   return (
     <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
@@ -134,7 +134,9 @@ export function ContactDetailPanel({
     setSaving(true);
     setError(null);
     try {
-      const result = await update({ data: { ...values, contactId: contact.id } });
+      const result = await update({
+        data: { ...values, contactId: contact.id },
+      });
       if (!result.ok) {
         setError(
           result.error === "duplicate_email"
