@@ -235,6 +235,100 @@ export type Database = {
         }
         Relationships: []
       }
+      contact_activity: {
+        Row: {
+          contact_id: string
+          detail: NonNullable<Json>
+          id: string
+          kind: string
+          occurred_at: string
+          share_token: string | null
+          title: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_id: string
+          detail?: NonNullable<Json>
+          id?: string
+          kind: string
+          occurred_at?: string
+          share_token?: string | null
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          contact_id?: string
+          detail?: NonNullable<Json>
+          id?: string
+          kind?: string
+          occurred_at?: string
+          share_token?: string | null
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_activity_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contacts: {
+        Row: {
+          address_line1: string | null
+          address_line2: string | null
+          city: string | null
+          created_at: string
+          email: string | null
+          first_name: string
+          id: string
+          last_name: string
+          notes: string | null
+          phone: string | null
+          postal_code: string | null
+          state: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address_line1?: string | null
+          address_line2?: string | null
+          city?: string | null
+          created_at?: string
+          email?: string | null
+          first_name: string
+          id?: string
+          last_name?: string
+          notes?: string | null
+          phone?: string | null
+          postal_code?: string | null
+          state?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address_line1?: string | null
+          address_line2?: string | null
+          city?: string | null
+          created_at?: string
+          email?: string | null
+          first_name?: string
+          id?: string
+          last_name?: string
+          notes?: string | null
+          phone?: string | null
+          postal_code?: string | null
+          state?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       copy_link_clicks: {
         Row: {
           category_badge: string | null
@@ -500,6 +594,7 @@ export type Database = {
       }
       share_bundles: {
         Row: {
+          contact_id: string | null
           created_at: string
           id: string
           purchased: boolean
@@ -512,6 +607,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          contact_id?: string | null
           created_at?: string
           id?: string
           purchased?: boolean
@@ -523,6 +619,7 @@ export type Database = {
           video_ids: string[]
         }
         Update: {
+          contact_id?: string | null
           created_at?: string
           id?: string
           purchased?: boolean
@@ -533,7 +630,15 @@ export type Database = {
           user_id?: string
           video_ids?: string[]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "share_bundles_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       share_page_events: {
         Row: {
@@ -574,6 +679,7 @@ export type Database = {
       }
       share_tokens: {
         Row: {
+          contact_id: string | null
           created_at: string
           id: string
           purchased: boolean
@@ -586,6 +692,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          contact_id?: string | null
           created_at?: string
           id?: string
           purchased?: boolean
@@ -597,6 +704,7 @@ export type Database = {
           youtube_id: string
         }
         Update: {
+          contact_id?: string | null
           created_at?: string
           id?: string
           purchased?: boolean
@@ -607,7 +715,15 @@ export type Database = {
           user_id?: string
           youtube_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "share_tokens_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sign_in_events: {
         Row: {

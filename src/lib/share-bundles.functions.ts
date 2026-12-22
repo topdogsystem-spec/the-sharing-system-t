@@ -23,6 +23,8 @@ export const mintShareBundle = createServerFn({ method: "POST" })
       .object({
         videoIds: z.array(z.string().min(1).max(64)).min(1).max(4),
         title: z.string().max(200).optional(),
+        // When sharing to a saved contact, the bundle is attributed to them.
+        contactId: z.string().uuid().optional(),
       })
       .parse(data),
   )
@@ -56,6 +58,15 @@ export const mintShareBundle = createServerFn({ method: "POST" })
 
     const titleVal = data.title?.trim() || null;
 
+    // Attribute the bundle to a saved contact when one was chosen, so the
+    // contact manager can show what was sent to them and their engagement.
+    let contactName: string | null = null;
+    if (data.contactId) {
+      const { contactNameForOwner } = await import("./contacts.server");
+      contactName = await contactNameForOwner(context.userId, data.contactId);
+      if (!contactName) throw new Error("CONTACT_NOT_FOUND");
+    }
+
     // Mint a new opaque token (16 hex chars ≈ 64 bits — unguessable). Retry on
     // the astronomically unlikely unique collision.
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -68,6 +79,8 @@ export const mintShareBundle = createServerFn({ method: "POST" })
         // Snapshot the affiliate id at mint time so this link stays
         // credited even if the rep later clears their profile field.
         snapshot_affiliate_id: affiliateId,
+        contact_id: data.contactId ?? null,
+        recipient_name: contactName,
       });
       if (!error) return token;
     }

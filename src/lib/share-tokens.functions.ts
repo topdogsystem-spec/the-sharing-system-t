@@ -20,7 +20,13 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const mintShareToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data) =>
-    z.object({ youtubeId: z.string().min(1).max(64) }).parse(data),
+    z
+      .object({
+        youtubeId: z.string().min(1).max(64),
+        // When sharing to a saved contact, the link is attributed to them.
+        contactId: z.string().uuid().optional(),
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } =
@@ -53,14 +59,25 @@ export const mintShareToken = createServerFn({ method: "POST" })
       throw new Error("NO_AFFILIATE_ID");
     }
 
-    // Reuse an existing token for this (rep, video) pair so links stay stable.
-    const { data: existing } = await admin
-      .from("share_tokens")
-      .select("token")
-      .eq("user_id", context.userId)
-      .eq("youtube_id", data.youtubeId)
-      .maybeSingle();
-    if (existing?.token) return existing.token as string;
+    // A link shared to a saved contact gets its own token, so that contact's
+    // engagement stays separate from every other prospect who got the same
+    // video. Without a contact, reuse the existing token for this (rep, video)
+    // pair so generic links stay stable.
+    let contactName: string | null = null;
+    if (data.contactId) {
+      const { contactNameForOwner } = await import("./contacts.server");
+      contactName = await contactNameForOwner(context.userId, data.contactId);
+      if (!contactName) throw new Error("CONTACT_NOT_FOUND");
+    } else {
+      const { data: existing } = await admin
+        .from("share_tokens")
+        .select("token")
+        .eq("user_id", context.userId)
+        .eq("youtube_id", data.youtubeId)
+        .is("contact_id", null)
+        .maybeSingle();
+      if (existing?.token) return existing.token as string;
+    }
 
     // Mint a new opaque token (16 hex chars ≈ 64 bits — unguessable). Retry on
     // the astronomically unlikely unique collision.
@@ -73,6 +90,8 @@ export const mintShareToken = createServerFn({ method: "POST" })
         // Snapshot the affiliate id at mint time so this link stays
         // credited even if the rep later clears their profile field.
         snapshot_affiliate_id: affiliateId,
+        contact_id: data.contactId ?? null,
+        recipient_name: contactName,
       });
       if (!error) return token;
     }

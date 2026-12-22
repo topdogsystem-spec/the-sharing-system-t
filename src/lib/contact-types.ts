@@ -1,0 +1,102 @@
+// Shared (client-safe) shapes for the member contact manager.
+//
+// A "contact" is one of a member's prospects. Everything here is plain data so
+// both the server data layer and the React components can import it.
+
+export type ContactRecord = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Engagement rolled up across every link ever sent to one contact. */
+export type ContactStats = {
+  linksSent: number;
+  pageViews: number;
+  buyClicks: number;
+  learnMoreClicks: number;
+  completions: number;
+  uniqueVisitors: number;
+  purchased: boolean;
+  lastActivityAt: string | null;
+};
+
+/**
+ * What was sent to a contact. `kind` is intentionally open-ended: today it is
+ * "video" / "bundle", and later editions add "calculator", "feeding_plan",
+ * "article", … without a schema change.
+ */
+export type ContactActivityKind =
+  | "video"
+  | "bundle"
+  | "calculator"
+  | "feeding_plan"
+  | "article"
+  | "other";
+
+export type ContactActivityItem = {
+  id: string;
+  kind: ContactActivityKind;
+  title: string | null;
+  shareToken: string | null;
+  occurredAt: string;
+};
+
+export type ContactTier = "hot" | "warm" | "cool" | "cold";
+
+export type ContactWithStats = ContactRecord & {
+  stats: ContactStats;
+  score: number;
+  tier: ContactTier;
+  history: ContactActivityItem[];
+};
+
+/** "Dana Whitfield" — or just the first name when there is no last name. */
+export function contactFullName(contact: {
+  firstName: string;
+  lastName?: string | null;
+}): string {
+  const last = (contact.lastName ?? "").trim();
+  return last ? `${contact.firstName.trim()} ${last}` : contact.firstName.trim();
+}
+
+/** Up to two initials for the avatar chip. */
+export function contactInitials(contact: {
+  firstName: string;
+  lastName?: string | null;
+}): string {
+  const first = contact.firstName.trim().charAt(0);
+  const last = (contact.lastName ?? "").trim().charAt(0);
+  return `${first}${last}`.toUpperCase() || "?";
+}
+
+/** Mailing address as display lines, skipping anything blank. */
+export function contactAddressLines(contact: ContactRecord): string[] {
+  const lines: string[] = [];
+  if (contact.addressLine1) lines.push(contact.addressLine1);
+  if (contact.addressLine2) lines.push(contact.addressLine2);
+  const cityLine = [contact.city, contact.state].filter(Boolean).join(", ");
+  const withZip = [cityLine, contact.postalCode].filter(Boolean).join(" ");
+  if (withZip) lines.push(withZip);
+  return lines;
+}
+
+/** Human label for a send-history row. */
+export const CONTACT_ACTIVITY_LABELS: Record<ContactActivityKind, string> = {
+  video: "Video page",
+  bundle: "Video bundle",
+  calculator: "Calculator page",
+  feeding_plan: "Feeding plan",
+  article: "Article",
+  other: "Shared page",
+};

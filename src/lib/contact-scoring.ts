@@ -1,0 +1,80 @@
+// Prospect "heat" scoring for the member contact manager.
+//
+// The goal is a single number a member can scan to decide who to follow up
+// with first. It rewards the signals that actually predict a sale — a Buy Now
+// click, a finished video, a recorded purchase — and decays when a prospect
+// goes quiet, so an old burst of activity does not keep someone "hot" forever.
+//
+// Pure and dependency-free so it can be unit tested.
+
+import type { ContactStats, ContactTier } from "./contact-types";
+
+export const HOT_THRESHOLD = 60;
+export const WARM_THRESHOLD = 30;
+export const COOL_THRESHOLD = 10;
+
+export type ScoreInput = Pick<
+  ContactStats,
+  | "pageViews"
+  | "buyClicks"
+  | "completions"
+  | "linksSent"
+  | "purchased"
+  | "lastActivityAt"
+> & {
+  /** Injectable clock for tests. Defaults to now. */
+  now?: Date;
+};
+
+const cap = (value: number, max: number) =>
+  Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), max);
+
+/** Recency bonus: 15 within 2 days, 10 within a week, 5 within two weeks. */
+export function recencyBonus(
+  lastActivityAt: string | null,
+  now: Date = new Date(),
+): number {
+  if (!lastActivityAt) return 0;
+  const then = new Date(lastActivityAt).getTime();
+  if (Number.isNaN(then)) return 0;
+  const days = (now.getTime() - then) / 86_400_000;
+  if (days < 0) return 15; // clock skew — treat as just now
+  if (days <= 2) return 15;
+  if (days <= 7) return 10;
+  if (days <= 14) return 5;
+  return 0;
+}
+
+export function tierForScore(score: number): ContactTier {
+  if (score >= HOT_THRESHOLD) return "hot";
+  if (score >= WARM_THRESHOLD) return "warm";
+  if (score >= COOL_THRESHOLD) return "cool";
+  return "cold";
+}
+
+/**
+ * Score a contact 0–100.
+ *
+ * Weights (before the 100 cap):
+ *   page views     2 each, max 10 views  → 20
+ *   Buy Now clicks 9 each, max 5 clicks  → 45
+ *   completions    5 each, max 5         → 25
+ *   links sent     2 each, max 4         →  8
+ *   purchased      flat 20
+ *   recency        up to 15
+ */
+export function scoreContact(input: ScoreInput): {
+  score: number;
+  tier: ContactTier;
+} {
+  const raw =
+    cap(input.pageViews, 10) * 2 +
+    cap(input.buyClicks, 5) * 9 +
+    cap(input.completions, 5) * 5 +
+    cap(input.linksSent, 4) * 2 +
+    (input.purchased ? 20 : 0) +
+    recencyBonus(input.lastActivityAt, input.now ?? new Date());
+
+  const score = Math.min(100, Math.round(raw));
+  return { score, tier: tierForScore(score) };
+}

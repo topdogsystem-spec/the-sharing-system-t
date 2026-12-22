@@ -4,7 +4,9 @@ import { ArrowLeft, Crown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SuperAdminVideoLinks } from "@/components/admin/SuperAdminVideoLinks";
+import { ContactManager } from "@/components/admin/ContactManager";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Owner-only workspace. The route is gated here for the UI, and every server
 // function it calls re-checks the super_admin role — the RPC endpoint is the
@@ -77,7 +79,18 @@ function SuperAdminPage() {
           </Button>
         </div>
 
-        <SuperAdminVideoLinks />
+        <Tabs defaultValue="contacts" className="w-full">
+          <TabsList className="mb-4">
+            <TabsTrigger value="contacts">Contact Manager</TabsTrigger>
+            <TabsTrigger value="links">Video Page Links</TabsTrigger>
+          </TabsList>
+          <TabsContent value="contacts">
+            <ContactManager />
+          </TabsContent>
+          <TabsContent value="links">
+            <SuperAdminVideoLinks />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );

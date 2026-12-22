@@ -1,0 +1,380 @@
+// Server-only data layer for the member contact manager.
+//
+// Reads a member's own contacts, the share links attributed to each contact,
+// and the engagement events behind those links, then rolls it up into one
+// `ContactWithStats` per contact. Every query is scoped to the calling member's
+// user_id — this module is only reached from server functions that have already
+// verified the caller with requireSupabaseAuth.
+
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { findVideoName } from "@/components/videoCategories";
+import { scoreContact } from "./contact-scoring";
+import type {
+  ContactActivityItem,
+  ContactActivityKind,
+  ContactRecord,
+  ContactStats,
+  ContactWithStats,
+} from "./contact-types";
+
+type ContactRow = {
+  id: string;
+  first_name: string;
+  last_name: string | null;
+  email: string | null;
+  phone: string | null;
+  address_line1: string | null;
+  address_line2: string | null;
+  city: string | null;
+  state: string | null;
+  postal_code: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type TokenRow = {
+  token: string;
+  contact_id: string | null;
+  youtube_id: string;
+  title: string | null;
+  purchased: boolean;
+  created_at: string;
+};
+
+type BundleRow = {
+  token: string;
+  contact_id: string | null;
+  video_ids: string[];
+  title: string | null;
+  purchased: boolean;
+  created_at: string;
+};
+
+type EventRow = {
+  share_token: string | null;
+  event_type: string;
+  visitor_id: string | null;
+  occurred_at: string;
+};
+
+type ActivityRow = {
+  id: string;
+  contact_id: string;
+  kind: string;
+  title: string | null;
+  share_token: string | null;
+  occurred_at: string;
+};
+
+const CONTACT_COLUMNS =
+  "id, first_name, last_name, email, phone, address_line1, address_line2, city, state, postal_code, notes, created_at, updated_at";
+
+export function mapContactRow(row: ContactRow): ContactRecord {
+  return {
+    id: row.id,
+    firstName: row.first_name,
+    lastName: row.last_name ?? "",
+    email: row.email,
+    phone: row.phone,
+    addressLine1: row.address_line1,
+    addressLine2: row.address_line2,
+    city: row.city,
+    state: row.state,
+    postalCode: row.postal_code,
+    notes: row.notes,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+const EMPTY_STATS: ContactStats = {
+  linksSent: 0,
+  pageViews: 0,
+  buyClicks: 0,
+  learnMoreClicks: 0,
+  completions: 0,
+  uniqueVisitors: 0,
+  purchased: false,
+  lastActivityAt: null,
+};
+
+/**
+ * Read every engagement event for a member, paging past the Data API's default
+ * 1000-row response cap so a busy member's older events are not silently
+ * dropped from their contact stats.
+ */
+async function fetchAllEvents(userId: string): Promise<EventRow[]> {
+  const PAGE = 1000;
+  const MAX_PAGES = 20;
+  const rows: EventRow[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const { data, error } = await supabaseAdmin
+      .from("share_page_events")
+      .select("share_token, event_type, visitor_id, occurred_at")
+      .eq("user_id", userId)
+      .order("occurred_at", { ascending: false })
+      .range(page * PAGE, page * PAGE + PAGE - 1);
+    if (error) break;
+    const batch = (data ?? []) as EventRow[];
+    rows.push(...batch);
+    if (batch.length < PAGE) break;
+  }
+  return rows;
+}
+
+const laterOf = (a: string | null, b: string | null): string | null => {
+  if (!a) return b;
+  if (!b) return a;
+  return new Date(b).getTime() > new Date(a).getTime() ? b : a;
+};
+
+/** Everything the contact manager screen needs, in one round trip. */
+export async function loadContactManagerData(
+  userId: string,
+): Promise<ContactWithStats[]> {
+  const [contactsRes, tokensRes, bundlesRes, activityRes, events] =
+    await Promise.all([
+      supabaseAdmin
+        .from("contacts")
+        .select(CONTACT_COLUMNS)
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      supabaseAdmin
+        .from("share_tokens")
+        .select("token, contact_id, youtube_id, title, purchased, created_at")
+        .eq("user_id", userId)
+        .not("contact_id", "is", null),
+      supabaseAdmin
+        .from("share_bundles")
+        .select("token, contact_id, video_ids, title, purchased, created_at")
+        .eq("user_id", userId)
+        .not("contact_id", "is", null),
+      supabaseAdmin
+        .from("contact_activity")
+        .select("id, contact_id, kind, title, share_token, occurred_at")
+        .eq("user_id", userId)
+        .order("occurred_at", { ascending: false }),
+      fetchAllEvents(userId),
+    ]);
+
+  const contactRows = (contactsRes.data ?? []) as ContactRow[];
+  const tokens = (tokensRes.data ?? []) as TokenRow[];
+  const bundles = (bundlesRes.data ?? []) as BundleRow[];
+  const activity = (activityRes.data ?? []) as ActivityRow[];
+
+  // token -> per-link engagement, so each contact's stats are the sum of the
+  // links actually attributed to them.
+  const byToken = new Map<
+    string,
+    { views: number; buy: number; learn: number; completions: number; visitors: Set<string>; last: string | null }
+  >();
+  for (const e of events) {
+    if (!e.share_token) continue;
+    const agg =
+      byToken.get(e.share_token) ??
+      { views: 0, buy: 0, learn: 0, completions: 0, visitors: new Set<string>(), last: null };
+    if (e.event_type === "view") agg.views += 1;
+    else if (e.event_type === "buy_click") agg.buy += 1;
+    else if (e.event_type === "learn_more") agg.learn += 1;
+    else if (e.event_type === "completion") agg.completions += 1;
+    if (e.visitor_id) agg.visitors.add(e.visitor_id);
+    agg.last = laterOf(agg.last, e.occurred_at);
+    byToken.set(e.share_token, agg);
+  }
+
+  const historyByContact = new Map<string, ContactActivityItem[]>();
+  const pushHistory = (contactId: string, item: ContactActivityItem) => {
+    const list = historyByContact.get(contactId) ?? [];
+    list.push(item);
+    historyByContact.set(contactId, list);
+  };
+
+  for (const t of tokens) {
+    if (!t.contact_id) continue;
+    pushHistory(t.contact_id, {
+      id: `video-${t.token}`,
+      kind: "video",
+      title: t.title ?? findVideoName(t.youtube_id),
+      shareToken: t.token,
+      occurredAt: t.created_at,
+    });
+  }
+  for (const b of bundles) {
+    if (!b.contact_id) continue;
+    const first = (b.video_ids ?? [])[0];
+    pushHistory(b.contact_id, {
+      id: `bundle-${b.token}`,
+      kind: "bundle",
+      title: b.title ?? (first ? findVideoName(first) : "Video bundle"),
+      shareToken: b.token,
+      occurredAt: b.created_at,
+    });
+  }
+  for (const a of activity) {
+    pushHistory(a.contact_id, {
+      id: `activity-${a.id}`,
+      kind: (a.kind as ContactActivityKind) ?? "other",
+      title: a.title,
+      shareToken: a.share_token,
+      occurredAt: a.occurred_at,
+    });
+  }
+
+  return contactRows.map((row) => {
+    const contact = mapContactRow(row);
+    const stats: ContactStats = { ...EMPTY_STATS, purchased: false };
+    let lastActivityAt: string | null = null;
+
+    const ownTokens = [
+      ...tokens.filter((t) => t.contact_id === contact.id).map((t) => t.token),
+      ...bundles.filter((b) => b.contact_id === contact.id).map((b) => b.token),
+    ];
+    for (const token of ownTokens) {
+      const agg = byToken.get(token);
+      if (!agg) continue;
+      stats.pageViews += agg.views;
+      stats.buyClicks += agg.buy;
+      stats.learnMoreClicks += agg.learn;
+      stats.completions += agg.completions;
+      stats.uniqueVisitors += agg.visitors.size;
+      lastActivityAt = laterOf(lastActivityAt, agg.last);
+    }
+    stats.linksSent = ownTokens.length;
+    stats.purchased =
+      tokens.some((t) => t.contact_id === contact.id && t.purchased) ||
+      bundles.some((b) => b.contact_id === contact.id && b.purchased);
+
+    const history = (historyByContact.get(contact.id) ?? []).sort(
+      (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
+    );
+    // A send with no engagement yet still counts as the last touch.
+    for (const item of history) {
+      lastActivityAt = laterOf(lastActivityAt, item.occurredAt);
+    }
+    stats.lastActivityAt = lastActivityAt;
+
+    const { score, tier } = scoreContact({ ...stats });
+    return { ...contact, stats, score, tier, history };
+  });
+}
+
+export type ContactInput = {
+  firstName: string;
+  lastName?: string;
+  email?: string | null;
+  phone?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  notes?: string | null;
+};
+
+const blankToNull = (value?: string | null): string | null => {
+  const trimmed = (value ?? "").trim();
+  return trimmed ? trimmed : null;
+};
+
+function toRow(input: ContactInput) {
+  return {
+    first_name: input.firstName.trim(),
+    last_name: (input.lastName ?? "").trim(),
+    email: blankToNull(input.email),
+    phone: blankToNull(input.phone),
+    address_line1: blankToNull(input.addressLine1),
+    address_line2: blankToNull(input.addressLine2),
+    city: blankToNull(input.city),
+    state: blankToNull(input.state),
+    postal_code: blankToNull(input.postalCode),
+    notes: blankToNull(input.notes),
+  };
+}
+
+const DUPLICATE_EMAIL = "duplicate_email";
+
+export async function insertContact(
+  userId: string,
+  input: ContactInput,
+): Promise<{ contact: ContactRecord | null; error: string | null }> {
+  const { data, error } = await supabaseAdmin
+    .from("contacts")
+    .insert({ ...toRow(input), user_id: userId })
+    .select(CONTACT_COLUMNS)
+    .single();
+  if (error) {
+    // 23505 = unique violation on the per-member email index.
+    return {
+      contact: null,
+      error: error.code === "23505" ? DUPLICATE_EMAIL : error.message,
+    };
+  }
+  return { contact: mapContactRow(data as ContactRow), error: null };
+}
+
+export async function updateContactById(
+  userId: string,
+  contactId: string,
+  input: ContactInput,
+): Promise<{ contact: ContactRecord | null; error: string | null }> {
+  const { data, error } = await supabaseAdmin
+    .from("contacts")
+    .update(toRow(input))
+    .eq("id", contactId)
+    .eq("user_id", userId)
+    .select(CONTACT_COLUMNS)
+    .maybeSingle();
+  if (error) {
+    return {
+      contact: null,
+      error: error.code === "23505" ? DUPLICATE_EMAIL : error.message,
+    };
+  }
+  if (!data) return { contact: null, error: "not_found" };
+  return { contact: mapContactRow(data as ContactRow), error: null };
+}
+
+export async function deleteContactById(
+  userId: string,
+  contactId: string,
+): Promise<{ ok: boolean }> {
+  const { error } = await supabaseAdmin
+    .from("contacts")
+    .delete()
+    .eq("id", contactId)
+    .eq("user_id", userId);
+  return { ok: !error };
+}
+
+/**
+ * The contact a share is being built for: id + display name. Used by the
+ * library to prefill the recipient name and stamp the minted link.
+ */
+export async function getContactShareTarget(
+  userId: string,
+  contactId: string,
+): Promise<{ id: string; name: string } | null> {
+  const { data } = await supabaseAdmin
+    .from("contacts")
+    .select("id, first_name, last_name")
+    .eq("id", contactId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!data) return null;
+  const row = data as { id: string; first_name: string; last_name: string | null };
+  const name = [row.first_name, row.last_name].filter(Boolean).join(" ").trim();
+  return { id: row.id, name };
+}
+
+/**
+ * Confirm a contact belongs to the caller before a share link is stamped with
+ * it. Returns the contact's display name, or null when it is not theirs.
+ */
+export async function contactNameForOwner(
+  userId: string,
+  contactId: string,
+): Promise<string | null> {
+  const target = await getContactShareTarget(userId, contactId);
+  return target?.name ?? null;
+}

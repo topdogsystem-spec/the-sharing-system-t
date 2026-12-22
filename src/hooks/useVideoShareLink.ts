@@ -4,6 +4,7 @@ import { mintShareToken } from "@/lib/share-tokens.functions";
 import { buildShareUrl } from "@/lib/productLinks";
 import { trackCopyLinkClick } from "@/lib/analytics-tracking";
 import { supabase } from "@/integrations/supabase/client";
+import { useShareContact } from "@/hooks/useShareContact";
 
 export type ShareDialogState = { url: string; name?: string } | null;
 
@@ -36,6 +37,10 @@ export const useVideoShareLink = ({
   toast,
 }: Args) => {
   const mintToken = useServerFn(mintShareToken);
+  // Set when the member opened the library from a contact's Share button, so
+  // the minted link is attributed to that contact.
+  const shareContact = useShareContact();
+  const contactId = shareContact?.id;
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [copyingLink, setCopyingLink] = useState(false);
   const [copyingPage, setCopyingPage] = useState(false);
@@ -62,7 +67,7 @@ export const useVideoShareLink = ({
       const setBusy = busy === "link" ? setCopyingLink : setCopyingPage;
       setBusy(true);
       try {
-        const token = await mintToken({ data: { youtubeId } });
+        const token = await mintToken({ data: { youtubeId, contactId } });
         setShareToken(token);
         return token;
       } catch {
@@ -76,7 +81,7 @@ export const useVideoShareLink = ({
         setBusy(false);
       }
     },
-    [shareToken, mintToken, youtubeId, toast],
+    [shareToken, mintToken, youtubeId, contactId, toast],
   );
 
   /**

@@ -41,7 +41,14 @@ export type BundlePhase =
 const arraysEqual = (a: string[], b: string[]) =>
   a.length === b.length && a.every((v, i) => v === b[i]);
 
-export const useBundleSelection = (toast: any) => {
+export const useBundleSelection = (
+  toast: any,
+  // Set when the member opened the library from a contact's Share button: the
+  // minted bundle is attributed to that contact and the naming step is
+  // prefilled with their name.
+  contact?: { id: string; name: string } | null,
+) => {
+  const contactId = contact?.id;
   const [phase, setPhase] = useState<BundlePhase>("idle");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copyingBundle, setCopyingBundle] = useState(false);
@@ -109,7 +116,7 @@ export const useBundleSelection = (toast: any) => {
     }
     const ids = selectedIds;
     mintIdsRef.current = ids;
-    const p = mintBundle({ data: { videoIds: ids } })
+    const p = mintBundle({ data: { videoIds: ids, contactId } })
       .then((token) => {
         if (mintIdsRef.current === ids && token) {
           setCachedBundle({
@@ -123,7 +130,7 @@ export const useBundleSelection = (toast: any) => {
       })
       .catch(() => null);
     mintPromiseRef.current = p;
-  }, [selectedIds, phase, mintBundle, deleteToken]);
+  }, [selectedIds, phase, mintBundle, deleteToken, contactId]);
 
   const dismissAfterAck = useCallback((ms = 3000) => {
     window.setTimeout(() => {
@@ -144,13 +151,13 @@ export const useBundleSelection = (toast: any) => {
       // A fresh bundle must never inherit the previous recipient's name or
       // page title. Leaving them set made the next link preview as the last
       // person's page ("Hey Jon…") even though the videos were new.
-      setRecipientName("");
+      setRecipientName(contact?.name ?? "");
       setPageTitle("");
       setPendingShareUrl(null);
       setPhase("prompt");
       setAckMessage(null);
     },
-    [],
+    [contact?.name],
   );
 
   // "No" on the prompt: the rep wants to share just the single video. Stage
@@ -235,7 +242,9 @@ export const useBundleSelection = (toast: any) => {
           token = await mintPromiseRef.current;
         }
         if (!token)
-          token = await mintBundle({ data: { videoIds: selectedIds } });
+          token = await mintBundle({
+            data: { videoIds: selectedIds, contactId },
+          });
         if (token) {
           url = buildBundleShareUrl(token, window.location.origin);
           bundleToken = token;
@@ -284,7 +293,7 @@ export const useBundleSelection = (toast: any) => {
     }
 
     setPhase("naming");
-  }, [selectedIds, cachedBundle, mintBundle, toast]);
+  }, [selectedIds, cachedBundle, mintBundle, toast, contactId]);
 
   // Save the recipient name + page title on the just-copied link, then open
   // the YouTube-style share dialog (Text / Email / Copy). The dialog is the

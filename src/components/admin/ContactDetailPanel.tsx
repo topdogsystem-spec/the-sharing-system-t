@@ -1,0 +1,340 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { formatDistanceToNow } from "date-fns";
+import {
+  Clock,
+  Eye,
+  Film,
+  Loader2,
+  MousePointerClick,
+  PlayCircle,
+  Send,
+  Share2,
+  ShoppingBag,
+  Trash2,
+  Users,
+} from "lucide-react";
+
+import { deleteContact, updateContact } from "@/lib/contacts.functions";
+import {
+  CONTACT_ACTIVITY_LABELS,
+  contactFullName,
+  contactInitials,
+  type ContactActivityItem,
+  type ContactRecord,
+  type ContactWithStats,
+} from "@/lib/contact-types";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { ContactFormFields, type ContactFormValues } from "./ContactFormDialog";
+import { ContactScoreBadge } from "./ContactScoreBadge";
+
+const toFormValues = (contact: ContactRecord): ContactFormValues => ({
+  firstName: contact.firstName,
+  lastName: contact.lastName,
+  email: contact.email ?? "",
+  phone: contact.phone ?? "",
+  addressLine1: contact.addressLine1 ?? "",
+  addressLine2: contact.addressLine2 ?? "",
+  city: contact.city ?? "",
+  state: contact.state ?? "",
+  postalCode: contact.postalCode ?? "",
+  notes: contact.notes ?? "",
+});
+
+function StatTile({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string | number;
+}) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
+      <div className="mb-1 flex items-center gap-1.5 text-muted-foreground">
+        {icon}
+        <span className="text-[11px] font-semibold uppercase tracking-wide">
+          {label}
+        </span>
+      </div>
+      <p className="text-lg font-bold tabular-nums leading-none">{value}</p>
+    </div>
+  );
+}
+
+function HistoryRow({ item }: { item: ContactActivityItem }) {
+  const Icon = item.kind === "bundle" ? Film : Send;
+  return (
+    <li className="flex items-start gap-2.5 py-2">
+      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <Icon className="h-3.5 w-3.5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">
+          {item.title || CONTACT_ACTIVITY_LABELS[item.kind]}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {CONTACT_ACTIVITY_LABELS[item.kind]} ·{" "}
+          {formatDistanceToNow(new Date(item.occurredAt), { addSuffix: true })}
+        </p>
+      </div>
+    </li>
+  );
+}
+
+export function ContactDetailPanel({
+  contact,
+  onSaved,
+  onDeleted,
+  onShare,
+}: {
+  contact: ContactWithStats;
+  onSaved: (contact: ContactRecord) => void;
+  onDeleted: (id: string) => void;
+  onShare: (contact: ContactWithStats) => void;
+}) {
+  const update = useServerFn(updateContact);
+  const remove = useServerFn(deleteContact);
+  const [values, setValues] = useState<ContactFormValues>(() =>
+    toFormValues(contact),
+  );
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  // Switching to another contact in the list loads that contact's fields.
+  useEffect(() => {
+    setValues(toFormValues(contact));
+    setError(null);
+  }, [contact.id, contact.updatedAt]);
+
+  const dirty = (Object.keys(values) as (keyof ContactFormValues)[]).some(
+    (key) => values[key] !== toFormValues(contact)[key],
+  );
+
+  const save = async () => {
+    if (!values.firstName.trim()) {
+      setError("First name is required.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const result = await update({ data: { ...values, contactId: contact.id } });
+      if (!result.ok) {
+        setError(
+          result.error === "duplicate_email"
+            ? "You already have a contact with that email address."
+            : "Could not save changes. Please try again.",
+        );
+        return;
+      }
+      if (result.contact) onSaved(result.contact);
+    } catch {
+      setError("Could not save changes. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmRemove = async () => {
+    setDeleting(true);
+    try {
+      const result = await remove({ data: { contactId: contact.id } });
+      if (result.ok) onDeleted(contact.id);
+    } finally {
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  };
+
+  const lastActivity = contact.stats.lastActivityAt
+    ? formatDistanceToNow(new Date(contact.stats.lastActivityAt), {
+        addSuffix: true,
+      })
+    : "No activity yet";
+
+  return (
+    <Card className="border-border/60">
+      <CardContent className="p-4 sm:p-5">
+        {/* Identity + actions */}
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+              {contactInitials(contact)}
+            </div>
+            <div className="min-w-0">
+              <h3 className="truncate font-heading text-lg font-bold leading-tight">
+                {contactFullName(contact)}
+              </h3>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <ContactScoreBadge tier={contact.tier} score={contact.score} />
+                {contact.stats.purchased && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary">
+                    <ShoppingBag className="h-3 w-3" />
+                    Customer
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={() => onShare(contact)}>
+              <Share2 className="mr-1.5 h-4 w-4" />
+              Share
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="text-destructive hover:text-destructive"
+              onClick={() => setConfirmDelete(true)}
+              aria-label={`Delete ${contactFullName(contact)}`}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Contact data left, stats right on desktop; stats stack below on
+            mobile. */}
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div>
+            <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Contact details
+            </h4>
+            <ContactFormFields
+              values={values}
+              onChange={setValues}
+              idPrefix={`contact-${contact.id}`}
+            />
+            {error && (
+              <p className="mt-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <div className="mt-3 flex items-center gap-2">
+              <Button size="sm" onClick={save} disabled={saving || !dirty}>
+                {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+                Save changes
+              </Button>
+              {dirty && !saving && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setValues(toFormValues(contact));
+                    setError(null);
+                  }}
+                >
+                  Reset
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Engagement
+            </h4>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <StatTile
+                icon={<Send className="h-3.5 w-3.5" />}
+                label="Links sent"
+                value={contact.stats.linksSent}
+              />
+              <StatTile
+                icon={<Eye className="h-3.5 w-3.5" />}
+                label="Page views"
+                value={contact.stats.pageViews}
+              />
+              <StatTile
+                icon={<MousePointerClick className="h-3.5 w-3.5" />}
+                label="Buy clicks"
+                value={contact.stats.buyClicks}
+              />
+              <StatTile
+                icon={<PlayCircle className="h-3.5 w-3.5" />}
+                label="Completed"
+                value={contact.stats.completions}
+              />
+              <StatTile
+                icon={<Users className="h-3.5 w-3.5" />}
+                label="Visitors"
+                value={contact.stats.uniqueVisitors}
+              />
+              <StatTile
+                icon={<Clock className="h-3.5 w-3.5" />}
+                label="Last activity"
+                value={
+                  <span className="text-sm font-semibold">{lastActivity}</span>
+                }
+              />
+            </div>
+
+            <h4 className="mb-1 mt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              What you&apos;ve sent
+            </h4>
+            {contact.history.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+                Nothing sent yet. Use Share to build a bundle for{" "}
+                {contact.firstName}.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border/60">
+                {contact.history.slice(0, 8).map((item) => (
+                  <HistoryRow key={item.id} item={item} />
+                ))}
+              </ul>
+            )}
+            {contact.history.length > 8 && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                +{contact.history.length - 8} earlier{" "}
+                {contact.history.length - 8 === 1 ? "send" : "sends"}
+              </p>
+            )}
+          </div>
+        </div>
+      </CardContent>
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {contactFullName(contact)}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the contact and their saved details. Links you
+              already sent keep working, but they will no longer be grouped
+              under this contact.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmRemove}
+              disabled={deleting}
+              className={cn("bg-destructive text-destructive-foreground")}
+            >
+              {deleting && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              Delete contact
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Card>
+  );
+}

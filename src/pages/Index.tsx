@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
-import { Link } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { categories, groupByTitle } from "@/components/videoCategories";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +30,8 @@ import { ContactForm } from "@/components/ContactForm";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAllVideoReviews } from "@/hooks/useAllVideoReviews";
 import { useBundleSelection } from "@/hooks/useBundleSelection";
+import { ShareContactProvider } from "@/hooks/useShareContact";
+import { getContactShareTargetFn } from "@/lib/contacts.functions";
 import { useWatchedVideos } from "@/hooks/useWatchedVideos";
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -77,9 +80,37 @@ const allHeadingNames = Array.from(
   ),
 ).sort();
 
+const libraryRouteApi = getRouteApi("/_authenticated/");
+
 const Index = () => {
   const { toast } = useToast();
   const { isAdmin } = useIsAdmin();
+  const navigate = useNavigate();
+  // Set when the member arrived from a contact's Share button.
+  const { contact: contactParam } = libraryRouteApi.useSearch();
+  const fetchContactTarget = useServerFn(getContactShareTargetFn);
+  const [shareContact, setShareContact] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!contactParam) {
+      setShareContact(null);
+      return;
+    }
+    let cancelled = false;
+    fetchContactTarget({ data: { contactId: contactParam } })
+      .then((target) => {
+        if (!cancelled) setShareContact(target);
+      })
+      .catch(() => {
+        if (!cancelled) setShareContact(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [contactParam, fetchContactTarget]);
   const {
     favorites,
     isFavorite,
@@ -114,7 +145,7 @@ const Index = () => {
     skipName,
     shareDialog: bundleShareDialog,
     closeShareDialog,
-  } = useBundleSelection(toast);
+  } = useBundleSelection(toast, shareContact);
   const {
     activeCategory,
     activeCategoryData,
@@ -471,6 +502,23 @@ const Index = () => {
             )}
 
             <div ref={carouselRef} className="flex flex-col gap-6 scroll-mt-24">
+              {shareContact && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2">
+                  <p className="text-sm font-medium">
+                    Sharing to{" "}
+                    <span className="font-bold">{shareContact.name}</span> —
+                    everything you copy is saved to their contact card.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => navigate({ to: "/", search: {} })}
+                  >
+                    <X className="mr-1 h-3.5 w-3.5" />
+                    Stop
+                  </Button>
+                </div>
+              )}
               {searchActive && (
                 <div className="text-center text-sm text-muted-foreground">
                   {searchResults.length > 0
@@ -478,6 +526,7 @@ const Index = () => {
                     : `No videos found for "${searchQuery}"`}
                 </div>
               )}
+              <ShareContactProvider contact={shareContact}>
               <VideoCarousel
                 displayVideos={displayVideos}
                 searchActive={searchActive}
@@ -504,6 +553,7 @@ const Index = () => {
                   isAllVideosCategory && !searchActive ? "grid" : "carousel"
                 }
               />
+              </ShareContactProvider>
             </div>
           </div>
 
