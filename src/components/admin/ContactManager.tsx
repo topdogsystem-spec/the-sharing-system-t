@@ -125,6 +125,28 @@ export function ContactManager() {
     if (selectedId === id) setSelectedId(null);
   };
 
+  // A sale was recorded on one of this contact's links: flip the flag locally
+  // so the Purchased box and the Customer badge stay in sync.
+  const handlePurchased = (
+    token: string,
+    _pageType: "video" | "bundle",
+    purchased: boolean,
+  ) => {
+    setContacts((prev) =>
+      prev.map((c) =>
+        c.history.some((h) => h.shareToken === token)
+          ? {
+              ...c,
+              stats: { ...c.stats, purchased: c.stats.purchased || purchased },
+              history: c.history.map((h) =>
+                h.shareToken === token ? { ...h, purchased } : h,
+              ),
+            }
+          : c,
+      ),
+    );
+  };
+
   const handleCreated = (created: ContactRecord) => {
     setSelectedId(created.id);
     void refresh();
@@ -272,6 +294,7 @@ export function ContactManager() {
             onSaved={handleSaved}
             onDeleted={handleDeleted}
             onShare={handleShare}
+            onPurchased={handlePurchased}
           />
         ) : (
           <Card className="border-border/60">

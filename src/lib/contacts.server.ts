@@ -14,6 +14,7 @@ import type {
   ContactActivityKind,
   ContactRecord,
   ContactStats,
+  ContactVideoStat,
   ContactWithStats,
 } from "./contact-types";
 
@@ -55,6 +56,8 @@ type EventRow = {
   share_token: string | null;
   event_type: string;
   visitor_id: string | null;
+  youtube_id: string | null;
+  watch_pct: number | null;
   occurred_at: string;
 };
 
@@ -99,6 +102,69 @@ const EMPTY_STATS: ContactStats = {
   lastActivityAt: null,
 };
 
+/** Engagement for one video inside a single share link. */
+type VideoAgg = {
+  views: number;
+  buy: number;
+  learn: number;
+  completions: number;
+  watchPcts: number[];
+};
+
+/** Engagement for one share link (a single video page or a bundle). */
+type TokenAgg = {
+  views: number;
+  buy: number;
+  learn: number;
+  completions: number;
+  visitors: Set<string>;
+  watchPcts: number[];
+  last: string | null;
+  byVideo: Map<string, VideoAgg>;
+};
+
+const emptyVideoAgg = (): VideoAgg => ({
+  views: 0,
+  buy: 0,
+  learn: 0,
+  completions: 0,
+  watchPcts: [],
+});
+
+const emptyTokenAgg = (): TokenAgg => ({
+  views: 0,
+  buy: 0,
+  learn: 0,
+  completions: 0,
+  visitors: new Set<string>(),
+  watchPcts: [],
+  last: null,
+  byVideo: new Map<string, VideoAgg>(),
+});
+
+/** Highest watch progress reached, as a 0-100 percentage. */
+const watchedPctOf = (pcts: number[]): number =>
+  pcts.length > 0 ? Math.round(Math.max(...pcts) * 100) : 0;
+
+/** One breakdown row per video on the page, in the order they were bundled. */
+function breakdownFor(
+  agg: TokenAgg | undefined,
+  videoIds: string[],
+): ContactVideoStat[] {
+  return videoIds.map((id) => {
+    const v = agg?.byVideo.get(id);
+    return {
+      youtubeId: id,
+      videoName: findVideoName(id),
+      views: v?.views ?? 0,
+      buyClicks: v?.buy ?? 0,
+      learnMoreClicks: v?.learn ?? 0,
+      completions: v?.completions ?? 0,
+      watchedPct: watchedPctOf(v?.watchPcts ?? []),
+    };
+  });
+}
+
 /**
  * Read every engagement event for a member, paging past the Data API's default
  * 1000-row response cap so a busy member's older events are not silently
@@ -111,7 +177,9 @@ async function fetchAllEvents(userId: string): Promise<EventRow[]> {
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const { data, error } = await supabaseAdmin
       .from("share_page_events")
-      .select("share_token, event_type, visitor_id, occurred_at")
+      .select(
+        "share_token, event_type, visitor_id, youtube_id, watch_pct, occurred_at",
+      )
       .eq("user_id", userId)
       .order("occurred_at", { ascending: false })
       .range(page * PAGE, page * PAGE + PAGE - 1);
@@ -163,35 +231,37 @@ export async function loadContactManagerData(
   const bundles = (bundlesRes.data ?? []) as BundleRow[];
   const activity = (activityRes.data ?? []) as ActivityRow[];
 
-  // token -> per-link engagement, so each contact's stats are the sum of the
-  // links actually attributed to them.
-  const byToken = new Map<
-    string,
-    {
-      views: number;
-      buy: number;
-      learn: number;
-      completions: number;
-      visitors: Set<string>;
-      last: string | null;
-    }
-  >();
+  // token -> per-link engagement (and per-video inside it), so each contact's
+  // stats are the sum of the links actually attributed to them.
+  const byToken = new Map<string, TokenAgg>();
   for (const e of events) {
     if (!e.share_token) continue;
-    const agg = byToken.get(e.share_token) ?? {
-      views: 0,
-      buy: 0,
-      learn: 0,
-      completions: 0,
-      visitors: new Set<string>(),
-      last: null,
-    };
+    const agg = byToken.get(e.share_token) ?? emptyTokenAgg();
+    const pct =
+      typeof e.watch_pct === "number" && e.watch_pct > 0 ? e.watch_pct : 1;
     if (e.event_type === "view") agg.views += 1;
     else if (e.event_type === "buy_click") agg.buy += 1;
     else if (e.event_type === "learn_more") agg.learn += 1;
-    else if (e.event_type === "completion") agg.completions += 1;
+    else if (e.event_type === "completion") {
+      agg.completions += 1;
+      agg.watchPcts.push(pct);
+    }
     if (e.visitor_id) agg.visitors.add(e.visitor_id);
     agg.last = laterOf(agg.last, e.occurred_at);
+
+    // Per-video breakdown — views, clicks and completions all carry a
+    // youtube_id, so every video on a bundle gets its own counts.
+    if (e.youtube_id) {
+      const v = agg.byVideo.get(e.youtube_id) ?? emptyVideoAgg();
+      if (e.event_type === "view") v.views += 1;
+      else if (e.event_type === "buy_click") v.buy += 1;
+      else if (e.event_type === "learn_more") v.learn += 1;
+      else if (e.event_type === "completion") {
+        v.completions += 1;
+        v.watchPcts.push(pct);
+      }
+      agg.byVideo.set(e.youtube_id, v);
+    }
     byToken.set(e.share_token, agg);
   }
 
@@ -204,22 +274,43 @@ export async function loadContactManagerData(
 
   for (const t of tokens) {
     if (!t.contact_id) continue;
+    const agg = byToken.get(t.token);
     pushHistory(t.contact_id, {
       id: `video-${t.token}`,
       kind: "video",
       title: t.title ?? findVideoName(t.youtube_id),
       shareToken: t.token,
+      pageType: "video",
+      youtubeId: t.youtube_id,
+      purchased: t.purchased ?? false,
+      views: agg?.views ?? 0,
+      buyClicks: agg?.buy ?? 0,
+      learnMoreClicks: agg?.learn ?? 0,
+      completions: agg?.completions ?? 0,
+      watchedPct: watchedPctOf(agg?.watchPcts ?? []),
+      videoBreakdown: breakdownFor(agg, [t.youtube_id]),
       occurredAt: t.created_at,
     });
   }
   for (const b of bundles) {
     if (!b.contact_id) continue;
-    const first = (b.video_ids ?? [])[0];
+    const ids = b.video_ids ?? [];
+    const first = ids[0];
+    const agg = byToken.get(b.token);
     pushHistory(b.contact_id, {
       id: `bundle-${b.token}`,
       kind: "bundle",
       title: b.title ?? (first ? findVideoName(first) : "Video bundle"),
       shareToken: b.token,
+      pageType: "bundle",
+      youtubeId: first ?? null,
+      purchased: b.purchased ?? false,
+      views: agg?.views ?? 0,
+      buyClicks: agg?.buy ?? 0,
+      learnMoreClicks: agg?.learn ?? 0,
+      completions: agg?.completions ?? 0,
+      watchedPct: watchedPctOf(agg?.watchPcts ?? []),
+      videoBreakdown: breakdownFor(agg, ids),
       occurredAt: b.created_at,
     });
   }
@@ -229,6 +320,15 @@ export async function loadContactManagerData(
       kind: (a.kind as ContactActivityKind) ?? "other",
       title: a.title,
       shareToken: a.share_token,
+      pageType: null,
+      youtubeId: null,
+      purchased: false,
+      views: 0,
+      buyClicks: 0,
+      learnMoreClicks: 0,
+      completions: 0,
+      watchedPct: 0,
+      videoBreakdown: [],
       occurredAt: a.occurred_at,
     });
   }

@@ -39,11 +39,35 @@ export type ContactStats = {
 export type ContactActivityKind =
   "video" | "bundle" | "calculator" | "feeding_plan" | "article" | "other";
 
+/** Engagement for one video inside a single sent page. */
+export type ContactVideoStat = {
+  youtubeId: string;
+  videoName: string | null;
+  views: number;
+  buyClicks: number;
+  learnMoreClicks: number;
+  completions: number;
+  /** Highest watch progress reached on this video, 0-100. */
+  watchedPct: number;
+};
+
 export type ContactActivityItem = {
   id: string;
   kind: ContactActivityKind;
   title: string | null;
   shareToken: string | null;
+  /** "video" / "bundle" for share links; null for other page kinds. */
+  pageType: "video" | "bundle" | null;
+  youtubeId: string | null;
+  purchased: boolean;
+  views: number;
+  buyClicks: number;
+  learnMoreClicks: number;
+  completions: number;
+  /** Highest watch progress reached on this page, 0-100. */
+  watchedPct: number;
+  /** One row per video on the page (a single element for a video page). */
+  videoBreakdown: ContactVideoStat[];
   occurredAt: string;
 };
 

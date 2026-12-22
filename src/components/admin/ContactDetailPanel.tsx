@@ -5,7 +5,6 @@ import {
   ChevronDown,
   Clock,
   Eye,
-  Film,
   Loader2,
   MousePointerClick,
   PlayCircle,
@@ -15,10 +14,11 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { deleteContact, updateContact } from "@/lib/contacts.functions";
+import { toggleSharePurchased } from "@/lib/share-tokens.functions";
 import {
-  CONTACT_ACTIVITY_LABELS,
   contactFullName,
   contactInitials,
   type ContactActivityItem,
@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ContactFormFields, type ContactFormValues } from "./ContactFormDialog";
 import { ContactScoreBadge } from "./ContactScoreBadge";
+import { ContactSentItem } from "./ContactSentItem";
 
 const toFormValues = (contact: ContactRecord): ContactFormValues => ({
   firstName: contact.firstName,
@@ -81,39 +82,26 @@ function StatTile({
   );
 }
 
-function HistoryRow({ item }: { item: ContactActivityItem }) {
-  const Icon = item.kind === "bundle" ? Film : Send;
-  return (
-    <li className="flex items-start gap-2.5 py-2">
-      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Icon className="h-3.5 w-3.5" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">
-          {item.title || CONTACT_ACTIVITY_LABELS[item.kind]}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {CONTACT_ACTIVITY_LABELS[item.kind]} ·{" "}
-          {formatDistanceToNow(new Date(item.occurredAt), { addSuffix: true })}
-        </p>
-      </div>
-    </li>
-  );
-}
-
 export function ContactDetailPanel({
   contact,
   onSaved,
   onDeleted,
   onShare,
+  onPurchased,
 }: {
   contact: ContactWithStats;
   onSaved: (contact: ContactRecord) => void;
   onDeleted: (id: string) => void;
   onShare: (contact: ContactWithStats) => void;
+  onPurchased: (
+    token: string,
+    pageType: "video" | "bundle",
+    purchased: boolean,
+  ) => void;
 }) {
   const update = useServerFn(updateContact);
   const remove = useServerFn(deleteContact);
+  const togglePurchasedFn = useServerFn(toggleSharePurchased);
   const [values, setValues] = useState<ContactFormValues>(() =>
     toFormValues(contact),
   );
@@ -123,6 +111,8 @@ export function ContactDetailPanel({
   const [deleting, setDeleting] = useState(false);
   // Details start folded so the engagement numbers get the room.
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // Which sent link's Purchased box is mid-save.
+  const [togglingToken, setTogglingToken] = useState<string | null>(null);
 
   // Switching to another contact in the list loads that contact's fields.
   useEffect(() => {
@@ -170,6 +160,28 @@ export function ContactDetailPanel({
     } finally {
       setDeleting(false);
       setConfirmDelete(false);
+    }
+  };
+
+  // Record a sale against one sent link. The parent keeps its copy in sync so
+  // the Purchased box and the Customer badge update without a reload.
+  const handleTogglePurchased = async (item: ContactActivityItem) => {
+    if (!item.shareToken || !item.pageType) return;
+    const next = !item.purchased;
+    setTogglingToken(item.shareToken);
+    try {
+      await togglePurchasedFn({
+        data: {
+          token: item.shareToken,
+          pageType: item.pageType,
+          purchased: next,
+        },
+      });
+      onPurchased(item.shareToken, item.pageType, next);
+    } catch {
+      toast.error("Could not update the purchased status.");
+    } finally {
+      setTogglingToken(null);
     }
   };
 
@@ -337,9 +349,14 @@ export function ContactDetailPanel({
               {contact.firstName}.
             </p>
           ) : (
-            <ul className="divide-y divide-border/60">
+            <ul className="space-y-2">
               {contact.history.slice(0, 8).map((item) => (
-                <HistoryRow key={item.id} item={item} />
+                <ContactSentItem
+                  key={item.id}
+                  item={item}
+                  toggling={togglingToken === item.shareToken}
+                  onTogglePurchased={handleTogglePurchased}
+                />
               ))}
             </ul>
           )}
