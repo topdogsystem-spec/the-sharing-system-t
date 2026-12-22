@@ -195,6 +195,26 @@ export function ContactDetailPanel({
     .filter(Boolean)
     .join(" · ");
 
+  // Share/Delete: top-right on wide screens, on the temperature-badge row on
+  // narrow ones so the actions stay beside the prospect's heat.
+  const actions = (
+    <>
+      <Button size="sm" onClick={() => onShare(contact)}>
+        <Share2 className="mr-1.5 h-4 w-4" />
+        Share
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        className="text-destructive hover:text-destructive"
+        onClick={() => setConfirmDelete(true)}
+        aria-label={`Delete ${contactFullName(contact)}`}
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
+    </>
+  );
+
   return (
     <Card className="border-border/60">
       <CardContent className="p-4 sm:p-5">
@@ -219,24 +239,13 @@ export function ContactDetailPanel({
                     Customer
                   </span>
                 )}
+                <div className="ml-auto flex items-center gap-2 lg:hidden">
+                  {actions}
+                </div>
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button size="sm" onClick={() => onShare(contact)}>
-              <Share2 className="mr-1.5 h-4 w-4" />
-              Share
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-destructive hover:text-destructive"
-              onClick={() => setConfirmDelete(true)}
-              aria-label={`Delete ${contactFullName(contact)}`}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
+          <div className="hidden items-center gap-2 lg:flex">{actions}</div>
         </div>
 
         {/* Contact details — folded by default, full width when open. */}

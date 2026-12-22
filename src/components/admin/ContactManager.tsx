@@ -10,6 +10,7 @@ import {
   type ContactRecord,
   type ContactWithStats,
 } from "@/lib/contact-types";
+import { useIsStackedLayout } from "@/hooks/useIsStackedLayout";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,6 +45,8 @@ const matchesQuery = (contact: ContactWithStats, query: string) => {
 export function ContactManager() {
   const fetchData = useServerFn(getContactManagerData);
   const navigate = useNavigate();
+  // One column below `lg`: the selected contact expands inside the list.
+  const stacked = useIsStackedLayout();
 
   const [contacts, setContacts] = useState<ContactWithStats[]>([]);
   const [loading, setLoading] = useState(true);
@@ -183,7 +186,7 @@ export function ContactManager() {
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* Contact list */}
         <Card className="border-border/60">
           <CardContent className="p-3">
@@ -220,7 +223,7 @@ export function ContactManager() {
               </Select>
             </div>
 
-            <div className="mt-2 max-h-[520px] space-y-1 overflow-y-auto pr-1">
+            <div className="mt-2 max-h-none space-y-1 overflow-y-auto pr-1 lg:max-h-[520px]">
               {loading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -248,37 +251,51 @@ export function ContactManager() {
                 filtered.map((contact) => {
                   const active = selected?.id === contact.id;
                   return (
-                    <button
-                      key={contact.id}
-                      type="button"
-                      onClick={() => setSelectedId(contact.id)}
-                      className={cn(
-                        "flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
-                        active
-                          ? "border-primary/40 bg-primary/10"
-                          : "border-transparent hover:bg-accent",
+                    <div key={contact.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(contact.id)}
+                        aria-expanded={stacked ? active : undefined}
+                        className={cn(
+                          "flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
+                          active
+                            ? "border-primary/40 bg-primary/10"
+                            : "border-transparent hover:bg-accent",
+                        )}
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">
+                          {contactInitials(contact)}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold">
+                            {contactFullName(contact)}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {contact.email || "No email"}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {contact.phone || "No phone"}
+                          </span>
+                        </span>
+                        <ContactScoreBadge
+                          tier={contact.tier}
+                          score={contact.score}
+                          showScore={false}
+                        />
+                      </button>
+                      {/* Stacked layout: the contact opens inline, accordion style. */}
+                      {stacked && active && selected && (
+                        <div className="mt-2 min-w-0">
+                          <ContactDetailPanel
+                            contact={selected}
+                            onSaved={handleSaved}
+                            onDeleted={handleDeleted}
+                            onShare={handleShare}
+                            onPurchased={handlePurchased}
+                          />
+                        </div>
                       )}
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">
-                        {contactInitials(contact)}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">
-                          {contactFullName(contact)}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {contact.email || "No email"}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {contact.phone || "No phone"}
-                        </span>
-                      </span>
-                      <ContactScoreBadge
-                        tier={contact.tier}
-                        score={contact.score}
-                        showScore={false}
-                      />
-                    </button>
+                    </div>
                   );
                 })
               )}
@@ -286,38 +303,39 @@ export function ContactManager() {
           </CardContent>
         </Card>
 
-        {/* Selected contact */}
-        {selected ? (
-          <ContactDetailPanel
-            key={selected.id}
-            contact={selected}
-            onSaved={handleSaved}
-            onDeleted={handleDeleted}
-            onShare={handleShare}
-            onPurchased={handlePurchased}
-          />
-        ) : (
-          <Card className="border-border/60">
-            <CardContent className="flex h-full min-h-[280px] flex-col items-center justify-center gap-2 p-6 text-center">
-              <Users className="h-8 w-8 text-muted-foreground" />
-              <p className="font-heading text-lg font-semibold">
-                No contact selected
-              </p>
-              <p className="max-w-sm text-sm text-muted-foreground">
-                Add a prospect to keep their details, see everything you have
-                sent them, and share a bundle straight to them.
-              </p>
-              <Button
-                variant="outline"
-                className="mt-1"
-                onClick={() => setDialogOpen(true)}
-              >
-                <UserPlus className="mr-2 h-4 w-4" />
-                Add contact
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+        {/* Selected contact — the wide layout keeps it beside the list. */}
+        {!stacked &&
+          (selected ? (
+            <ContactDetailPanel
+              key={selected.id}
+              contact={selected}
+              onSaved={handleSaved}
+              onDeleted={handleDeleted}
+              onShare={handleShare}
+              onPurchased={handlePurchased}
+            />
+          ) : (
+            <Card className="border-border/60">
+              <CardContent className="flex h-full min-h-[280px] flex-col items-center justify-center gap-2 p-6 text-center">
+                <Users className="h-8 w-8 text-muted-foreground" />
+                <p className="font-heading text-lg font-semibold">
+                  No contact selected
+                </p>
+                <p className="max-w-sm text-sm text-muted-foreground">
+                  Add a prospect to keep their details, see everything you have
+                  sent them, and share a bundle straight to them.
+                </p>
+                <Button
+                  variant="outline"
+                  className="mt-1"
+                  onClick={() => setDialogOpen(true)}
+                >
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Add contact
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
       </div>
 
       <ContactFormDialog
