@@ -3,7 +3,7 @@
 // their own subscription. Stripe stays the source of truth — when a member
 // cancels there, Stripe fires a webhook event that revokes the premium role.
 
-import type { User } from "@supabase/supabase-js";
+import { findAuthUserById } from "./auth-user-lookup.server";
 
 // Look up the Stripe customer ID for a member by their email. We search
 // existing customers; if none exists, Stripe returns an empty list and the
@@ -39,20 +39,13 @@ export async function createPortalSessionForUser(
   }
 
   // Look up the member's email from Cloud auth (admin client, bypasses RLS).
-  const { supabaseAdmin } =
-    await import("@/integrations/supabase/client.server");
-  const admin = supabaseAdmin;
-
-  const {
-    data: { users },
-    error: listErr,
-  } = await admin.auth.admin.listUsers();
-
-  if (listErr) {
+  // Exact id lookup: listing users returns only the first page of 50, which
+  // silently missed every member beyond it.
+  const lookup = await findAuthUserById(userId);
+  if (lookup.error) {
     return { error: "Could not look up your account. Please try again." };
   }
-
-  const match = (users as User[]).find((u) => u.id === userId);
+  const match = lookup.user;
   if (!match || !match.email) {
     return { error: "Could not find your account. Please contact support." };
   }

@@ -14,7 +14,7 @@
 //      `?secret=` query param (for non-Stripe processors).
 
 import { createHmac } from "node:crypto";
-import type { User } from "@supabase/supabase-js";
+import { findAuthUserByEmail } from "./auth-user-lookup.server";
 
 // The product/price that grants premium access. Only orders containing this
 // price id unlock the feature. From list_payment_products.
@@ -232,19 +232,14 @@ export async function revokePremiumByEmail(
     await import("@/integrations/supabase/client.server");
   const admin = supabaseAdmin;
 
-  // Look up the auth user by email.
-  const {
-    data: { users },
-    error: listErr,
-  } = await admin.auth.admin.listUsers();
-
-  if (listErr) {
-    return { revoked: false, userId: null, reason: "listUsers failed" };
+  // Look up the auth user by email. Paginated — the first page of 50 users
+  // silently missed older members, so their cancellation never revoked the
+  // premium role.
+  const lookup = await findAuthUserByEmail(email);
+  if (lookup.error) {
+    return { revoked: false, userId: null, reason: "user lookup failed" };
   }
-
-  const match = (users as User[]).find(
-    (u) => u.email?.toLowerCase() === email.toLowerCase(),
-  );
+  const match = lookup.user;
 
   if (!match) {
     return { revoked: false, userId: null, reason: "no user with that email" };
@@ -307,19 +302,14 @@ export async function grantPremiumByEmail(
     await import("@/integrations/supabase/client.server");
   const admin = supabaseAdmin;
 
-  // Look up the auth user by email. The admin client can list users by email.
-  const {
-    data: { users },
-    error: listErr,
-  } = await admin.auth.admin.listUsers();
-
-  if (listErr) {
-    return { granted: false, userId: null, reason: "listUsers failed" };
+  // Look up the auth user by email. Paginated — the first page of 50 users
+  // silently missed older members, leaving their paid subscription pending
+  // until they happened to sign in again.
+  const lookup = await findAuthUserByEmail(email);
+  if (lookup.error) {
+    return { granted: false, userId: null, reason: "user lookup failed" };
   }
-
-  const match = (users as User[]).find(
-    (u) => u.email?.toLowerCase() === email.toLowerCase(),
-  );
+  const match = lookup.user;
 
   if (!match) {
     // No account yet — record the email so it's claimed on first sign-in.
