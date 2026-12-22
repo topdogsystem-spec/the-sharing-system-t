@@ -254,13 +254,8 @@ export function ContactDetailPanel({
                 )}
               />
               <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                Contact details
+                View contact details
               </span>
-              {!detailsOpen && detailsSummary && (
-                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                  {detailsSummary}
-                </span>
-              )}
               {dirty && (
                 <span className="ml-auto shrink-0 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
                   Unsaved
