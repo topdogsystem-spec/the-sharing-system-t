@@ -98,8 +98,11 @@ export function ContactManager() {
     return sorted;
   }, [contacts, query, sort]);
 
+  // Stacked layout starts collapsed: nothing is open until a name is tapped,
+  // and tapping the open name again closes it back to the plain list.
   const selected =
-    filtered.find((c) => c.id === selectedId) ?? filtered[0] ?? null;
+    filtered.find((c) => c.id === selectedId) ??
+    (stacked ? null : (filtered[0] ?? null));
 
   const hotCount = contacts.filter((c) => c.tier === "hot").length;
 
@@ -254,7 +257,9 @@ export function ContactManager() {
                     <div key={contact.id}>
                       <button
                         type="button"
-                        onClick={() => setSelectedId(contact.id)}
+                        onClick={() =>
+                          setSelectedId(stacked && active ? null : contact.id)
+                        }
                         aria-expanded={stacked ? active : undefined}
                         className={cn(
                           "flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
