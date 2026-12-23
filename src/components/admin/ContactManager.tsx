@@ -288,7 +288,7 @@ export function ContactManager() {
                           "flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
                           active
                             ? "border-primary/40 bg-primary/10"
-                            : "border-transparent hover:bg-accent",
+                            : "border-border/60 bg-muted hover:bg-accent",
                         )}
                       >
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">

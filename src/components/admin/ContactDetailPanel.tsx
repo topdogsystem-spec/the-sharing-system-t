@@ -332,7 +332,7 @@ export function ContactDetailPanel({
             />
             <StatTile
               icon={<PlayCircle className="h-3.5 w-3.5" />}
-              label="Completed"
+              label="Video views"
               value={contact.stats.completions}
             />
             <StatTile
