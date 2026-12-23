@@ -195,8 +195,7 @@ export function ContactDetailPanel({
     .filter(Boolean)
     .join(" · ");
 
-  // Share/Delete: top-right on wide screens, on the temperature-badge row on
-  // narrow ones so the actions stay beside the prospect's heat.
+  // Share/Delete sit top-right on every width, inline with the name.
   const actions = (
     <>
       <Button size="sm" onClick={() => onShare(contact)}>
@@ -215,37 +214,43 @@ export function ContactDetailPanel({
     </>
   );
 
+  const customerBadge = contact.stats.purchased ? (
+    <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary">
+      <ShoppingBag className="h-3 w-3" />
+      Customer
+    </span>
+  ) : null;
+
   return (
     <Card className="border-border/60">
       <CardContent className="p-4 sm:p-5">
-        {/* Identity + actions */}
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+        {/* Identity + actions. Below `lg` the list row above already shows the
+            initials and the heat pill, so the expanded panel leads with the
+            name and contact line and keeps Share/Delete inline with them. */}
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground lg:flex">
               {contactInitials(contact)}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h3 className="truncate font-heading text-lg font-bold leading-tight">
                 {contactFullName(contact)}
               </h3>
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                {detailsSummary || "No email or phone yet"}
-              </p>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <ContactScoreBadge tier={contact.tier} score={contact.score} />
-                {contact.stats.purchased && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary">
-                    <ShoppingBag className="h-3 w-3" />
-                    Customer
-                  </span>
+              <div className="mt-0.5 flex items-center gap-2">
+                <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                  {detailsSummary || "No email or phone yet"}
+                </p>
+                {customerBadge && (
+                  <span className="shrink-0 lg:hidden">{customerBadge}</span>
                 )}
-                <div className="ml-auto flex items-center gap-2 lg:hidden">
-                  {actions}
-                </div>
+              </div>
+              <div className="mt-1 hidden flex-wrap items-center gap-2 lg:flex">
+                <ContactScoreBadge tier={contact.tier} score={contact.score} />
+                {customerBadge}
               </div>
             </div>
           </div>
-          <div className="hidden items-center gap-2 lg:flex">{actions}</div>
+          <div className="flex shrink-0 items-center gap-2">{actions}</div>
         </div>
 
         {/* Contact details — folded by default, full width when open. */}
