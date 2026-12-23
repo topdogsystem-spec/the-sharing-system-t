@@ -44,6 +44,7 @@ import { useAllVideosWatchedTrigger } from "@/hooks/useAllVideosWatchedTrigger";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { MemberContestLeaderboardCard } from "@/components/MemberContestLeaderboardCard";
 import { PagesLibrary } from "@/components/PagesLibrary";
+import { bundleContentsLabel } from "@/lib/library-pages";
 
 // Flatten all videos across categories for search, preserving category context
 type FlatVideo = {
@@ -588,7 +589,8 @@ const Index = () => {
       {phase !== "idle" && (
         <BundleSelectionBar
           phase={phase}
-          selectedCount={selectedIds.length}
+          selectedCount={selectedIds.length + selectedPageIds.length}
+          breakdown={bundleContentsLabel(selectedIds, selectedPageIds)}
           copying={copyingBundle}
           ackMessage={ackMessage}
           recipientName={recipientName}
