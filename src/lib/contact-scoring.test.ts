@@ -22,7 +22,7 @@ describe("scoreContact", () => {
     expect(tier).toBe("cold");
   });
 
-  it("treats a recorded purchase as a hot prospect on its own", () => {
+  it("gives a recorded purchase a flat bonus without making the prospect hot", () => {
     const { score, tier } = scoreContact({ ...base, purchased: true });
     expect(score).toBe(20);
     expect(tier).toBe("cool");
@@ -42,19 +42,51 @@ describe("scoreContact", () => {
     expect(tier).toBe("hot");
   });
 
-  it("drops the same engagement out of the hot tier once the prospect goes quiet", () => {
+  it("makes a prospect hot on a single Buy Now click, with no other activity", () => {
+    const { score, tier } = scoreContact({ ...base, buyClicks: 1 });
+    // 1*9 = 9, floored to the Hot threshold so the number matches the pill
+    expect(score).toBe(60);
+    expect(tier).toBe("hot");
+  });
+
+  it("keeps a Buy Now clicker hot even after they go quiet", () => {
+    const { score, tier } = scoreContact({
+      ...base,
+      buyClicks: 1,
+      lastActivityAt: daysAgo(45),
+    });
+    expect(score).toBe(60);
+    expect(tier).toBe("hot");
+  });
+
+  it("keeps scoring upward from a Buy Now click up to the 100 cap", () => {
+    const { score, tier } = scoreContact({
+      ...base,
+      pageViews: 4,
+      buyClicks: 2,
+      completions: 2,
+      linksSent: 2,
+      lastActivityAt: daysAgo(1),
+    });
+    // 4*2 + 2*9 + 2*5 + 2*2 + 15 = 8 + 18 + 10 + 4 + 15 = 55, floored to 60
+    expect(score).toBe(60);
+    expect(tier).toBe("hot");
+  });
+
+  it("drops engagement out of the hot tier once the prospect goes quiet", () => {
     const engaged = {
       ...base,
       pageViews: 4,
-      buyClicks: 3,
       completions: 2,
       linksSent: 2,
     };
     const recent = scoreContact({ ...engaged, lastActivityAt: daysAgo(1) });
     const stale = scoreContact({ ...engaged, lastActivityAt: daysAgo(45) });
-    expect(recent.score).toBe(64);
-    expect(stale.score).toBe(49);
-    expect(stale.tier).toBe("warm");
+    // 4*2 + 2*5 + 2*2 + 15 = 37 (warm); without recency 22 (cool)
+    expect(recent.score).toBe(37);
+    expect(recent.tier).toBe("warm");
+    expect(stale.score).toBe(22);
+    expect(stale.tier).toBe("cool");
   });
 
   it("caps the score at 100 no matter how much activity there is", () => {

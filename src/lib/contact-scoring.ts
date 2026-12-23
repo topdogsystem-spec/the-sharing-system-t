@@ -62,6 +62,13 @@ export function tierForScore(score: number): ContactTier {
  *   links sent     2 each, max 4         →  8
  *   purchased      flat 20
  *   recency        up to 15
+ *
+ * A Buy Now click is the goal of every share, so one click makes the prospect
+ * Hot immediately: the tier is forced to "hot" and the score is floored at the
+ * Hot threshold, so the number and the pill always agree. Everything else keeps
+ * calculating from there (more clicks, views, completions and recency still add
+ * points up to the 100 cap) — and because the floor is re-applied on every
+ * scoring pass, a buy-click prospect stays Hot even after they go quiet.
  */
 export function scoreContact(input: ScoreInput): {
   score: number;
@@ -75,6 +82,11 @@ export function scoreContact(input: ScoreInput): {
     (input.purchased ? 20 : 0) +
     recencyBonus(input.lastActivityAt, input.now ?? new Date());
 
-  const score = Math.min(100, Math.round(raw));
-  return { score, tier: tierForScore(score) };
+  const calculated = Math.min(100, Math.round(raw));
+
+  if (input.buyClicks >= 1) {
+    return { score: Math.max(calculated, HOT_THRESHOLD), tier: "hot" };
+  }
+
+  return { score: calculated, tier: tierForScore(calculated) };
 }

@@ -99,6 +99,16 @@ export function ContactScoreExplainer({
         ))}
       </ul>
 
+      <div className="rounded-md border border-prospect-hot-border bg-prospect-hot/10 p-2">
+        <p className="text-[11px] font-bold leading-tight text-foreground">
+          One Buy Now click makes a prospect Hot
+        </p>
+        <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
+          A Buy Now click is the goal of every share, so it jumps straight to
+          Hot and stays there. The score keeps climbing from there.
+        </p>
+      </div>
+
       <div className="rounded-md border border-border/60 bg-muted/40 p-2">
         <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
           Temperature
