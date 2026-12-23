@@ -333,7 +333,6 @@
       "prospect-hot": "var(--prospect-hot)",
       "prospect-hot-border": "var(--prospect-hot-border)",
       "prospect-hot-foreground": "var(--prospect-hot-foreground)",
-      "prospect-hot-label": "var(--prospect-hot-label)",
       "prospect-hot-label": "var(--prospect-hot-label)"
     },
     "screens": {

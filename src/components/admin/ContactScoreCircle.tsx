@@ -33,8 +33,16 @@ const LABEL_STYLES: Record<ContactTier, string> = {
 };
 
 const SIZES = {
-  sm: { circle: "h-9 w-9 text-[13px]", label: "text-[9px]" },
-  md: { circle: "h-11 w-11 text-base", label: "text-[10px]" },
+  sm: {
+    circle: "h-9 w-9 text-[13px]",
+    label: "text-[9px]",
+    icon: "h-2.5 w-2.5",
+  },
+  md: {
+    circle: "h-11 w-11 text-base",
+    label: "text-[10px]",
+    icon: "h-3 w-3",
+  },
 } as const;
 
 export function ContactScoreCircle({
@@ -48,7 +56,7 @@ export function ContactScoreCircle({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
-  const { label } = TIER_STYLES[tier];
+  const { label, Icon } = TIER_STYLES[tier];
   const sizeClass = SIZES[size];
 
   return (
@@ -73,11 +81,15 @@ export function ContactScoreCircle({
           </span>
           <span
             className={cn(
-              "font-bold uppercase leading-none tracking-wide",
+              "inline-flex items-center gap-1 font-bold uppercase leading-none tracking-wide",
               LABEL_STYLES[tier],
               sizeClass.label,
             )}
           >
+            <Icon
+              className={cn("shrink-0", sizeClass.icon)}
+              aria-hidden="true"
+            />
             {label}
           </span>
         </button>

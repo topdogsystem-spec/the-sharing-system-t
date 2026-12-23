@@ -224,13 +224,13 @@
   --prospect-warm: oklch(0.965 0.028 25);
   --prospect-warm-border: oklch(0.885 0.07 25);
   --prospect-warm-foreground: oklch(0.53 0.19 25);
-  /* Hot prospect: bright red chip with white lettering, in the same red family
-     as the site's destructive/youtube accents. */
-  --prospect-hot: oklch(0.62 0.235 26);
-  --prospect-hot-border: oklch(0.55 0.21 26);
+  /* Hot prospect: exactly the red used by the Favorites heart in the library
+     (the --youtube token), so the hottest tier matches that accent. */
+  --prospect-hot: oklch(0.577 0.218 28);
+  --prospect-hot-border: oklch(0.52 0.19 28);
   --prospect-hot-foreground: oklch(0.99 0.006 26);
-  /* The tier word under the circle: a deeper red so it stays readable on white. */
-  --prospect-hot-label: oklch(0.55 0.21 26);
+  /* The tier word under the circle: the same red, still readable on white. */
+  --prospect-hot-label: oklch(0.577 0.218 28);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
   --info: oklch(0.88 0.06 250);
@@ -271,10 +271,10 @@
   --prospect-warm: oklch(0.32 0.07 25);
   --prospect-warm-border: oklch(0.45 0.11 25);
   --prospect-warm-foreground: oklch(0.87 0.09 25);
-  --prospect-hot: oklch(0.58 0.22 26);
-  --prospect-hot-border: oklch(0.52 0.19 26);
+  --prospect-hot: oklch(0.577 0.218 28);
+  --prospect-hot-border: oklch(0.52 0.19 28);
   --prospect-hot-foreground: oklch(0.99 0.006 26);
-  --prospect-hot-label: oklch(0.72 0.19 26);
+  --prospect-hot-label: oklch(0.72 0.19 28);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
   --info: oklch(0.3 0.08 255);
