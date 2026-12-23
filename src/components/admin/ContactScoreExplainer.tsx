@@ -42,13 +42,24 @@ export const TIER_STYLES: Record<
   },
 };
 
-// Mirrors the weights in src/lib/contact-scoring.ts.
-const WEIGHTS: { label: string; detail: string; points: string }[] = [
+// Mirrors the weights in src/lib/contact-scoring.ts. A row shows either the
+// points it can earn (`points`) or, for a click that only sets a floor, the
+// temperature it guarantees (`note`) — never a points figure it doesn't earn.
+const WEIGHTS: {
+  label: string;
+  detail: string;
+  points?: string;
+  note?: string;
+}[] = [
   {
-    label: "Buy Now & Learn More clicks",
-    detail:
-      "Buy Now: 9 pts each · up to 5. Learn More: one click makes them Warm.",
+    label: "Buy Now clicks",
+    detail: "9 pts each · up to 5 clicks",
     points: "45",
+  },
+  {
+    label: "Learn More clicks",
+    detail: "No points of their own — one click makes them Warm",
+    note: "Warm",
   },
   { label: "Videos finished", detail: "5 pts each · up to 5", points: "25" },
   { label: "Page views", detail: "2 pts each · up to 10", points: "20" },
@@ -96,9 +107,15 @@ export function ContactScoreExplainer({
                 {w.detail}
               </p>
             </div>
-            <span className="shrink-0 text-xs font-bold tabular-nums text-muted-foreground">
-              +{w.points}
-            </span>
+            {w.points ? (
+              <span className="shrink-0 text-xs font-bold tabular-nums text-muted-foreground">
+                +{w.points}
+              </span>
+            ) : (
+              <span className="shrink-0 rounded-full border border-prospect-warm-border bg-prospect-warm px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-prospect-warm-foreground">
+                {w.note}
+              </span>
+            )}
           </li>
         ))}
       </ul>
