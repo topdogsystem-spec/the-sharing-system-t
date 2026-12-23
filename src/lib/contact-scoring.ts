@@ -58,16 +58,18 @@ export function tierForScore(score: number): ContactTier {
  * Score a contact 0–100.
  *
  * Weights (before the 100 cap):
- *   page views      2 each, max 10 views  → 20
- *   Buy Now clicks  9 each, max 5 clicks  → 45
- *   completions     5 each, max 5         → 25
- *   links sent      2 each, max 4         →  8
- *   recency         up to 15
+ *   page views        2 each, max 10 views  → 20
+ *   Buy Now clicks    9 each, max 5 clicks  → 45
+ *   Learn More clicks 9 each, max 5 clicks  → 45
+ *   completions       5 each, max 5         → 25
+ *   links sent        2 each, max 4         →  8
+ *   recency           up to 15
  *
  * A recorded purchase is tracked for the member (it shows as a customer badge)
  * but adds no points of its own — the Buy Now click is what moves the score.
  *
- * Two clicks set a floor, so the number and the temperature always agree:
+ * Both click signals also set a floor, so the number and the temperature always
+ * agree:
  *   - A Buy Now click is the goal of every share, so one click makes the
  *     prospect Hot immediately (score floored at the Hot threshold).
  *   - A Learn More click shows real product interest, so one click makes the
@@ -84,6 +86,7 @@ export function scoreContact(input: ScoreInput): {
   const raw =
     cap(input.pageViews, 10) * 2 +
     cap(input.buyClicks, 5) * 9 +
+    cap(input.learnMoreClicks, 5) * 9 +
     cap(input.completions, 5) * 5 +
     cap(input.linksSent, 4) * 2 +
     recencyBonus(input.lastActivityAt, input.now ?? new Date());

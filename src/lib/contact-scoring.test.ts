@@ -62,7 +62,7 @@ describe("scoreContact", () => {
 
   it("makes a prospect warm on a single Learn More click, with no other activity", () => {
     const { score, tier } = scoreContact({ ...base, learnMoreClicks: 1 });
-    // No points of its own, floored to the Warm threshold
+    // 1*9 = 9, floored to the Warm threshold
     expect(score).toBe(30);
     expect(tier).toBe("warm");
   });
@@ -96,9 +96,19 @@ describe("scoreContact", () => {
       linksSent: 2,
       lastActivityAt: daysAgo(1),
     });
-    // 4*2 + 2*5 + 2*2 + 15 = 37, already above the Warm floor
-    expect(score).toBe(37);
+    // 4*2 + 1*9 + 2*5 + 2*2 + 15 = 8 + 9 + 10 + 4 + 15 = 46
+    expect(score).toBe(46);
     expect(tier).toBe("warm");
+  });
+
+  it("pays Learn More clicks the same 9 points as Buy Now clicks, capped at 5", () => {
+    const five = scoreContact({ ...base, learnMoreClicks: 5 });
+    // 5*9 = 45 — above the Warm floor, still short of Hot
+    expect(five.score).toBe(45);
+    expect(five.tier).toBe("warm");
+
+    const ten = scoreContact({ ...base, learnMoreClicks: 10 });
+    expect(ten.score).toBe(45);
   });
 
   it("keeps scoring upward from a Buy Now click up to the 100 cap", () => {

@@ -42,24 +42,19 @@ export const TIER_STYLES: Record<
   },
 };
 
-// Mirrors the weights in src/lib/contact-scoring.ts. A row shows either the
-// points it can earn (`points`) or, for a click that only sets a floor, the
-// temperature it guarantees (`note`) — never a points figure it doesn't earn.
-const WEIGHTS: {
-  label: string;
-  detail: string;
-  points?: string;
-  note?: string;
-}[] = [
+// Mirrors the weights in src/lib/contact-scoring.ts. Both click signals earn
+// the same points and both set a floor, so each row names the temperature its
+// first click guarantees.
+const WEIGHTS: { label: string; detail: string; points: string }[] = [
   {
     label: "Buy Now clicks",
-    detail: "9 pts each · up to 5 clicks",
+    detail: "9 pts each · up to 5 clicks — the first click makes them Hot",
     points: "45",
   },
   {
     label: "Learn More clicks",
-    detail: "No points of their own — one click makes them Warm",
-    note: "Warm",
+    detail: "9 pts each · up to 5 clicks — the first click makes them Warm",
+    points: "45",
   },
   { label: "Videos finished", detail: "5 pts each · up to 5", points: "25" },
   { label: "Page views", detail: "2 pts each · up to 10", points: "20" },
@@ -107,38 +102,12 @@ export function ContactScoreExplainer({
                 {w.detail}
               </p>
             </div>
-            {w.points ? (
-              <span className="shrink-0 text-xs font-bold tabular-nums text-muted-foreground">
-                +{w.points}
-              </span>
-            ) : (
-              <span className="shrink-0 rounded-full border border-prospect-warm-border bg-prospect-warm px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-prospect-warm-foreground">
-                {w.note}
-              </span>
-            )}
+            <span className="shrink-0 text-xs font-bold tabular-nums text-muted-foreground">
+              +{w.points}
+            </span>
           </li>
         ))}
       </ul>
-
-      <div className="rounded-md border border-prospect-hot-border/40 bg-prospect-hot/10 p-2">
-        <p className="text-[11px] font-bold leading-tight text-foreground">
-          One Buy Now click makes a prospect Hot
-        </p>
-        <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
-          A Buy Now click is the goal of every share, so it jumps straight to
-          Hot and stays there. The score keeps climbing from there.
-        </p>
-      </div>
-
-      <div className="rounded-md border border-prospect-warm-border bg-prospect-warm/60 p-2">
-        <p className="text-[11px] font-bold leading-tight text-foreground">
-          One Learn More click makes a prospect Warm
-        </p>
-        <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
-          A Learn More click shows real product interest, so it jumps straight
-          to Warm. A Buy Now click still takes them on to Hot.
-        </p>
-      </div>
 
       <div className="rounded-md border border-border/60 bg-muted/40 p-2">
         <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
