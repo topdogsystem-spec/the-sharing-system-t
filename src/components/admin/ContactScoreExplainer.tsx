@@ -44,11 +44,15 @@ export const TIER_STYLES: Record<
 
 // Mirrors the weights in src/lib/contact-scoring.ts.
 const WEIGHTS: { label: string; detail: string; points: string }[] = [
-  { label: "Buy Now clicks", detail: "9 pts each · up to 5", points: "45" },
+  {
+    label: "Buy Now & Learn More clicks",
+    detail:
+      "Buy Now: 9 pts each · up to 5. Learn More: one click makes them Warm.",
+    points: "45",
+  },
   { label: "Videos finished", detail: "5 pts each · up to 5", points: "25" },
   { label: "Page views", detail: "2 pts each · up to 10", points: "20" },
   { label: "Links sent", detail: "2 pts each · up to 4", points: "8" },
-  { label: "Recorded purchase", detail: "flat bonus", points: "20" },
   {
     label: "Recent activity",
     detail: "15 within 2 days · 10 within a week · 5 within 2 weeks",
@@ -78,8 +82,8 @@ export function ContactScoreExplainer({
         <p className="font-heading text-sm font-bold">How heat is scored</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
           Every prospect earns 0–100 points from what they do with the links you
-          send. Points are capped per signal, so one busy day cannot carry
-          someone forever.
+          send. Each activity only counts up to a set maximum, so one busy day
+          can't keep a prospect hot forever.
         </p>
       </div>
 
@@ -99,7 +103,7 @@ export function ContactScoreExplainer({
         ))}
       </ul>
 
-      <div className="rounded-md border border-prospect-hot-border bg-prospect-hot/10 p-2">
+      <div className="rounded-md border border-prospect-hot-border/40 bg-prospect-hot/10 p-2">
         <p className="text-[11px] font-bold leading-tight text-foreground">
           One Buy Now click makes a prospect Hot
         </p>

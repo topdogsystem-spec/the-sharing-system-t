@@ -23,10 +23,10 @@ describe("scoreContact", () => {
     expect(tier).toBe("cold");
   });
 
-  it("gives a recorded purchase a flat bonus without making the prospect hot", () => {
+  it("adds no points for a recorded purchase on its own", () => {
     const { score, tier } = scoreContact({ ...base, purchased: true });
-    expect(score).toBe(20);
-    expect(tier).toBe("cool");
+    expect(score).toBe(0);
+    expect(tier).toBe("cold");
   });
 
   it("puts a prospect with clicks, completions and a recent send in the hot tier", () => {
