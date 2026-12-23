@@ -431,6 +431,14 @@ function BundlePage() {
   const viewedRef = useRef(new Set<string>());
   const [carouselApi, setCarouselApi] = useState<CarouselApi | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  // Height of the slide currently showing. Slides differ a lot in height (a
+  // portrait video is far taller than the calculator card), so a container
+  // sized by the tallest slide strands the shorter slide's content at the top
+  // of a tall empty box, with the dots far below it — and tapping a dot then
+  // scrolls that content out of view. Fitting the container to the active
+  // slide keeps the content and the dots together.
+  const [trackHeight, setTrackHeight] = useState<number | null>(null);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
   // Keep recently-swiped slides' iframes mounted briefly so a video
   // completion that fires mid-transition (just after swiping away) still
   // records. Without this, the active slide's iframe unmounts the instant
@@ -508,6 +516,35 @@ function BundlePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carouselApi, videoIds]);
 
+  // Measure the active slide so the carousel is exactly as tall as what is
+  // showing. Re-measured when a slide's own content grows (a testimonial list
+  // arriving late) and on resize.
+  useEffect(() => {
+    if (!carouselApi) return;
+    const measure = () => {
+      const node = carouselApi.slideNodes()[activeIndex];
+      if (node) setTrackHeight(node.offsetHeight);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    carouselApi.slideNodes().forEach((node) => observer.observe(node));
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [carouselApi, activeIndex]);
+
+  // If the visitor was scrolled down inside a tall slide, bring the new
+  // slide's top back into view instead of leaving it above the fold.
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+    if (el.getBoundingClientRect().top < 0) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [activeIndex]);
+
   const titleFor = (youtubeId: string) => {
     const meta = metas.find((m) => m.youtubeId === youtubeId);
     const libName = findVideoName(youtubeId);
@@ -526,11 +563,19 @@ function BundlePage() {
       />
       <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
         <Carousel
+          ref={carouselRef}
           opts={{ align: "start" }}
           setApi={setCarouselApi}
           className="w-full"
         >
-          <CarouselContent>
+          <CarouselContent
+            className="items-start"
+            style={
+              trackHeight
+                ? { height: trackHeight, transition: "height 300ms ease" }
+                : undefined
+            }
+          >
             {items.map((item, index) => {
               const isActive =
                 index === activeIndex || recentlyActive.has(index);
