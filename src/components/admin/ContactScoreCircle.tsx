@@ -5,9 +5,9 @@
 //
 // Clicking it opens the same heat explainer the pill used to.
 //
-// Tier styling stays on design tokens (see src/styles.css): hot is solid dark
-// red with white lettering, warm is pale red with red lettering, and the two
-// cooler tiers stay neutral. No hardcoded colors.
+// Tier styling stays on design tokens (see src/styles.css): hot is a bright red
+// with white lettering, warm is pale red with red lettering, and the two cooler
+// tiers stay neutral. No hardcoded colors.
 
 import { cn } from "@/lib/utils";
 import type { ContactTier } from "@/lib/contact-types";
@@ -26,7 +26,7 @@ const CIRCLE_STYLES: Record<ContactTier, string> = {
 };
 
 const LABEL_STYLES: Record<ContactTier, string> = {
-  hot: "text-prospect-hot",
+  hot: "text-prospect-hot-label",
   warm: "text-prospect-warm-foreground",
   cool: "text-muted-foreground",
   cold: "text-muted-foreground",

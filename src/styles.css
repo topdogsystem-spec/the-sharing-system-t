@@ -152,13 +152,14 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-calc-bg: var(--calc-bg);
-  /* Prospect heat tiers: warm is a light red chip, hot is a solid dark red. */
+  /* Prospect heat tiers: warm is a light red chip, hot is a bright red chip. */
   --color-prospect-warm: var(--prospect-warm);
   --color-prospect-warm-border: var(--prospect-warm-border);
   --color-prospect-warm-foreground: var(--prospect-warm-foreground);
   --color-prospect-hot: var(--prospect-hot);
   --color-prospect-hot-border: var(--prospect-hot-border);
   --color-prospect-hot-foreground: var(--prospect-hot-foreground);
+  --color-prospect-hot-label: var(--prospect-hot-label);
   --animate-glow-pulse: glow-pulse 1.6s ease-in-out infinite;
   --animate-scale-pulse: scale-pulse 1.8s ease-in-out infinite;
 }
@@ -223,10 +224,13 @@
   --prospect-warm: oklch(0.965 0.028 25);
   --prospect-warm-border: oklch(0.885 0.07 25);
   --prospect-warm-foreground: oklch(0.53 0.19 25);
-  /* Hot prospect: solid dark red chip with white lettering. */
-  --prospect-hot: oklch(0.42 0.16 25);
-  --prospect-hot-border: oklch(0.42 0.16 25);
-  --prospect-hot-foreground: oklch(0.99 0.006 25);
+  /* Hot prospect: bright red chip with white lettering, in the same red family
+     as the site's destructive/youtube accents. */
+  --prospect-hot: oklch(0.62 0.235 26);
+  --prospect-hot-border: oklch(0.55 0.21 26);
+  --prospect-hot-foreground: oklch(0.99 0.006 26);
+  /* The tier word under the circle: a deeper red so it stays readable on white. */
+  --prospect-hot-label: oklch(0.55 0.21 26);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
   --info: oklch(0.88 0.06 250);
@@ -267,9 +271,10 @@
   --prospect-warm: oklch(0.32 0.07 25);
   --prospect-warm-border: oklch(0.45 0.11 25);
   --prospect-warm-foreground: oklch(0.87 0.09 25);
-  --prospect-hot: oklch(0.5 0.18 25);
-  --prospect-hot-border: oklch(0.5 0.18 25);
-  --prospect-hot-foreground: oklch(0.99 0.006 25);
+  --prospect-hot: oklch(0.58 0.22 26);
+  --prospect-hot-border: oklch(0.52 0.19 26);
+  --prospect-hot-foreground: oklch(0.99 0.006 26);
+  --prospect-hot-label: oklch(0.72 0.19 26);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
   --info: oklch(0.3 0.08 255);
