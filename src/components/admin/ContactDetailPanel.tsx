@@ -22,7 +22,6 @@ import { deleteContact, updateContact } from "@/lib/contacts.functions";
 import { toggleSharePurchased } from "@/lib/share-tokens.functions";
 import {
   contactFullName,
-  contactInitials,
   type ContactActivityItem,
   type ContactRecord,
   type ContactWithStats,
@@ -47,7 +46,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ContactFormFields, type ContactFormValues } from "./ContactFormDialog";
-import { ContactScoreBadge } from "./ContactScoreBadge";
+import { ContactScoreCircle } from "./ContactScoreCircle";
 import { ContactSentItem } from "./ContactSentItem";
 
 const toFormValues = (contact: ContactRecord): ContactFormValues => ({
@@ -227,13 +226,16 @@ export function ContactDetailPanel({
     <Card className="border-border/60">
       <CardContent className="p-4 sm:p-5">
         {/* Identity + actions. Below `lg` the list row above already shows the
-            initials and the heat pill, so the expanded panel leads with the
-            name and contact line and keeps Share/Delete inline with them. */}
+            heat circle, so the expanded panel leads with the name and contact
+            line and keeps Share/Delete inline with them. */}
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground lg:flex">
-              {contactInitials(contact)}
-            </div>
+            <ContactScoreCircle
+              tier={contact.tier}
+              score={contact.score}
+              size="md"
+              className="hidden lg:flex"
+            />
             <div className="min-w-0 flex-1">
               <h3 className="truncate font-heading text-lg font-bold leading-tight">
                 {contactFullName(contact)}
@@ -280,10 +282,11 @@ export function ContactDetailPanel({
                   <span className="shrink-0 lg:hidden">{customerBadge}</span>
                 )}
               </div>
-              <div className="mt-1 hidden flex-wrap items-center gap-2 lg:flex">
-                <ContactScoreBadge tier={contact.tier} score={contact.score} />
-                {customerBadge}
-              </div>
+              {customerBadge && (
+                <div className="mt-1 hidden flex-wrap items-center gap-2 lg:flex">
+                  {customerBadge}
+                </div>
+              )}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">{actions}</div>

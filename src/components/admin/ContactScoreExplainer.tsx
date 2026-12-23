@@ -109,6 +109,16 @@ export function ContactScoreExplainer({
         </p>
       </div>
 
+      <div className="rounded-md border border-prospect-warm-border bg-prospect-warm/60 p-2">
+        <p className="text-[11px] font-bold leading-tight text-foreground">
+          One Learn More click makes a prospect Warm
+        </p>
+        <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
+          A Learn More click shows real product interest, so it jumps straight
+          to Warm. A Buy Now click still takes them on to Hot.
+        </p>
+      </div>
+
       <div className="rounded-md border border-border/60 bg-muted/40 p-2">
         <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
           Temperature

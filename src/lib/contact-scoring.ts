@@ -2,8 +2,9 @@
 //
 // The goal is a single number a member can scan to decide who to follow up
 // with first. It rewards the signals that actually predict a sale — a Buy Now
-// click, a finished video, a recorded purchase — and decays when a prospect
-// goes quiet, so an old burst of activity does not keep someone "hot" forever.
+// click, a Learn More click, a finished video, a recorded purchase — and decays
+// when a prospect goes quiet, so an old burst of activity does not keep someone
+// "hot" forever.
 //
 // Pure and dependency-free so it can be unit tested.
 
@@ -17,6 +18,7 @@ export type ScoreInput = Pick<
   ContactStats,
   | "pageViews"
   | "buyClicks"
+  | "learnMoreClicks"
   | "completions"
   | "linksSent"
   | "purchased"
@@ -56,19 +58,22 @@ export function tierForScore(score: number): ContactTier {
  * Score a contact 0–100.
  *
  * Weights (before the 100 cap):
- *   page views     2 each, max 10 views  → 20
- *   Buy Now clicks 9 each, max 5 clicks  → 45
- *   completions    5 each, max 5         → 25
- *   links sent     2 each, max 4         →  8
- *   purchased      flat 20
- *   recency        up to 15
+ *   page views      2 each, max 10 views  → 20
+ *   Buy Now clicks  9 each, max 5 clicks  → 45
+ *   completions     5 each, max 5         → 25
+ *   links sent      2 each, max 4         →  8
+ *   purchased       flat 20
+ *   recency         up to 15
  *
- * A Buy Now click is the goal of every share, so one click makes the prospect
- * Hot immediately: the tier is forced to "hot" and the score is floored at the
- * Hot threshold, so the number and the pill always agree. Everything else keeps
- * calculating from there (more clicks, views, completions and recency still add
- * points up to the 100 cap) — and because the floor is re-applied on every
- * scoring pass, a buy-click prospect stays Hot even after they go quiet.
+ * Two clicks set a floor, so the number and the temperature always agree:
+ *   - A Buy Now click is the goal of every share, so one click makes the
+ *     prospect Hot immediately (score floored at the Hot threshold).
+ *   - A Learn More click shows real product interest, so one click makes the
+ *     prospect Warm immediately (score floored at the Warm threshold).
+ * Everything else keeps calculating from there (more clicks, views, completions
+ * and recency still add points up to the 100 cap) — and because the floors are
+ * re-applied on every scoring pass, a prospect who clicked stays at least Warm
+ * even after they go quiet.
  */
 export function scoreContact(input: ScoreInput): {
   score: number;
@@ -86,6 +91,11 @@ export function scoreContact(input: ScoreInput): {
 
   if (input.buyClicks >= 1) {
     return { score: Math.max(calculated, HOT_THRESHOLD), tier: "hot" };
+  }
+
+  if (input.learnMoreClicks >= 1) {
+    const floored = Math.max(calculated, WARM_THRESHOLD);
+    return { score: floored, tier: tierForScore(floored) };
   }
 
   return { score: calculated, tier: tierForScore(calculated) };

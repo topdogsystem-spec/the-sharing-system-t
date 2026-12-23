@@ -6,7 +6,6 @@ import { Loader2, Search, UserPlus, Users } from "lucide-react";
 import { getContactManagerData } from "@/lib/contacts.functions";
 import {
   contactFullName,
-  contactInitials,
   type ContactRecord,
   type ContactWithStats,
 } from "@/lib/contact-types";
@@ -24,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { ContactDetailPanel } from "./ContactDetailPanel";
 import { ContactFormDialog } from "./ContactFormDialog";
-import { ContactScoreBadge } from "./ContactScoreBadge";
+import { ContactScoreCircle } from "./ContactScoreCircle";
 
 type SortMode = "hot" | "recent" | "name";
 
@@ -289,6 +288,13 @@ export function ContactManager() {
                             : "border-muted-foreground/45 bg-transparent hover:bg-accent",
                         )}
                       >
+                        {/* The heat circle replaces the initials avatar: the
+                            score sits inside it, the temperature word under
+                            it, so the list reads as a ranking at a glance. */}
+                        <ContactScoreCircle
+                          tier={contact.tier}
+                          score={contact.score}
+                        />
                         <button
                           type="button"
                           onClick={() =>
@@ -297,9 +303,6 @@ export function ContactManager() {
                           aria-expanded={stacked ? active : undefined}
                           className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                         >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">
-                            {contactInitials(contact)}
-                          </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold">
                               {contactFullName(contact)}
@@ -312,13 +315,6 @@ export function ContactManager() {
                             </span>
                           </span>
                         </button>
-                        {/* The number rides along in the pill so the list reads
-                            as a ranking at a glance, not just a color. */}
-                        <ContactScoreBadge
-                          tier={contact.tier}
-                          score={contact.score}
-                          className="shrink-0"
-                        />
                       </div>
                       {/* Stacked layout: the contact opens inline, accordion style. */}
                       {stacked && active && selected && (

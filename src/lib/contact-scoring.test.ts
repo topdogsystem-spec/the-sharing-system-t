@@ -8,6 +8,7 @@ const daysAgo = (n: number) =>
 const base = {
   pageViews: 0,
   buyClicks: 0,
+  learnMoreClicks: 0,
   completions: 0,
   linksSent: 0,
   purchased: false,
@@ -59,6 +60,47 @@ describe("scoreContact", () => {
     expect(tier).toBe("hot");
   });
 
+  it("makes a prospect warm on a single Learn More click, with no other activity", () => {
+    const { score, tier } = scoreContact({ ...base, learnMoreClicks: 1 });
+    // No points of its own, floored to the Warm threshold
+    expect(score).toBe(30);
+    expect(tier).toBe("warm");
+  });
+
+  it("keeps a Learn More clicker warm even after they go quiet", () => {
+    const { score, tier } = scoreContact({
+      ...base,
+      learnMoreClicks: 1,
+      lastActivityAt: daysAgo(45),
+    });
+    expect(score).toBe(30);
+    expect(tier).toBe("warm");
+  });
+
+  it("lets a Buy Now click outrank a Learn More click", () => {
+    const { score, tier } = scoreContact({
+      ...base,
+      buyClicks: 1,
+      learnMoreClicks: 1,
+    });
+    expect(score).toBe(60);
+    expect(tier).toBe("hot");
+  });
+
+  it("keeps scoring upward from a Learn More click", () => {
+    const { score, tier } = scoreContact({
+      ...base,
+      pageViews: 4,
+      learnMoreClicks: 1,
+      completions: 2,
+      linksSent: 2,
+      lastActivityAt: daysAgo(1),
+    });
+    // 4*2 + 2*5 + 2*2 + 15 = 37, already above the Warm floor
+    expect(score).toBe(37);
+    expect(tier).toBe("warm");
+  });
+
   it("keeps scoring upward from a Buy Now click up to the 100 cap", () => {
     const { score, tier } = scoreContact({
       ...base,
@@ -94,6 +136,7 @@ describe("scoreContact", () => {
       ...base,
       pageViews: 500,
       buyClicks: 500,
+      learnMoreClicks: 500,
       completions: 500,
       linksSent: 500,
       purchased: true,

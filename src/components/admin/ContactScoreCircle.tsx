@@ -1,0 +1,90 @@
+// The prospect heat circle: the score number inside a tier-colored circle with
+// the tier word underneath (HOT / WARM / COOL / COLD). It replaces the old
+// initials avatar and the temperature pill — one chip now carries both the
+// ranking number and the temperature.
+//
+// Clicking it opens the same heat explainer the pill used to.
+//
+// Tier styling stays on design tokens (see src/styles.css): hot is solid dark
+// red with white lettering, warm is pale red with red lettering, and the two
+// cooler tiers stay neutral. No hardcoded colors.
+
+import { cn } from "@/lib/utils";
+import type { ContactTier } from "@/lib/contact-types";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { ContactScoreExplainer, TIER_STYLES } from "./ContactScoreExplainer";
+
+const CIRCLE_STYLES: Record<ContactTier, string> = {
+  hot: "border-prospect-hot-border bg-prospect-hot text-prospect-hot-foreground",
+  warm: "border-prospect-warm-border bg-prospect-warm text-prospect-warm-foreground",
+  cool: "border-border bg-accent text-accent-foreground",
+  cold: "border-border bg-muted text-muted-foreground",
+};
+
+const LABEL_STYLES: Record<ContactTier, string> = {
+  hot: "text-prospect-hot",
+  warm: "text-prospect-warm-foreground",
+  cool: "text-muted-foreground",
+  cold: "text-muted-foreground",
+};
+
+const SIZES = {
+  sm: { circle: "h-9 w-9 text-[13px]", label: "text-[9px]" },
+  md: { circle: "h-11 w-11 text-base", label: "text-[10px]" },
+} as const;
+
+export function ContactScoreCircle({
+  tier,
+  score,
+  size = "sm",
+  className,
+}: {
+  tier: ContactTier;
+  score: number;
+  size?: keyof typeof SIZES;
+  className?: string;
+}) {
+  const { label } = TIER_STYLES[tier];
+  const sizeClass = SIZES[size];
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`${label} prospect, score ${score} — how heat is scored`}
+          className={cn(
+            "flex shrink-0 flex-col items-center gap-1 rounded-lg transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+            className,
+          )}
+        >
+          <span
+            className={cn(
+              "flex items-center justify-center rounded-full border font-extrabold leading-none tabular-nums",
+              CIRCLE_STYLES[tier],
+              sizeClass.circle,
+            )}
+          >
+            {score}
+          </span>
+          <span
+            className={cn(
+              "font-bold uppercase leading-none tracking-wide",
+              LABEL_STYLES[tier],
+              sizeClass.label,
+            )}
+          >
+            {label}
+          </span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 p-0">
+        <ContactScoreExplainer tier={tier} score={score} />
+      </PopoverContent>
+    </Popover>
+  );
+}
