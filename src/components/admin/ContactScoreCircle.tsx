@@ -5,9 +5,10 @@
 //
 // Clicking it opens the same heat explainer the pill used to.
 //
-// Tier styling stays on design tokens (see src/styles.css): hot is a bright red
-// with white lettering, warm is pale red with red lettering, and the two cooler
-// tiers stay neutral. No hardcoded colors.
+// Tier styling stays on design tokens (see src/styles.css): every circle is a
+// white disc with a thick ring and a number in that tier's own temperature
+// color — bright red for hot, deep red for warm, blue for cool, grey for cold.
+// No hardcoded colors.
 
 import { cn } from "@/lib/utils";
 import type { ContactTier } from "@/lib/contact-types";
@@ -18,11 +19,13 @@ import {
 } from "@/components/ui/popover";
 import { ContactScoreExplainer, TIER_STYLES } from "./ContactScoreExplainer";
 
+// Ring + number share the tier's temperature color; the disc itself stays white
+// (bg-card) so the ring and the score carry the temperature.
 const CIRCLE_STYLES: Record<ContactTier, string> = {
-  hot: "border-prospect-hot-border bg-prospect-hot text-prospect-hot-foreground",
-  warm: "border-prospect-warm-border bg-prospect-warm text-prospect-warm-foreground",
-  cool: "border-border bg-accent text-accent-foreground",
-  cold: "border-border bg-muted text-muted-foreground",
+  hot: "border-prospect-hot text-prospect-hot",
+  warm: "border-prospect-warm-foreground text-prospect-warm-foreground",
+  cool: "border-primary text-primary",
+  cold: "border-muted-foreground text-muted-foreground",
 };
 
 const LABEL_STYLES: Record<ContactTier, string> = {
@@ -72,7 +75,7 @@ export function ContactScoreCircle({
         >
           <span
             className={cn(
-              "flex items-center justify-center rounded-full border font-extrabold leading-none tabular-nums",
+              "flex items-center justify-center rounded-full border-[3px] bg-card font-extrabold leading-none tabular-nums",
               CIRCLE_STYLES[tier],
               sizeClass.circle,
             )}
