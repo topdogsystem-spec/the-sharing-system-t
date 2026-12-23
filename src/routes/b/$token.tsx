@@ -1,11 +1,12 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import {
   ShoppingBag,
   ExternalLink,
   Info,
   BookOpen,
   Calculator,
+  Loader2,
 } from "lucide-react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
@@ -31,6 +32,15 @@ import { useServerFn } from "@tanstack/react-start";
 import { getVideoTestimonialsBulk } from "@/lib/video-testimonials.functions";
 import { TestimonialList } from "@/components/TestimonialsDialog";
 import type { VideoTestimonial } from "@/lib/video-testimonials.functions";
+import { BundleCalculatorBlock } from "@/components/BundleCalculatorBlock";
+import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
+import { SystemCarousel } from "@/components/SystemCarousel";
+import { useSheetData } from "@/hooks/useSheetData";
+import { useCompetitorData } from "@/hooks/useCompetitorData";
+import {
+  NUTRITIONAL_SYSTEMS,
+  getSystemByGroup,
+} from "@/lib/nutritional-systems";
 
 type BundleData = {
   affiliateId: string | null;
@@ -561,7 +571,7 @@ function BundlePage() {
             "radial-gradient(60% 50% at 50% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%)",
         }}
       />
-      <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
+      <div className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
         <Carousel
           ref={carouselRef}
           opts={{ align: "start" }}
@@ -617,6 +627,13 @@ function BundlePage() {
                         })
                       }
                       testimonials={testimonialsByVideo[item.id] ?? []}
+                    />
+                  ) : item.id === "calculator" ? (
+                    <BundleCalculatorBlock
+                      token={token}
+                      affiliateId={affiliateId}
+                      isActive={isActive}
+                      onView={() => trackItemView(item)}
                     />
                   ) : (
                     <BundlePageBlock

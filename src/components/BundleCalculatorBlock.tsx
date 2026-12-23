@@ -1,0 +1,111 @@
+import { useCallback, useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
+import { SystemCarousel } from "@/components/SystemCarousel";
+import { useSheetData } from "@/hooks/useSheetData";
+import { useCompetitorData } from "@/hooks/useCompetitorData";
+import {
+  NUTRITIONAL_SYSTEMS,
+  getSystemByGroup,
+} from "@/lib/nutritional-systems";
+
+export type BundleCalculatorBlockProps = {
+  token: string;
+  affiliateId: string | null;
+  isActive: boolean;
+  onView: () => void;
+};
+
+// An interactive calculator block embedded directly in the bundle slide so
+// the visitor can use the calculator right inside the bundle without leaving.
+export function BundleCalculatorBlock({
+  token: _token,
+  affiliateId,
+  isActive,
+  onView,
+}: BundleCalculatorBlockProps) {
+  const sheet = useSheetData();
+  const competitors = useCompetitorData();
+
+  const [systemIndex, setSystemIndex] = useState(0);
+  const active = NUTRITIONAL_SYSTEMS[systemIndex] || NUTRITIONAL_SYSTEMS[0];
+
+  useEffect(() => {
+    if (isActive) onView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handler = (e: Event) => {
+      const group = (e as CustomEvent).detail as string | null;
+      if (!group) return;
+      const idx = NUTRITIONAL_SYSTEMS.findIndex((s) => s.group === group);
+      if (idx >= 0) setSystemIndex(idx);
+    };
+    window.addEventListener("calculator-set-system", handler);
+    return () => window.removeEventListener("calculator-set-system", handler);
+  }, []);
+
+  const availableSizes = sheet.getSizes(active.group);
+  const supplementContainers = sheet.getSupplementContainers(active.group);
+  const productPrice = sheet.getProductPrice(active.group);
+
+  const { getSizes, getSupplementContainers, getProductPrice } = sheet;
+  const resolveSystem = useCallback(
+    (group: string) => {
+      const price = getProductPrice(group);
+      return {
+        sizes: getSizes(group),
+        supplements: getSupplementContainers(group),
+        systemPrice: price ? price.wholesalePrice : 0,
+        productId: getSystemByGroup(group)?.productId,
+      };
+    },
+    [getSizes, getSupplementContainers, getProductPrice],
+  );
+
+  const loading = sheet.loading || competitors.loading;
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[360px] items-center justify-center py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full">
+      <div className="mb-3 text-center">
+        <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
+          Dog Food Advisor Calculator
+        </h2>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          Build a feeding plan and compare it to what you feed today.
+        </p>
+      </div>
+      <SystemCarousel activeIndex={systemIndex} connected />
+      <DogFoodAdvisorCalculator
+        productName={active.name}
+        activeSystemIndex={systemIndex}
+        onSelectSystem={setSystemIndex}
+        connectedTop
+        systemGroup={active.group}
+        availableSizes={availableSizes}
+        supplementContainers={supplementContainers}
+        premiumKcalCup={active.kcalCup}
+        premiumBagWeightLbs={active.bagWeightLbs}
+        premiumBagPrice={active.bagPrice}
+        premiumSystemPrice={productPrice ? productPrice.wholesalePrice : 0}
+        productId={active.productId}
+        selectedSize="Small"
+        competitorBrands={competitors.data}
+        buyNowUrl="#"
+        fieldRepId={affiliateId ?? undefined}
+        resolveSystem={resolveSystem}
+        sheet={sheet}
+      />
+    </div>
+  );
+}
