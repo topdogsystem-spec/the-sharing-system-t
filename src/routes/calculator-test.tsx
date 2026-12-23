@@ -21,7 +21,7 @@ export const Route = createFileRoute("/calculator-test")({
       {
         name: "description",
         content:
-          "Admin-only preview of the Dog Food Advisor Calculator on a Sharing Plus page.",
+          "Admin-only preview of the Dog Food Calculator on a Sharing Plus page.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

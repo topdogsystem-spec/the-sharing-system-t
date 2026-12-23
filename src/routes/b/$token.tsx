@@ -571,7 +571,9 @@ function BundlePage() {
             "radial-gradient(60% 50% at 50% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%)",
         }}
       />
-      <div className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
+      {/* Same width as the calculator page (max-w-4xl) so the calculator slide
+          renders at its full original width inside the bundle. */}
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
         <Carousel
           ref={carouselRef}
           opts={{ align: "start" }}

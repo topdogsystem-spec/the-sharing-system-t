@@ -285,8 +285,8 @@ export function FeedingPlanPrintSheet({
                 Restore code: {formatPlanCode(planCode)}
               </p>
               <p className="m-0 text-gray-600">
-                Enter this code in the Dog Food Advisor Calculator to bring back
-                every pet and comparison detail on any device.
+                Enter this code in the Dog Food Calculator to bring back every
+                pet and comparison detail on any device.
               </p>
               <p className="m-0 mt-1 text-gray-600">
                 Or scan the QR code with your phone to open this plan.

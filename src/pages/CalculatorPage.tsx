@@ -65,7 +65,7 @@ export function CalculatorPage() {
       <SiteHeader />
       <main className="container mx-auto max-w-4xl px-4 py-8">
         <h1 className="mb-6 font-heading text-2xl font-bold">
-          Dog Food Advisor Calculator
+          Dog Food Calculator
         </h1>
         {loading ? (
           <div className="flex justify-center py-20">

@@ -79,7 +79,7 @@ export function BundleCalculatorBlock({
     <div className="mx-auto w-full">
       <div className="mb-3 text-center">
         <h2 className="font-heading text-xl sm:text-2xl font-bold text-foreground">
-          Dog Food Advisor Calculator
+          Dog Food Calculator
         </h2>
         <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
           Build a feeding plan and compare it to what you feed today.

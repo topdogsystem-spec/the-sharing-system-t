@@ -28,7 +28,7 @@ export type LibraryPage = {
 export const libraryPages: LibraryPage[] = [
   {
     id: "calculator",
-    title: "Dog Food Advisor Calculator",
+    title: "Dog Food Calculator",
     tagline: "Build a feeding plan and compare it to what they feed today.",
     href: "/calculator",
     openLabel: "Open the calculator",
