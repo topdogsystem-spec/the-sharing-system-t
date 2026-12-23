@@ -4,6 +4,7 @@ import { Loader2, UserPlus } from "lucide-react";
 
 import { createContact } from "@/lib/contacts.functions";
 import type { ContactRecord } from "@/lib/contact-types";
+import { formatPhoneInput } from "@/lib/phone";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -87,8 +88,11 @@ export function ContactFormFields({
           <Input
             id={`${idPrefix}-phone`}
             type="tel"
+            inputMode="tel"
             value={values.phone}
-            onChange={(e) => set("phone")(e.target.value)}
+            // The dashes are inserted as the digits are typed (555-123-4567).
+            onChange={(e) => set("phone")(formatPhoneInput(e.target.value))}
+            placeholder="555-123-4567"
             maxLength={40}
           />
         </div>
