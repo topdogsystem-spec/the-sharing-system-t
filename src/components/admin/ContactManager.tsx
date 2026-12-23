@@ -312,10 +312,12 @@ export function ContactManager() {
                             </span>
                           </span>
                         </button>
+                        {/* The number rides along in the pill so the list reads
+                            as a ranking at a glance, not just a color. */}
                         <ContactScoreBadge
                           tier={contact.tier}
                           score={contact.score}
-                          showScore={false}
+                          className="shrink-0"
                         />
                       </div>
                       {/* Stacked layout: the contact opens inline, accordion style. */}
