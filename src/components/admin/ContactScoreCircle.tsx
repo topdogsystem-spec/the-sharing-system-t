@@ -5,6 +5,11 @@
 //
 // Clicking it opens the same heat explainer the pill used to.
 //
+// On phones the explainer opens as a bottom sheet instead of a popover: the card
+// is taller than a phone screen, and a popover anchored to a circle near the top
+// of the page gets pushed off-screen where it can't be scrolled. The sheet is
+// capped to the viewport and scrolls, so the whole card is always reachable.
+//
 // Tier styling stays on design tokens (see src/styles.css): every circle is a
 // white disc with a thick ring and a number in that tier's own temperature
 // color — bright red for hot, deep red for warm, blue for cool, grey for cold.
@@ -12,11 +17,18 @@
 
 import { cn } from "@/lib/utils";
 import type { ContactTier } from "@/lib/contact-types";
+import { useIsStackedLayout } from "@/hooks/useIsStackedLayout";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
 import { ContactScoreExplainer, TIER_STYLES } from "./ContactScoreExplainer";
 
 // Ring + number share the tier's temperature color; the disc itself stays white
@@ -61,43 +73,62 @@ export function ContactScoreCircle({
 }) {
   const { label, Icon } = TIER_STYLES[tier];
   const sizeClass = SIZES[size];
+  const stacked = useIsStackedLayout();
+
+  const trigger = (
+    <button
+      type="button"
+      aria-label={`${label} prospect, score ${score} — how heat is scored`}
+      className={cn(
+        "flex shrink-0 flex-col items-center gap-1 rounded-lg transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+        className,
+      )}
+    >
+      <span
+        className={cn(
+          "flex items-center justify-center rounded-full border-[3px] bg-card font-extrabold leading-none tabular-nums",
+          CIRCLE_STYLES[tier],
+          sizeClass.circle,
+        )}
+      >
+        {score}
+      </span>
+      <span
+        className={cn(
+          "inline-flex items-center gap-1 font-bold uppercase leading-none tracking-wide",
+          LABEL_STYLES[tier],
+          sizeClass.label,
+        )}
+      >
+        <Icon className={cn("shrink-0", sizeClass.icon)} aria-hidden="true" />
+        {label}
+      </span>
+    </button>
+  );
+
+  // Phones: a bottom sheet that fits the screen and scrolls.
+  if (stacked) {
+    return (
+      <Drawer shouldScaleBackground={false}>
+        <DrawerTrigger asChild>{trigger}</DrawerTrigger>
+        <DrawerContent className="max-h-[85vh]">
+          <DrawerTitle className="sr-only">How heat is scored</DrawerTitle>
+          <div className="overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <ContactScoreExplainer tier={tier} score={score} />
+          </div>
+        </DrawerContent>
+      </Drawer>
+    );
+  }
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={`${label} prospect, score ${score} — how heat is scored`}
-          className={cn(
-            "flex shrink-0 flex-col items-center gap-1 rounded-lg transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-            className,
-          )}
-        >
-          <span
-            className={cn(
-              "flex items-center justify-center rounded-full border-[3px] bg-card font-extrabold leading-none tabular-nums",
-              CIRCLE_STYLES[tier],
-              sizeClass.circle,
-            )}
-          >
-            {score}
-          </span>
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 font-bold uppercase leading-none tracking-wide",
-              LABEL_STYLES[tier],
-              sizeClass.label,
-            )}
-          >
-            <Icon
-              className={cn("shrink-0", sizeClass.icon)}
-              aria-hidden="true"
-            />
-            {label}
-          </span>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0">
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent
+        align="start"
+        collisionPadding={12}
+        className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto p-0"
+      >
         <ContactScoreExplainer tier={tier} score={score} />
       </PopoverContent>
     </Popover>
