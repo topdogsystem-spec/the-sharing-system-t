@@ -278,39 +278,46 @@ export function ContactManager() {
                   const active = selected?.id === contact.id;
                   return (
                     <div key={contact.id}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedId(stacked && active ? null : contact.id)
-                        }
-                        aria-expanded={stacked ? active : undefined}
+                      {/* The row is a container, not a button: the temperature
+                          pill is its own button (it opens the heat explainer),
+                          so it cannot sit inside the row's select button. */}
+                      <div
                         className={cn(
-                          "flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
+                          "flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors",
                           active
                             ? "border-primary/40 bg-primary/10"
                             : "border-border/60 bg-transparent hover:bg-accent",
                         )}
                       >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">
-                          {contactInitials(contact)}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">
-                            {contactFullName(contact)}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedId(stacked && active ? null : contact.id)
+                          }
+                          aria-expanded={stacked ? active : undefined}
+                          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">
+                            {contactInitials(contact)}
                           </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {contact.email || "No email"}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold">
+                              {contactFullName(contact)}
+                            </span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {contact.email || "No email"}
+                            </span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {contact.phone || "No phone"}
+                            </span>
                           </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {contact.phone || "No phone"}
-                          </span>
-                        </span>
+                        </button>
                         <ContactScoreBadge
                           tier={contact.tier}
                           score={contact.score}
                           showScore={false}
                         />
-                      </button>
+                      </div>
                       {/* Stacked layout: the contact opens inline, accordion style. */}
                       {stacked && active && selected && (
                         <div className="mt-2 min-w-0">
