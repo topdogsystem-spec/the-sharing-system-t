@@ -160,17 +160,11 @@ export function ContactSentItem({
             <span className="font-semibold text-foreground">{item.views}</span>{" "}
             views
           </span>
-          <span>
-            <span className="font-semibold text-foreground">
-              {item.buyClicks}
-            </span>{" "}
-            Shop Now
+          <span className="inline-flex items-center gap-1">
+            <Count value={item.buyClicks} /> Shop Now
           </span>
-          <span>
-            <span className="font-semibold text-foreground">
-              {item.learnMoreClicks}
-            </span>{" "}
-            Learn More
+          <span className="inline-flex items-center gap-1">
+            <Count value={item.learnMoreClicks} /> Learn More
           </span>
           <span>
             <span className="font-semibold text-foreground">
@@ -184,13 +178,16 @@ export function ContactSentItem({
   );
 }
 
-/** A click count that stands out once it is above zero. */
+/**
+ * A click count that stands out once it is above zero — the same light blue
+ * pill the member sees on My Sharing Stats (see VideoSentRow).
+ */
 function Count({ value }: { value: number }) {
+  if (value <= 0) return <span className="tabular-nums">{value}</span>;
   return (
     <span
       className={cn(
-        value > 0 &&
-          "inline-flex min-w-[1.4rem] justify-end font-semibold text-primary",
+        "inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-primary",
       )}
     >
       {value}
