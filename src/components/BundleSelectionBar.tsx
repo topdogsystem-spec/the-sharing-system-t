@@ -1,15 +1,17 @@
 import { Button } from "@/components/ui/button";
 import { Check, Copy, X } from "lucide-react";
-import { MAX_BUNDLE_VIDEOS } from "@/hooks/useBundleSelection";
+import { MAX_BUNDLE_ITEMS } from "@/lib/library-pages";
 
-// Floating footer bar shown while an admin is in the bundle flow. It has four
+// Floating footer bar shown while a rep is in the bundle flow. It has four
 // phases:
 //
-//  - "prompt": after the first Copy Page click. Asks "Would you like to choose
-//    more videos?" with Yes / No. No → enter naming. Yes → enter build mode.
-//  - "build": shows the current selection count and a Copy Bundle Link button
-//    to finalize a /b/<token> multi-video page. Tapping Copy Page on more cards
-//    adds them here (up to MAX_BUNDLE_VIDEOS). After copy → naming.
+//  - "prompt": after the first Sharing Plus Link click. Asks "Would you like to
+//    choose more videos or pages?" with Yes / No. No → enter naming. Yes →
+//    enter build mode.
+//  - "build": shows the current selection and a Copy Bundle Link button to
+//    finalize a /b/<token> page. Tapping Sharing Plus Link on more cards adds
+//    them here (up to MAX_BUNDLE_ITEMS, videos and pages combined). After copy
+//    → naming.
 //  - "naming": after the link is copied. Asks "Who are you sharing this with?"
 //    with an optional name input + Save / Skip. Save tags the token with the
 //    name (so the rep dashboard shows per-contact engagement). Skip just
@@ -22,6 +24,7 @@ import { MAX_BUNDLE_VIDEOS } from "@/hooks/useBundleSelection";
 export const BundleSelectionBar = ({
   phase,
   selectedCount,
+  breakdown,
   copying,
   ackMessage,
   recipientName,
@@ -37,6 +40,8 @@ export const BundleSelectionBar = ({
 }: {
   phase: "prompt" | "build" | "naming" | "acknowledged";
   selectedCount: number;
+  /** e.g. "2 videos + 1 page" — what the bundle currently holds. */
+  breakdown?: string;
   copying: boolean;
   ackMessage?: string | null;
   recipientName: string;
@@ -56,7 +61,8 @@ export const BundleSelectionBar = ({
         {phase === "prompt" ? (
           <div className="flex flex-col items-center justify-center gap-4 sm:flex-row sm:justify-between">
             <p className="text-center text-lg font-semibold leading-snug text-primary-foreground sm:text-left">
-              Would you like to choose more videos for your shareable page?
+              Would you like to choose more videos or pages for your shareable
+              page?
             </p>
             <div className="flex items-center gap-3">
               <Button
@@ -157,8 +163,8 @@ export const BundleSelectionBar = ({
               </button>
               <span className="text-base font-medium text-primary-foreground">
                 {selectedCount === 0
-                  ? "Tap Sharing Plus Link on videos to add"
-                  : `${selectedCount}/${MAX_BUNDLE_VIDEOS} videos selected`}
+                  ? "Tap Sharing Plus Link on videos or pages to add"
+                  : `${breakdown || `${selectedCount} items`} selected — ${selectedCount}/${MAX_BUNDLE_ITEMS}`}
               </span>
             </div>
             <Button

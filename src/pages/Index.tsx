@@ -43,6 +43,7 @@ import { usePromotionClaim } from "@/hooks/usePromotionClaim";
 import { useAllVideosWatchedTrigger } from "@/hooks/useAllVideosWatchedTrigger";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { MemberContestLeaderboardCard } from "@/components/MemberContestLeaderboardCard";
+import { PagesLibrary } from "@/components/PagesLibrary";
 
 // Flatten all videos across categories for search, preserving category context
 type FlatVideo = {
@@ -84,7 +85,7 @@ const libraryRouteApi = getRouteApi("/_authenticated/");
 
 const Index = () => {
   const { toast } = useToast();
-  const { isAdmin } = useIsAdmin();
+  const { isAdmin, isContributor } = useIsAdmin();
   const navigate = useNavigate();
   // Set when the member arrived from a contact's Share button.
   const { contact: contactParam } = libraryRouteApi.useSearch();
@@ -129,6 +130,7 @@ const Index = () => {
   const {
     phase,
     selectedIds,
+    selectedPageIds,
     copyingBundle,
     ackMessage,
     recipientName,
@@ -136,9 +138,11 @@ const Index = () => {
     pageTitle,
     setPageTitle,
     startFromVideo,
+    startFromPage,
     declinePrompt,
     acceptPrompt,
     toggleSelect,
+    togglePageSelect,
     exitBundle,
     handleCopyBundle,
     submitName,
@@ -562,6 +566,20 @@ const Index = () => {
           </div>
         </div>
       </section>
+
+      {/* Pages library — the second library, below the videos. Sharing Plus
+          only, and for now limited to admins and calculator contributors. */}
+      {(isAdmin || isContributor) && (
+        <PagesLibrary
+          toast={toast}
+          isFavorite={isFavorite}
+          toggleFavorite={toggleFavorite}
+          bundlePhase={phase}
+          selectedPageIds={selectedPageIds}
+          onTogglePageSelect={togglePageSelect}
+          onStartBundleFromPage={startFromPage}
+        />
+      )}
 
       <HomeLowerSections onContactOpen={() => setContactOpen(true)} />
 

@@ -7,21 +7,25 @@ import {
 } from "@/lib/share-tokens.functions";
 import { buildBundleShareUrl, buildShareUrl } from "@/lib/productLinks";
 import { copyText } from "@/lib/clipboard";
+import { MAX_BUNDLE_ITEMS, bundleContentsLabel } from "@/lib/library-pages";
 
-// Admin-only multi-video bundle selection, reworked around the Copy Page
-// button. Instead of a dedicated "Select Videos" toggle, the flow is:
+// Sharing Plus bundle selection, reworked around the Sharing Plus Link button.
+// A bundle holds up to MAX_BUNDLE_ITEMS items — videos from the video library
+// and pages from the Pages library, in any mix. The flow is:
 //
-//  1. Admin clicks Copy Page on a video → a footer prompt appears asking
-//     "Would you like to choose more videos for your shareable page?".
+//  1. The rep clicks Sharing Plus Link on a video or a page → a footer prompt
+//     appears asking "Would you like to choose more videos or pages for your
+//     shareable page?".
 //  2. "No" → the single link was already copied. The bar transitions to a
 //     "naming" phase: "Who are you sharing this with?" with an optional name
 //     input + Save / Skip. Save tags the token with the name (so the rep
 //     dashboard can show per-contact engagement). Then a brief acknowledgment
 //     auto-dismisses after 3 seconds.
-//  3. "Yes" → enters "build" mode. The first video is already in the bundle;
-//     clicking Copy Page on additional cards adds them (up to 4). The footer
-//     then shows a Copy Bundle Link button to finalize a /b/<token> page.
-//     After the bundle link is copied, the same "naming" phase appears.
+//  3. "Yes" → enters "build" mode. The first item is already in the bundle;
+//     clicking Sharing Plus Link on additional cards adds them (up to 4
+//     total). The footer then shows a Copy Bundle Link button to finalize a
+//     /b/<token> page. After the bundle link is copied, the same "naming"
+//     phase appears.
 //
 // The hook exposes a small state machine: `idle` → `prompt` → `build` →
 // `naming` → `acknowledged` → `idle`.
@@ -33,7 +37,7 @@ import { copyText } from "@/lib/clipboard";
 // selection changes (fire-and-forget) and cache the resulting URL; the final
 // Copy Bundle Link click then writes the cached URL synchronously inside the
 // gesture.
-export const MAX_BUNDLE_VIDEOS = 4;
+export const MAX_BUNDLE_VIDEOS = MAX_BUNDLE_ITEMS;
 
 export type BundlePhase =
   "idle" | "prompt" | "build" | "naming" | "acknowledged";
@@ -51,12 +55,17 @@ export const useBundleSelection = (
   const contactId = contact?.id;
   const [phase, setPhase] = useState<BundlePhase>("idle");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // Pages from the Pages library in this bundle (the calculator today).
+  const [selectedPageIds, setSelectedPageIds] = useState<string[]>([]);
   const [copyingBundle, setCopyingBundle] = useState(false);
   const [ackMessage, setAckMessage] = useState<string | null>(null);
   const [recipientName, setRecipientName] = useState("");
   const [pageTitle, setPageTitle] = useState("");
   const [namingToken, setNamingToken] = useState<string | null>(null);
   const [namingType, setNamingType] = useState<"video" | "bundle">("video");
+  // True while the flow was started from a page card, so the acknowledgment
+  // copy can say "page link" instead of "video link".
+  const [namingIsPage, setNamingIsPage] = useState(false);
   // YouTube-style share dialog (Text / Email / Copy). It opens ONLY after the
   // rep saves or skips the recipient name in the naming phase — not when the
   // bundle is finalized. Closing it transitions to the acknowledgment phase.
@@ -68,7 +77,7 @@ export const useBundleSelection = (
   } | null>(null);
   const [shareDialogName, setShareDialogName] = useState<string | null>(null);
   // The link URL staged for sharing. Set when the bundle is finalized (or the
-  // single-video "No" path is taken); consumed when the naming phase's
+  // single-item "No" path is taken); consumed when the naming phase's
   // Save/Skip opens the share dialog.
   const [pendingShareUrl, setPendingShareUrl] = useState<string | null>(null);
   const mintBundle = useServerFn(mintShareBundle);
@@ -80,10 +89,14 @@ export const useBundleSelection = (
   // starting a duplicate.
   const [cachedBundle, setCachedBundle] = useState<{
     url: string;
-    ids: string[];
+    videoIds: string[];
+    pageIds: string[];
     token: string;
   } | null>(null);
-  const mintIdsRef = useRef<string[]>([]);
+  const mintIdsRef = useRef<{ videoIds: string[]; pageIds: string[] }>({
+    videoIds: [],
+    pageIds: [],
+  });
   const mintPromiseRef = useRef<Promise<string | null> | null>(null);
   // The currently pre-minted DRAFT bundle token. Drafts are minted ahead of
   // the final "Copy Bundle Link" click for clipboard reliability, but they
@@ -93,8 +106,10 @@ export const useBundleSelection = (
   // clears this ref on success so the finalized token is never cleaned up.
   const preMintedTokenRef = useRef<string | null>(null);
 
+  const totalSelected = selectedIds.length + selectedPageIds.length;
+
   useEffect(() => {
-    if (phase !== "build" || selectedIds.length === 0) {
+    if (phase !== "build" || totalSelected === 0) {
       // Leaving build mode or clearing the selection — delete any pre-minted
       // draft so it doesn't show up as a phantom row in Videos Sent.
       if (preMintedTokenRef.current) {
@@ -114,14 +129,20 @@ export const useBundleSelection = (
       }).catch(() => {});
       preMintedTokenRef.current = null;
     }
-    const ids = selectedIds;
-    mintIdsRef.current = ids;
-    const p = mintBundle({ data: { videoIds: ids, contactId } })
+    const videoIds = selectedIds;
+    const pageIds = selectedPageIds;
+    mintIdsRef.current = { videoIds, pageIds };
+    const p = mintBundle({ data: { videoIds, pageIds, contactId } })
       .then((token) => {
-        if (mintIdsRef.current === ids && token) {
+        if (
+          arraysEqual(mintIdsRef.current.videoIds, videoIds) &&
+          arraysEqual(mintIdsRef.current.pageIds, pageIds) &&
+          token
+        ) {
           setCachedBundle({
             url: buildBundleShareUrl(token, window.location.origin),
-            ids,
+            videoIds,
+            pageIds,
             token,
           });
           preMintedTokenRef.current = token;
@@ -130,7 +151,15 @@ export const useBundleSelection = (
       })
       .catch(() => null);
     mintPromiseRef.current = p;
-  }, [selectedIds, phase, mintBundle, deleteToken, contactId]);
+  }, [
+    selectedIds,
+    selectedPageIds,
+    totalSelected,
+    phase,
+    mintBundle,
+    deleteToken,
+    contactId,
+  ]);
 
   const dismissAfterAck = useCallback((ms = 3000) => {
     window.setTimeout(() => {
@@ -139,14 +168,16 @@ export const useBundleSelection = (
     }, ms);
   }, []);
 
-  // Called when the admin clicks Copy Page on a video while idle. Seeds the
-  // bundle with that video, caches the minted token for naming, and shows the
-  // "choose more?" prompt.
+  // Called when the rep clicks Sharing Plus Link on a video while idle. Seeds
+  // the bundle with that video, caches the minted token for naming, and shows
+  // the "choose more?" prompt.
   const startFromVideo = useCallback(
     (videoId: string, token?: string, name?: string) => {
       setSelectedIds([videoId]);
+      setSelectedPageIds([]);
       setNamingToken(token ?? null);
       setNamingType("video");
+      setNamingIsPage(false);
       setShareDialogName(name ?? null);
       // A fresh bundle must never inherit the previous recipient's name or
       // page title. Leaving them set made the next link preview as the last
@@ -160,10 +191,48 @@ export const useBundleSelection = (
     [contact?.name],
   );
 
-  // "No" on the prompt: the rep wants to share just the single video. Stage
-  // the single-video link for sharing and go straight to the naming phase.
-  // The share dialog opens only after Save/Skip is clicked.
+  // Called when the rep clicks Sharing Plus Link on a page card. The page card
+  // mints a one-page bundle token first (same clipboard-reliability pattern as
+  // the video card), so "No" can copy the single page link synchronously.
+  const startFromPage = useCallback(
+    (pageId: string, token?: string, name?: string) => {
+      setSelectedIds([]);
+      setSelectedPageIds([pageId]);
+      setNamingToken(token ?? null);
+      setNamingType("bundle");
+      setNamingIsPage(true);
+      setShareDialogName(name ?? null);
+      setRecipientName(contact?.name ?? "");
+      setPageTitle("");
+      setPendingShareUrl(null);
+      setPhase("prompt");
+      setAckMessage(null);
+    },
+    [contact?.name],
+  );
+
+  // "No" on the prompt: the rep wants to share just the single item. Stage the
+  // single link for sharing and go straight to the naming phase. The share
+  // dialog opens only after Save/Skip is clicked.
   const declinePrompt = useCallback(() => {
+    if (namingIsPage) {
+      // A single page is shared as a one-page bundle (/b/<token>).
+      if (namingToken) {
+        const url = buildBundleShareUrl(namingToken, window.location.origin);
+        setPendingShareUrl(url);
+        void copyText(url).then((copied) => {
+          if (copied) {
+            toast({
+              title: "Link copied",
+              description: "Your new page link is on your clipboard.",
+            });
+          }
+        });
+      }
+      setNamingType("bundle");
+      setPhase("naming");
+      return;
+    }
     setNamingType("video");
     if (namingToken && selectedIds[0]) {
       const url = buildShareUrl(
@@ -184,14 +253,14 @@ export const useBundleSelection = (
       });
     }
     setPhase("naming");
-  }, [namingToken, selectedIds, toast]);
+  }, [namingIsPage, namingToken, selectedIds, toast]);
 
-  // "Yes" on the prompt: enter build mode. The seeded video stays selected.
-  // Delete the single-video token that was minted/copied for the first video
-  // so it doesn't linger in the database as a duplicate row next to the bundle.
+  // "Yes" on the prompt: enter build mode. The seeded item stays selected.
+  // Delete the single-item token that was minted/copied for the first card so
+  // it doesn't linger in the database as a duplicate row next to the bundle.
   const acceptPrompt = useCallback(() => {
-    if (namingToken && namingType === "video") {
-      deleteToken({ data: { token: namingToken, pageType: "video" } }).catch(
+    if (namingToken) {
+      deleteToken({ data: { token: namingToken, pageType: namingType } }).catch(
         () => {},
       );
     }
@@ -200,33 +269,56 @@ export const useBundleSelection = (
     setAckMessage(null);
   }, [namingToken, namingType, deleteToken]);
 
-  // In build mode, add/remove a video from the bundle (max 4).
-  const toggleSelect = useCallback((videoId: string) => {
-    setSelectedIds((prev) => {
-      if (prev.includes(videoId)) return prev.filter((id) => id !== videoId);
-      if (prev.length >= MAX_BUNDLE_VIDEOS) return prev;
-      return [...prev, videoId];
-    });
-  }, []);
+  // In build mode, add/remove a video from the bundle. Videos and pages share
+  // the same 4-item limit.
+  const toggleSelect = useCallback(
+    (videoId: string) => {
+      setSelectedIds((prev) => {
+        if (prev.includes(videoId)) return prev.filter((id) => id !== videoId);
+        if (prev.length + selectedPageIds.length >= MAX_BUNDLE_ITEMS)
+          return prev;
+        return [...prev, videoId];
+      });
+    },
+    [selectedPageIds.length],
+  );
+
+  // In build mode, add/remove a page from the bundle.
+  const togglePageSelect = useCallback(
+    (pageId: string) => {
+      setSelectedPageIds((prev) => {
+        if (prev.includes(pageId)) return prev.filter((id) => id !== pageId);
+        if (prev.length + selectedIds.length >= MAX_BUNDLE_ITEMS) return prev;
+        return [...prev, pageId];
+      });
+    },
+    [selectedIds.length],
+  );
 
   const exitBundle = useCallback(() => {
     setPhase("idle");
     setSelectedIds([]);
+    setSelectedPageIds([]);
     setAckMessage(null);
     setCachedBundle(null);
     setRecipientName("");
     setPageTitle("");
     setNamingToken(null);
+    setNamingIsPage(false);
   }, []);
 
   const handleCopyBundle = useCallback(async () => {
-    if (selectedIds.length === 0) return;
+    if (totalSelected === 0) return;
     let url: string | null = null;
     let bundleToken: string | null = null;
 
     // Prefer the pre-minted URL for the current selection — synchronous, so
     // the clipboard write stays inside the user gesture.
-    if (cachedBundle && arraysEqual(cachedBundle.ids, selectedIds)) {
+    if (
+      cachedBundle &&
+      arraysEqual(cachedBundle.videoIds, selectedIds) &&
+      arraysEqual(cachedBundle.pageIds, selectedPageIds)
+    ) {
       url = cachedBundle.url;
       bundleToken = cachedBundle.token;
     } else {
@@ -237,13 +329,18 @@ export const useBundleSelection = (
         let token: string | null = null;
         if (
           mintPromiseRef.current &&
-          arraysEqual(mintIdsRef.current, selectedIds)
+          arraysEqual(mintIdsRef.current.videoIds, selectedIds) &&
+          arraysEqual(mintIdsRef.current.pageIds, selectedPageIds)
         ) {
           token = await mintPromiseRef.current;
         }
         if (!token)
           token = await mintBundle({
-            data: { videoIds: selectedIds, contactId },
+            data: {
+              videoIds: selectedIds,
+              pageIds: selectedPageIds,
+              contactId,
+            },
           });
         if (token) {
           url = buildBundleShareUrl(token, window.location.origin);
@@ -293,7 +390,15 @@ export const useBundleSelection = (
     }
 
     setPhase("naming");
-  }, [selectedIds, cachedBundle, mintBundle, toast, contactId]);
+  }, [
+    totalSelected,
+    selectedIds,
+    selectedPageIds,
+    cachedBundle,
+    mintBundle,
+    toast,
+    contactId,
+  ]);
 
   // Save the recipient name + page title on the just-copied link, then open
   // the YouTube-style share dialog (Text / Email / Copy). The dialog is the
@@ -348,26 +453,38 @@ export const useBundleSelection = (
   const closeShareDialog = useCallback(() => {
     setShareDialog(null);
     const type = namingType;
-    const count = selectedIds.length;
     const name = recipientName.trim();
+    const label = bundleContentsLabel(selectedIds, selectedPageIds);
     setPhase("acknowledged");
     setAckMessage(
-      type === "bundle"
-        ? `Your ${count}-video bundle link${name ? ` for ${name}` : ""} has been copied.`
-        : `Your single video link${name ? ` for ${name}` : ""} has been copied.`,
+      namingIsPage && selectedIds.length === 0 && selectedPageIds.length === 1
+        ? `Your page link${name ? ` for ${name}` : ""} has been copied.`
+        : type === "bundle"
+          ? `Your ${label} bundle link${name ? ` for ${name}` : ""} has been copied.`
+          : `Your single video link${name ? ` for ${name}` : ""} has been copied.`,
     );
     setSelectedIds([]);
+    setSelectedPageIds([]);
     setCachedBundle(null);
     setRecipientName("");
     setPageTitle("");
     setNamingToken(null);
+    setNamingIsPage(false);
     setPendingShareUrl(null);
     dismissAfterAck();
-  }, [namingType, selectedIds.length, recipientName, dismissAfterAck]);
+  }, [
+    namingType,
+    namingIsPage,
+    selectedIds,
+    selectedPageIds,
+    recipientName,
+    dismissAfterAck,
+  ]);
 
   return {
     phase,
     selectedIds,
+    selectedPageIds,
     copyingBundle,
     ackMessage,
     recipientName,
@@ -375,9 +492,11 @@ export const useBundleSelection = (
     pageTitle,
     setPageTitle,
     startFromVideo,
+    startFromPage,
     declinePrompt,
     acceptPrompt,
     toggleSelect,
+    togglePageSelect,
     exitBundle,
     handleCopyBundle,
     submitName,

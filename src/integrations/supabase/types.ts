@@ -597,6 +597,7 @@ export type Database = {
           contact_id: string | null
           created_at: string
           id: string
+          page_ids: string[]
           purchased: boolean
           recipient_name: string | null
           snapshot_affiliate_id: string | null
@@ -610,6 +611,7 @@ export type Database = {
           contact_id?: string | null
           created_at?: string
           id?: string
+          page_ids?: string[]
           purchased?: boolean
           recipient_name?: string | null
           snapshot_affiliate_id?: string | null
@@ -622,6 +624,7 @@ export type Database = {
           contact_id?: string | null
           created_at?: string
           id?: string
+          page_ids?: string[]
           purchased?: boolean
           recipient_name?: string | null
           snapshot_affiliate_id?: string | null

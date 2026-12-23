@@ -13,6 +13,9 @@ type VideoReviewsDialogProps = {
    * as validation of the video the member is reviewing. May be null while
    * loading or if the oEmbed fetch failed. */
   ytTitle?: string | null;
+  /** What is being reviewed — a video (default) or a page from the Pages
+   * library. Only changes the wording. */
+  subjectNoun?: "video" | "page";
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -20,16 +23,17 @@ type VideoReviewsDialogProps = {
 const MAX_CHARS = 300;
 
 /**
- * Dialog for a member to share their video experience. Shows the library
- * video name and the real YouTube title as validation of the video being
- * reviewed, a 300-char comment area, and (if the member already has an entry)
- * a delete button. The star rating picker and the list of other reviews
- * have been removed — this is purely the member's own experience.
+ * Dialog for a member to share their experience with a video or a page. Shows
+ * the library name (plus the real YouTube title for a video) as validation of
+ * what is being reviewed, a 300-char comment area, and (if the member already
+ * has an entry) a delete button. The star rating picker and the list of other
+ * reviews have been removed — this is purely the member's own experience.
  */
 export const VideoReviewsDialog = ({
   youtubeId,
   videoName,
   ytTitle,
+  subjectNoun = "video",
   open,
   onOpenChange,
 }: VideoReviewsDialogProps) => {
@@ -67,8 +71,8 @@ export const VideoReviewsDialog = ({
     toast({
       title: myReview ? "Experience updated" : "Thanks for sharing!",
       description: myReview
-        ? "Your video experience has been updated."
-        : "Your video experience has been shared.",
+        ? `Your ${subjectNoun} experience has been updated.`
+        : `Your ${subjectNoun} experience has been shared.`,
     });
   };
 
@@ -97,7 +101,7 @@ export const VideoReviewsDialog = ({
       >
         <div className="border-b border-border px-5 py-4 pr-12">
           <DialogTitle className="font-heading text-lg">
-            Share Your Video Experience
+            Share Your {subjectNoun === "page" ? "Page" : "Video"} Experience
           </DialogTitle>
           {/* Video validation: the library card title + the real YouTube
               title so the member can confirm which video they're reviewing. */}
@@ -126,7 +130,7 @@ export const VideoReviewsDialog = ({
                 onChange={(e) =>
                   setDraftComment(e.target.value.slice(0, MAX_CHARS))
                 }
-                placeholder="Share your experience with this video…"
+                placeholder={`Share your experience with this ${subjectNoun}…`}
                 rows={5}
                 maxLength={MAX_CHARS}
                 className="resize-none text-sm"

@@ -1,31 +1,35 @@
 // Opaque share bundles for premium multi-video sharing.
 //
-// A rep selects up to 4 videos and mints a single opaque token tied to their
-// account + that ordered video list. The public /b/<token> page resolves the
-// token server-side to the rep's affiliate id + video ids — the raw affiliate
-// id never appears in the share URL, so a non-entitled rep cannot self-credit
-// by editing the link.
+// A rep selects up to 4 items — videos and/or pages — and mints a single
+// opaque token tied to their account + that ordered selection. The public
+// /b/<token> page resolves the token server-side to the rep's affiliate id +
+// the video ids + the page ids — the raw affiliate id never appears in the
+// share URL, so a non-entitled rep cannot self-credit by editing the link.
 //
-// mintShareBundle is protected (requireSupabaseAuth + admin check).
+// mintShareBundle is protected (requireSupabaseAuth + entitlement check).
 // resolveShareBundle is public (the bundle page is public) and returns only
-// the affiliate id + video ids — no PII.
+// the affiliate id + ids — no PII.
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { bundleSelectionSchema } from "@/lib/share-bundle-schema";
 
-// Mint an opaque share-bundle token for the signed-in rep + up to 4 videos.
-// Only entitled reps (admin today; premium once payments are wired) can mint.
+// Mint an opaque share-bundle token for the signed-in rep + their selection.
+// Video-only bundles keep the Sharing Plus gate (premium / subscription /
+// admin). A bundle that carries a page is part of the Pages library trial, so
+// it is limited to admins and calculator contributors instead.
 export const mintShareBundle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data) =>
-    z
-      .object({
-        videoIds: z.array(z.string().min(1).max(64)).min(1).max(4),
-        title: z.string().max(200).optional(),
-        // When sharing to a saved contact, the bundle is attributed to them.
-        contactId: z.string().uuid().optional(),
-      })
+    bundleSelectionSchema
+      .and(
+        z.object({
+          title: z.string().max(200).optional(),
+          // When sharing to a saved contact, the bundle is attributed to them.
+          contactId: z.string().uuid().optional(),
+        }),
+      )
       .parse(data),
   )
   .handler(async ({ data, context }) => {
@@ -33,27 +37,41 @@ export const mintShareBundle = createServerFn({ method: "POST" })
       await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin;
 
-    // Verify entitlement: the caller must have either the 'premium' role
-    // (paid subscriber) or the 'admin' role. Admins always get full access.
-    const { assertShareEntitled } =
-      await import("./premium-entitlement.server");
-    await assertShareEntitled(context.userId);
+    const videoIds = data.videoIds;
+    const pageIds = data.pageIds;
+
+    if (pageIds.length > 0) {
+      // Pages library: admins + calculator contributors only, for now.
+      const { assertCanSharePages } =
+        await import("./page-share-access.server");
+      await assertCanSharePages(context.userId);
+    } else {
+      // Verify entitlement: the caller must have either the 'premium' role
+      // (paid subscriber) or the 'admin' role. Admins always get full access.
+      const { assertShareEntitled } =
+        await import("./premium-entitlement.server");
+      await assertShareEntitled(context.userId);
+    }
 
     // Safeguard: the rep must have entered their Life's Abundance rep id
     // before they can mint a credit-bearing share bundle. The shared page's
     // Buy Now button appends ?realname=<affiliate_id>; without it the sale
     // isn't credited, so refuse to mint rather than ship an uncredited link.
-    const { data: profileRow } = await admin
-      .from("profiles")
-      .select("affiliate_id")
-      .eq("id", context.userId)
-      .maybeSingle();
-    const affiliateId =
-      (
-        profileRow as { affiliate_id?: string | null } | null
-      )?.affiliate_id?.trim() || null;
-    if (!affiliateId) {
-      throw new Error("NO_AFFILIATE_ID");
+    // A page-only bundle carries no Buy Now button, so it needs no rep id.
+    let affiliateId: string | null = null;
+    if (videoIds.length > 0) {
+      const { data: profileRow } = await admin
+        .from("profiles")
+        .select("affiliate_id")
+        .eq("id", context.userId)
+        .maybeSingle();
+      affiliateId =
+        (
+          profileRow as { affiliate_id?: string | null } | null
+        )?.affiliate_id?.trim() || null;
+      if (!affiliateId) {
+        throw new Error("NO_AFFILIATE_ID");
+      }
     }
 
     const titleVal = data.title?.trim() || null;
@@ -74,7 +92,8 @@ export const mintShareBundle = createServerFn({ method: "POST" })
       const { error } = await admin.from("share_bundles").insert({
         token,
         user_id: context.userId,
-        video_ids: data.videoIds,
+        video_ids: videoIds,
+        page_ids: pageIds,
         title: titleVal,
         // Snapshot the affiliate id at mint time so this link stays
         // credited even if the rep later clears their profile field.
@@ -88,8 +107,9 @@ export const mintShareBundle = createServerFn({ method: "POST" })
   });
 
 // Public: resolve an opaque share-bundle token to the sharing rep's affiliate
-// id + the ordered video ids. Returns null for unknown/invalid tokens. No PII
-// is exposed — the affiliate id is already public in Buy Now URLs.
+// id + the ordered video and page ids. Returns null for unknown/invalid
+// tokens. No PII is exposed — the affiliate id is already public in Buy Now
+// URLs.
 export const resolveShareBundle = createServerFn({ method: "GET" })
   .validator((data) =>
     z.object({ token: z.string().min(1).max(64) }).parse(data),
@@ -130,6 +150,7 @@ export const resolveShareBundle = createServerFn({ method: "GET" })
     const parsed = result as {
       affiliate_id?: string | null;
       video_ids?: string[];
+      page_ids?: string[];
       title?: string | null;
     };
     const rawIds = Array.isArray(parsed.video_ids) ? parsed.video_ids : [];
@@ -140,6 +161,7 @@ export const resolveShareBundle = createServerFn({ method: "GET" })
     return {
       affiliateId: parsed.affiliate_id ?? null,
       videoIds: rawIds.map((id) => aliases[id] ?? id),
+      pageIds: Array.isArray(parsed.page_ids) ? parsed.page_ids : [],
       title: parsed.title ?? null,
     };
   });
