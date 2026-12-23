@@ -6,7 +6,9 @@ import {
   Clock,
   Eye,
   Loader2,
+  Mail,
   MousePointerClick,
+  Phone,
   PlayCircle,
   Send,
   Share2,
@@ -25,6 +27,7 @@ import {
   type ContactRecord,
   type ContactWithStats,
 } from "@/lib/contact-types";
+import { formatPhone, normalizePhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -191,9 +194,8 @@ export function ContactDetailPanel({
       })
     : "No activity yet";
 
-  const detailsSummary = [contact.email, contact.phone]
-    .filter(Boolean)
-    .join(" · ");
+  // Email and phone are rendered as mailto:/tel: links below the name, so no
+  // joined summary string is needed.
 
   // Share/Delete sit top-right on every width, inline with the name.
   const actions = (
@@ -236,10 +238,44 @@ export function ContactDetailPanel({
               <h3 className="truncate font-heading text-lg font-bold leading-tight">
                 {contactFullName(contact)}
               </h3>
-              <div className="mt-0.5 flex items-center gap-2">
-                <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                  {detailsSummary || "No email or phone yet"}
-                </p>
+              <div className="mt-0.5 flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  {contact.email || contact.phone ? (
+                    // Stacked on phones so the phone number is never cut off,
+                    // side by side once there is room.
+                    <div className="flex flex-col gap-0.5 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+                      {contact.email && (
+                        <a
+                          href={`mailto:${contact.email}`}
+                          title={`Email ${contact.email}`}
+                          className="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-primary hover:underline"
+                        >
+                          <Mail className="h-3 w-3 shrink-0" />
+                          {/* Wrap on phones so the whole address stays readable. */}
+                          <span className="min-w-0 break-words sm:truncate">
+                            {contact.email}
+                          </span>
+                        </a>
+                      )}
+                      {contact.phone && (
+                        <a
+                          href={`tel:${normalizePhone(contact.phone)}`}
+                          title={`Call ${formatPhone(contact.phone)}`}
+                          className="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-primary hover:underline"
+                        >
+                          <Phone className="h-3 w-3 shrink-0" />
+                          <span className="truncate">
+                            {formatPhone(contact.phone)}
+                          </span>
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      No email or phone yet
+                    </p>
+                  )}
+                </div>
                 {customerBadge && (
                   <span className="shrink-0 lg:hidden">{customerBadge}</span>
                 )}
