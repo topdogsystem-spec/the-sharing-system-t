@@ -180,11 +180,39 @@ export const updateShareRecipientName = createServerFn({ method: "POST" })
     const title = data.title?.trim() || null;
 
     // Only update fields that were provided. Both tables share these columns.
-    let updateRow: { recipient_name?: string | null; title?: string | null } =
-      {};
+    const updateRow: {
+      recipient_name?: string | null;
+      title?: string | null;
+      contact_id?: string | null;
+    } = {};
     if (data.recipientName !== undefined)
       updateRow.recipient_name = recipientName;
     if (data.title !== undefined) updateRow.title = title;
+
+    // A name typed into the share footer is a real prospect: match it to one of
+    // the member's saved contacts (or save it as a new one) and attribute the
+    // link to them, so the Contact Manager shows the send and its engagement —
+    // not just the Videos Sent list.
+    if (recipientName) {
+      const { data: row } = await admin
+        .from(table)
+        .select("contact_id")
+        .eq("token", data.token)
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      const existingContactId =
+        (row as { contact_id?: string | null } | null)?.contact_id ?? null;
+      if (!existingContactId) {
+        const { resolveOrCreateContactByName } =
+          await import("./contacts.server");
+        const contactId = await resolveOrCreateContactByName(
+          context.userId,
+          recipientName,
+        );
+        if (contactId) updateRow.contact_id = contactId;
+      }
+    }
+
     if (Object.keys(updateRow).length === 0) return;
     await admin
       .from(table)

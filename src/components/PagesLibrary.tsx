@@ -37,7 +37,10 @@ export const PagesLibrary = ({
   ) => void;
 }) => {
   return (
-    <section id="pages" className="border-t border-border/60 bg-secondary/60 py-16">
+    <section
+      id="pages"
+      className="border-t border-border/60 bg-secondary/60 py-16"
+    >
       <div className="container mx-auto max-w-6xl px-4">
         <div className="mb-8 text-center">
           <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-primary">

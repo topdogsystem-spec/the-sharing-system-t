@@ -8,6 +8,8 @@
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { findVideoName } from "@/components/videoCategories";
+import { findLibraryPage } from "./library-pages";
+import { matchContactIdByName, splitContactName } from "./contact-matching";
 import { scoreContact } from "./contact-scoring";
 import type {
   ContactActivityItem,
@@ -47,6 +49,8 @@ type BundleRow = {
   token: string;
   contact_id: string | null;
   video_ids: string[];
+  /** Pages from the Pages library (the calculator today) in this bundle. */
+  page_ids: string[];
   title: string | null;
   purchased: boolean;
   created_at: string;
@@ -215,7 +219,9 @@ export async function loadContactManagerData(
         .not("contact_id", "is", null),
       supabaseAdmin
         .from("share_bundles")
-        .select("token, contact_id, video_ids, title, purchased, created_at")
+        .select(
+          "token, contact_id, video_ids, page_ids, title, purchased, created_at",
+        )
         .eq("user_id", userId)
         .not("contact_id", "is", null),
       supabaseAdmin
@@ -282,6 +288,7 @@ export async function loadContactManagerData(
       shareToken: t.token,
       pageType: "video",
       youtubeId: t.youtube_id,
+      pageIds: [],
       purchased: t.purchased ?? false,
       views: agg?.views ?? 0,
       buyClicks: agg?.buy ?? 0,
@@ -295,15 +302,24 @@ export async function loadContactManagerData(
   for (const b of bundles) {
     if (!b.contact_id) continue;
     const ids = b.video_ids ?? [];
+    const pageIds = b.page_ids ?? [];
     const first = ids[0];
     const agg = byToken.get(b.token);
+    // A bundle can carry videos, pages, or both — name it after whichever it
+    // actually holds so a calculator-only send never reads "Video bundle".
+    const pageNames = pageIds
+      .map((id) => findLibraryPage(id)?.title)
+      .filter(Boolean)
+      .join(" + ");
     pushHistory(b.contact_id, {
       id: `bundle-${b.token}`,
       kind: "bundle",
-      title: b.title ?? (first ? findVideoName(first) : "Video bundle"),
+      title:
+        b.title ?? (first ? findVideoName(first) : pageNames || "Shared page"),
       shareToken: b.token,
       pageType: "bundle",
       youtubeId: first ?? null,
+      pageIds,
       purchased: b.purchased ?? false,
       views: agg?.views ?? 0,
       buyClicks: agg?.buy ?? 0,
@@ -322,6 +338,7 @@ export async function loadContactManagerData(
       shareToken: a.share_token,
       pageType: null,
       youtubeId: null,
+      pageIds: [],
       purchased: false,
       views: 0,
       buyClicks: 0,
@@ -494,4 +511,41 @@ export async function contactNameForOwner(
 ): Promise<string | null> {
   const target = await getContactShareTarget(userId, contactId);
   return target?.name ?? null;
+}
+
+type NameRow = { id: string; first_name: string; last_name: string | null };
+
+/**
+ * Turn a name typed into the share footer into one of the member's contacts.
+ *
+ * A rep who types "Tony" in the "Who are you sharing this with?" step is naming
+ * a real prospect, so the link should land in the Contact Manager rather than
+ * only on the Videos Sent list. We match an existing contact by full name, then
+ * by a unique first name, and otherwise save a new name-only contact. Returns
+ * the contact id, or null when the name is blank or the write fails.
+ */
+export async function resolveOrCreateContactByName(
+  userId: string,
+  rawName: string,
+): Promise<string | null> {
+  const name = rawName.trim().replace(/\s+/g, " ");
+  if (!name) return null;
+
+  const { data } = await supabaseAdmin
+    .from("contacts")
+    .select("id, first_name, last_name")
+    .eq("user_id", userId);
+  const rows = (data ?? []) as NameRow[];
+
+  const matched = matchContactIdByName(rows, name);
+  if (matched) return matched;
+
+  const { first, last } = splitContactName(name);
+  const { data: created, error } = await supabaseAdmin
+    .from("contacts")
+    .insert({ user_id: userId, first_name: first, last_name: last })
+    .select("id")
+    .single();
+  if (error || !created) return null;
+  return (created as { id: string }).id;
 }

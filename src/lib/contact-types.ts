@@ -59,6 +59,8 @@ export type ContactActivityItem = {
   /** "video" / "bundle" for share links; null for other page kinds. */
   pageType: "video" | "bundle" | null;
   youtubeId: string | null;
+  /** Pages library ids carried by this send (the calculator today). */
+  pageIds: string[];
   purchased: boolean;
   views: number;
   buyClicks: number;

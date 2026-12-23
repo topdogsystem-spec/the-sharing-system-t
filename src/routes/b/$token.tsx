@@ -1,6 +1,12 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ShoppingBag, ExternalLink, Info, BookOpen } from "lucide-react";
+import {
+  ShoppingBag,
+  ExternalLink,
+  Info,
+  BookOpen,
+  Calculator,
+} from "lucide-react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
 import { resolveShareBundle } from "@/lib/share-bundles.functions";
@@ -8,6 +14,7 @@ import { getYouTubeVideoMetas } from "@/lib/youtube-meta.functions";
 import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
 import { videoPageLinksQueryOptions } from "@/lib/video-page-links";
+import { findLibraryPage } from "@/lib/library-pages";
 import { Button } from "@/components/ui/button";
 import {
   Carousel,
@@ -28,8 +35,13 @@ import type { VideoTestimonial } from "@/lib/video-testimonials.functions";
 type BundleData = {
   affiliateId: string | null;
   videoIds: string[];
+  /** Pages from the Pages library (the calculator today) in this bundle. */
+  pageIds: string[];
   title: string | null;
 };
+
+/** One slide of a bundle: a video from the video library or a shareable page. */
+type BundleItem = { kind: "video"; id: string } | { kind: "page"; id: string };
 type VideoMeta = {
   youtubeId: string;
   title: string | null;
@@ -334,12 +346,75 @@ function BundleVideoBlock({
   );
 }
 
+// A page block: a shareable page (the Dog Food Advisor Calculator today) that
+// rides in the same bundle as the videos. It leads with the page's subject
+// glyph instead of a video frame, then opens the page itself — carrying the
+// bundle token so the visit stays attributed to the sharing rep.
+function BundlePageBlock({
+  pageId,
+  token,
+  isActive,
+  onView,
+}: {
+  pageId: string;
+  token: string;
+  isActive: boolean;
+  onView: () => void;
+}) {
+  const page = findLibraryPage(pageId);
+
+  // Count the page as viewed once its slide is reached, the same way a video
+  // slide records a view when the visitor scrolls to it.
+  useEffect(() => {
+    if (isActive) onView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive]);
+
+  if (!page) return null;
+  const href = `${page.href}?t=${encodeURIComponent(token)}`;
+
+  return (
+    <div className="mx-auto w-full">
+      <div className="relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden rounded-2xl bg-primary/10 shadow-lg">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+          <Calculator className="h-8 w-8" />
+        </div>
+      </div>
+      <div className="mt-4 flex flex-col gap-3">
+        <h2 className="text-center font-heading text-xl font-bold text-primary">
+          {page.title}
+        </h2>
+        <p className="text-center text-sm text-muted-foreground">
+          {page.tagline}
+        </p>
+        <Button
+          asChild
+          size="lg"
+          className="h-14 w-full font-semibold text-base"
+        >
+          <a href={href} onClick={onView}>
+            {page.openLabel}
+            <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+          </a>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function BundlePage() {
   const { token } = Route.useParams();
   const { data } = useSuspenseQuery(bundleOptions(token));
   const affiliateId = data.affiliateId;
   const videoIds = data.videoIds;
+  const pageIds = data.pageIds ?? [];
   const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
+  // One slide per item, videos first then pages, in the order they were
+  // bundled. A bundle can hold either kind on its own or any mix of the two.
+  const items: BundleItem[] = [
+    ...videoIds.map((id) => ({ kind: "video" as const, id })),
+    ...pageIds.map((id) => ({ kind: "page" as const, id })),
+  ];
   // Product links edited on the Super Admin page (primed by the loader).
   const { data: linkOverrides } = useSuspenseQuery(videoPageLinksQueryOptions);
   const { trackView, trackBuyClick, trackCompletion, trackLearnMore } =
@@ -365,15 +440,22 @@ function BundlePage() {
   );
   const activeIndexRef = useRef(0);
 
-  const trackVideoView = (youtubeId: string) => {
-    if (viewedRef.current.has(youtubeId)) return;
-    viewedRef.current.add(youtubeId);
-    trackView({ token, pageType: "bundle", youtubeId });
+  const trackItemView = (item: BundleItem) => {
+    const key = `${item.kind}:${item.id}`;
+    if (viewedRef.current.has(key)) return;
+    viewedRef.current.add(key);
+    // A page has no YouTube id — the event still counts as a view of the
+    // shared page, which is what the contact manager reports.
+    trackView({
+      token,
+      pageType: "bundle",
+      youtubeId: item.kind === "video" ? item.id : undefined,
+    });
   };
 
-  // Record a view for the first (visible) video on mount. Fire-and-forget.
+  // Record a view for the first (visible) item on mount. Fire-and-forget.
   useEffect(() => {
-    if (videoIds[0]) trackVideoView(videoIds[0]);
+    if (items[0]) trackItemView(items[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
@@ -413,8 +495,8 @@ function BundlePage() {
           });
         }, 3000);
       }
-      const id = videoIds[idx];
-      if (id) trackVideoView(id);
+      const item = items[idx];
+      if (item) trackItemView(item);
     };
     // Sync the initial active index once the API is ready.
     activeIndexRef.current = carouselApi.selectedScrollSnap();
@@ -449,38 +531,59 @@ function BundlePage() {
           className="w-full"
         >
           <CarouselContent>
-            {videoIds.map((youtubeId, index) => (
-              <CarouselItem
-                key={youtubeId}
-                className="basis-[92%] md:basis-full"
-              >
-                <BundleVideoBlock
-                  youtubeId={youtubeId}
-                  displayTitle={titleFor(youtubeId)}
-                  buyNowUrl={buildBuyNowUrl(
-                    youtubeId,
-                    affiliateId,
-                    linkOverrides,
+            {items.map((item, index) => {
+              const isActive =
+                index === activeIndex || recentlyActive.has(index);
+              return (
+                <CarouselItem
+                  key={`${item.kind}-${item.id}`}
+                  className="basis-[92%] md:basis-full"
+                >
+                  {item.kind === "video" ? (
+                    <BundleVideoBlock
+                      youtubeId={item.id}
+                      displayTitle={titleFor(item.id)}
+                      buyNowUrl={buildBuyNowUrl(
+                        item.id,
+                        affiliateId,
+                        linkOverrides,
+                      )}
+                      isActive={isActive}
+                      onComplete={(watchPct) =>
+                        trackCompletion({
+                          token,
+                          pageType: "bundle",
+                          youtubeId: item.id,
+                          watchPct,
+                        })
+                      }
+                      onBuyClick={() =>
+                        trackBuyClick({
+                          token,
+                          pageType: "bundle",
+                          youtubeId: item.id,
+                        })
+                      }
+                      onLearnMore={() =>
+                        trackLearnMore({
+                          token,
+                          pageType: "bundle",
+                          youtubeId: item.id,
+                        })
+                      }
+                      testimonials={testimonialsByVideo[item.id] ?? []}
+                    />
+                  ) : (
+                    <BundlePageBlock
+                      pageId={item.id}
+                      token={token}
+                      isActive={isActive}
+                      onView={() => trackItemView(item)}
+                    />
                   )}
-                  isActive={index === activeIndex || recentlyActive.has(index)}
-                  onComplete={(watchPct) =>
-                    trackCompletion({
-                      token,
-                      pageType: "bundle",
-                      youtubeId,
-                      watchPct,
-                    })
-                  }
-                  onBuyClick={() =>
-                    trackBuyClick({ token, pageType: "bundle", youtubeId })
-                  }
-                  onLearnMore={() =>
-                    trackLearnMore({ token, pageType: "bundle", youtubeId })
-                  }
-                  testimonials={testimonialsByVideo[youtubeId] ?? []}
-                />
-              </CarouselItem>
-            ))}
+                </CarouselItem>
+              );
+            })}
           </CarouselContent>
           <div className="hidden md:block">
             <CarouselPrevious variant="default" />

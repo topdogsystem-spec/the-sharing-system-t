@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { mintShareBundle } from "@/lib/share-bundles.functions";
 import { useShareContact } from "@/hooks/useShareContact";
@@ -16,9 +16,12 @@ import { useShareContact } from "@/hooks/useShareContact";
 export const usePageShareLink = ({
   pageId,
   toast,
+  bundlePhase = "idle",
 }: {
   pageId: string;
   toast: any;
+  /** The library's bundle flow phase, so a finished flow drops its token. */
+  bundlePhase?: "idle" | "prompt" | "build" | "naming" | "acknowledged";
 }) => {
   const mintBundle = useServerFn(mintShareBundle);
   // Set when the member opened the library from a contact's Share button, so
@@ -27,6 +30,20 @@ export const usePageShareLink = ({
   const contactId = shareContact?.id;
   const [token, setToken] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
+
+  // The cached one-page token is only good for the flow it was minted for: the
+  // flow deletes it when the rep chooses to build a bundle, and finalizes it
+  // when the bundle is copied. Reusing it on the next click would hand out a
+  // dead link, so drop it once a flow that actually ran has finished.
+  const flowRanRef = useRef(false);
+  useEffect(() => {
+    if (bundlePhase !== "idle") {
+      flowRanRef.current = true;
+    } else if (flowRanRef.current) {
+      flowRanRef.current = false;
+      setToken(null);
+    }
+  }, [bundlePhase]);
 
   const mint = useCallback(async (): Promise<string | null> => {
     if (token) return token;

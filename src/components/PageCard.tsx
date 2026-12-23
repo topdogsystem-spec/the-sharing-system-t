@@ -37,7 +37,11 @@ export const PageCard = ({
   ) => void;
 }) => {
   const [showReviews, setShowReviews] = useState(false);
-  const { mint, copying } = usePageShareLink({ pageId: page.id, toast });
+  const { mint, copying } = usePageShareLink({
+    pageId: page.id,
+    toast,
+    bundlePhase,
+  });
   const flowBlocking = bundlePhase === "prompt" || bundlePhase === "naming";
 
   const handleSharePlus = async () => {

@@ -1,10 +1,18 @@
 import { useState } from "react";
 import { format } from "date-fns";
-import { Copy, ExternalLink, Film, Loader2, Send } from "lucide-react";
+import {
+  BookOpen,
+  Copy,
+  ExternalLink,
+  Film,
+  Loader2,
+  Send,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { copyText } from "@/lib/clipboard";
 import { buildBundleShareUrl, buildShareUrl } from "@/lib/productLinks";
+import { findLibraryPage } from "@/lib/library-pages";
 import {
   CONTACT_ACTIVITY_LABELS,
   type ContactActivityItem,
@@ -174,6 +182,18 @@ export function ContactSentItem({
           </span>
         </p>
       ) : null}
+
+      {/* Pages carried by this send (the calculator today) */}
+      {(item.pageIds ?? []).length > 0 && (
+        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <BookOpen className="h-3.5 w-3.5 shrink-0 text-primary" />
+          <span>
+            {(item.pageIds ?? [])
+              .map((id) => findLibraryPage(id)?.title ?? id)
+              .join(" + ")}
+          </span>
+        </p>
+      )}
     </li>
   );
 }
