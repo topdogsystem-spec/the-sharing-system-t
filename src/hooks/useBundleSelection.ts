@@ -374,13 +374,11 @@ export const useBundleSelection = (
     // staged the URL and relied on the share dialog's Copy tile, so a rep who
     // clicked "Copy Bundle Link" and pasted straight into a text message
     // pasted whatever was copied last time — the previous recipient's bundle.
+    // No success toast here: the bar itself moves straight on to the naming
+    // step, so a "Bundle link copied" popup on top of it is just noise. Only
+    // a failed clipboard write still needs to speak up.
     const copied = await copyText(url);
-    if (copied) {
-      toast({
-        title: "Bundle link copied",
-        description: "Your new bundle link is on your clipboard.",
-      });
-    } else {
+    if (!copied) {
       toast({
         title: "Couldn't copy automatically",
         description:
