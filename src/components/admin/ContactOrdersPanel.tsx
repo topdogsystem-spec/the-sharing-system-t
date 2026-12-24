@@ -1,15 +1,16 @@
 // The Orders tab of a contact's engagement panel.
 //
 // Two halves:
-//   - the order details the member types in (client number, first and last
-//     order dates, how many orders, autoship) — saved with one button;
-//   - a dated log of the individual orders they record by hand: pick a date,
-//     type the items, add it. Each recorded order can be removed again.
+//   - the order details the member keeps (client number, first and last order
+//     dates, how many orders, autoship) — saved automatically a moment after
+//     they stop typing, so there is no button to forget;
+//   - a dated log of the individual orders they record by hand: the "Add order"
+//     button opens a date + items box, and each recorded order can be removed.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
-import { CalendarDays, Loader2, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Check, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -44,6 +45,9 @@ const infoOf = (contact: ContactWithStats): OrderInfo => ({
 /** Today as "YYYY-MM-DD" — read on the client so SSR never disagrees. */
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
+/** How long after the last keystroke the details are written. */
+const AUTOSAVE_DELAY_MS = 700;
+
 export function ContactOrdersPanel({
   contact,
   onChanged,
@@ -56,16 +60,32 @@ export function ContactOrdersPanel({
   const removeOrderFn = useServerFn(deleteContactOrder);
 
   const [info, setInfo] = useState<OrderInfo>(() => infoOf(contact));
-  const [savingInfo, setSavingInfo] = useState(false);
+  // What the server already holds, so "dirty" means "typed but not yet saved".
+  const [savedInfo, setSavedInfo] = useState<OrderInfo>(() => infoOf(contact));
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">(
+    "idle",
+  );
   const [orders, setOrders] = useState<ContactOrder[]>(contact.orders);
+  // The add-order box stays folded until the member asks for it.
+  const [addOpen, setAddOpen] = useState(false);
   const [orderDate, setOrderDate] = useState("");
   const [items, setItems] = useState("");
   const [adding, setAdding] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
+  // `onChanged` is an inline arrow in the parent, so it changes identity on
+  // every render. Keep it in a ref so the autosave timer is not restarted by
+  // an unrelated re-render.
+  const onChangedRef = useRef(onChanged);
+  useEffect(() => {
+    onChangedRef.current = onChanged;
+  }, [onChanged]);
+
   // Switching contacts, or a refresh landing, reloads what is saved.
   useEffect(() => {
-    setInfo(infoOf(contact));
+    const next = infoOf(contact);
+    setInfo(next);
+    setSavedInfo(next);
     setOrders(contact.orders);
   }, [contact.id, contact.updatedAt, contact.orders]);
 
@@ -75,34 +95,72 @@ export function ContactOrdersPanel({
     setOrderDate((current) => current || todayIso());
   }, []);
 
-  const dirty = JSON.stringify(info) !== JSON.stringify(infoOf(contact));
+  const dirty = JSON.stringify(info) !== JSON.stringify(savedInfo);
 
-  const save = async () => {
-    setSavingInfo(true);
-    try {
-      const result = await saveInfo({
-        data: {
-          contactId: contact.id,
-          clientId: info.clientId.trim() || null,
-          firstOrderDate: info.firstOrderDate || null,
-          lastOrderDate: info.lastOrderDate || null,
-          totalOrders:
-            info.totalOrders.trim() === "" ? null : Number(info.totalOrders),
-          autoship: info.autoship,
-        },
-      });
-      if (!result.ok) {
+  const persist = useCallback(
+    async (next: OrderInfo) => {
+      setSaveState("saving");
+      try {
+        const result = await saveInfo({
+          data: {
+            contactId: contact.id,
+            clientId: next.clientId.trim() || null,
+            firstOrderDate: next.firstOrderDate || null,
+            lastOrderDate: next.lastOrderDate || null,
+            totalOrders:
+              next.totalOrders.trim() === "" ? null : Number(next.totalOrders),
+            autoship: next.autoship,
+          },
+        });
+        if (!result.ok) {
+          setSaveState("idle");
+          toast.error("Could not save the order details.");
+          return;
+        }
+        setSavedInfo(next);
+        setSaveState("saved");
+        onChangedRef.current();
+      } catch {
+        setSaveState("idle");
         toast.error("Could not save the order details.");
-        return;
       }
-      toast.success("Order details saved");
-      onChanged();
-    } catch {
-      toast.error("Could not save the order details.");
-    } finally {
-      setSavingInfo(false);
+    },
+    [contact.id, saveInfo],
+  );
+
+  // Autosave: a short pause after the last edit writes the details, so the
+  // member never has to remember a Save button.
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!dirty) return;
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      void persist(info);
+    }, AUTOSAVE_DELAY_MS);
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [dirty, info, persist]);
+
+  // Leaving a field writes straight away rather than waiting out the pause.
+  const flush = () => {
+    if (!dirty) return;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
     }
+    void persist(info);
   };
+
+  // "Saved" fades back to nothing so the row stays quiet.
+  useEffect(() => {
+    if (saveState !== "saved") return;
+    const timer = setTimeout(() => setSaveState("idle"), 2200);
+    return () => clearTimeout(timer);
+  }, [saveState]);
 
   const addOrder = async () => {
     if (!orderDate || !items.trim()) return;
@@ -121,8 +179,9 @@ export function ContactOrdersPanel({
         ),
       );
       setItems("");
+      setAddOpen(false);
       toast.success("Order added");
-      onChanged();
+      onChangedRef.current();
     } catch {
       toast.error("Could not add that order.");
     } finally {
@@ -139,7 +198,7 @@ export function ContactOrdersPanel({
         return;
       }
       setOrders((current) => current.filter((o) => o.id !== orderId));
-      onChanged();
+      onChangedRef.current();
     } catch {
       toast.error("Could not remove that order.");
     } finally {
@@ -149,8 +208,9 @@ export function ContactOrdersPanel({
 
   return (
     <div className="space-y-4">
-      {/* Order details the member keeps by hand. */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Order details the member keeps. Wide screens put every field on one
+          row, ending with the Add order button; narrow screens pair them up. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_140px_140px_100px_auto_auto] lg:items-end">
         <div className="col-span-2 space-y-1.5 sm:col-span-1">
           <Label htmlFor={`orders-${contact.id}-client-id`}>Client ID #</Label>
           <Input
@@ -159,25 +219,9 @@ export function ContactOrdersPanel({
             onChange={(e) =>
               setInfo((current) => ({ ...current, clientId: e.target.value }))
             }
+            onBlur={flush}
             placeholder="Life's Abundance ID"
             maxLength={80}
-          />
-        </div>
-        <div className="col-span-2 space-y-1.5 sm:col-span-1">
-          <Label htmlFor={`orders-${contact.id}-total`}>Total orders</Label>
-          <Input
-            id={`orders-${contact.id}-total`}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            value={info.totalOrders}
-            onChange={(e) =>
-              setInfo((current) => ({
-                ...current,
-                totalOrders: e.target.value,
-              }))
-            }
-            placeholder="0"
           />
         </div>
         <div className="space-y-1.5">
@@ -192,6 +236,7 @@ export function ContactOrdersPanel({
                 firstOrderDate: e.target.value,
               }))
             }
+            onBlur={flush}
           />
         </div>
         <div className="space-y-1.5">
@@ -206,12 +251,27 @@ export function ContactOrdersPanel({
                 lastOrderDate: e.target.value,
               }))
             }
+            onBlur={flush}
           />
         </div>
-      </div>
-
-      {/* Autoship and the save button share one row. */}
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="space-y-1.5">
+          <Label htmlFor={`orders-${contact.id}-total`}>Total orders</Label>
+          <Input
+            id={`orders-${contact.id}-total`}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            value={info.totalOrders}
+            onChange={(e) =>
+              setInfo((current) => ({
+                ...current,
+                totalOrders: e.target.value,
+              }))
+            }
+            onBlur={flush}
+            placeholder="0"
+          />
+        </div>
         <div className="space-y-1.5">
           <Label>Autoship</Label>
           <RadioGroup
@@ -222,7 +282,7 @@ export function ContactOrdersPanel({
                 autoship: next === "yes" ? true : next === "no" ? false : null,
               }))
             }
-            className="flex h-8 items-center gap-4"
+            className="flex h-9 items-center gap-4"
           >
             {/* Clicking the chosen answer again clears it, so an answer given
                 by mistake can be taken back (same as the contact-type radios). */}
@@ -257,29 +317,43 @@ export function ContactOrdersPanel({
           </RadioGroup>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button size="sm" onClick={save} disabled={savingInfo || !dirty}>
-            {savingInfo && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-            Save Client Details
+        {/* Add order opens the date + items box; the details themselves save on
+            their own, so this row ends with the button and a quiet status. */}
+        <div className="col-span-2 flex items-center gap-2 sm:col-span-1 lg:col-span-1">
+          <Button
+            size="sm"
+            variant={addOpen ? "secondary" : "outline"}
+            onClick={() => setAddOpen((open) => !open)}
+            aria-expanded={addOpen}
+          >
+            {addOpen ? (
+              <X className="mr-1.5 h-4 w-4" />
+            ) : (
+              <Plus className="mr-1.5 h-4 w-4" />
+            )}
+            {addOpen ? "Close" : "Add order"}
           </Button>
-          {dirty && !savingInfo && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setInfo(infoOf(contact))}
-            >
-              Reset
-            </Button>
+          {saveState === "saving" && (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Loader2
+                className="h-3.5 w-3.5 animate-spin"
+                aria-hidden="true"
+              />
+              Saving…
+            </span>
+          )}
+          {saveState === "saved" && (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              Saved
+            </span>
           )}
         </div>
       </div>
 
-      {/* Recorded orders: a date and the items, one row each. */}
-      <div>
-        <h5 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          Recorded orders
-        </h5>
-        <div className="space-y-2 rounded-lg border border-border/60 bg-muted/30 p-3">
+      {/* The add-order box, revealed by the button above. */}
+      {addOpen && (
+        <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
           <div className="grid gap-2 sm:grid-cols-[170px_minmax(0,1fr)_auto] sm:items-start">
             <div className="space-y-1.5">
               <Label htmlFor={`orders-${contact.id}-date`}>Order date</Label>
@@ -303,7 +377,6 @@ export function ContactOrdersPanel({
             </div>
             <Button
               size="sm"
-              variant="outline"
               className="sm:self-end"
               onClick={() => void addOrder()}
               disabled={adding || !orderDate || !items.trim()}
@@ -313,17 +386,23 @@ export function ContactOrdersPanel({
               ) : (
                 <Plus className="mr-1.5 h-4 w-4" />
               )}
-              Add order
+              Save order
             </Button>
           </div>
         </div>
+      )}
 
+      {/* Recorded orders: a date and the items, one row each. */}
+      <div>
+        <h5 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          Recorded orders
+        </h5>
         {orders.length === 0 ? (
-          <p className="mt-2 rounded-lg border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+          <p className="rounded-lg border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
             No orders recorded yet.
           </p>
         ) : (
-          <ul className="mt-2 space-y-2">
+          <ul className="space-y-2">
             {orders.map((order) => (
               <li
                 key={order.id}
