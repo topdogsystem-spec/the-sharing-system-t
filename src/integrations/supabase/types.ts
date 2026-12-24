@@ -277,22 +277,63 @@ export type Database = {
           },
         ]
       }
+      contact_orders: {
+        Row: {
+          contact_id: string
+          created_at: string
+          id: string
+          items: string
+          order_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_id: string
+          created_at?: string
+          id?: string
+          items?: string
+          order_date: string
+          user_id: string
+        }
+        Update: {
+          contact_id?: string
+          created_at?: string
+          id?: string
+          items?: string
+          order_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_orders_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contacts: {
         Row: {
           address_line1: string | null
           address_line2: string | null
+          autoship: boolean | null
           city: string | null
+          client_id: string | null
           created_at: string
           email: string | null
           first_name: string
+          first_order_date: string | null
           id: string
           is_client: boolean
           is_field_rep: boolean
           last_name: string
+          last_order_date: string | null
           notes: string | null
           phone: string | null
           postal_code: string | null
           state: string | null
+          total_orders: number | null
           updated_at: string
           user_id: string
         }
@@ -300,36 +341,46 @@ export type Database = {
         Insert: {
           address_line1?: string | null
           address_line2?: string | null
+          autoship?: boolean | null
           city?: string | null
+          client_id?: string | null
           created_at?: string
           email?: string | null
           first_name: string
+          first_order_date?: string | null
           id?: string
           is_client?: boolean
           is_field_rep?: boolean
           last_name?: string
+          last_order_date?: string | null
           notes?: string | null
           phone?: string | null
           postal_code?: string | null
           state?: string | null
+          total_orders?: number | null
           updated_at?: string
           user_id: string
         }
         Update: {
           address_line1?: string | null
           address_line2?: string | null
+          autoship?: boolean | null
           city?: string | null
+          client_id?: string | null
           created_at?: string
           email?: string | null
           first_name?: string
+          first_order_date?: string | null
           id?: string
           is_client?: boolean
           is_field_rep?: boolean
           last_name?: string
+          last_order_date?: string | null
           notes?: string | null
           phone?: string | null
           postal_code?: string | null
           state?: string | null
+          total_orders?: number | null
           updated_at?: string
           user_id?: string
         }

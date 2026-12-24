@@ -15,6 +15,11 @@ import {
   setContactStatusById,
   updateContactById,
 } from "./contacts.server";
+import {
+  deleteContactOrderById,
+  insertContactOrder,
+  writeContactOrderInfo,
+} from "./contact-orders.server";
 
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().nullable();
@@ -110,4 +115,70 @@ export const getContactShareTargetFn = createServerFn({ method: "GET" })
   .validator((data: unknown) => contactIdSchema.parse(data))
   .handler(async ({ data, context }) => {
     return getContactShareTarget(context.userId, data.contactId);
+  });
+
+/** Save the order details a member types in on a contact's Orders tab. */
+export const saveContactOrderInfo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) =>
+    z
+      .object({
+        contactId: z.string().uuid(),
+        clientId: z.string().trim().max(80).optional().nullable(),
+        firstOrderDate: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .nullable(),
+        lastOrderDate: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .nullable(),
+        totalOrders: z.number().int().min(0).max(100000).optional().nullable(),
+        autoship: z.boolean().optional().nullable(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { contactId, ...input } = data;
+    const { ok, error } = await writeContactOrderInfo(
+      context.userId,
+      contactId,
+      input,
+    );
+    if (!ok) return { ok: false as const, error: error ?? "unknown" };
+    return { ok: true as const };
+  });
+
+/** Record one order (date + items) against a contact. */
+export const addContactOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) =>
+    z
+      .object({
+        contactId: z.string().uuid(),
+        orderDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        items: z.string().trim().min(1).max(2000),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { order, error } = await insertContactOrder(
+      context.userId,
+      data.contactId,
+      { orderDate: data.orderDate, items: data.items },
+    );
+    if (error) return { ok: false as const, error };
+    return { ok: true as const, order };
+  });
+
+export const deleteContactOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) =>
+    z.object({ orderId: z.string().uuid() }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { ok } = await deleteContactOrderById(context.userId, data.orderId);
+    return { ok };
   });

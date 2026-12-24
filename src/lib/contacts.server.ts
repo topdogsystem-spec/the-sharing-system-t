@@ -11,6 +11,7 @@ import { findVideoName } from "@/components/videoCategories";
 import { findLibraryPage } from "./library-pages";
 import { matchContactIdByName, splitContactName } from "./contact-matching";
 import { scoreContact } from "./contact-scoring";
+import { loadOrdersByContact } from "./contact-orders.server";
 import type {
   ContactActivityItem,
   ContactActivityKind,
@@ -34,6 +35,11 @@ type ContactRow = {
   notes: string | null;
   is_client: boolean | null;
   is_field_rep: boolean | null;
+  client_id: string | null;
+  first_order_date: string | null;
+  last_order_date: string | null;
+  total_orders: number | null;
+  autoship: boolean | null;
   created_at: string;
   updated_at: string;
 };
@@ -77,7 +83,11 @@ type ActivityRow = {
 };
 
 const CONTACT_COLUMNS =
-  "id, first_name, last_name, email, phone, address_line1, address_line2, city, state, postal_code, notes, is_client, is_field_rep, created_at, updated_at";
+  "id, first_name, last_name, email, phone, address_line1, address_line2, city, state, postal_code, notes, is_client, is_field_rep, client_id, first_order_date, last_order_date, total_orders, autoship, created_at, updated_at";
+
+/** A Postgres `date` arrives as "YYYY-MM-DD"; keep only that part. */
+const dateOnly = (value: string | null): string | null =>
+  value ? value.slice(0, 10) : null;
 
 export function mapContactRow(row: ContactRow): ContactRecord {
   return {
@@ -94,11 +104,15 @@ export function mapContactRow(row: ContactRow): ContactRecord {
     notes: row.notes,
     isClient: row.is_client ?? false,
     isFieldRep: row.is_field_rep ?? false,
+    clientId: row.client_id,
+    firstOrderDate: dateOnly(row.first_order_date),
+    lastOrderDate: dateOnly(row.last_order_date),
+    totalOrders: row.total_orders,
+    autoship: row.autoship,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
-
 const EMPTY_STATS: ContactStats = {
   linksSent: 0,
   pageViews: 0,
@@ -209,38 +223,44 @@ const laterOf = (a: string | null, b: string | null): string | null => {
 export async function loadContactManagerData(
   userId: string,
 ): Promise<ContactWithStats[]> {
-  const [contactsRes, tokensRes, bundlesRes, activityRes, events] =
-    await Promise.all([
-      supabaseAdmin
-        .from("contacts")
-        .select(CONTACT_COLUMNS)
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false }),
-      supabaseAdmin
-        .from("share_tokens")
-        .select("token, contact_id, youtube_id, title, purchased, created_at")
-        .eq("user_id", userId)
-        .not("contact_id", "is", null),
-      supabaseAdmin
-        .from("share_bundles")
-        .select(
-          "token, contact_id, video_ids, page_ids, title, purchased, created_at",
-        )
-        .eq("user_id", userId)
-        .not("contact_id", "is", null),
-      supabaseAdmin
-        .from("contact_activity")
-        .select("id, contact_id, kind, title, share_token, occurred_at")
-        .eq("user_id", userId)
-        .order("occurred_at", { ascending: false }),
-      fetchAllEvents(userId),
-    ]);
+  const [
+    contactsRes,
+    tokensRes,
+    bundlesRes,
+    activityRes,
+    ordersByContact,
+    events,
+  ] = await Promise.all([
+    supabaseAdmin
+      .from("contacts")
+      .select(CONTACT_COLUMNS)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    supabaseAdmin
+      .from("share_tokens")
+      .select("token, contact_id, youtube_id, title, purchased, created_at")
+      .eq("user_id", userId)
+      .not("contact_id", "is", null),
+    supabaseAdmin
+      .from("share_bundles")
+      .select(
+        "token, contact_id, video_ids, page_ids, title, purchased, created_at",
+      )
+      .eq("user_id", userId)
+      .not("contact_id", "is", null),
+    supabaseAdmin
+      .from("contact_activity")
+      .select("id, contact_id, kind, title, share_token, occurred_at")
+      .eq("user_id", userId)
+      .order("occurred_at", { ascending: false }),
+    loadOrdersByContact(userId),
+    fetchAllEvents(userId),
+  ]);
 
   const contactRows = (contactsRes.data ?? []) as ContactRow[];
   const tokens = (tokensRes.data ?? []) as TokenRow[];
   const bundles = (bundlesRes.data ?? []) as BundleRow[];
   const activity = (activityRes.data ?? []) as ActivityRow[];
-
   // token -> per-link engagement (and per-video inside it), so each contact's
   // stats are the sum of the links actually attributed to them.
   const byToken = new Map<string, TokenAgg>();
@@ -389,7 +409,14 @@ export async function loadContactManagerData(
     stats.lastActivityAt = lastActivityAt;
 
     const { score, tier } = scoreContact({ ...stats });
-    return { ...contact, stats, score, tier, history };
+    return {
+      ...contact,
+      stats,
+      score,
+      tier,
+      history,
+      orders: ordersByContact.get(contact.id) ?? [],
+    };
   });
 }
 

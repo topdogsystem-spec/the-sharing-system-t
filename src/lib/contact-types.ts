@@ -19,8 +19,25 @@ export type ContactRecord = {
   isClient: boolean;
   /** The prospect is a field rep — shown as the violet REP badge. */
   isFieldRep: boolean;
+  // Order details the member types in by hand (the Orders tab).
+  clientId: string | null;
+  /** "YYYY-MM-DD", or null when not recorded. */
+  firstOrderDate: string | null;
+  lastOrderDate: string | null;
+  totalOrders: number | null;
+  /** null = not answered yet, so a fresh contact shows no Yes/No. */
+  autoship: boolean | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/** One order a member recorded by hand: the date it was placed and the items. */
+export type ContactOrder = {
+  id: string;
+  /** "YYYY-MM-DD". */
+  orderDate: string;
+  items: string;
+  createdAt: string;
 };
 
 /** Engagement rolled up across every link ever sent to one contact. */
@@ -90,6 +107,8 @@ export type ContactWithStats = ContactRecord & {
   score: number;
   tier: ContactTier;
   history: ContactActivityItem[];
+  /** Hand-recorded orders, newest first. */
+  orders: ContactOrder[];
 };
 
 /**

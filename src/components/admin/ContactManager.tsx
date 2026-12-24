@@ -338,6 +338,7 @@ export function ContactManager() {
                             onDeleted={handleDeleted}
                             onShare={handleShare}
                             onStatusChanged={handleStatusChanged}
+                            onOrdersChanged={() => void refresh()}
                           />
                         </div>
                       )}
@@ -359,6 +360,7 @@ export function ContactManager() {
               onDeleted={handleDeleted}
               onShare={handleShare}
               onStatusChanged={handleStatusChanged}
+              onOrdersChanged={() => void refresh()}
             />
           ) : (
             <Card className="border-border/60">

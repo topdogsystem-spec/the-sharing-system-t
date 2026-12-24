@@ -56,8 +56,8 @@ import {
   type ContactFormValues,
   type ContactType,
 } from "./ContactFormDialog";
+import { ContactEngagementTabs } from "./ContactEngagementTabs";
 import { ContactScoreCircle } from "./ContactScoreCircle";
-import { ContactSentItem } from "./ContactSentItem";
 
 const toFormValues = (contact: ContactRecord): ContactFormValues => ({
   firstName: contact.firstName,
@@ -104,12 +104,15 @@ export function ContactDetailPanel({
   onDeleted,
   onShare,
   onStatusChanged,
+  onOrdersChanged,
 }: {
   contact: ContactWithStats;
   onSaved: (contact: ContactRecord) => void;
   onDeleted: (id: string) => void;
   onShare: (contact: ContactWithStats) => void;
   onStatusChanged: (contact: ContactRecord) => void;
+  /** Order details or a recorded order changed — reload the contact list. */
+  onOrdersChanged: () => void;
 }) {
   const update = useServerFn(updateContact);
   const remove = useServerFn(deleteContact);
@@ -479,27 +482,13 @@ export function ContactDetailPanel({
             />
           </div>
 
-          <h4 className="mb-1 mt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            What you&apos;ve sent
-          </h4>
-          {contact.history.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
-              Nothing sent yet. Use Share to build a bundle for{" "}
-              {contact.firstName}.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {contact.history.slice(0, 8).map((item) => (
-                <ContactSentItem key={item.id} item={item} />
-              ))}
-            </ul>
-          )}
-          {contact.history.length > 8 && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              +{contact.history.length - 8} earlier{" "}
-              {contact.history.length - 8 === 1 ? "send" : "sends"}
-            </p>
-          )}
+          {/* Share Stats / Calc Stats / Orders — the panel slides between them. */}
+          <div className="mt-4">
+            <ContactEngagementTabs
+              contact={contact}
+              onChanged={onOrdersChanged}
+            />
+          </div>
         </div>
       </CardContent>
 

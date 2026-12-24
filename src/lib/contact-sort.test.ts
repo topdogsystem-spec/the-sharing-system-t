@@ -20,6 +20,11 @@ const make = (
   notes: null,
   isClient: false,
   isFieldRep: false,
+  clientId: null,
+  firstOrderDate: null,
+  lastOrderDate: null,
+  totalOrders: null,
+  autoship: null,
   createdAt: "2026-12-01T00:00:00.000Z",
   updatedAt: "2026-12-01T00:00:00.000Z",
   stats: {
@@ -35,6 +40,7 @@ const make = (
   score: 0,
   tier: "cold",
   history: [],
+  orders: [],
   ...over,
 });
 
