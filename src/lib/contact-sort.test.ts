@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInSortGroup, sortContacts } from "./contact-sort";
+import { sortContacts } from "./contact-sort";
 import type { ContactWithStats } from "./contact-types";
 
 /** A contact with sensible defaults; override only what a test cares about. */
@@ -58,62 +58,40 @@ describe("sortContacts", () => {
     ).toEqual(["Hot", "Client", "Rep"]);
   });
 
-  it("lifts a client above a hotter prospect", () => {
-    expect(names(sortContacts([hotProspect, coldClient], "client"))).toEqual([
-      "Client",
-      "Hot",
-    ]);
-  });
-
-  it("does not count a field rep as a client", () => {
-    // The rep is hotter than the client, but "Clients first" leads with the
-    // client and leaves the rep in the heat-ordered remainder.
-    const hotRep = make("Rep", { score: 80, tier: "hot", isFieldRep: true });
-    expect(names(sortContacts([hotRep, coldClient], "client"))).toEqual([
-      "Client",
-      "Rep",
-    ]);
-  });
-
-  it("lifts a field rep above a hotter client", () => {
-    const hotClient = make("Client", {
-      score: 80,
-      tier: "hot",
-      isClient: true,
-    });
-    expect(names(sortContacts([hotClient, coldRep], "rep"))).toEqual([
-      "Rep",
-      "Client",
-    ]);
-  });
-
-  it("does not count a client as a field rep", () => {
-    const hotClient = make("Client", {
-      score: 80,
-      tier: "hot",
-      isClient: true,
-    });
-    expect(names(sortContacts([hotClient, coldRep], "rep"))).toEqual([
-      "Rep",
-      "Client",
-    ]);
-    expect(isInSortGroup(hotClient, "rep")).toBe(false);
-    expect(isInSortGroup(hotClient, "client")).toBe(true);
-  });
-
-  it("keeps the heat order behind the leading group", () => {
-    const warm = make("Warm", { score: 40, tier: "warm" });
-    const cool = make("Cool", { score: 12, tier: "cool" });
-    expect(names(sortContacts([cool, warm, coldClient], "client"))).toEqual([
-      "Client",
-      "Warm",
-      "Cool",
-    ]);
-  });
-
   it("sorts by name when asked", () => {
     expect(
       names(sortContacts([coldRep, coldClient, hotProspect], "name")),
     ).toEqual(["Client", "Hot", "Rep"]);
+  });
+
+  it("puts the most recently touched contact first", () => {
+    const old = make("Old", {
+      stats: {
+        linksSent: 0,
+        pageViews: 0,
+        buyClicks: 0,
+        learnMoreClicks: 0,
+        completions: 0,
+        uniqueVisitors: 0,
+        purchased: false,
+        lastActivityAt: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    const fresh = make("Fresh", {
+      stats: {
+        linksSent: 0,
+        pageViews: 0,
+        buyClicks: 0,
+        learnMoreClicks: 0,
+        completions: 0,
+        uniqueVisitors: 0,
+        purchased: false,
+        lastActivityAt: "2026-12-20T00:00:00.000Z",
+      },
+    });
+    expect(names(sortContacts([old, fresh], "recent"))).toEqual([
+      "Fresh",
+      "Old",
+    ]);
   });
 });

@@ -11,12 +11,12 @@ import {
   type ContactWithStats,
 } from "@/lib/contact-types";
 import {
-  isInSortGroup,
-  SORT_GROUP_EMPTY,
-  SORT_GROUP_LABELS,
-  sortContacts,
-  type ContactSortMode,
-} from "@/lib/contact-sort";
+  CONTACT_TYPE_EMPTY,
+  CONTACT_TYPE_LABELS,
+  matchesContactType,
+  type ContactTypeFilter,
+} from "@/lib/contact-filter";
+import { sortContacts, type ContactSortMode } from "@/lib/contact-sort";
 import { useIsStackedLayout } from "@/hooks/useIsStackedLayout";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -33,32 +33,12 @@ import { ContactDetailPanel } from "./ContactDetailPanel";
 import { ContactFormDialog } from "./ContactFormDialog";
 import { ContactScoreCircle } from "./ContactScoreCircle";
 
-// One sort control, rendered twice: inline with the search box on narrow
-// screens and beside the "shown" count on wide ones.
-function SortControl({
-  sort,
-  onChange,
-  triggerClassName,
-}: {
-  sort: ContactSortMode;
-  onChange: (value: ContactSortMode) => void;
-  triggerClassName: string;
-}) {
-  return (
-    <Select value={sort} onValueChange={(v) => onChange(v as ContactSortMode)}>
-      <SelectTrigger className={triggerClassName} aria-label="Sort contacts">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="hot">Hottest first</SelectItem>
-        <SelectItem value="client">Clients first</SelectItem>
-        <SelectItem value="rep">Field reps first</SelectItem>
-        <SelectItem value="recent">Most recent</SelectItem>
-        <SelectItem value="name">Name A–Z</SelectItem>
-      </SelectContent>
-    </Select>
-  );
-}
+const CONTACT_TYPE_OPTIONS: ContactTypeFilter[] = [
+  "all",
+  "prospect",
+  "client",
+  "rep",
+];
 
 const matchesQuery = (contact: ContactWithStats, query: string) => {
   if (!query) return true;
@@ -84,6 +64,7 @@ export function ContactManager() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState<ContactTypeFilter>("all");
   const [sort, setSort] = useState<ContactSortMode>("hot");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -118,19 +99,23 @@ export function ContactManager() {
     void refresh();
   }, [refresh]);
 
+  // The Contact Type filter decides who is in the list; the sort box only
+  // reorders whoever is left.
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return sortContacts(
-      contacts.filter((c) => matchesQuery(c, q)),
+      contacts.filter(
+        (c) => matchesContactType(c, typeFilter) && matchesQuery(c, q),
+      ),
       sort,
     );
-  }, [contacts, query, sort]);
+  }, [contacts, query, typeFilter, sort]);
 
-  // The group a group sort leads with (Clients / Field reps), so the list can
-  // label it and say so when nobody is in it.
-  const groupLabel = SORT_GROUP_LABELS[sort];
-  const groupEmpty =
-    Boolean(groupLabel) && !filtered.some((c) => isInSortGroup(c, sort));
+  // Nobody at all carries the chosen type — say so, rather than blaming the
+  // search box for an empty list.
+  const typeEmpty =
+    contacts.length > 0 &&
+    !contacts.some((c) => matchesContactType(c, typeFilter));
 
   // Stacked layout starts collapsed: nothing is open until a name is tapped,
   // and tapping the open name again closes it back to the plain list.
@@ -213,44 +198,55 @@ export function ContactManager() {
         {/* Contact list */}
         <Card className="border-border/60">
           <CardContent className="p-3">
-            {/* Narrow screens: search and sort share one row at the same
-                height. Wide screens: sort sits beside the "shown" count. */}
-            <div className="flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search contacts…"
-                  aria-label="Search contacts"
-                  className="pl-9"
-                />
-              </div>
-              <SortControl
-                sort={sort}
-                onChange={setSort}
-                triggerClassName="h-10 w-[142px] shrink-0 text-xs lg:hidden"
+            {/* Search on its own row, then the type filter and the sort box
+                side by side underneath it. */}
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search contacts…"
+                aria-label="Search contacts"
+                className="pl-9"
               />
             </div>
 
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">
-                {filtered.length} shown
-              </span>
-              <SortControl
-                sort={sort}
-                onChange={setSort}
-                triggerClassName="hidden h-8 w-[142px] text-xs lg:flex"
-              />
+            <div className="mt-2 flex items-center gap-2">
+              <Select
+                value={typeFilter}
+                onValueChange={(v) => setTypeFilter(v as ContactTypeFilter)}
+              >
+                <SelectTrigger
+                  className="h-9 min-w-0 flex-1 text-xs"
+                  aria-label="Filter by contact type"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CONTACT_TYPE_OPTIONS.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {CONTACT_TYPE_LABELS[option]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={sort}
+                onValueChange={(v) => setSort(v as ContactSortMode)}
+              >
+                <SelectTrigger
+                  className="h-9 min-w-0 flex-1 text-xs"
+                  aria-label="Sort contacts"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="hot">Hottest first</SelectItem>
+                  <SelectItem value="recent">Most recent</SelectItem>
+                  <SelectItem value="name">Name A–Z</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-
-            {/* A group sort with nobody in the group: say so, so the list not
-                moving reads as "no clients yet" rather than a broken sort. */}
-            {groupEmpty && !loading && (
-              <p className="mt-2 rounded-md border border-dashed border-border px-2.5 py-2 text-xs text-muted-foreground">
-                {SORT_GROUP_EMPTY[sort]}
-              </p>
-            )}
 
             {/* Wide screens: the list shows ten cards (72px each + 4px gaps =
                 756px) before it scrolls. Narrow screens stay uncapped so the
@@ -267,7 +263,9 @@ export function ContactManager() {
                   <p className="text-sm text-muted-foreground">
                     {contacts.length === 0
                       ? "No contacts yet."
-                      : "No contacts match that search."}
+                      : typeEmpty
+                        ? CONTACT_TYPE_EMPTY[typeFilter]
+                        : "No contacts match that search."}
                   </p>
                   {contacts.length === 0 && (
                     <Button
@@ -280,26 +278,10 @@ export function ContactManager() {
                   )}
                 </div>
               ) : (
-                filtered.map((contact, index) => {
+                filtered.map((contact) => {
                   const active = selected?.id === contact.id;
-                  // Under "Clients first" / "Field reps first" the leading
-                  // group gets a heading and a divider, so the grouping is
-                  // visible even when those contacts were already the hottest.
-                  const inGroup = isInSortGroup(contact, sort);
-                  const startsGroup =
-                    inGroup &&
-                    (index === 0 || !isInSortGroup(filtered[index - 1], sort));
-                  const endsGroup =
-                    inGroup &&
-                    (index === filtered.length - 1 ||
-                      !isInSortGroup(filtered[index + 1], sort));
                   return (
                     <div key={contact.id}>
-                      {startsGroup && groupLabel && (
-                        <p className="px-1 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-                          {groupLabel}
-                        </p>
-                      )}
                       {/* The row is a container, not a button: the temperature
                           pill is its own button (it opens the heat explainer),
                           so it cannot sit inside the row's select button. */}
@@ -339,9 +321,6 @@ export function ContactManager() {
                           </span>
                         </button>
                       </div>
-                      {endsGroup && (
-                        <div className="my-1 border-t border-border/60" />
-                      )}
                       {/* Stacked layout: the contact opens inline, accordion style. */}
                       {stacked && active && selected && (
                         <div className="mt-2 min-w-0">
