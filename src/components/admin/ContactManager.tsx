@@ -10,6 +10,13 @@ import {
   type ContactRecord,
   type ContactWithStats,
 } from "@/lib/contact-types";
+import {
+  isInSortGroup,
+  SORT_GROUP_EMPTY,
+  SORT_GROUP_LABELS,
+  sortContacts,
+  type ContactSortMode,
+} from "@/lib/contact-sort";
 import { useIsStackedLayout } from "@/hooks/useIsStackedLayout";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,8 +33,6 @@ import { ContactDetailPanel } from "./ContactDetailPanel";
 import { ContactFormDialog } from "./ContactFormDialog";
 import { ContactScoreCircle } from "./ContactScoreCircle";
 
-type SortMode = "hot" | "client" | "rep" | "recent" | "name";
-
 // One sort control, rendered twice: inline with the search box on narrow
 // screens and beside the "shown" count on wide ones.
 function SortControl({
@@ -35,12 +40,12 @@ function SortControl({
   onChange,
   triggerClassName,
 }: {
-  sort: SortMode;
-  onChange: (value: SortMode) => void;
+  sort: ContactSortMode;
+  onChange: (value: ContactSortMode) => void;
   triggerClassName: string;
 }) {
   return (
-    <Select value={sort} onValueChange={(v) => onChange(v as SortMode)}>
+    <Select value={sort} onValueChange={(v) => onChange(v as ContactSortMode)}>
       <SelectTrigger className={triggerClassName} aria-label="Sort contacts">
         <SelectValue />
       </SelectTrigger>
@@ -79,7 +84,7 @@ export function ContactManager() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortMode>("hot");
+  const [sort, setSort] = useState<ContactSortMode>("hot");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -102,45 +107,17 @@ export function ContactManager() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = contacts.filter((c) => matchesQuery(c, q));
-    const sorted = [...list];
-    if (sort === "hot") {
-      sorted.sort(
-        (a, b) =>
-          b.score - a.score ||
-          new Date(b.stats.lastActivityAt ?? b.createdAt).getTime() -
-            new Date(a.stats.lastActivityAt ?? a.createdAt).getTime(),
-      );
-    } else if (sort === "client") {
-      // Clients and field reps rise to the top, then the hottest of them.
-      const isClientish = (c: ContactWithStats) => {
-        const badge = badgeTierFor(c);
-        return badge === "client" || badge === "rep";
-      };
-      sorted.sort(
-        (a, b) =>
-          Number(isClientish(b)) - Number(isClientish(a)) || b.score - a.score,
-      );
-    } else if (sort === "rep") {
-      // Field reps first, then clients, then the hottest of the rest.
-      const rank = (c: ContactWithStats) => {
-        const badge = badgeTierFor(c);
-        return badge === "rep" ? 2 : badge === "client" ? 1 : 0;
-      };
-      sorted.sort((a, b) => rank(b) - rank(a) || b.score - a.score);
-    } else if (sort === "recent") {
-      sorted.sort(
-        (a, b) =>
-          new Date(b.stats.lastActivityAt ?? b.createdAt).getTime() -
-          new Date(a.stats.lastActivityAt ?? a.createdAt).getTime(),
-      );
-    } else {
-      sorted.sort((a, b) =>
-        contactFullName(a).localeCompare(contactFullName(b)),
-      );
-    }
-    return sorted;
+    return sortContacts(
+      contacts.filter((c) => matchesQuery(c, q)),
+      sort,
+    );
   }, [contacts, query, sort]);
+
+  // The group a group sort leads with (Clients / Field reps), so the list can
+  // label it and say so when nobody is in it.
+  const groupLabel = SORT_GROUP_LABELS[sort];
+  const groupEmpty =
+    Boolean(groupLabel) && !filtered.some((c) => isInSortGroup(c, sort));
 
   // Stacked layout starts collapsed: nothing is open until a name is tapped,
   // and tapping the open name again closes it back to the plain list.
@@ -254,6 +231,14 @@ export function ContactManager() {
               />
             </div>
 
+            {/* A group sort with nobody in the group: say so, so the list not
+                moving reads as "no clients yet" rather than a broken sort. */}
+            {groupEmpty && !loading && (
+              <p className="mt-2 rounded-md border border-dashed border-border px-2.5 py-2 text-xs text-muted-foreground">
+                {SORT_GROUP_EMPTY[sort]}
+              </p>
+            )}
+
             <div className="mt-2 max-h-none space-y-1 overflow-y-auto pr-1 lg:max-h-[520px]">
               {loading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
@@ -279,10 +264,26 @@ export function ContactManager() {
                   )}
                 </div>
               ) : (
-                filtered.map((contact) => {
+                filtered.map((contact, index) => {
                   const active = selected?.id === contact.id;
+                  // Under "Clients first" / "Field reps first" the leading
+                  // group gets a heading and a divider, so the grouping is
+                  // visible even when those contacts were already the hottest.
+                  const inGroup = isInSortGroup(contact, sort);
+                  const startsGroup =
+                    inGroup &&
+                    (index === 0 || !isInSortGroup(filtered[index - 1], sort));
+                  const endsGroup =
+                    inGroup &&
+                    (index === filtered.length - 1 ||
+                      !isInSortGroup(filtered[index + 1], sort));
                   return (
                     <div key={contact.id}>
+                      {startsGroup && groupLabel && (
+                        <p className="px-1 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {groupLabel}
+                        </p>
+                      )}
                       {/* The row is a container, not a button: the temperature
                           pill is its own button (it opens the heat explainer),
                           so it cannot sit inside the row's select button. */}
@@ -322,6 +323,9 @@ export function ContactManager() {
                           </span>
                         </button>
                       </div>
+                      {endsGroup && (
+                        <div className="my-1 border-t border-border/60" />
+                      )}
                       {/* Stacked layout: the contact opens inline, accordion style. */}
                       {stacked && active && selected && (
                         <div className="mt-2 min-w-0">
