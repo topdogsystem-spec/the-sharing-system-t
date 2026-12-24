@@ -150,7 +150,7 @@ export function ContactOrdersPanel({
   return (
     <div className="space-y-4">
       {/* Order details the member keeps by hand. */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="col-span-2 space-y-1.5 sm:col-span-1">
           <Label htmlFor={`orders-${contact.id}-client-id`}>Client ID #</Label>
           <Input
@@ -208,7 +208,11 @@ export function ContactOrdersPanel({
             }
           />
         </div>
-        <div className="col-span-2 space-y-1.5">
+      </div>
+
+      {/* Autoship and the save button share one row. */}
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="space-y-1.5">
           <Label>Autoship</Label>
           <RadioGroup
             value={info.autoship === null ? "" : info.autoship ? "yes" : "no"}
@@ -218,7 +222,7 @@ export function ContactOrdersPanel({
                 autoship: next === "yes" ? true : next === "no" ? false : null,
               }))
             }
-            className="flex items-center gap-4"
+            className="flex h-8 items-center gap-4"
           >
             {/* Clicking the chosen answer again clears it, so an answer given
                 by mistake can be taken back (same as the contact-type radios). */}
@@ -252,22 +256,22 @@ export function ContactOrdersPanel({
             </label>
           </RadioGroup>
         </div>
-      </div>
 
-      <div className="flex items-center gap-2">
-        <Button size="sm" onClick={save} disabled={savingInfo || !dirty}>
-          {savingInfo && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-          Save order details
-        </Button>
-        {dirty && !savingInfo && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setInfo(infoOf(contact))}
-          >
-            Reset
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={save} disabled={savingInfo || !dirty}>
+            {savingInfo && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            Save Client Details
           </Button>
-        )}
+          {dirty && !savingInfo && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setInfo(infoOf(contact))}
+            >
+              Reset
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Recorded orders: a date and the items, one row each. */}
@@ -276,7 +280,7 @@ export function ContactOrdersPanel({
           Recorded orders
         </h5>
         <div className="space-y-2 rounded-lg border border-border/60 bg-muted/30 p-3">
-          <div className="grid gap-2 sm:grid-cols-[170px_minmax(0,1fr)]">
+          <div className="grid gap-2 sm:grid-cols-[170px_minmax(0,1fr)_auto] sm:items-start">
             <div className="space-y-1.5">
               <Label htmlFor={`orders-${contact.id}-date`}>Order date</Label>
               <Input
@@ -297,20 +301,21 @@ export function ContactOrdersPanel({
                 placeholder="What they ordered — one item per line"
               />
             </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="sm:self-end"
+              onClick={() => void addOrder()}
+              disabled={adding || !orderDate || !items.trim()}
+            >
+              {adding ? (
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              ) : (
+                <Plus className="mr-1.5 h-4 w-4" />
+              )}
+              Add order
+            </Button>
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void addOrder()}
-            disabled={adding || !orderDate || !items.trim()}
-          >
-            {adding ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-            ) : (
-              <Plus className="mr-1.5 h-4 w-4" />
-            )}
-            Add order
-          </Button>
         </div>
 
         {orders.length === 0 ? (
