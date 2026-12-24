@@ -5,8 +5,9 @@ import { Loader2, UserPlus } from "lucide-react";
 import { createContact } from "@/lib/contacts.functions";
 import type { ContactRecord } from "@/lib/contact-types";
 import { formatPhoneInput } from "@/lib/phone";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Dialog,
   DialogContent,
@@ -41,6 +42,77 @@ export type ContactFormValues = typeof EMPTY;
 type TextFieldKey = Exclude<keyof ContactFormValues, "isClient" | "isFieldRep">;
 
 export const blankContactForm = (): ContactFormValues => ({ ...EMPTY });
+
+/** The three contact types, in the order they are offered. */
+export type ContactType = "prospect" | "client" | "field_rep";
+
+const CONTACT_TYPE_OPTIONS: { value: ContactType; label: string }[] = [
+  { value: "prospect", label: "New Prospect" },
+  { value: "client", label: "Existing Client" },
+  { value: "field_rep", label: "Existing Field Rep" },
+];
+
+/** Which of the three types the two stored flags amount to. */
+export function contactTypeOf(flags: {
+  isClient: boolean;
+  isFieldRep: boolean;
+}): ContactType {
+  if (flags.isFieldRep) return "field_rep";
+  if (flags.isClient) return "client";
+  return "prospect";
+}
+
+/**
+ * The contact-type choice: three radios on one line, wrapping only when the
+ * screen is too narrow. Shared by the new-contact dialog and the contact card.
+ */
+export function ContactTypeRadio({
+  value,
+  onChange,
+  idPrefix = "contact-type",
+  disabled = false,
+}: {
+  value: ContactType;
+  onChange: (next: ContactType) => void;
+  idPrefix?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <RadioGroup
+      value={value}
+      onValueChange={(next) => onChange(next as ContactType)}
+      disabled={disabled}
+      // One row at every width: three equal columns on a phone (the long label
+      // wraps inside its own column), a single line once there is room.
+      className="grid grid-cols-3 items-start gap-x-2 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-4"
+    >
+      {CONTACT_TYPE_OPTIONS.map((option) => (
+        <label
+          key={option.value}
+          htmlFor={`${idPrefix}-${option.value}`}
+          className="flex cursor-pointer items-start gap-1.5 text-xs leading-tight sm:items-center sm:text-sm"
+        >
+          <RadioGroupItem
+            value={option.value}
+            id={`${idPrefix}-${option.value}`}
+            disabled={disabled}
+            className="mt-0.5 shrink-0 sm:mt-0"
+          />
+          <span
+            className={cn(
+              "min-w-0 sm:whitespace-nowrap",
+              value === option.value
+                ? "font-semibold"
+                : "text-muted-foreground",
+            )}
+          >
+            {option.label}
+          </span>
+        </label>
+      ))}
+    </RadioGroup>
+  );
+}
 
 export function ContactFormFields({
   values,
@@ -166,43 +238,23 @@ export function ContactFormFields({
         />
       </div>
 
-      {/* Status: lets an existing client or field rep be added straight away.
-          A field rep supersedes the client badge on the heat circle. */}
+      {/* Contact type: one choice, inline at every width, so an existing client
+          or field rep can be added straight away. A field rep supersedes the
+          client badge on the heat circle. */}
       {showStatus && (
-        <div className="space-y-2 rounded-lg border border-border/60 bg-muted/30 p-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Status
-          </p>
-          <label className="flex cursor-pointer items-start gap-2">
-            <Checkbox
-              checked={values.isClient}
-              onCheckedChange={(checked) =>
-                onChange({ ...values, isClient: checked === true })
-              }
-              className="mt-0.5"
-            />
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold">Client</span>
-              <span className="block text-xs text-muted-foreground">
-                Already bought — shows a green CLIENT badge.
-              </span>
-            </span>
-          </label>
-          <label className="flex cursor-pointer items-start gap-2">
-            <Checkbox
-              checked={values.isFieldRep}
-              onCheckedChange={(checked) =>
-                onChange({ ...values, isFieldRep: checked === true })
-              }
-              className="mt-0.5"
-            />
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold">Field Rep</span>
-              <span className="block text-xs text-muted-foreground">
-                One of our reps — shows a REP badge, which supersedes Client.
-              </span>
-            </span>
-          </label>
+        <div className="space-y-1.5">
+          <Label>Choose Contact Type</Label>
+          <ContactTypeRadio
+            value={contactTypeOf(values)}
+            onChange={(type) =>
+              onChange({
+                ...values,
+                isClient: type === "client",
+                isFieldRep: type === "field_rep",
+              })
+            }
+            idPrefix={`${idPrefix}-type`}
+          />
         </div>
       )}
     </div>

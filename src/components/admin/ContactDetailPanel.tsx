@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
 import {
-  BadgeCheck,
   ChevronDown,
   Clock,
   Eye,
@@ -13,7 +12,6 @@ import {
   PlayCircle,
   Send,
   Share2,
-  ShieldCheck,
   Trash2,
   Users,
 } from "lucide-react";
@@ -49,7 +47,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ContactFormFields, type ContactFormValues } from "./ContactFormDialog";
+import {
+  ContactFormFields,
+  ContactTypeRadio,
+  contactTypeOf,
+  type ContactFormValues,
+  type ContactType,
+} from "./ContactFormDialog";
 import { ContactScoreCircle } from "./ContactScoreCircle";
 import { ContactSentItem } from "./ContactSentItem";
 
@@ -92,48 +96,6 @@ function StatTile({
   );
 }
 
-/**
- * One status pill at the top of the card. Filled in the status color when on,
- * a quiet outline when off — clicking it flips the status immediately.
- */
-function StatusToggle({
-  active,
-  saving,
-  onClick,
-  Icon,
-  label,
-  activeClassName,
-}: {
-  active: boolean;
-  saving: boolean;
-  onClick: () => void;
-  Icon: typeof BadgeCheck;
-  label: string;
-  activeClassName: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={saving}
-      aria-pressed={active}
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide transition-colors disabled:opacity-60",
-        active
-          ? activeClassName
-          : "border-muted-foreground/40 bg-transparent text-muted-foreground hover:bg-accent",
-      )}
-    >
-      {saving ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-      ) : (
-        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      )}
-      {label}
-    </button>
-  );
-}
-
 export function ContactDetailPanel({
   contact,
   onSaved,
@@ -159,10 +121,8 @@ export function ContactDetailPanel({
   const [deleting, setDeleting] = useState(false);
   // Details start folded so the engagement numbers get the room.
   const [detailsOpen, setDetailsOpen] = useState(false);
-  // Which status button (Client / Field Rep) is mid-save.
-  const [statusSaving, setStatusSaving] = useState<"client" | "rep" | null>(
-    null,
-  );
+  // A contact-type radio is mid-save.
+  const [statusSaving, setStatusSaving] = useState(false);
 
   // Switching to another contact in the list loads that contact's fields.
   useEffect(() => {
@@ -213,27 +173,37 @@ export function ContactDetailPanel({
     }
   };
 
-  // Client / Field Rep are contact-level statuses, flipped from the top of the
-  // card. A field rep supersedes the client badge on the heat circle.
-  const toggleStatus = async (kind: "client" | "rep") => {
-    const next = kind === "client" ? !contact.isClient : !contact.isFieldRep;
-    setStatusSaving(kind);
+  // The contact type is one of three mutually exclusive choices, picked from
+  // the radios under the email and phone. A field rep supersedes the client
+  // badge on the heat circle. The choice saves on click, without the details
+  // form, so the badge and the sort order update straight away.
+  const setType = async (type: ContactType) => {
+    const next = {
+      isClient: type === "client",
+      isFieldRep: type === "field_rep",
+    };
+    const previous = {
+      isClient: contact.isClient,
+      isFieldRep: contact.isFieldRep,
+    };
+    // Flip the radios immediately; the server confirms a moment later.
+    setValues((current) => ({ ...current, ...next }));
+    setStatusSaving(true);
     try {
       const result = await setStatusFn({
-        data:
-          kind === "client"
-            ? { contactId: contact.id, isClient: next }
-            : { contactId: contact.id, isFieldRep: next },
+        data: { contactId: contact.id, ...next },
       });
       if (!result.ok || !result.contact) {
-        toast.error("Could not update this contact's status.");
+        setValues((current) => ({ ...current, ...previous }));
+        toast.error("Could not update this contact's type.");
         return;
       }
       onStatusChanged(result.contact);
     } catch {
-      toast.error("Could not update this contact's status.");
+      setValues((current) => ({ ...current, ...previous }));
+      toast.error("Could not update this contact's type.");
     } finally {
-      setStatusSaving(null);
+      setStatusSaving(false);
     }
   };
 
@@ -322,30 +292,24 @@ export function ContactDetailPanel({
                   )}
                 </div>
               </div>
-
-              {/* Client / Field Rep — the contact's standing, one click each.
-                  A field rep supersedes the client badge on the heat circle. */}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <StatusToggle
-                  active={contact.isClient}
-                  saving={statusSaving === "client"}
-                  onClick={() => void toggleStatus("client")}
-                  Icon={BadgeCheck}
-                  label="Client"
-                  activeClassName="border-prospect-client/50 bg-prospect-client/10 text-prospect-client"
-                />
-                <StatusToggle
-                  active={contact.isFieldRep}
-                  saving={statusSaving === "rep"}
-                  onClick={() => void toggleStatus("rep")}
-                  Icon={ShieldCheck}
-                  label="Field Rep"
-                  activeClassName="border-prospect-rep/50 bg-prospect-rep/10 text-prospect-rep"
-                />
-              </div>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        </div>
+
+        {/* Contact type — the same three radios as the new-contact dialog, under
+            the email and phone. Full width on phones so all three stay on one
+            row; on wide screens it lines up with the name, past the circle. */}
+        <div className="mb-4 flex items-center gap-2 lg:pl-14">
+          <ContactTypeRadio
+            value={contactTypeOf(values)}
+            onChange={(type) => void setType(type)}
+            idPrefix={`contact-${contact.id}-type`}
+            disabled={statusSaving}
+          />
+          {statusSaving && (
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+          )}
         </div>
 
         {/* Contact details — folded by default, full width when open. */}

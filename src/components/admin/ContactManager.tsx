@@ -26,7 +26,7 @@ import { ContactDetailPanel } from "./ContactDetailPanel";
 import { ContactFormDialog } from "./ContactFormDialog";
 import { ContactScoreCircle } from "./ContactScoreCircle";
 
-type SortMode = "hot" | "client" | "recent" | "name";
+type SortMode = "hot" | "client" | "rep" | "recent" | "name";
 
 // One sort control, rendered twice: inline with the search box on narrow
 // screens and beside the "shown" count on wide ones.
@@ -47,6 +47,7 @@ function SortControl({
       <SelectContent>
         <SelectItem value="hot">Hottest first</SelectItem>
         <SelectItem value="client">Clients first</SelectItem>
+        <SelectItem value="rep">Field reps first</SelectItem>
         <SelectItem value="recent">Most recent</SelectItem>
         <SelectItem value="name">Name A–Z</SelectItem>
       </SelectContent>
@@ -120,6 +121,13 @@ export function ContactManager() {
         (a, b) =>
           Number(isClientish(b)) - Number(isClientish(a)) || b.score - a.score,
       );
+    } else if (sort === "rep") {
+      // Field reps first, then clients, then the hottest of the rest.
+      const rank = (c: ContactWithStats) => {
+        const badge = badgeTierFor(c);
+        return badge === "rep" ? 2 : badge === "client" ? 1 : 0;
+      };
+      sorted.sort((a, b) => rank(b) - rank(a) || b.score - a.score);
     } else if (sort === "recent") {
       sorted.sort(
         (a, b) =>
@@ -231,7 +239,7 @@ export function ContactManager() {
               <SortControl
                 sort={sort}
                 onChange={setSort}
-                triggerClassName="h-10 w-[132px] shrink-0 text-xs lg:hidden"
+                triggerClassName="h-10 w-[142px] shrink-0 text-xs lg:hidden"
               />
             </div>
 
@@ -242,7 +250,7 @@ export function ContactManager() {
               <SortControl
                 sort={sort}
                 onChange={setSort}
-                triggerClassName="hidden h-8 w-[132px] text-xs lg:flex"
+                triggerClassName="hidden h-8 w-[142px] text-xs lg:flex"
               />
             </div>
 
