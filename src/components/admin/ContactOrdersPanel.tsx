@@ -377,26 +377,22 @@ export function ContactOrdersPanel({
       </div>
 
       {/* What the three numbers add up to: how often this client orders and
-          when the next order is due. Shown once they are filled in. */}
+          when the next order is due. A plain sentence, once they are filled in. */}
       {cadence ? (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-border/60 bg-muted/30 px-3 py-2.5">
-          <p className="text-xs text-muted-foreground">
-            Average order frequency{" "}
-            <span className="font-semibold text-foreground">
-              {frequencyLabel}
-            </span>
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Estimated next order{" "}
-            <span className="font-semibold text-foreground">
-              {format(
-                new Date(`${cadence.nextOrderDate}T00:00:00`),
-                "MMM d, yyyy",
-              )}
-            </span>
-            {dueNote && <span className="ml-1.5">({dueNote})</span>}
-          </p>
-        </div>
+        <p className="text-xs text-muted-foreground">
+          Average order frequency{" "}
+          <span className="font-semibold text-foreground">
+            {frequencyLabel}
+          </span>
+          , estimated next order{" "}
+          <span className="font-semibold text-foreground">
+            {format(
+              new Date(`${cadence.nextOrderDate}T00:00:00`),
+              "MMM d, yyyy",
+            )}
+          </span>
+          {dueNote ? ` (${dueNote})` : ""}.
+        </p>
       ) : (
         datesEntered && (
           <p className="text-xs text-muted-foreground">
