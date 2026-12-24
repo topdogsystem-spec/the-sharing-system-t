@@ -12,7 +12,6 @@ import {
   PlayCircle,
   Send,
   Share2,
-  ShoppingBag,
   Trash2,
   Users,
 } from "lucide-react";
@@ -216,13 +215,6 @@ export function ContactDetailPanel({
     </>
   );
 
-  const customerBadge = contact.stats.purchased ? (
-    <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary">
-      <ShoppingBag className="h-3 w-3" />
-      Customer
-    </span>
-  ) : null;
-
   return (
     <Card className="border-border/60">
       <CardContent className="p-4 sm:p-5">
@@ -279,15 +271,7 @@ export function ContactDetailPanel({
                     </p>
                   )}
                 </div>
-                {customerBadge && (
-                  <span className="shrink-0 lg:hidden">{customerBadge}</span>
-                )}
               </div>
-              {customerBadge && (
-                <div className="mt-1 hidden flex-wrap items-center gap-2 lg:flex">
-                  {customerBadge}
-                </div>
-              )}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">{actions}</div>
