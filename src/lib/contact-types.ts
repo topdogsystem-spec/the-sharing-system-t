@@ -75,12 +75,29 @@ export type ContactActivityItem = {
 
 export type ContactTier = "hot" | "warm" | "cool" | "cold";
 
+/**
+ * What the heat circle shows: the prospect's temperature, or "client" once a
+ * sale has been recorded against one of their links.
+ */
+export type ContactBadgeTier = ContactTier | "client";
+
 export type ContactWithStats = ContactRecord & {
   stats: ContactStats;
   score: number;
   tier: ContactTier;
   history: ContactActivityItem[];
 };
+
+/**
+ * A recorded purchase turns a prospect into a client: the circle shows the
+ * CLIENT badge instead of a temperature word, whatever heat they had reached.
+ */
+export function badgeTierFor(contact: {
+  tier: ContactTier;
+  stats: Pick<ContactStats, "purchased">;
+}): ContactBadgeTier {
+  return contact.stats.purchased ? "client" : contact.tier;
+}
 
 /** "Dana Whitfield" — or just the first name when there is no last name. */
 export function contactFullName(contact: {

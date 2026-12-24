@@ -4,10 +4,10 @@
 // Styling stays on design tokens — the hot/warm chips reuse the same
 // `prospect-*` tokens as the pill itself so the legend matches the badge.
 
-import { Flame, Snowflake, Sun, Thermometer } from "lucide-react";
+import { BadgeCheck, Flame, Snowflake, Sun, Thermometer } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import type { ContactTier } from "@/lib/contact-types";
+import type { ContactBadgeTier, ContactTier } from "@/lib/contact-types";
 import {
   COOL_THRESHOLD,
   HOT_THRESHOLD,
@@ -15,7 +15,7 @@ import {
 } from "@/lib/contact-scoring";
 
 export const TIER_STYLES: Record<
-  ContactTier,
+  ContactBadgeTier,
   { label: string; className: string; Icon: typeof Flame }
 > = {
   hot: {
@@ -39,6 +39,13 @@ export const TIER_STYLES: Record<
     label: "Cold",
     className: "border-border bg-muted text-muted-foreground",
     Icon: Snowflake,
+  },
+  // A recorded purchase retires the temperature: the contact is a client.
+  client: {
+    label: "Client",
+    className:
+      "border-prospect-client/40 bg-prospect-client/10 text-prospect-client",
+    Icon: BadgeCheck,
   },
 };
 
@@ -77,7 +84,7 @@ export function ContactScoreExplainer({
   tier,
   score,
 }: {
-  tier?: ContactTier;
+  tier?: ContactBadgeTier;
   score?: number;
 }) {
   const current = typeof tier === "string" ? TIER_STYLES[tier] : null;

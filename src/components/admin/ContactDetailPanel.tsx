@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { deleteContact, updateContact } from "@/lib/contacts.functions";
 import { toggleSharePurchased } from "@/lib/share-tokens.functions";
 import {
+  badgeTierFor,
   contactFullName,
   type ContactActivityItem,
   type ContactRecord,
@@ -231,7 +232,7 @@ export function ContactDetailPanel({
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <ContactScoreCircle
-              tier={contact.tier}
+              tier={badgeTierFor(contact)}
               score={contact.score}
               size="md"
               className="hidden lg:flex"

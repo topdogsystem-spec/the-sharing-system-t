@@ -5,6 +5,7 @@ import { Loader2, Search, UserPlus, Users } from "lucide-react";
 
 import { getContactManagerData } from "@/lib/contacts.functions";
 import {
+  badgeTierFor,
   contactFullName,
   type ContactRecord,
   type ContactWithStats,
@@ -25,7 +26,7 @@ import { ContactDetailPanel } from "./ContactDetailPanel";
 import { ContactFormDialog } from "./ContactFormDialog";
 import { ContactScoreCircle } from "./ContactScoreCircle";
 
-type SortMode = "hot" | "recent" | "name";
+type SortMode = "hot" | "client" | "recent" | "name";
 
 // One sort control, rendered twice: inline with the search box on narrow
 // screens and beside the "shown" count on wide ones.
@@ -45,6 +46,7 @@ function SortControl({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="hot">Hottest first</SelectItem>
+        <SelectItem value="client">Clients first</SelectItem>
         <SelectItem value="recent">Most recent</SelectItem>
         <SelectItem value="name">Name A–Z</SelectItem>
       </SelectContent>
@@ -107,6 +109,13 @@ export function ContactManager() {
           b.score - a.score ||
           new Date(b.stats.lastActivityAt ?? b.createdAt).getTime() -
             new Date(a.stats.lastActivityAt ?? a.createdAt).getTime(),
+      );
+    } else if (sort === "client") {
+      // Clients (a recorded purchase) rise to the top, then the hottest of them.
+      sorted.sort(
+        (a, b) =>
+          Number(b.stats.purchased) - Number(a.stats.purchased) ||
+          b.score - a.score,
       );
     } else if (sort === "recent") {
       sorted.sort(
@@ -292,7 +301,7 @@ export function ContactManager() {
                             score sits inside it, the temperature word under
                             it, so the list reads as a ranking at a glance. */}
                         <ContactScoreCircle
-                          tier={contact.tier}
+                          tier={badgeTierFor(contact)}
                           score={contact.score}
                         />
                         <button

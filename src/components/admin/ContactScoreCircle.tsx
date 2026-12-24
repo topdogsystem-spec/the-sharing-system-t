@@ -3,6 +3,9 @@
 // initials avatar and the temperature pill — one chip now carries both the
 // ranking number and the temperature.
 //
+// A contact with a recorded purchase is a CLIENT: the temperature is retired,
+// the circle turns green and holds a client badge icon instead of a score.
+//
 // Clicking it opens the same heat explainer the pill used to.
 //
 // On phones the explainer opens as a bottom sheet instead of a popover: the card
@@ -12,11 +15,11 @@
 //
 // Tier styling stays on design tokens (see src/styles.css): every circle is a
 // white disc with a thick ring and a number in that tier's own temperature
-// color — bright red for hot, deep red for warm, blue for cool, grey for cold.
-// No hardcoded colors.
+// color — bright red for hot, light red for warm, blue for cool, grey for cold,
+// green for a client. No hardcoded colors.
 
 import { cn } from "@/lib/utils";
-import type { ContactTier } from "@/lib/contact-types";
+import type { ContactBadgeTier } from "@/lib/contact-types";
 import { useIsStackedLayout } from "@/hooks/useIsStackedLayout";
 import {
   Popover,
@@ -33,20 +36,22 @@ import { ContactScoreExplainer, TIER_STYLES } from "./ContactScoreExplainer";
 
 // Ring + number share the tier's temperature color; the disc itself stays white
 // (bg-card) so the ring and the score carry the temperature.
-const CIRCLE_STYLES: Record<ContactTier, string> = {
+const CIRCLE_STYLES: Record<ContactBadgeTier, string> = {
   hot: "border-prospect-hot text-prospect-hot",
   warm: "border-prospect-warm-circle text-prospect-warm-circle",
   cool: "border-primary text-primary",
   cold: "border-muted-foreground text-muted-foreground",
+  client: "border-prospect-client text-prospect-client",
 };
 
 // The tier word + icon under the circle use the same temperature color as the
 // ring and the score, so WARM reads as one light-red unit.
-const LABEL_STYLES: Record<ContactTier, string> = {
+const LABEL_STYLES: Record<ContactBadgeTier, string> = {
   hot: "text-prospect-hot-label",
   warm: "text-prospect-warm-circle",
   cool: "text-muted-foreground",
   cold: "text-muted-foreground",
+  client: "text-prospect-client",
 };
 
 const SIZES = {
@@ -54,11 +59,13 @@ const SIZES = {
     circle: "h-9 w-9 text-[13px]",
     label: "text-[9px]",
     icon: "h-2.5 w-2.5",
+    circleIcon: "h-4 w-4",
   },
   md: {
     circle: "h-11 w-11 text-base",
     label: "text-[10px]",
     icon: "h-3 w-3",
+    circleIcon: "h-5 w-5",
   },
 } as const;
 
@@ -68,7 +75,7 @@ export function ContactScoreCircle({
   size = "sm",
   className,
 }: {
-  tier: ContactTier;
+  tier: ContactBadgeTier;
   score: number;
   size?: keyof typeof SIZES;
   className?: string;
@@ -76,11 +83,18 @@ export function ContactScoreCircle({
   const { label, Icon } = TIER_STYLES[tier];
   const sizeClass = SIZES[size];
   const stacked = useIsStackedLayout();
+  // A client has no temperature: the circle holds the client badge instead of a
+  // score, so the word below needs no second icon.
+  const isClient = tier === "client";
 
   const trigger = (
     <button
       type="button"
-      aria-label={`${label} prospect, score ${score} — how heat is scored`}
+      aria-label={
+        isClient
+          ? "Client — how heat is scored"
+          : `${label} prospect, score ${score} — how heat is scored`
+      }
       className={cn(
         "flex shrink-0 flex-col items-center gap-1 rounded-lg transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
         className,
@@ -93,7 +107,14 @@ export function ContactScoreCircle({
           sizeClass.circle,
         )}
       >
-        {score}
+        {isClient ? (
+          <Icon
+            className={cn("shrink-0", sizeClass.circleIcon)}
+            aria-hidden="true"
+          />
+        ) : (
+          score
+        )}
       </span>
       <span
         className={cn(
@@ -102,7 +123,9 @@ export function ContactScoreCircle({
           sizeClass.label,
         )}
       >
-        <Icon className={cn("shrink-0", sizeClass.icon)} aria-hidden="true" />
+        {!isClient && (
+          <Icon className={cn("shrink-0", sizeClass.icon)} aria-hidden="true" />
+        )}
         {label}
       </span>
     </button>
