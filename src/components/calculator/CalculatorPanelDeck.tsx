@@ -56,7 +56,12 @@ export function CalculatorPanelDeck({
       <div
         ref={innerRef}
         key={key ?? "closed"}
-        className={open ? "animate-calc-panel-in" : undefined}
+        // flow-root stops a panel's own top margin (the compare section's
+        // mt-6) from collapsing through this wrapper. Without it the margin
+        // pushes the panel down instead of adding to offsetHeight, so the
+        // measured height comes up short and the deck clips the bottom of the
+        // panel — the labels under the compare prices.
+        className={`flow-root ${open ? "animate-calc-panel-in" : ""}`}
       >
         {key ? panels[key] : null}
       </div>
