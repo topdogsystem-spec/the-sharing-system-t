@@ -7,7 +7,7 @@
 //   - a dated log of the individual orders they record by hand: the "Add order"
 //     button opens a date + items box, and each recorded order can be removed.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import { CalendarDays, Check, Loader2, Plus, Trash2, X } from "lucide-react";
@@ -19,6 +19,12 @@ import {
   saveContactOrderInfo,
 } from "@/lib/contacts.functions";
 import type { ContactOrder, ContactWithStats } from "@/lib/contact-types";
+import {
+  CLIENT_ID_DIGITS,
+  daysBetween,
+  orderCadence,
+  sanitizeClientId,
+} from "@/lib/order-fields";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -103,6 +109,42 @@ export function ContactOrdersPanel({
   }, []);
 
   const dirty = JSON.stringify(info) !== JSON.stringify(savedInfo);
+
+  // How often this client orders and when the next order is due, recomputed as
+  // the member types. Only meaningful once all three numbers are in.
+  const cadence = useMemo(() => {
+    const total =
+      info.totalOrders.trim() === "" ? null : Number(info.totalOrders);
+    return orderCadence({
+      firstOrderDate: info.firstOrderDate || null,
+      lastOrderDate: info.lastOrderDate || null,
+      totalOrders: total !== null && Number.isFinite(total) ? total : null,
+    });
+  }, [info.firstOrderDate, info.lastOrderDate, info.totalOrders]);
+
+  // Today, read on the client so the date pickers and the "due in" note agree.
+  const today = todayIso();
+  const datesEntered = Boolean(
+    info.firstOrderDate && info.lastOrderDate && info.totalOrders.trim() !== "",
+  );
+  const dueInDays = cadence ? daysBetween(today, cadence.nextOrderDate) : null;
+  const frequencyLabel = !cadence
+    ? null
+    : cadence.averageDays === 0
+      ? "same day"
+      : `every ${cadence.averageDays} ${
+          cadence.averageDays === 1 ? "day" : "days"
+        }`;
+  const dueNote =
+    dueInDays === null
+      ? null
+      : dueInDays === 0
+        ? "due today"
+        : dueInDays > 0
+          ? `in ${dueInDays} ${dueInDays === 1 ? "day" : "days"}`
+          : `${Math.abs(dueInDays)} ${
+              Math.abs(dueInDays) === 1 ? "day" : "days"
+            } overdue`;
 
   const persist = useCallback(
     async (next: OrderInfo) => {
@@ -220,15 +262,21 @@ export function ContactOrdersPanel({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_140px_140px_100px_auto] lg:items-end">
         <div className="col-span-2 space-y-1.5 sm:col-span-1">
           <Label htmlFor={`orders-${contact.id}-client-id`}>Client ID #</Label>
+          {/* Digits only, capped at eight: the field cannot hold anything a
+              Life's Abundance ID would not. */}
           <Input
             id={`orders-${contact.id}-client-id`}
             value={info.clientId}
             onChange={(e) =>
-              setInfo((current) => ({ ...current, clientId: e.target.value }))
+              setInfo((current) => ({
+                ...current,
+                clientId: sanitizeClientId(e.target.value),
+              }))
             }
             onBlur={flush}
-            placeholder="Life's Abundance ID"
-            maxLength={80}
+            placeholder="8-digit ID"
+            inputMode="numeric"
+            maxLength={CLIENT_ID_DIGITS}
           />
         </div>
         <div className="space-y-1.5">
@@ -248,10 +296,13 @@ export function ContactOrdersPanel({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`orders-${contact.id}-last`}>Last order</Label>
+          {/* A last order cannot sit in the future, so the picker stops at
+              today. */}
           <Input
             id={`orders-${contact.id}-last`}
             type="date"
             value={info.lastOrderDate}
+            max={today}
             onChange={(e) =>
               setInfo((current) => ({
                 ...current,
@@ -324,6 +375,35 @@ export function ContactOrdersPanel({
           </RadioGroup>
         </div>
       </div>
+
+      {/* What the three numbers add up to: how often this client orders and
+          when the next order is due. Shown once they are filled in. */}
+      {cadence ? (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-border/60 bg-muted/30 px-3 py-2.5">
+          <p className="text-xs text-muted-foreground">
+            Average order frequency{" "}
+            <span className="font-semibold text-foreground">
+              {frequencyLabel}
+            </span>
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Estimated next order{" "}
+            <span className="font-semibold text-foreground">
+              {format(
+                new Date(`${cadence.nextOrderDate}T00:00:00`),
+                "MMM d, yyyy",
+              )}
+            </span>
+            {dueNote && <span className="ml-1.5">({dueNote})</span>}
+          </p>
+        </div>
+      ) : (
+        datesEntered && (
+          <p className="text-xs text-muted-foreground">
+            Add at least 2 total orders to estimate the average frequency.
+          </p>
+        )
+      )}
 
       {/* Add order opens the date + items box; the details themselves save on
           their own, so this row is just the button and a quiet status. */}

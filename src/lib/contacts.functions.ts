@@ -20,6 +20,7 @@ import {
   insertContactOrder,
   writeContactOrderInfo,
 } from "./contact-orders.server";
+import { isBeyondToday } from "./order-fields";
 
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().nullable();
@@ -124,15 +125,28 @@ export const saveContactOrderInfo = createServerFn({ method: "POST" })
     z
       .object({
         contactId: z.string().uuid(),
-        clientId: z.string().trim().max(80).optional().nullable(),
+        // A Life's Abundance Client ID # is up to eight digits, nothing else.
+        clientId: z
+          .string()
+          .trim()
+          .regex(/^\d{0,8}$/, "Client ID must be up to 8 digits")
+          .optional()
+          .nullable(),
         firstOrderDate: z
           .string()
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional()
           .nullable(),
+        // A last order cannot sit in the future. The helper allows a one-day
+        // tolerance so a member east of UTC is not rejected for "today".
         lastOrderDate: z
           .string()
           .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .refine(
+            (value) =>
+              !isBeyondToday(value, new Date().toISOString().slice(0, 10)),
+            { message: "Last order date cannot be in the future" },
+          )
           .optional()
           .nullable(),
         totalOrders: z.number().int().min(0).max(100000).optional().nullable(),

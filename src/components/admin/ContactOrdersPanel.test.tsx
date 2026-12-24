@@ -67,8 +67,8 @@ describe("ContactOrdersPanel background refresh", () => {
     const { rerender } = render(
       <ContactOrdersPanel contact={contact()} onChanged={() => {}} />,
     );
-    fireEvent.change(clientIdField(), { target: { value: "100388889" } });
-    expect(clientIdField().value).toBe("100388889");
+    fireEvent.change(clientIdField(), { target: { value: "10038887" } });
+    expect(clientIdField().value).toBe("10038887");
 
     // The autosave reloads the contact list: same contact, fresh object, and the
     // server still holds the value from before this keystroke.
@@ -79,7 +79,7 @@ describe("ContactOrdersPanel background refresh", () => {
       />,
     );
 
-    expect(clientIdField().value).toBe("100388889");
+    expect(clientIdField().value).toBe("10038887");
   });
 
   it("loads the saved details when a different contact is opened", () => {
@@ -96,5 +96,50 @@ describe("ContactOrdersPanel background refresh", () => {
     );
 
     expect(clientIdField().value).toBe("55512345");
+  });
+});
+
+describe("ContactOrdersPanel order fields", () => {
+  it("keeps the Client ID # to eight digits", () => {
+    render(<ContactOrdersPanel contact={contact()} onChanged={() => {}} />);
+    fireEvent.change(clientIdField(), { target: { value: "1003888899" } });
+    expect(clientIdField().value).toBe("10038888");
+  });
+
+  it("stops the last order date at today", () => {
+    render(<ContactOrdersPanel contact={contact()} onChanged={() => {}} />);
+    const lastOrder = screen.getByLabelText("Last order") as HTMLInputElement;
+    expect(lastOrder.max).toBe(new Date().toISOString().slice(0, 10));
+  });
+
+  it("shows the average frequency and the projected next order", () => {
+    render(
+      <ContactOrdersPanel
+        contact={contact({
+          firstOrderDate: "2026-01-01",
+          lastOrderDate: "2026-03-01",
+          totalOrders: 5,
+        })}
+        onChanged={() => {}}
+      />,
+    );
+    expect(screen.getByText("every 15 days")).toBeTruthy();
+    expect(screen.getByText("Mar 16, 2026")).toBeTruthy();
+  });
+
+  it("asks for a second order before estimating a frequency", () => {
+    render(
+      <ContactOrdersPanel
+        contact={contact({
+          firstOrderDate: "2026-01-01",
+          lastOrderDate: "2026-01-01",
+          totalOrders: 1,
+        })}
+        onChanged={() => {}}
+      />,
+    );
+    expect(
+      screen.getByText(/Add at least 2 total orders to estimate/),
+    ).toBeTruthy();
   });
 });
