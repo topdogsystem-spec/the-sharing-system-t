@@ -297,14 +297,17 @@ export function ContactDetailPanel({
           <div className="flex shrink-0 items-center gap-2">{actions}</div>
         </div>
 
-        {/* Contact type — the same three radios as the new-contact dialog, under
-            the email and phone. Full width on phones so all three stay on one
-            row; on wide screens it lines up with the name, past the circle. */}
+        {/* Contact type — Purchased / Became Field Rep, under the email and
+            phone. A saved contact is a prospect unless one of these is picked,
+            so there is no "New Prospect" option here (clicking the selected one
+            again clears it). Full width on phones so both stay on one row; on
+            wide screens it lines up with the name, past the circle. */}
         <div className="mb-4 flex items-center gap-2 lg:pl-14">
           <ContactTypeRadio
             value={contactTypeOf(values)}
             onChange={(type) => void setType(type)}
             idPrefix={`contact-${contact.id}-type`}
+            variant="status"
             disabled={statusSaving}
           />
           {statusSaving && (

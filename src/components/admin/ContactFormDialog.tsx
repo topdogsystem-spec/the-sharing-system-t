@@ -52,6 +52,16 @@ const CONTACT_TYPE_OPTIONS: { value: ContactType; label: string }[] = [
   { value: "field_rep", label: "Existing Field Rep" },
 ];
 
+/**
+ * The same choice on a saved contact's card. A saved contact is already a
+ * prospect unless something happened to them, so "New Prospect" is left out
+ * and the two remaining labels read as the change that happened.
+ */
+const CONTACT_STATUS_OPTIONS: { value: ContactType; label: string }[] = [
+  { value: "client", label: "Purchased" },
+  { value: "field_rep", label: "Became Field Rep" },
+];
+
 /** Which of the three types the two stored flags amount to. */
 export function contactTypeOf(flags: {
   isClient: boolean;
@@ -63,33 +73,50 @@ export function contactTypeOf(flags: {
 }
 
 /**
- * The contact-type choice: three radios on one line, wrapping only when the
- * screen is too narrow. Shared by the new-contact dialog and the contact card.
+ * The contact-type choice: radios on one line, wrapping only when the screen is
+ * too narrow. Shared by the new-contact dialog ("full": three options) and the
+ * saved contact's card ("status": Purchased / Became Field Rep).
  */
 export function ContactTypeRadio({
   value,
   onChange,
   idPrefix = "contact-type",
   disabled = false,
+  variant = "full",
 }: {
   value: ContactType;
   onChange: (next: ContactType) => void;
   idPrefix?: string;
   disabled?: boolean;
+  /** "full" = the new-contact dialog; "status" = a saved contact's card. */
+  variant?: "full" | "status";
 }) {
+  const options =
+    variant === "status" ? CONTACT_STATUS_OPTIONS : CONTACT_TYPE_OPTIONS;
+  // A saved contact's card has no "New Prospect" option, so clicking the
+  // selected one again clears both flags and makes them a prospect once more.
+  const allowDeselect = variant === "status";
+
   return (
     <RadioGroup
       value={value}
       onValueChange={(next) => onChange(next as ContactType)}
       disabled={disabled}
-      // One row at every width: three equal columns on a phone (the long label
-      // wraps inside its own column), a single line once there is room.
-      className="grid grid-cols-3 items-start gap-x-2 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-4"
+      // One row at every width: equal columns on a phone (a long label wraps
+      // inside its own column), a single line once there is room.
+      className={cn(
+        "grid items-start gap-x-2 gap-y-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-4",
+        options.length === 3 ? "grid-cols-3" : "grid-cols-2",
+      )}
     >
-      {CONTACT_TYPE_OPTIONS.map((option) => (
+      {options.map((option) => (
         <label
           key={option.value}
           htmlFor={`${idPrefix}-${option.value}`}
+          onClick={() => {
+            if (!allowDeselect || disabled) return;
+            if (value === option.value) onChange("prospect");
+          }}
           className="flex cursor-pointer items-start gap-1.5 text-xs leading-tight sm:items-center sm:text-sm"
         >
           <RadioGroupItem
