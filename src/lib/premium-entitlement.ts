@@ -15,7 +15,11 @@ export type PremiumSignals = {
   premiumRole: boolean;
   /** The member holds the 'admin' (or 'super_admin') role. */
   adminRole: boolean;
-  /** premium_subscriptions.status === 'active' — the billing record. */
+  /**
+   * The billing record still grants access — premium_subscriptions.status is
+   * a live Stripe status ('active', 'trialing', or 'past_due'; see
+   * ./subscription-status). A failed charge keeps access while Stripe retries.
+   */
   activeSubscription: boolean;
 };
 

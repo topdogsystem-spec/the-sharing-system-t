@@ -7,10 +7,12 @@ import {
   getPromotionStatusForUser,
 } from "./promotion.server";
 import { PROMOTION_DURATION_DAYS } from "./promotion-config";
+import { isLiveSubscriptionStatus } from "./subscription-status";
 
 // Returns the signed-in member's subscription + promotion status so the
 // profile Subscription tab can show the right surface:
-//   - an active Stripe subscription -> show the "Manage subscription" button
+//   - a live Stripe subscription -> show the "Manage subscription" button
+//     (with a past-due notice when Stripe is still retrying the card)
 //   - a claimed promotion (not upgraded) -> show the free-period info + upgrade
 //   - neither -> show the "no active subscription" message
 //
@@ -19,6 +21,7 @@ import { PROMOTION_DURATION_DAYS } from "./promotion-config";
 // promotion grant.
 export async function getSubscriptionStatusForUser(userId: string): Promise<{
   hasActiveSubscription: boolean;
+  subscriptionStatus: string | null;
   promotion: {
     claimed: boolean;
     daysLeft: number | null;
@@ -39,12 +42,16 @@ export async function getSubscriptionStatusForUser(userId: string): Promise<{
     .select("status")
     .eq("user_id", userId)
     .maybeSingle();
-  const hasActiveSubscription = sub?.status === "active";
+  const subscriptionStatus = (sub?.status as string | null) ?? null;
+  // A past-due subscription is still a subscription: Stripe is retrying the
+  // card and the member keeps access, so the tab must not offer an upgrade.
+  const hasActiveSubscription = isLiveSubscriptionStatus(subscriptionStatus);
 
   const promo = await getPromotionStatusForUser(userId);
 
   return {
     hasActiveSubscription,
+    subscriptionStatus,
     promotion: {
       claimed: promo.claimed,
       daysLeft: promo.daysLeft,

@@ -1,8 +1,7 @@
-// Payments webhook — called by the payment processor when an order is paid.
-// Verifies the request signature (Stripe HMAC or simple shared secret),
-// extracts the buyer's email, and grants the 'premium' role to the matching
-// Cloud auth user so they unlock the Sharing Plus Link button and the My
-// Share Stats page.
+// Payments webhook — called by the payment processor when an order is paid or
+// a subscription changes. Verifies the request signature (Stripe HMAC or
+// simple shared secret) and keeps the member's Share Plus access in step with
+// Stripe.
 //
 // This is a raw HTTP endpoint (server route), not a server function, because
 // it's called by an external service with its own request format.
@@ -18,16 +17,21 @@
 //   - the "x-webhook-secret" header, or
 //   - the "secret" query parameter
 //   compared in constant time against PAYMENTS_WEBHOOK_SECRET.
+//
+// Every handled event returns 200 so the processor never retries forever; the
+// outcome is logged server-side only.
 
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  extractBuyerEmail,
-  orderContainsPremium,
-  orderRevokesPremium,
-  grantPremiumByEmail,
-  revokePremiumByEmail,
+  handlePaymentsEvent,
   verifyWebhookSecret,
 } from "@/lib/payments-webhook.server";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 
 export const Route = createFileRoute("/api/payments-webhook")({
   server: {
@@ -49,10 +53,7 @@ export const Route = createFileRoute("/api/payments-webhook")({
             rawBody,
           )
         ) {
-          return new Response(JSON.stringify({ error: "Unauthorized" }), {
-            status: 401,
-            headers: { "content-type": "application/json" },
-          });
+          return json({ error: "Unauthorized" }, 401);
         }
 
         // Parse the webhook body.
@@ -60,75 +61,16 @@ export const Route = createFileRoute("/api/payments-webhook")({
         try {
           payload = rawBody ? JSON.parse(rawBody) : null;
         } catch {
-          return new Response(JSON.stringify({ error: "Invalid JSON" }), {
-            status: 400,
-            headers: { "content-type": "application/json" },
-          });
+          return json({ error: "Invalid JSON" }, 400);
         }
 
-        // If this is a revocation event (cancellation, pause, failed payment),
-        // revoke the premium role instead of granting it.
-        if (orderRevokesPremium(payload)) {
-          const email = extractBuyerEmail(payload);
-          if (!email) {
-            return new Response(
-              JSON.stringify({ error: "No buyer email found in payload" }),
-              { status: 400, headers: { "content-type": "application/json" } },
-            );
-          }
-          const result = await revokePremiumByEmail(email);
-          if (!result.revoked) {
-            console.error(
-              `[payments-webhook] could not revoke premium for ${email}: ${result.reason}`,
-            );
-          }
-          return new Response(
-            JSON.stringify({
-              ok: true,
-              revoked: result.revoked,
-              userId: result.userId,
-            }),
-            { status: 200, headers: { "content-type": "application/json" } },
-          );
+        const outcome = await handlePaymentsEvent(payload);
+
+        if (outcome.action === "skipped" && outcome.reason) {
+          console.error(`[payments-webhook] skipped: ${outcome.reason}`);
         }
 
-        // Only process orders that contain the premium subscription price.
-        if (!orderContainsPremium(payload)) {
-          return new Response(
-            JSON.stringify({ ok: true, skipped: "not a premium order" }),
-            { status: 200, headers: { "content-type": "application/json" } },
-          );
-        }
-
-        // Extract the buyer's email.
-        const email = extractBuyerEmail(payload);
-        if (!email) {
-          return new Response(
-            JSON.stringify({ error: "No buyer email found in payload" }),
-            { status: 400, headers: { "content-type": "application/json" } },
-          );
-        }
-
-        // Grant the premium role.
-        const result = await grantPremiumByEmail(email);
-
-        if (!result.granted) {
-          // If the user doesn't exist yet, return 200 so the processor doesn't
-          // retry endlessly — they can re-subscribe after creating an account.
-          // Log server-side only; don't leak details to the caller.
-          console.error(
-            `[payments-webhook] could not grant premium to ${email}: ${result.reason}`,
-          );
-          return new Response(
-            JSON.stringify({ ok: true, granted: false, reason: result.reason }),
-            { status: 200, headers: { "content-type": "application/json" } },
-          );
-        }
-
-        return new Response(
-          JSON.stringify({ ok: true, granted: true, userId: result.userId }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
+        return json({ ok: true, ...outcome });
       },
       GET: async ({ request }) => {
         const url = new URL(request.url);
@@ -139,16 +81,10 @@ export const Route = createFileRoute("/api/payments-webhook")({
         if (
           !verifyWebhookSecret(stripeSignature, headerSecret, querySecret, "")
         ) {
-          return new Response(JSON.stringify({ error: "Unauthorized" }), {
-            status: 401,
-            headers: { "content-type": "application/json" },
-          });
+          return json({ error: "Unauthorized" }, 401);
         }
 
-        return new Response(
-          JSON.stringify({ ok: true, message: "webhook configured" }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
+        return json({ ok: true, message: "webhook configured" });
       },
     },
   },

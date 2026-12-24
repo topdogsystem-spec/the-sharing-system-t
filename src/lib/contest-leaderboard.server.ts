@@ -27,6 +27,7 @@ import {
   type ContestStatus,
 } from "./contest-config";
 import { scoreContestEvents } from "./contest-scoring";
+import { LIVE_SUBSCRIPTION_STATUSES } from "./subscription-status";
 import {
   toMemberLeaderboard,
   type MemberContestLeaderboard,
@@ -63,14 +64,14 @@ export async function getContestLeaderboard(): Promise<ContestLeaderboard> {
   const status = contestStatus();
   const daysLeft = contestDaysLeft();
 
-  // Share Plus members only: the premium role (paid or promotion grant) or an
-  // active subscription.
+  // Share Plus members only: the premium role (paid or promotion grant) or a
+  // live subscription (active, trialing, or past_due while Stripe retries).
   const [rolesRes, subsRes] = await Promise.all([
     admin.from("user_roles").select("user_id").eq("role", "premium"),
     admin
       .from("premium_subscriptions")
       .select("user_id, status")
-      .eq("status", "active"),
+      .in("status", [...LIVE_SUBSCRIPTION_STATUSES]),
   ]);
 
   const premiumIds = new Set<string>();

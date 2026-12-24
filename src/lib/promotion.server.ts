@@ -28,6 +28,7 @@ import {
   PROMOTION_GRACE_DAYS,
 } from "./promotion-config";
 import { computePromotionStatus } from "./promotion-status";
+import { isLiveSubscriptionStatus } from "./subscription-status";
 
 // Claim the promotional premium grant for a member. Verifies the promotion
 // window is active and the member has watched every distinct video in the
@@ -145,7 +146,10 @@ export async function getPromotionStatusForUser(userId: string): Promise<{
     .select("status")
     .eq("user_id", userId)
     .maybeSingle();
-  const hasActiveSubscription = sub?.status === "active";
+  // A past-due subscription still counts as upgraded — Stripe is retrying the
+  // card and the member keeps access, so the free-period countdown must not
+  // reappear for them.
+  const hasActiveSubscription = isLiveSubscriptionStatus(sub?.status);
   if (hasActiveSubscription && grant) {
     await admin.from("premium_promotion_grants").delete().eq("user_id", userId);
   }
@@ -187,7 +191,7 @@ export async function revokeExpiredPromotionPremium(
     .select("status")
     .eq("user_id", userId)
     .maybeSingle();
-  if (sub?.status === "active") return;
+  if (isLiveSubscriptionStatus(sub?.status)) return;
 
   // Revoke the premium role. Keep the grant row for the grace-period countdown
   // and stats purge.
@@ -232,7 +236,7 @@ export async function purgeExpiredPromotionStats(
     .select("status")
     .eq("user_id", userId)
     .maybeSingle();
-  if (sub?.status === "active") {
+  if (isLiveSubscriptionStatus(sub?.status)) {
     await admin.from("premium_promotion_grants").delete().eq("user_id", userId);
     return;
   }

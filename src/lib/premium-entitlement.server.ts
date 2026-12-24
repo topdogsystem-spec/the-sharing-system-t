@@ -8,6 +8,7 @@ import {
   isShareEntitledFromSignals,
   type PremiumSignals,
 } from "./premium-entitlement";
+import { isLiveSubscriptionStatus } from "./subscription-status";
 
 export async function getPremiumSignals(
   userId: string,
@@ -26,7 +27,9 @@ export async function getPremiumSignals(
   return {
     premiumRole: !!premiumRes.data && !premiumRes.error,
     adminRole: !!adminRes.data && !adminRes.error,
-    activeSubscription: subRes.data?.status === "active",
+    // A past-due subscription still counts: Stripe keeps retrying the card and
+    // the member keeps Share Plus until the subscription actually ends.
+    activeSubscription: isLiveSubscriptionStatus(subRes.data?.status),
   };
 }
 

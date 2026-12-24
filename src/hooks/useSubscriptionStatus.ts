@@ -4,13 +4,18 @@ import { getSubscriptionStatus } from "@/lib/premium.functions";
 
 // Fetches the signed-in member's full subscription + promotion status so the
 // profile Subscription tab can distinguish:
-//   - an active Stripe subscription (Show the "Manage subscription" button)
+//   - a live Stripe subscription (show the "Manage subscription" button)
 //   - a claimed free 30-day promotion (show the free-period info + upgrade)
 //   - neither (show the "no active subscription" message)
+//
+// `subscriptionStatus` carries the raw Stripe status so the tab can warn a
+// member whose card failed ('past_due') while Stripe retries it — they keep
+// access, so they must not be shown an upgrade prompt.
 
 export type SubscriptionStatus = {
   loading: boolean;
   hasActiveSubscription: boolean;
+  subscriptionStatus: string | null;
   promotion: {
     claimed: boolean;
     daysLeft: number | null;
@@ -25,6 +30,7 @@ export const useSubscriptionStatus = (): SubscriptionStatus => {
   const [state, setState] = useState<SubscriptionStatus>({
     loading: true,
     hasActiveSubscription: false,
+    subscriptionStatus: null,
     promotion: null,
   });
   const fetchStatus = useServerFn(getSubscriptionStatus);
@@ -38,6 +44,7 @@ export const useSubscriptionStatus = (): SubscriptionStatus => {
         setState({
           loading: false,
           hasActiveSubscription: s.hasActiveSubscription,
+          subscriptionStatus: s.subscriptionStatus ?? null,
           promotion: s.promotion,
         });
       } catch {
@@ -45,6 +52,7 @@ export const useSubscriptionStatus = (): SubscriptionStatus => {
           setState({
             loading: false,
             hasActiveSubscription: false,
+            subscriptionStatus: null,
             promotion: null,
           });
       }

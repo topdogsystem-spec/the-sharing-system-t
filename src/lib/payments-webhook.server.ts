@@ -1,7 +1,6 @@
 // Server-only helpers for the payments webhook. Verifies the webhook
-// signature/secret, extracts the buyer's email from the order payload, and
-// grants the 'premium' role to the matching Cloud auth user so they unlock
-// the Sharing Plus Link button and the My Share Stats page.
+// signature/secret, extracts the buyer's email from the event payload, and
+// keeps the member's Share Plus access in step with Stripe.
 //
 // The webhook secret is stored as a server secret (PAYMENTS_WEBHOOK_SECRET)
 // and read inside each function — never at module scope.
@@ -12,29 +11,47 @@
 //      Signature = HMAC-SHA256(signing_secret, "{timestamp}.{raw_body}")
 //   2. Simple shared secret — value sent in `x-webhook-secret` header or
 //      `?secret=` query param (for non-Stripe processors).
+//
+// Access rules (see ./subscription-status):
+//   - a successful payment / live subscription  -> grant + record its status
+//   - a FAILED payment                          -> keep access
+//     (Stripe retries the card for days and the subscription is still live;
+//     only the subscription actually ending removes access)
+//   - the subscription ending                   -> revoke, after confirming
+//     with Stripe that no other live subscription remains
 
 import { createHmac } from "node:crypto";
 import { findAuthUserByEmail } from "./auth-user-lookup.server";
+import { isLiveSubscriptionStatus } from "./subscription-status";
 
 // The product/price that grants premium access. Only orders containing this
 // price id unlock the feature. From list_payment_products.
 export const PREMIUM_PRICE_ID = "6afb41e386561685b5865382";
 
-// Stripe webhook event types that indicate a successful payment for the
-// premium subscription. Any of these should trigger the premium grant.
+// Stripe event types that indicate a successful payment for the premium
+// subscription. Any of these should trigger the premium grant.
 const STRIPE_SUCCESS_EVENT_TYPES = [
   "checkout.session.completed",
   "invoice.paid",
   "invoice.payment_succeeded",
 ];
 
-// Stripe webhook event types that indicate the premium subscription has ended
-// or failed — the member should lose premium access.
-const STRIPE_REVOCATION_EVENT_TYPES = [
-  "customer.subscription.deleted",
-  "customer.subscription.paused",
-  "invoice.payment_failed",
+// A failed charge. Stripe keeps the subscription alive and retries, so this
+// must NOT revoke access — it only records that the member is past due.
+const STRIPE_PAYMENT_FAILED_EVENT_TYPES = ["invoice.payment_failed"];
+
+// Subscription lifecycle events that carry the subscription's real status on
+// data.object.status. The stored status follows it exactly.
+const STRIPE_SUBSCRIPTION_SYNC_EVENT_TYPES = [
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.resumed",
 ];
+
+// The subscription ended. Verified against Stripe before revoking, because a
+// member who cancels and re-subscribes gets a "deleted" event for the old
+// subscription while the new one is still live.
+const STRIPE_TERMINAL_EVENT_TYPES = ["customer.subscription.deleted"];
 
 // Verify a Stripe webhook signature using HMAC-SHA256.
 // Stripe-Signature header format: t=1234567890,v1=abc123...,v0=...
@@ -85,7 +102,7 @@ export function verifyWebhookSecret(
   queryValue: string | null,
   rawBody: string,
 ): boolean {
-  const secret = process.env.PAYMENTS_WEBHOOK_SECRET;
+  const secret = process.env["PAYMENTS_WEBHOOK_SECRET"];
   if (!secret) return false;
 
   // Stripe: HMAC-SHA256 signature in the stripe-signature header.
@@ -105,6 +122,17 @@ export function verifyWebhookSecret(
     diff |= a[i] ^ b[i];
   }
   return diff === 0;
+}
+
+// The Stripe event's data.object, when the payload is a Stripe event.
+function stripeObject(payload: unknown): Record<string, unknown> | null {
+  if (!payload || typeof payload !== "object") return null;
+  const root = payload as Record<string, unknown>;
+  const data = root["data"];
+  if (!data || typeof data !== "object") return null;
+  const obj = (data as Record<string, unknown>)["object"];
+  if (!obj || typeof obj !== "object") return null;
+  return obj as Record<string, unknown>;
 }
 
 // Extract the buyer email from a webhook payload. Handles Stripe event
@@ -208,16 +236,54 @@ export function orderContainsPremium(payload: unknown): boolean {
   return false;
 }
 
-// Check whether the webhook payload indicates the premium subscription has
-// ended or failed (cancellation, pause, or failed payment). For Stripe events,
-// checks the event type against the revocation list.
-export function orderRevokesPremium(payload: unknown): boolean {
-  if (!payload || typeof payload !== "object") return false;
-  const root = payload as Record<string, unknown>;
-  if (typeof root["type"] === "string") {
-    return STRIPE_REVOCATION_EVENT_TYPES.includes(root["type"] as string);
+// The subscription status carried by a subscription lifecycle event. Invoice
+// and checkout events carry their own status ("paid", "complete"), so only a
+// subscription object is read here.
+function extractStripeSubscriptionStatus(payload: unknown): string | null {
+  const obj = stripeObject(payload);
+  if (!obj || obj["object"] !== "subscription") return null;
+  const status = obj["status"];
+  return typeof status === "string" ? status : null;
+}
+
+// The Stripe customer id on the event's object (string or expanded object).
+function extractStripeCustomerId(payload: unknown): string | null {
+  const obj = stripeObject(payload);
+  if (!obj) return null;
+  const customer = obj["customer"];
+  if (typeof customer === "string") return customer;
+  if (customer && typeof customer === "object") {
+    const id = (customer as Record<string, unknown>)["id"];
+    if (typeof id === "string") return id;
   }
-  return false;
+  return null;
+}
+
+// Ask Stripe whether this customer still has a live subscription. Returns
+// `{ ok: false }` when the lookup itself failed, so the caller can keep the
+// member's access rather than revoking on an API hiccup.
+async function fetchCustomerLiveStatus(
+  customerId: string,
+): Promise<{ ok: boolean; status: string | null }> {
+  const key = process.env["STRIPE_SECRET_KEY"];
+  if (!key) return { ok: false, status: null };
+  try {
+    const res = await fetch(
+      `https://api.stripe.com/v1/subscriptions?customer=${encodeURIComponent(
+        customerId,
+      )}&status=all&limit=20`,
+      { headers: { Authorization: `Bearer ${key}` } },
+    );
+    if (!res.ok) return { ok: false, status: null };
+    const body = (await res.json()) as { data?: { status?: string }[] };
+    const live = (body.data ?? []).find((s) =>
+      isLiveSubscriptionStatus(s.status),
+    );
+    return { ok: true, status: live?.status ?? null };
+  } catch (err) {
+    console.error("[payments-webhook] stripe subscription lookup failed", err);
+    return { ok: false, status: null };
+  }
 }
 
 // Revoke the 'premium' role from the Cloud auth user matching the given email.
@@ -288,15 +354,11 @@ async function storePendingEmail(email: string): Promise<void> {
   }
 }
 
-// Grant the 'premium' role to the Cloud auth user matching the given email.
-// Uses the admin client (bypasses RLS) — only ever called from the verified
-// webhook handler. Idempotent: ON CONFLICT DO NOTHING.
-//
-// If no matching auth user exists yet (the member paid before creating their
-// account), the email is stored in pending_premium_emails so the role is
-// granted automatically the moment they sign in. See claimPendingPremium.
-export async function grantPremiumByEmail(
+// Record a subscription status for a member and make sure the premium role is
+// present. `status` is the Stripe status ('active', 'trialing', 'past_due').
+async function recordSubscription(
   email: string,
+  status: string,
 ): Promise<{ granted: boolean; userId: string | null; reason?: string }> {
   const { supabaseAdmin } =
     await import("@/integrations/supabase/client.server");
@@ -335,18 +397,32 @@ export async function grantPremiumByEmail(
     };
   }
 
-  // Record the active subscription status for reporting.
+  // Record the subscription status for reporting.
   await admin.from("premium_subscriptions").upsert(
     {
       user_id: match.id,
       email: match.email ?? email,
-      status: "active",
+      status,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id" },
   );
 
   return { granted: true, userId: match.id };
+}
+
+// Grant the 'premium' role to the Cloud auth user matching the given email.
+// Uses the admin client (bypasses RLS) — only ever called from the verified
+// webhook handler. Idempotent: ON CONFLICT DO NOTHING.
+//
+// If no matching auth user exists yet (the member paid before creating their
+// account), the email is stored in pending_premium_emails so the role is
+// granted automatically the moment they sign in. See claimPendingPremium.
+export async function grantPremiumByEmail(
+  email: string,
+  status = "active",
+): Promise<{ granted: boolean; userId: string | null; reason?: string }> {
+  return recordSubscription(email, status);
 }
 
 // Claim a pending premium payment for a member who just signed in. If the
@@ -397,4 +473,151 @@ export async function claimPendingPremium(
     .from("pending_premium_emails")
     .delete()
     .eq("email", email.toLowerCase());
+}
+
+export type PaymentsEventOutcome = {
+  action: "granted" | "kept" | "revoked" | "skipped";
+  userId: string | null;
+  status?: string | null;
+  reason?: string;
+};
+
+// Apply one verified payments event to the member's Share Plus access.
+export async function handlePaymentsEvent(
+  payload: unknown,
+): Promise<PaymentsEventOutcome> {
+  const root = (
+    payload && typeof payload === "object" ? payload : {}
+  ) as Record<string, unknown>;
+  const type = typeof root["type"] === "string" ? root["type"] : null;
+
+  // Non-Stripe processors: a flat payload carrying the premium price id.
+  if (!type) {
+    if (!orderContainsPremium(payload)) {
+      return { action: "skipped", userId: null, reason: "not a premium order" };
+    }
+    const email = extractBuyerEmail(payload);
+    if (!email) {
+      return { action: "skipped", userId: null, reason: "no buyer email" };
+    }
+    const result = await grantPremiumByEmail(email);
+    return {
+      action: result.granted ? "granted" : "skipped",
+      userId: result.userId,
+      status: "active",
+      reason: result.reason,
+    };
+  }
+
+  const email = extractBuyerEmail(payload);
+
+  // A failed charge is not a cancellation — Stripe retries the card and the
+  // subscription stays alive, so the member keeps Share Plus. Only the
+  // subscription actually ending (below) removes access.
+  if (STRIPE_PAYMENT_FAILED_EVENT_TYPES.includes(type)) {
+    if (!email) {
+      return { action: "skipped", userId: null, reason: "no buyer email" };
+    }
+    const result = await grantPremiumByEmail(email);
+    return {
+      action: "kept",
+      userId: result.userId,
+      status: "active",
+      reason: result.reason,
+    };
+  }
+
+  // Subscription lifecycle: follow the status Stripe reports.
+  if (STRIPE_SUBSCRIPTION_SYNC_EVENT_TYPES.includes(type)) {
+    if (!email) {
+      return { action: "skipped", userId: null, reason: "no buyer email" };
+    }
+    const status = extractStripeSubscriptionStatus(payload);
+    if (!status) {
+      return {
+        action: "skipped",
+        userId: null,
+        reason: "no subscription status on event",
+      };
+    }
+    if (isLiveSubscriptionStatus(status)) {
+      const result = await grantPremiumByEmail(email, status);
+      return {
+        action: "granted",
+        userId: result.userId,
+        status,
+        reason: result.reason,
+      };
+    }
+    const result = await revokePremiumByEmail(email);
+    return {
+      action: "revoked",
+      userId: result.userId,
+      status,
+      reason: result.reason,
+    };
+  }
+
+  // The subscription ended. Confirm with Stripe first: a member who cancels
+  // and re-subscribes gets this event for the old subscription while the new
+  // one is live, and a paused subscription still reports an active status.
+  if (STRIPE_TERMINAL_EVENT_TYPES.includes(type)) {
+    if (!email) {
+      return { action: "skipped", userId: null, reason: "no buyer email" };
+    }
+    const customerId = extractStripeCustomerId(payload);
+    const live = customerId
+      ? await fetchCustomerLiveStatus(customerId)
+      : { ok: true, status: null };
+
+    if (!live.ok) {
+      // Stripe was unreachable — keep access rather than lock out a payer.
+      return {
+        action: "kept",
+        userId: null,
+        reason: "stripe lookup failed; access kept",
+      };
+    }
+
+    if (live.status) {
+      const result = await grantPremiumByEmail(email, live.status);
+      return {
+        action: "kept",
+        userId: result.userId,
+        status: live.status,
+        reason: "another live subscription remains",
+      };
+    }
+
+    const result = await revokePremiumByEmail(email);
+    return {
+      action: "revoked",
+      userId: result.userId,
+      status: "canceled",
+      reason: result.reason,
+    };
+  }
+
+  // A successful payment.
+  if (STRIPE_SUCCESS_EVENT_TYPES.includes(type)) {
+    if (!email) {
+      return { action: "skipped", userId: null, reason: "no buyer email" };
+    }
+    const reported = extractStripeSubscriptionStatus(payload);
+    const status =
+      reported && isLiveSubscriptionStatus(reported) ? reported : "active";
+    const result = await grantPremiumByEmail(email, status);
+    return {
+      action: result.granted ? "granted" : "skipped",
+      userId: result.userId,
+      status,
+      reason: result.reason,
+    };
+  }
+
+  return {
+    action: "skipped",
+    userId: null,
+    reason: `unhandled event ${type}`,
+  };
 }
