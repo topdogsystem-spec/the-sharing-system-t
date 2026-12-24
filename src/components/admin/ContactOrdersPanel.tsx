@@ -209,8 +209,8 @@ export function ContactOrdersPanel({
   return (
     <div className="space-y-4">
       {/* Order details the member keeps. Wide screens put every field on one
-          row, ending with the Add order button; narrow screens pair them up. */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_140px_140px_100px_auto_auto] lg:items-end">
+          row; narrow screens pair them up. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_140px_140px_100px_auto] lg:items-end">
         <div className="col-span-2 space-y-1.5 sm:col-span-1">
           <Label htmlFor={`orders-${contact.id}-client-id`}>Client ID #</Label>
           <Input
@@ -316,39 +316,36 @@ export function ContactOrdersPanel({
             </label>
           </RadioGroup>
         </div>
+      </div>
 
-        {/* Add order opens the date + items box; the details themselves save on
-            their own, so this row ends with the button and a quiet status. */}
-        <div className="col-span-2 flex items-center gap-2 sm:col-span-1 lg:col-span-1">
-          <Button
-            size="sm"
-            variant={addOpen ? "secondary" : "outline"}
-            onClick={() => setAddOpen((open) => !open)}
-            aria-expanded={addOpen}
-          >
-            {addOpen ? (
-              <X className="mr-1.5 h-4 w-4" />
-            ) : (
-              <Plus className="mr-1.5 h-4 w-4" />
-            )}
-            {addOpen ? "Close" : "Add order"}
-          </Button>
-          {saveState === "saving" && (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Loader2
-                className="h-3.5 w-3.5 animate-spin"
-                aria-hidden="true"
-              />
-              Saving…
-            </span>
+      {/* Add order opens the date + items box; the details themselves save on
+          their own, so this row is just the button and a quiet status. */}
+      <div className="flex items-center gap-2">
+        <Button
+          size="sm"
+          variant={addOpen ? "secondary" : "default"}
+          onClick={() => setAddOpen((open) => !open)}
+          aria-expanded={addOpen}
+        >
+          {addOpen ? (
+            <X className="mr-1.5 h-4 w-4" />
+          ) : (
+            <Plus className="mr-1.5 h-4 w-4" />
           )}
-          {saveState === "saved" && (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              Saved
-            </span>
-          )}
-        </div>
+          {addOpen ? "Close" : "Add order"}
+        </Button>
+        {saveState === "saving" && (
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            Saving…
+          </span>
+        )}
+        {saveState === "saved" && (
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            Saved
+          </span>
+        )}
       </div>
 
       {/* The add-order box, revealed by the button above. */}
