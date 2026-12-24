@@ -239,7 +239,10 @@ export function ContactManager() {
               </p>
             )}
 
-            <div className="mt-2 max-h-none space-y-1 overflow-y-auto pr-1 lg:max-h-[520px]">
+            {/* Wide screens: the list shows ten cards (72px each + 4px gaps =
+                756px) before it scrolls. Narrow screens stay uncapped so the
+                page scrolls and an expanded contact gets its full height. */}
+            <div className="mt-2 max-h-none space-y-1 overflow-y-auto pr-1 lg:max-h-[756px]">
               {loading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
