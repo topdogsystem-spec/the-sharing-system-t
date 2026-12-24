@@ -384,7 +384,7 @@ export function ContactOrdersPanel({
           <span className="font-semibold text-foreground">
             {frequencyLabel}
           </span>
-          , estimated next order{" "}
+          . Estimated next order{" "}
           <span className="font-semibold text-foreground">
             {format(
               new Date(`${cadence.nextOrderDate}T00:00:00`),
