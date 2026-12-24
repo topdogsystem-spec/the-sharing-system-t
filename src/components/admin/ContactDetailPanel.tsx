@@ -7,6 +7,7 @@ import {
   Eye,
   Loader2,
   Mail,
+  MessageSquare,
   MousePointerClick,
   Phone,
   PlayCircle,
@@ -29,8 +30,9 @@ import {
   type ContactWithStats,
 } from "@/lib/contact-types";
 import { formatPhone, normalizePhone } from "@/lib/phone";
+import { useCanText } from "@/hooks/useCanText";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Collapsible,
@@ -123,6 +125,10 @@ export function ContactDetailPanel({
   const [detailsOpen, setDetailsOpen] = useState(false);
   // A contact-type radio is mid-save.
   const [statusSaving, setStatusSaving] = useState(false);
+  // Phones get Call and Text buttons for the number. The Text one is dropped on
+  // a desktop with no messaging app to hand an `sms:` link to, so it can never
+  // read as a broken button.
+  const canText = useCanText();
 
   // Switching to another contact in the list loads that contact's fields.
   useEffect(() => {
@@ -235,13 +241,33 @@ export function ContactDetailPanel({
     </>
   );
 
+  // The contact-type radios sit directly under the email and phone at every
+  // width: inside the name column on wide screens, and under the full-width
+  // email / phone buttons on phones. The id prefix differs so the two copies
+  // never share DOM ids.
+  const typeRadios = (idPrefix: string) => (
+    <div className="flex items-center gap-2">
+      <ContactTypeRadio
+        value={contactTypeOf(values)}
+        onChange={(type) => void setType(type)}
+        idPrefix={idPrefix}
+        variant="status"
+        isProspect={!values.isClient && !values.isFieldRep}
+        disabled={statusSaving}
+      />
+      {statusSaving && (
+        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+      )}
+    </div>
+  );
+
   return (
     <Card className="border-border/60">
       <CardContent className="p-4 sm:p-5">
         {/* Identity + actions. Below `lg` the list row above already shows the
             heat circle, so the expanded panel leads with the name and contact
             line and keeps Share/Delete inline with them. */}
-        <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="mb-3 flex items-start justify-between gap-3 sm:mb-4">
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <ContactScoreCircle
               tier={badgeTierFor(contact)}
@@ -253,38 +279,38 @@ export function ContactDetailPanel({
               <h3 className="truncate font-heading text-lg font-bold leading-tight">
                 {contactFullName(contact)}
               </h3>
-              <div className="mt-0.5 flex items-start gap-2">
+              <div className="mt-1 flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   {contact.email || contact.phone ? (
-                    // Stacked on phones so the phone number is never cut off,
-                    // side by side once there is room.
-                    <div className="flex flex-col gap-0.5 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
-                      {contact.email && (
-                        <a
-                          href={`mailto:${contact.email}`}
-                          title={`Email ${contact.email}`}
-                          className="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-primary hover:underline"
-                        >
-                          <Mail className="h-3 w-3 shrink-0" />
-                          {/* Wrap on phones so the whole address stays readable. */}
-                          <span className="min-w-0 break-words sm:truncate">
-                            {contact.email}
-                          </span>
-                        </a>
-                      )}
-                      {contact.phone && (
-                        <a
-                          href={`tel:${normalizePhone(contact.phone)}`}
-                          title={`Call ${formatPhone(contact.phone)}`}
-                          className="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-primary hover:underline"
-                        >
-                          <Phone className="h-3 w-3 shrink-0" />
-                          <span className="truncate">
-                            {formatPhone(contact.phone)}
-                          </span>
-                        </a>
-                      )}
-                    </div>
+                    <>
+                      {/* Wide screens: the same two as compact inline links. */}
+                      <div className="hidden text-xs text-muted-foreground sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+                        {contact.email && (
+                          <a
+                            href={`mailto:${contact.email}`}
+                            title={`Email ${contact.email}`}
+                            className="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-primary hover:underline"
+                          >
+                            <Mail className="h-3 w-3 shrink-0" />
+                            <span className="min-w-0 truncate">
+                              {contact.email}
+                            </span>
+                          </a>
+                        )}
+                        {contact.phone && (
+                          <a
+                            href={`tel:${normalizePhone(contact.phone)}`}
+                            title={`Call ${formatPhone(contact.phone)}`}
+                            className="inline-flex min-w-0 items-center gap-1 transition-colors hover:text-primary hover:underline"
+                          >
+                            <Phone className="h-3 w-3 shrink-0" />
+                            <span className="truncate">
+                              {formatPhone(contact.phone)}
+                            </span>
+                          </a>
+                        )}
+                      </div>
+                    </>
                   ) : (
                     <p className="text-xs text-muted-foreground">
                       No email or phone yet
@@ -298,22 +324,63 @@ export function ContactDetailPanel({
                   the two choices read as the change that can happen; once they
                   are a client or a field rep the same two read as the state
                   they hold. Clicking the selected one again clears it. */}
-              <div className="mt-2 flex items-center gap-2">
-                <ContactTypeRadio
-                  value={contactTypeOf(values)}
-                  onChange={(type) => void setType(type)}
-                  idPrefix={`contact-${contact.id}-type`}
-                  variant="status"
-                  isProspect={!values.isClient && !values.isFieldRep}
-                  disabled={statusSaving}
-                />
-                {statusSaving && (
-                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
-                )}
+              <div className="mt-2 hidden sm:block">
+                {typeRadios(`contact-${contact.id}-type`)}
               </div>
             </div>
           </div>
           <div className="flex shrink-0 items-start gap-2">{actions}</div>
+        </div>
+
+        {/* Phones: the email and the number are full-width tap targets on their
+            own row, so the Share and delete buttons cannot squeeze them. The
+            number gets its own Call and Text buttons — the member picks how to
+            reach the prospect. */}
+        <div className="mb-4 flex flex-col gap-2 sm:hidden">
+          {contact.email && (
+            <a
+              href={`mailto:${contact.email}`}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "h-auto w-full justify-start gap-2 py-2 text-xs font-medium",
+              )}
+            >
+              <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 truncate">{contact.email}</span>
+            </a>
+          )}
+          {contact.phone && (
+            <div className="flex items-stretch gap-2">
+              <a
+                href={`tel:${normalizePhone(contact.phone)}`}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "h-auto min-w-0 flex-1 justify-start gap-2 py-2 text-xs font-medium",
+                )}
+              >
+                <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 truncate">
+                  {formatPhone(contact.phone)}
+                </span>
+              </a>
+              {canText && (
+                <a
+                  href={`sms:${normalizePhone(contact.phone)}`}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "h-auto shrink-0 gap-2 py-2 text-xs font-medium",
+                  )}
+                >
+                  <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  Text
+                </a>
+              )}
+            </div>
+          )}
+          {/* The contact type stays directly under the email and phone. */}
+          <div className="mt-1">
+            {typeRadios(`contact-${contact.id}-type-m`)}
+          </div>
         </div>
 
         {/* Contact details — folded by default, full width when open. */}
