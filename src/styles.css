@@ -156,6 +156,8 @@
   --color-prospect-warm: var(--prospect-warm);
   --color-prospect-warm-border: var(--prospect-warm-border);
   --color-prospect-warm-foreground: var(--prospect-warm-foreground);
+  /* The warm heat circle's ring + score: a light red, clearly softer than hot. */
+  --color-prospect-warm-circle: var(--prospect-warm-circle);
   --color-prospect-hot: var(--prospect-hot);
   --color-prospect-hot-border: var(--prospect-hot-border);
   --color-prospect-hot-foreground: var(--prospect-hot-foreground);
@@ -224,6 +226,9 @@
   --prospect-warm: oklch(0.965 0.028 25);
   --prospect-warm-border: oklch(0.885 0.07 25);
   --prospect-warm-foreground: oklch(0.53 0.19 25);
+  /* Light red for the warm circle: same hue as hot, but lighter and softer so
+     the two tiers never read as the same color. */
+  --prospect-warm-circle: oklch(0.71 0.145 25);
   /* Hot prospect: exactly the red used by the Favorites heart in the library
      (the --youtube token), so the hottest tier matches that accent. */
   --prospect-hot: oklch(0.577 0.218 28);
@@ -271,6 +276,7 @@
   --prospect-warm: oklch(0.32 0.07 25);
   --prospect-warm-border: oklch(0.45 0.11 25);
   --prospect-warm-foreground: oklch(0.87 0.09 25);
+  --prospect-warm-circle: oklch(0.78 0.125 25);
   --prospect-hot: oklch(0.577 0.218 28);
   --prospect-hot-border: oklch(0.52 0.19 28);
   --prospect-hot-foreground: oklch(0.99 0.006 26);

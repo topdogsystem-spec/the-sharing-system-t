@@ -330,6 +330,7 @@
       "prospect-warm": "var(--prospect-warm)",
       "prospect-warm-border": "var(--prospect-warm-border)",
       "prospect-warm-foreground": "var(--prospect-warm-foreground)",
+      "prospect-warm-circle": "var(--prospect-warm-circle)",
       "prospect-hot": "var(--prospect-hot)",
       "prospect-hot-border": "var(--prospect-hot-border)",
       "prospect-hot-foreground": "var(--prospect-hot-foreground)",

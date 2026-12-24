@@ -35,7 +35,7 @@ import { ContactScoreExplainer, TIER_STYLES } from "./ContactScoreExplainer";
 // (bg-card) so the ring and the score carry the temperature.
 const CIRCLE_STYLES: Record<ContactTier, string> = {
   hot: "border-prospect-hot text-prospect-hot",
-  warm: "border-prospect-warm-foreground text-prospect-warm-foreground",
+  warm: "border-prospect-warm-circle text-prospect-warm-circle",
   cool: "border-primary text-primary",
   cold: "border-muted-foreground text-muted-foreground",
 };
