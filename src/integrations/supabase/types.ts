@@ -286,6 +286,8 @@ export type Database = {
           email: string | null
           first_name: string
           id: string
+          is_client: boolean
+          is_field_rep: boolean
           last_name: string
           notes: string | null
           phone: string | null
@@ -303,6 +305,8 @@ export type Database = {
           email?: string | null
           first_name: string
           id?: string
+          is_client?: boolean
+          is_field_rep?: boolean
           last_name?: string
           notes?: string | null
           phone?: string | null
@@ -319,6 +323,8 @@ export type Database = {
           email?: string | null
           first_name?: string
           id?: string
+          is_client?: boolean
+          is_field_rep?: boolean
           last_name?: string
           notes?: string | null
           phone?: string | null

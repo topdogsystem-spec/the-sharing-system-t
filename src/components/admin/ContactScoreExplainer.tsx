@@ -4,7 +4,14 @@
 // Styling stays on design tokens — the hot/warm chips reuse the same
 // `prospect-*` tokens as the pill itself so the legend matches the badge.
 
-import { BadgeCheck, Flame, Snowflake, Sun, Thermometer } from "lucide-react";
+import {
+  BadgeCheck,
+  Flame,
+  ShieldCheck,
+  Snowflake,
+  Sun,
+  Thermometer,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { ContactBadgeTier, ContactTier } from "@/lib/contact-types";
@@ -46,6 +53,12 @@ export const TIER_STYLES: Record<
     className:
       "border-prospect-client/40 bg-prospect-client/10 text-prospect-client",
     Icon: BadgeCheck,
+  },
+  // A field rep supersedes the client badge.
+  rep: {
+    label: "Rep",
+    className: "border-prospect-rep/40 bg-prospect-rep/10 text-prospect-rep",
+    Icon: ShieldCheck,
   },
 };
 

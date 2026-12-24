@@ -15,6 +15,10 @@ export type ContactRecord = {
   state: string | null;
   postalCode: string | null;
   notes: string | null;
+  /** The prospect bought — shown as the green CLIENT badge. */
+  isClient: boolean;
+  /** The prospect is a field rep — shown as the violet REP badge. */
+  isFieldRep: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -79,7 +83,7 @@ export type ContactTier = "hot" | "warm" | "cool" | "cold";
  * What the heat circle shows: the prospect's temperature, or "client" once a
  * sale has been recorded against one of their links.
  */
-export type ContactBadgeTier = ContactTier | "client";
+export type ContactBadgeTier = ContactTier | "client" | "rep";
 
 export type ContactWithStats = ContactRecord & {
   stats: ContactStats;
@@ -89,14 +93,19 @@ export type ContactWithStats = ContactRecord & {
 };
 
 /**
- * A recorded purchase turns a prospect into a client: the circle shows the
- * CLIENT badge instead of a temperature word, whatever heat they had reached.
+ * What the circle shows instead of a temperature word:
+ *   - a field rep wins over everything (REP),
+ *   - then a client (CLIENT),
+ *   - otherwise the prospect's own heat tier.
  */
 export function badgeTierFor(contact: {
   tier: ContactTier;
-  stats: Pick<ContactStats, "purchased">;
+  isClient: boolean;
+  isFieldRep: boolean;
 }): ContactBadgeTier {
-  return contact.stats.purchased ? "client" : contact.tier;
+  if (contact.isFieldRep) return "rep";
+  if (contact.isClient) return "client";
+  return contact.tier;
 }
 
 /** "Dana Whitfield" — or just the first name when there is no last name. */

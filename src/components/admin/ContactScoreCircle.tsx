@@ -42,6 +42,7 @@ const CIRCLE_STYLES: Record<ContactBadgeTier, string> = {
   cool: "border-primary text-primary",
   cold: "border-muted-foreground text-muted-foreground",
   client: "border-prospect-client text-prospect-client",
+  rep: "border-prospect-rep text-prospect-rep",
 };
 
 // The tier word + icon under the circle use the same temperature color as the
@@ -52,6 +53,7 @@ const LABEL_STYLES: Record<ContactBadgeTier, string> = {
   cool: "text-muted-foreground",
   cold: "text-muted-foreground",
   client: "text-prospect-client",
+  rep: "text-prospect-rep",
 };
 
 const SIZES = {
@@ -83,16 +85,16 @@ export function ContactScoreCircle({
   const { label, Icon } = TIER_STYLES[tier];
   const sizeClass = SIZES[size];
   const stacked = useIsStackedLayout();
-  // A client has no temperature: the circle holds the client badge instead of a
-  // score, so the word below needs no second icon.
-  const isClient = tier === "client";
+  // A client or a field rep has no temperature: the circle holds their badge
+  // icon instead of a score, so the word below needs no second icon.
+  const isStatus = tier === "client" || tier === "rep";
 
   const trigger = (
     <button
       type="button"
       aria-label={
-        isClient
-          ? "Client — how heat is scored"
+        isStatus
+          ? `${label} — how heat is scored`
           : `${label} prospect, score ${score} — how heat is scored`
       }
       className={cn(
@@ -107,7 +109,7 @@ export function ContactScoreCircle({
           sizeClass.circle,
         )}
       >
-        {isClient ? (
+        {isStatus ? (
           <Icon
             className={cn("shrink-0", sizeClass.circleIcon)}
             aria-hidden="true"
@@ -123,7 +125,7 @@ export function ContactScoreCircle({
           sizeClass.label,
         )}
       >
-        {!isClient && (
+        {!isStatus && (
           <Icon className={cn("shrink-0", sizeClass.icon)} aria-hidden="true" />
         )}
         {label}

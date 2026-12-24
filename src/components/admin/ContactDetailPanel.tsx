@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
 import {
+  BadgeCheck,
   ChevronDown,
   Clock,
   Eye,
@@ -12,17 +13,20 @@ import {
   PlayCircle,
   Send,
   Share2,
+  ShieldCheck,
   Trash2,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { deleteContact, updateContact } from "@/lib/contacts.functions";
-import { toggleSharePurchased } from "@/lib/share-tokens.functions";
+import {
+  deleteContact,
+  setContactStatus,
+  updateContact,
+} from "@/lib/contacts.functions";
 import {
   badgeTierFor,
   contactFullName,
-  type ContactActivityItem,
   type ContactRecord,
   type ContactWithStats,
 } from "@/lib/contact-types";
@@ -60,6 +64,10 @@ const toFormValues = (contact: ContactRecord): ContactFormValues => ({
   state: contact.state ?? "",
   postalCode: contact.postalCode ?? "",
   notes: contact.notes ?? "",
+  // Carried through the details form so a save never clears them; the status
+  // itself is toggled by the Client / Field Rep buttons at the top of the card.
+  isClient: contact.isClient,
+  isFieldRep: contact.isFieldRep,
 });
 
 function StatTile({
@@ -84,26 +92,64 @@ function StatTile({
   );
 }
 
+/**
+ * One status pill at the top of the card. Filled in the status color when on,
+ * a quiet outline when off — clicking it flips the status immediately.
+ */
+function StatusToggle({
+  active,
+  saving,
+  onClick,
+  Icon,
+  label,
+  activeClassName,
+}: {
+  active: boolean;
+  saving: boolean;
+  onClick: () => void;
+  Icon: typeof BadgeCheck;
+  label: string;
+  activeClassName: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={saving}
+      aria-pressed={active}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide transition-colors disabled:opacity-60",
+        active
+          ? activeClassName
+          : "border-muted-foreground/40 bg-transparent text-muted-foreground hover:bg-accent",
+      )}
+    >
+      {saving ? (
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+      ) : (
+        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
+      {label}
+    </button>
+  );
+}
+
 export function ContactDetailPanel({
   contact,
   onSaved,
   onDeleted,
   onShare,
-  onPurchased,
+  onStatusChanged,
 }: {
   contact: ContactWithStats;
   onSaved: (contact: ContactRecord) => void;
   onDeleted: (id: string) => void;
   onShare: (contact: ContactWithStats) => void;
-  onPurchased: (
-    token: string,
-    pageType: "video" | "bundle",
-    purchased: boolean,
-  ) => void;
+  onStatusChanged: (contact: ContactRecord) => void;
 }) {
   const update = useServerFn(updateContact);
   const remove = useServerFn(deleteContact);
-  const togglePurchasedFn = useServerFn(toggleSharePurchased);
+  const setStatusFn = useServerFn(setContactStatus);
   const [values, setValues] = useState<ContactFormValues>(() =>
     toFormValues(contact),
   );
@@ -113,8 +159,10 @@ export function ContactDetailPanel({
   const [deleting, setDeleting] = useState(false);
   // Details start folded so the engagement numbers get the room.
   const [detailsOpen, setDetailsOpen] = useState(false);
-  // Which sent link's Purchased box is mid-save.
-  const [togglingToken, setTogglingToken] = useState<string | null>(null);
+  // Which status button (Client / Field Rep) is mid-save.
+  const [statusSaving, setStatusSaving] = useState<"client" | "rep" | null>(
+    null,
+  );
 
   // Switching to another contact in the list loads that contact's fields.
   useEffect(() => {
@@ -165,25 +213,27 @@ export function ContactDetailPanel({
     }
   };
 
-  // Record a sale against one sent link. The parent keeps its copy in sync so
-  // the Purchased box and the Customer badge update without a reload.
-  const handleTogglePurchased = async (item: ContactActivityItem) => {
-    if (!item.shareToken || !item.pageType) return;
-    const next = !item.purchased;
-    setTogglingToken(item.shareToken);
+  // Client / Field Rep are contact-level statuses, flipped from the top of the
+  // card. A field rep supersedes the client badge on the heat circle.
+  const toggleStatus = async (kind: "client" | "rep") => {
+    const next = kind === "client" ? !contact.isClient : !contact.isFieldRep;
+    setStatusSaving(kind);
     try {
-      await togglePurchasedFn({
-        data: {
-          token: item.shareToken,
-          pageType: item.pageType,
-          purchased: next,
-        },
+      const result = await setStatusFn({
+        data:
+          kind === "client"
+            ? { contactId: contact.id, isClient: next }
+            : { contactId: contact.id, isFieldRep: next },
       });
-      onPurchased(item.shareToken, item.pageType, next);
+      if (!result.ok || !result.contact) {
+        toast.error("Could not update this contact's status.");
+        return;
+      }
+      onStatusChanged(result.contact);
     } catch {
-      toast.error("Could not update the purchased status.");
+      toast.error("Could not update this contact's status.");
     } finally {
-      setTogglingToken(null);
+      setStatusSaving(null);
     }
   };
 
@@ -271,6 +321,27 @@ export function ContactDetailPanel({
                     </p>
                   )}
                 </div>
+              </div>
+
+              {/* Client / Field Rep — the contact's standing, one click each.
+                  A field rep supersedes the client badge on the heat circle. */}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <StatusToggle
+                  active={contact.isClient}
+                  saving={statusSaving === "client"}
+                  onClick={() => void toggleStatus("client")}
+                  Icon={BadgeCheck}
+                  label="Client"
+                  activeClassName="border-prospect-client/50 bg-prospect-client/10 text-prospect-client"
+                />
+                <StatusToggle
+                  active={contact.isFieldRep}
+                  saving={statusSaving === "rep"}
+                  onClick={() => void toggleStatus("rep")}
+                  Icon={ShieldCheck}
+                  label="Field Rep"
+                  activeClassName="border-prospect-rep/50 bg-prospect-rep/10 text-prospect-rep"
+                />
               </div>
             </div>
           </div>
@@ -384,12 +455,7 @@ export function ContactDetailPanel({
           ) : (
             <ul className="space-y-2">
               {contact.history.slice(0, 8).map((item) => (
-                <ContactSentItem
-                  key={item.id}
-                  item={item}
-                  toggling={togglingToken === item.shareToken}
-                  onTogglePurchased={handleTogglePurchased}
-                />
+                <ContactSentItem key={item.id} item={item} />
               ))}
             </ul>
           )}

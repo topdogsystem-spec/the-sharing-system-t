@@ -18,23 +18,17 @@ import {
   type ContactActivityItem,
 } from "@/lib/contact-types";
 import { cn } from "@/lib/utils";
-import { Checkbox } from "@/components/ui/checkbox";
 
 /**
  * One page that was sent to a contact, with the same per-video breakdown the
  * member sees on My Sharing Stats: views, Shop Now clicks, Learn More clicks
- * and watched % for every video on the page — plus a Purchased toggle and a
- * copy button so the same link can be sent again later.
+ * and watched % for every video on the page — plus a copy button so the same
+ * link can be sent again later.
+ *
+ * The purchased mark now lives at the contact level (the Client button at the
+ * top of the card), so there is no per-send checkbox here.
  */
-export function ContactSentItem({
-  item,
-  toggling,
-  onTogglePurchased,
-}: {
-  item: ContactActivityItem;
-  toggling: boolean;
-  onTogglePurchased: (item: ContactActivityItem) => void;
-}) {
+export function ContactSentItem({ item }: { item: ContactActivityItem }) {
   const [copying, setCopying] = useState(false);
   const isBundle = item.pageType === "bundle";
   const isShare = item.pageType === "video" || item.pageType === "bundle";
@@ -81,15 +75,6 @@ export function ContactSentItem({
 
         {isShare && (
           <div className="flex shrink-0 items-center gap-2">
-            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              <Checkbox
-                checked={item.purchased}
-                disabled={toggling}
-                onCheckedChange={() => onTogglePurchased(item)}
-                aria-label="Mark as purchased"
-              />
-              Purchased
-            </label>
             <button
               type="button"
               onClick={() => void copyLink()}

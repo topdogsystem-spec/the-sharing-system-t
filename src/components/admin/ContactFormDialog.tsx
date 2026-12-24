@@ -6,6 +6,7 @@ import { createContact } from "@/lib/contacts.functions";
 import type { ContactRecord } from "@/lib/contact-types";
 import { formatPhoneInput } from "@/lib/phone";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -29,9 +30,15 @@ const EMPTY = {
   state: "",
   postalCode: "",
   notes: "",
+  // Status flags: a client bought, a field rep is one of our own reps.
+  isClient: false,
+  isFieldRep: false,
 };
 
 export type ContactFormValues = typeof EMPTY;
+
+/** Everything in the form that is typed as text (the two flags are booleans). */
+type TextFieldKey = Exclude<keyof ContactFormValues, "isClient" | "isFieldRep">;
 
 export const blankContactForm = (): ContactFormValues => ({ ...EMPTY });
 
@@ -39,12 +46,15 @@ export function ContactFormFields({
   values,
   onChange,
   idPrefix = "contact",
+  showStatus = false,
 }: {
   values: ContactFormValues;
   onChange: (next: ContactFormValues) => void;
   idPrefix?: string;
+  /** Show the Client / Field Rep checkboxes (the new-contact dialog does). */
+  showStatus?: boolean;
 }) {
-  const set = (key: keyof ContactFormValues) => (value: string) =>
+  const set = (key: TextFieldKey) => (value: string) =>
     onChange({ ...values, [key]: value });
 
   return (
@@ -155,6 +165,46 @@ export function ContactFormFields({
           placeholder="Anything worth remembering about this prospect"
         />
       </div>
+
+      {/* Status: lets an existing client or field rep be added straight away.
+          A field rep supersedes the client badge on the heat circle. */}
+      {showStatus && (
+        <div className="space-y-2 rounded-lg border border-border/60 bg-muted/30 p-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            Status
+          </p>
+          <label className="flex cursor-pointer items-start gap-2">
+            <Checkbox
+              checked={values.isClient}
+              onCheckedChange={(checked) =>
+                onChange({ ...values, isClient: checked === true })
+              }
+              className="mt-0.5"
+            />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">Client</span>
+              <span className="block text-xs text-muted-foreground">
+                Already bought — shows a green CLIENT badge.
+              </span>
+            </span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-2">
+            <Checkbox
+              checked={values.isFieldRep}
+              onCheckedChange={(checked) =>
+                onChange({ ...values, isFieldRep: checked === true })
+              }
+              className="mt-0.5"
+            />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">Field Rep</span>
+              <span className="block text-xs text-muted-foreground">
+                One of our reps — shows a REP badge, which supersedes Client.
+              </span>
+            </span>
+          </label>
+        </div>
+      )}
     </div>
   );
 }
@@ -224,6 +274,7 @@ export function ContactFormDialog({
           values={values}
           onChange={setValues}
           idPrefix="new-contact"
+          showStatus
         />
 
         {error && (

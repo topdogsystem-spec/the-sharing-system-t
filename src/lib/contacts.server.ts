@@ -32,6 +32,8 @@ type ContactRow = {
   state: string | null;
   postal_code: string | null;
   notes: string | null;
+  is_client: boolean | null;
+  is_field_rep: boolean | null;
   created_at: string;
   updated_at: string;
 };
@@ -75,7 +77,7 @@ type ActivityRow = {
 };
 
 const CONTACT_COLUMNS =
-  "id, first_name, last_name, email, phone, address_line1, address_line2, city, state, postal_code, notes, created_at, updated_at";
+  "id, first_name, last_name, email, phone, address_line1, address_line2, city, state, postal_code, notes, is_client, is_field_rep, created_at, updated_at";
 
 export function mapContactRow(row: ContactRow): ContactRecord {
   return {
@@ -90,6 +92,8 @@ export function mapContactRow(row: ContactRow): ContactRecord {
     state: row.state,
     postalCode: row.postal_code,
     notes: row.notes,
+    isClient: row.is_client ?? false,
+    isFieldRep: row.is_field_rep ?? false,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -400,6 +404,9 @@ export type ContactInput = {
   state?: string | null;
   postalCode?: string | null;
   notes?: string | null;
+  /** Status flags — omitted means "leave whatever is stored". */
+  isClient?: boolean;
+  isFieldRep?: boolean;
 };
 
 const blankToNull = (value?: string | null): string | null => {
@@ -407,8 +414,24 @@ const blankToNull = (value?: string | null): string | null => {
   return trimmed ? trimmed : null;
 };
 
-function toRow(input: ContactInput) {
-  return {
+/** The writable columns of one contact; the status flags are optional. */
+type ContactRowPatch = {
+  first_name: string;
+  last_name: string;
+  email: string | null;
+  phone: string | null;
+  address_line1: string | null;
+  address_line2: string | null;
+  city: string | null;
+  state: string | null;
+  postal_code: string | null;
+  notes: string | null;
+  is_client?: boolean;
+  is_field_rep?: boolean;
+};
+
+function toRow(input: ContactInput): ContactRowPatch {
+  const row: ContactRowPatch = {
     first_name: input.firstName.trim(),
     last_name: (input.lastName ?? "").trim(),
     email: blankToNull(input.email),
@@ -420,6 +443,12 @@ function toRow(input: ContactInput) {
     postal_code: blankToNull(input.postalCode),
     notes: blankToNull(input.notes),
   };
+  // Only touch the status flags when the caller actually sent them, so an
+  // ordinary details edit never clears a client / field rep mark.
+  if (typeof input.isClient === "boolean") row.is_client = input.isClient;
+  if (typeof input.isFieldRep === "boolean")
+    row.is_field_rep = input.isFieldRep;
+  return row;
 }
 
 const DUPLICATE_EMAIL = "duplicate_email";
@@ -475,6 +504,34 @@ export async function deleteContactById(
     .eq("id", contactId)
     .eq("user_id", userId);
   return { ok: !error };
+}
+
+/**
+ * Flip a contact's Client / Field Rep status. Separate from the details form so
+ * the badge can change with one click, without saving the whole card.
+ */
+export async function setContactStatusById(
+  userId: string,
+  contactId: string,
+  flags: { isClient?: boolean; isFieldRep?: boolean },
+): Promise<{ contact: ContactRecord | null; error: string | null }> {
+  const patch: { is_client?: boolean; is_field_rep?: boolean } = {};
+  if (typeof flags.isClient === "boolean") patch.is_client = flags.isClient;
+  if (typeof flags.isFieldRep === "boolean")
+    patch.is_field_rep = flags.isFieldRep;
+  if (Object.keys(patch).length === 0) {
+    return { contact: null, error: "no_changes" };
+  }
+  const { data, error } = await supabaseAdmin
+    .from("contacts")
+    .update(patch)
+    .eq("id", contactId)
+    .eq("user_id", userId)
+    .select(CONTACT_COLUMNS)
+    .maybeSingle();
+  if (error) return { contact: null, error: error.message };
+  if (!data) return { contact: null, error: "not_found" };
+  return { contact: mapContactRow(data as ContactRow), error: null };
 }
 
 /**

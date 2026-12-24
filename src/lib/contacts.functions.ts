@@ -12,6 +12,7 @@ import {
   getContactShareTarget,
   insertContact,
   loadContactManagerData,
+  setContactStatusById,
   updateContactById,
 } from "./contacts.server";
 
@@ -32,6 +33,9 @@ const contactSchema = z.object({
   state: optionalText(80),
   postalCode: optionalText(20),
   notes: optionalText(2000),
+  // Status flags: a client bought, a field rep is one of our own reps.
+  isClient: z.boolean().optional(),
+  isFieldRep: z.boolean().optional(),
 });
 
 const contactIdSchema = z.object({ contactId: z.string().uuid() });
@@ -64,6 +68,29 @@ export const updateContact = createServerFn({ method: "POST" })
       context.userId,
       contactId,
       input,
+    );
+    if (error) return { ok: false as const, error };
+    return { ok: true as const, contact };
+  });
+
+/** Flip a contact's Client / Field Rep status from the top of their card. */
+export const setContactStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) =>
+    z
+      .object({
+        contactId: z.string().uuid(),
+        isClient: z.boolean().optional(),
+        isFieldRep: z.boolean().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { contactId, ...flags } = data;
+    const { contact, error } = await setContactStatusById(
+      context.userId,
+      contactId,
+      flags,
     );
     if (error) return { ok: false as const, error };
     return { ok: true as const, contact };

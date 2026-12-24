@@ -165,6 +165,9 @@
   /* A recorded purchase makes the contact a client: a green badge, distinct
      from every temperature color. */
   --color-prospect-client: var(--prospect-client);
+  /* A field rep supersedes the client badge: a violet badge, distinct from
+     every temperature color and from the client green. */
+  --color-prospect-rep: var(--prospect-rep);
   --animate-glow-pulse: glow-pulse 1.6s ease-in-out infinite;
   --animate-scale-pulse: scale-pulse 1.8s ease-in-out infinite;
 }
@@ -241,6 +244,8 @@
   --prospect-hot-label: oklch(0.577 0.218 28);
   /* Client: a recorded purchase replaces the temperature with a green badge. */
   --prospect-client: oklch(0.55 0.13 155);
+  /* Field rep: violet, so it never reads as a temperature or as a client. */
+  --prospect-rep: oklch(0.52 0.19 295);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
   --info: oklch(0.88 0.06 250);
@@ -287,6 +292,7 @@
   --prospect-hot-foreground: oklch(0.99 0.006 26);
   --prospect-hot-label: oklch(0.72 0.19 28);
   --prospect-client: oklch(0.72 0.14 155);
+  --prospect-rep: oklch(0.74 0.15 295);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
   --info: oklch(0.3 0.08 255);

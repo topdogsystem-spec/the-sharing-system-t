@@ -111,11 +111,14 @@ export function ContactManager() {
             new Date(a.stats.lastActivityAt ?? a.createdAt).getTime(),
       );
     } else if (sort === "client") {
-      // Clients (a recorded purchase) rise to the top, then the hottest of them.
+      // Clients and field reps rise to the top, then the hottest of them.
+      const isClientish = (c: ContactWithStats) => {
+        const badge = badgeTierFor(c);
+        return badge === "client" || badge === "rep";
+      };
       sorted.sort(
         (a, b) =>
-          Number(b.stats.purchased) - Number(a.stats.purchased) ||
-          b.score - a.score,
+          Number(isClientish(b)) - Number(isClientish(a)) || b.score - a.score,
       );
     } else if (sort === "recent") {
       sorted.sort(
@@ -164,25 +167,11 @@ export function ContactManager() {
     if (selectedId === id) setSelectedId(null);
   };
 
-  // A sale was recorded on one of this contact's links: flip the flag locally
-  // so the Purchased box and the Customer badge stay in sync.
-  const handlePurchased = (
-    token: string,
-    _pageType: "video" | "bundle",
-    purchased: boolean,
-  ) => {
+  // A Client / Field Rep toggle was flipped: merge the saved record so the heat
+  // circle badge and the sort order update without a reload.
+  const handleStatusChanged = (saved: ContactRecord) => {
     setContacts((prev) =>
-      prev.map((c) =>
-        c.history.some((h) => h.shareToken === token)
-          ? {
-              ...c,
-              stats: { ...c.stats, purchased: c.stats.purchased || purchased },
-              history: c.history.map((h) =>
-                h.shareToken === token ? { ...h, purchased } : h,
-              ),
-            }
-          : c,
-      ),
+      prev.map((c) => (c.id === saved.id ? { ...c, ...saved } : c)),
     );
   };
 
@@ -333,7 +322,7 @@ export function ContactManager() {
                             onSaved={handleSaved}
                             onDeleted={handleDeleted}
                             onShare={handleShare}
-                            onPurchased={handlePurchased}
+                            onStatusChanged={handleStatusChanged}
                           />
                         </div>
                       )}
@@ -354,7 +343,7 @@ export function ContactManager() {
               onSaved={handleSaved}
               onDeleted={handleDeleted}
               onShare={handleShare}
-              onPurchased={handlePurchased}
+              onStatusChanged={handleStatusChanged}
             />
           ) : (
             <Card className="border-border/60">
