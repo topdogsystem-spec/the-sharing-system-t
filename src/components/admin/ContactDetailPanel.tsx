@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -133,12 +133,18 @@ export function ContactDetailPanel({
   // read as a broken button.
   const canText = useCanText();
 
-  // Switching to another contact in the list loads that contact's fields.
+  // Switching to another contact in the list loads that contact's fields. A
+  // background refresh (the Orders tab autosaving) leaves the panel alone: it
+  // must not fold the details the member has open or drop half-typed edits,
+  // which on a phone also moves the page under them.
+  const loadedContactId = useRef(contact.id);
   useEffect(() => {
+    if (loadedContactId.current === contact.id) return;
+    loadedContactId.current = contact.id;
     setValues(toFormValues(contact));
     setError(null);
     setDetailsOpen(false);
-  }, [contact.id, contact.updatedAt]);
+  }, [contact.id]);
 
   const dirty = (Object.keys(values) as (keyof ContactFormValues)[]).some(
     (key) => values[key] !== toFormValues(contact)[key],

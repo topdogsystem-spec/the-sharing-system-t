@@ -81,13 +81,20 @@ export function ContactOrdersPanel({
     onChangedRef.current = onChanged;
   }, [onChanged]);
 
-  // Switching contacts, or a refresh landing, reloads what is saved.
+  // Switching contacts loads that contact's saved details. A background
+  // refresh — the autosave reloading the list — only refreshes the recorded
+  // orders: rewriting the fields would wipe what is being typed mid-word, and
+  // on a phone it moves the page under the member.
+  const loadedContactId = useRef(contact.id);
   useEffect(() => {
-    const next = infoOf(contact);
-    setInfo(next);
-    setSavedInfo(next);
+    if (loadedContactId.current !== contact.id) {
+      loadedContactId.current = contact.id;
+      const next = infoOf(contact);
+      setInfo(next);
+      setSavedInfo(next);
+    }
     setOrders(contact.orders);
-  }, [contact.id, contact.updatedAt, contact.orders]);
+  }, [contact.id, contact.orders]);
 
   // The new-order date starts at today, set after mount so the server and the
   // browser never render different dates.

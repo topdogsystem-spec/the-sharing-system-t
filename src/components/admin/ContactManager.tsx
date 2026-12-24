@@ -88,18 +88,31 @@ export function ContactManager() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const result = await fetchData();
-      setContacts(result.contacts);
-    } catch {
-      setLoadError("Could not load your contacts. Please refresh the page.");
-    } finally {
-      setLoading(false);
-    }
-  }, [fetchData]);
+  // A `silent` refresh (the Orders tab autosaving, or details being saved)
+  // updates the data without flipping the list into its loading state. Showing
+  // the loading block replaces the list, which unmounts the expanded contact on
+  // a phone — the page collapses and drops back to the top while the member is
+  // still typing — and flashes the list on a desktop.
+  const refresh = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = options?.silent ?? false;
+      if (!silent) setLoading(true);
+      setLoadError(null);
+      try {
+        const result = await fetchData();
+        setContacts(result.contacts);
+      } catch {
+        if (!silent) {
+          setLoadError(
+            "Could not load your contacts. Please refresh the page.",
+          );
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [fetchData],
+  );
 
   useEffect(() => {
     void refresh();
@@ -144,7 +157,7 @@ export function ContactManager() {
       ),
     );
     // Re-score from the server so the badge reflects the edited details.
-    void refresh();
+    void refresh({ silent: true });
   };
 
   const handleDeleted = (id: string) => {
@@ -338,7 +351,9 @@ export function ContactManager() {
                             onDeleted={handleDeleted}
                             onShare={handleShare}
                             onStatusChanged={handleStatusChanged}
-                            onOrdersChanged={() => void refresh()}
+                            onOrdersChanged={() =>
+                              void refresh({ silent: true })
+                            }
                           />
                         </div>
                       )}
@@ -360,7 +375,7 @@ export function ContactManager() {
               onDeleted={handleDeleted}
               onShare={handleShare}
               onStatusChanged={handleStatusChanged}
-              onOrdersChanged={() => void refresh()}
+              onOrdersChanged={() => void refresh({ silent: true })}
             />
           ) : (
             <Card className="border-border/60">
