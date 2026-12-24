@@ -242,7 +242,7 @@ export function ContactDetailPanel({
             heat circle, so the expanded panel leads with the name and contact
             line and keeps Share/Delete inline with them. */}
         <div className="mb-4 flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
             <ContactScoreCircle
               tier={badgeTierFor(contact)}
               score={contact.score}
@@ -292,27 +292,28 @@ export function ContactDetailPanel({
                   )}
                 </div>
               </div>
+
+              {/* Contact type — sits directly under the email and phone. A
+                  saved contact is a prospect unless one of these is picked, so
+                  the two choices read as the change that can happen; once they
+                  are a client or a field rep the same two read as the state
+                  they hold. Clicking the selected one again clears it. */}
+              <div className="mt-2 flex items-center gap-2">
+                <ContactTypeRadio
+                  value={contactTypeOf(values)}
+                  onChange={(type) => void setType(type)}
+                  idPrefix={`contact-${contact.id}-type`}
+                  variant="status"
+                  isProspect={!values.isClient && !values.isFieldRep}
+                  disabled={statusSaving}
+                />
+                {statusSaving && (
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+                )}
+              </div>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">{actions}</div>
-        </div>
-
-        {/* Contact type — Purchased / Became Field Rep, under the email and
-            phone. A saved contact is a prospect unless one of these is picked,
-            so there is no "New Prospect" option here (clicking the selected one
-            again clears it). Full width on phones so both stay on one row; on
-            wide screens it lines up with the name, past the circle. */}
-        <div className="mb-4 flex items-center gap-2 lg:pl-14">
-          <ContactTypeRadio
-            value={contactTypeOf(values)}
-            onChange={(type) => void setType(type)}
-            idPrefix={`contact-${contact.id}-type`}
-            variant="status"
-            disabled={statusSaving}
-          />
-          {statusSaving && (
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
-          )}
+          <div className="flex shrink-0 items-start gap-2">{actions}</div>
         </div>
 
         {/* Contact details — folded by default, full width when open. */}

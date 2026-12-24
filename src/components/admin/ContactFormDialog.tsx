@@ -62,6 +62,15 @@ const CONTACT_STATUS_OPTIONS: { value: ContactType; label: string }[] = [
   { value: "field_rep", label: "Became Field Rep" },
 ];
 
+/**
+ * Once the contact is already a client or a field rep, the same two choices
+ * read as the state they hold rather than the change that happened.
+ */
+const CONTACT_STATE_OPTIONS: { value: ContactType; label: string }[] = [
+  { value: "client", label: "Client" },
+  { value: "field_rep", label: "Field Rep" },
+];
+
 /** Which of the three types the two stored flags amount to. */
 export function contactTypeOf(flags: {
   isClient: boolean;
@@ -83,6 +92,7 @@ export function ContactTypeRadio({
   idPrefix = "contact-type",
   disabled = false,
   variant = "full",
+  isProspect = true,
 }: {
   value: ContactType;
   onChange: (next: ContactType) => void;
@@ -90,9 +100,20 @@ export function ContactTypeRadio({
   disabled?: boolean;
   /** "full" = the new-contact dialog; "status" = a saved contact's card. */
   variant?: "full" | "status";
+  /**
+   * On a saved card: true while the contact is still a prospect, so the two
+   * choices read as the change that can happen ("Purchased" / "Became Field
+   * Rep"). Once they are a client or a field rep the same two read as the
+   * state they hold ("Client" / "Field Rep").
+   */
+  isProspect?: boolean;
 }) {
   const options =
-    variant === "status" ? CONTACT_STATUS_OPTIONS : CONTACT_TYPE_OPTIONS;
+    variant === "status"
+      ? isProspect
+        ? CONTACT_STATUS_OPTIONS
+        : CONTACT_STATE_OPTIONS
+      : CONTACT_TYPE_OPTIONS;
   // A saved contact's card has no "New Prospect" option, so clicking the
   // selected one again clears both flags and makes them a prospect once more.
   const allowDeselect = variant === "status";
