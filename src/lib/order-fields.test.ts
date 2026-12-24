@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   daysBetween,
   isBeyondToday,
+  laterOrderDate,
   orderCadence,
   sanitizeClientId,
 } from "./order-fields";
@@ -82,5 +83,24 @@ describe("daysBetween", () => {
   it("counts forward and backward", () => {
     expect(daysBetween("2026-03-01", "2026-03-16")).toBe(15);
     expect(daysBetween("2026-03-16", "2026-03-01")).toBe(-15);
+  });
+});
+
+describe("laterOrderDate", () => {
+  it("moves forward to a newer order", () => {
+    expect(laterOrderDate("2026-01-01", "2026-06-01")).toBe("2026-06-01");
+  });
+
+  it("keeps the later date when the new order is older", () => {
+    expect(laterOrderDate("2026-06-01", "2026-01-01")).toBe("2026-06-01");
+  });
+
+  it("takes the order date when none was recorded yet", () => {
+    expect(laterOrderDate(null, "2026-06-01")).toBe("2026-06-01");
+    expect(laterOrderDate("", "2026-06-01")).toBe("2026-06-01");
+  });
+
+  it("keeps the recorded date when the candidate is blank", () => {
+    expect(laterOrderDate("2026-06-01", null)).toBe("2026-06-01");
   });
 });

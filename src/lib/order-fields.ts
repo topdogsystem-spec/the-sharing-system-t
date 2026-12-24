@@ -47,6 +47,22 @@ export function isBeyondToday(iso: string, todayIso: string): boolean {
   return days !== null && days > 1;
 }
 
+/**
+ * The later of two "YYYY-MM-DD" dates, ignoring blanks. ISO day strings sort
+ * lexicographically, so a plain string comparison is enough. Used to keep the
+ * Last order field in step with the newest order a member records.
+ */
+export function laterOrderDate(
+  current: string | null | undefined,
+  candidate: string | null | undefined,
+): string {
+  const a = (current ?? "").trim();
+  const b = (candidate ?? "").trim();
+  if (!a) return b;
+  if (!b) return a;
+  return b > a ? b : a;
+}
+
 export type OrderCadence = {
   /** Days between orders on average, rounded to the nearest whole day. */
   averageDays: number;

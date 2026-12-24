@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 
 // Vitest runs without globals here, so Testing Library's automatic cleanup is
 // not registered and one test's DOM would leak into the next.
@@ -18,6 +24,7 @@ vi.mock("@/lib/contacts.functions", () => ({
 }));
 
 import type { ContactWithStats } from "@/lib/contact-types";
+import { addContactOrder } from "@/lib/contacts.functions";
 import { ContactOrdersPanel } from "./ContactOrdersPanel";
 
 const contact = (over: Partial<ContactWithStats> = {}): ContactWithStats =>
@@ -141,5 +148,68 @@ describe("ContactOrdersPanel order fields", () => {
     expect(
       screen.getByText(/Add at least 2 total orders to estimate/),
     ).toBeTruthy();
+  });
+});
+
+describe("ContactOrdersPanel recorded orders", () => {
+  const recordOrder = async (orderDate: string) => {
+    fireEvent.click(screen.getByRole("button", { name: /Add order/i }));
+    fireEvent.change(screen.getByLabelText("Order date"), {
+      target: { value: orderDate },
+    });
+    fireEvent.change(screen.getByLabelText("Items"), {
+      target: { value: "Bag of treats" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save order/i }));
+  };
+
+  const lastOrderField = () =>
+    screen.getByLabelText("Last order") as HTMLInputElement;
+
+  it("moves the Last order date to the order just recorded", async () => {
+    vi.mocked(addContactOrder).mockResolvedValueOnce({
+      ok: true,
+      order: {
+        id: "order-1",
+        orderDate: "2026-06-01",
+        items: "Bag of treats",
+        createdAt: "2026-06-01T00:00:00Z",
+      },
+    } as never);
+
+    render(
+      <ContactOrdersPanel
+        contact={contact({ lastOrderDate: "2026-01-01" })}
+        onChanged={() => {}}
+      />,
+    );
+
+    await recordOrder("2026-06-01");
+
+    await waitFor(() => expect(lastOrderField().value).toBe("2026-06-01"));
+  });
+
+  it("leaves the Last order date alone when the order is older", async () => {
+    vi.mocked(addContactOrder).mockResolvedValueOnce({
+      ok: true,
+      order: {
+        id: "order-2",
+        orderDate: "2025-11-01",
+        items: "Bag of treats",
+        createdAt: "2025-11-01T00:00:00Z",
+      },
+    } as never);
+
+    render(
+      <ContactOrdersPanel
+        contact={contact({ lastOrderDate: "2026-06-01" })}
+        onChanged={() => {}}
+      />,
+    );
+
+    await recordOrder("2025-11-01");
+
+    await waitFor(() => expect(screen.getByText("Nov 1, 2025")).toBeTruthy());
+    expect(lastOrderField().value).toBe("2026-06-01");
   });
 });

@@ -22,6 +22,8 @@ import type { ContactOrder, ContactWithStats } from "@/lib/contact-types";
 import {
   CLIENT_ID_DIGITS,
   daysBetween,
+  isBeyondToday,
+  laterOrderDate,
   orderCadence,
   sanitizeClientId,
 } from "@/lib/order-fields";
@@ -222,11 +224,21 @@ export function ContactOrdersPanel({
         toast.error("Could not add that order.");
         return;
       }
+      const added = result.order as ContactOrder;
       setOrders((current) =>
-        [result.order as ContactOrder, ...current].sort((a, b) =>
+        [added, ...current].sort((a, b) =>
           b.orderDate.localeCompare(a.orderDate),
         ),
       );
+      // The order just recorded is the client's latest, so the Last order field
+      // follows it (the autosave then writes it). A future-dated order is left
+      // out: the Last order field never sits ahead of today.
+      if (!isBeyondToday(added.orderDate, todayIso())) {
+        setInfo((current) => ({
+          ...current,
+          lastOrderDate: laterOrderDate(current.lastOrderDate, added.orderDate),
+        }));
+      }
       setItems("");
       setAddOpen(false);
       toast.success("Order added");
