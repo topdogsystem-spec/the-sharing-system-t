@@ -40,9 +40,11 @@ const CIRCLE_STYLES: Record<ContactTier, string> = {
   cold: "border-muted-foreground text-muted-foreground",
 };
 
+// The tier word + icon under the circle use the same temperature color as the
+// ring and the score, so WARM reads as one light-red unit.
 const LABEL_STYLES: Record<ContactTier, string> = {
   hot: "text-prospect-hot-label",
-  warm: "text-prospect-warm-foreground",
+  warm: "text-prospect-warm-circle",
   cool: "text-muted-foreground",
   cold: "text-muted-foreground",
 };
