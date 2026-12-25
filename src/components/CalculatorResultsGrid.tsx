@@ -92,12 +92,17 @@ export function CalculatorResultsGrid({
   return (
     <div className="flex flex-col gap-6 pt-2">
       {/* Middle Row: 4 Stats on Left, Food & Food + Supplement Daily/Monthly on Right */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-4 lg:items-end">
+      {/* The split is measured against the calculator card's own width (the
+          `@container` on the card), not the browser window: embedded in the
+          contact manager's Calc Stats panel the card is narrower than the
+          full-width page, and the two cost figures need the whole row there
+          instead of half of it. */}
+      <div className="grid grid-cols-1 gap-6 @3xl:grid-cols-12 @3xl:gap-4 @3xl:items-end">
         {/* Left (4 Stats: Retail, Wholesale, Daily Cups, Autoship Days) */}
-        {/* Retail/Wholesale can reach 5 digits ($1,234.56), so on desktop they
-            get wider columns than the short Daily Cups / Autoship Days figures
-            and a roomier horizontal gap so the numbers never crowd. */}
-        <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-[1.25fr_1.25fr_0.75fr_0.75fr] gap-x-4 gap-y-3 sm:gap-x-5 justify-items-center items-end">
+        {/* Retail/Wholesale can reach 5 digits ($1,234.56), so on wide cards
+            they get wider columns than the short Daily Cups / Autoship Days
+            figures and a roomier horizontal gap so the numbers never crowd. */}
+        <div className="@3xl:col-span-6 grid grid-cols-2 @md:grid-cols-4 @3xl:grid-cols-[1.25fr_1.25fr_0.75fr_0.75fr] gap-x-4 gap-y-3 @md:gap-x-5 justify-items-center items-end">
           {/* Retail */}
           <div className="flex flex-col items-center justify-center text-center">
             <p
@@ -181,7 +186,7 @@ export function CalculatorResultsGrid({
           value={includeSupplement ? "supplement" : "food"}
           onValueChange={(v) => onIncludeSupplementChange(v === "supplement")}
           aria-label="Include the supplement with this pet?"
-          className="order-first lg:order-none lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-4 justify-items-center items-end"
+          className="order-first @3xl:order-none @3xl:col-span-6 grid grid-cols-2 gap-3 @md:gap-4 justify-items-center items-end"
         >
           {/* Daily Food Cost */}
           <div className="flex min-w-0 flex-col items-center text-center">

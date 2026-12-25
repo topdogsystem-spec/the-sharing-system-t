@@ -555,12 +555,16 @@ export function DogFoodAdvisorCalculator({
 
   return (
     <div className={`calc-no-zoom ${className ?? ""}`}>
+      {/* `@container` makes the card the measuring stick for its own rows: the
+          calculator is embedded in narrower places (the contact manager's Calc
+          Stats panel) than the full-width page, so its internal layout has to
+          answer to the card's width, not the browser window's. */}
       <div
         className={`${
           connectedTop
             ? "rounded-t-none rounded-b-3xl border-t-0"
             : "rounded-3xl"
-        } ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
+        } @container ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
       >
         {/* System pills — the same white/orange buttons that used to float
             above the calculator, now inside the green card. */}
