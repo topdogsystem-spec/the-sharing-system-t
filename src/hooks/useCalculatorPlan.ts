@@ -26,7 +26,10 @@ import {
   type SavedPlan,
 } from "@/lib/calculator-plan-schema";
 
-export function useCalculatorPlan() {
+export function useCalculatorPlan(options?: { contactScoped?: boolean }) {
+  // A contact's calculator (the contact manager's Calc Stats tab) saves to that
+  // contact, so it must never adopt or show the member's own restore code.
+  const contactScoped = options?.contactScoped ?? false;
   const { dogs, replaceAll } = useFeedingList();
   const {
     compareBrand,
@@ -151,8 +154,10 @@ export function useCalculatorPlan() {
         }
 
         // Keep the code on the plan so a re-printed sheet still carries it.
-        // This also clears the "dirty" flag set by the list swap above.
-        setCode(normalizePlanCode(raw));
+        // This also clears the "dirty" flag set by the list swap above. A
+        // contact's calculator skips this: that code belongs to the member's
+        // own plan, not to the prospect's contact.
+        if (!contactScoped) setCode(normalizePlanCode(raw));
         return plan;
       } finally {
         setRestoring(false);
@@ -162,6 +167,7 @@ export function useCalculatorPlan() {
       restorePlanFn,
       replaceAll,
       setCode,
+      contactScoped,
       setCompareBrand,
       setCompareOwner,
       setCompareCalories,

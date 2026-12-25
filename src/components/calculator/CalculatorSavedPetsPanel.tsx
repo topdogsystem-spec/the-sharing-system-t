@@ -29,11 +29,18 @@ const fmt = (n: number, d = 2) =>
 export type CalculatorSavedPetsPanelProps = {
   sheet: SheetData;
   onClose: () => void;
+  /**
+   * True when this calculator belongs to a saved contact (the contact manager's
+   * Calc Stats tab). Pets saved here are written to that contact, so no restore
+   * code is minted and the member's own code must never be shown or printed.
+   */
+  contactScoped?: boolean;
 };
 
 export function CalculatorSavedPetsPanel({
   sheet,
   onClose,
+  contactScoped = false,
 }: CalculatorSavedPetsPanelProps) {
   const resolveSizes = sheet.getSizes;
   const resolveSupplements = sheet.getSupplementContainers;
@@ -235,7 +242,14 @@ export function CalculatorSavedPetsPanel({
         )}
 
         <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
-          <PlanCodeCard petCount={dogs.length} />
+          {contactScoped ? (
+            <p className="rounded-lg border border-white/15 bg-white/5 p-3 text-[11px] leading-snug text-white/60">
+              These pets save to this contact&rsquo;s calculator, so there is no
+              restore code here.
+            </p>
+          ) : (
+            <PlanCodeCard petCount={dogs.length} />
+          )}
           {dogs.length > 0 && (
             <button
               type="button"
@@ -258,6 +272,7 @@ export function CalculatorSavedPetsPanel({
             combinedOffers={combinedOffers}
             totalSavingsDaily={totalSavingsDaily}
             totalSavingsMonthly={totalSavingsMonthly}
+            showPlanCode={!contactScoped}
             onClose={() => setShowPrint(false)}
           />,
           document.body,

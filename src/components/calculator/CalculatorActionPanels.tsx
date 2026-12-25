@@ -43,6 +43,8 @@ export type CalculatorActionPanelsProps = {
   onRestore: (code: string) => Promise<boolean>;
   /** The Compare to Your Brand panel, built by the calculator. */
   comparePanel: ReactNode;
+  /** True when the calculator belongs to a saved contact (Calc Stats tab). */
+  contactScoped?: boolean;
 };
 
 export function CalculatorActionPanels({
@@ -68,6 +70,7 @@ export function CalculatorActionPanels({
   sheet,
   onRestore,
   comparePanel,
+  contactScoped = false,
 }: CalculatorActionPanelsProps) {
   return (
     <CalculatorPanelDeck
@@ -95,7 +98,11 @@ export function CalculatorActionPanels({
           />
         ),
         pets: sheet ? (
-          <CalculatorSavedPetsPanel sheet={sheet} onClose={onClose} />
+          <CalculatorSavedPetsPanel
+            sheet={sheet}
+            onClose={onClose}
+            contactScoped={contactScoped}
+          />
         ) : null,
         restore: (
           <CalculatorRestorePanel onRestore={onRestore} onClose={onClose} />

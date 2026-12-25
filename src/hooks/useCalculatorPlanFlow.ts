@@ -40,7 +40,7 @@ export function useCalculatorPlanFlow({
   compareBagWeight,
   persist,
 }: UseCalculatorPlanFlowArgs) {
-  const plan = useCalculatorPlan();
+  const plan = useCalculatorPlan({ contactScoped: Boolean(persist) });
   const { dogs, addDog } = useFeedingList();
 
   const [saveOpen, setSaveOpen] = useState(false);

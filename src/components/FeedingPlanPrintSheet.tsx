@@ -24,6 +24,11 @@ export type FeedingPlanPrintSheetProps = {
   combinedOffers: CombinedOffer[];
   totalSavingsDaily: number;
   totalSavingsMonthly: number;
+  /**
+   * False for a contact's calculator: the sheet is printed for a prospect, so
+   * the member's own restore code and QR must not appear on it.
+   */
+  showPlanCode?: boolean;
   onClose: () => void;
 };
 
@@ -34,6 +39,7 @@ export function FeedingPlanPrintSheet({
   combinedOffers,
   totalSavingsDaily,
   totalSavingsMonthly,
+  showPlanCode = true,
   onClose,
 }: FeedingPlanPrintSheetProps) {
   // The restore code for the plan currently in the calculator (if saved), so
@@ -278,7 +284,7 @@ export function FeedingPlanPrintSheet({
           </div>
         )}
 
-        {planCode && (
+        {showPlanCode && planCode && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 break-inside-avoid border-t border-gray-300 pt-2 text-xs leading-normal">
             <div className="min-w-0 flex-1">
               <p className="m-0 font-bold">

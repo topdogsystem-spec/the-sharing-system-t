@@ -221,6 +221,10 @@ export function DogFoodAdvisorCalculator({
     persist: persistPlan,
   });
 
+  // A contact's calculator writes its pets to that contact instead of minting a
+  // restore code, so the member's own code never belongs in it.
+  const contactScoped = Boolean(persistPlan);
+
   const weightNum = parseFloat(weight);
   const hasWeight = !isNaN(weightNum) && weightNum > 0;
 
@@ -646,6 +650,7 @@ export function DogFoodAdvisorCalculator({
           sheet={sheet}
           onRestore={planFlow.restore}
           comparePanel={compareSection}
+          contactScoped={contactScoped}
         />
       </div>
 
