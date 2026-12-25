@@ -93,6 +93,14 @@ export type DogFoodAdvisorCalculatorProps = {
    * was sent to. Applied once, on arrival.
    */
   initialPlan?: import("@/lib/calculator-plan-schema").CalculatorPlan | null;
+  /**
+   * Writes the plan somewhere other than the member's own restore code. The
+   * contact manager's calculator saves to the prospect's contact instead, so
+   * no code is minted and no code dialog is shown.
+   */
+  persistPlan?: (
+    plan: import("@/lib/calculator-plan-schema").CalculatorPlan,
+  ) => Promise<boolean>;
 };
 
 const fmt = (n: number, d = 2) =>
@@ -127,6 +135,7 @@ export function DogFoodAdvisorCalculator({
   onSelectSystem,
   connectedTop = false,
   initialPlan = null,
+  persistPlan,
 }: DogFoodAdvisorCalculatorProps) {
   const [petName, setPetName] = useState("");
   const [weight, setWeight] = useState(initialWeight);
@@ -205,9 +214,11 @@ export function DogFoodAdvisorCalculator({
   // once a code exists.
   const planFlow = useCalculatorPlanFlow({
     compareBrand,
+    compareOwner,
     compareCalories,
     comparePrice,
     compareBagWeight,
+    persist: persistPlan,
   });
 
   const weightNum = parseFloat(weight);
@@ -410,21 +421,6 @@ export function DogFoodAdvisorCalculator({
   const bagDescription = showSupplement
     ? `${currentBagWeight || "—"}LB BAG & ${includesCount}CT SUPPLEMENT`
     : `${currentBagWeight || "—"}LB BAG`;
-
-  // The supplement container matching the selected size, used to adjust the
-  // displayed purchase price when the supplement is toggled off.
-  const supplementContainer = (() => {
-    if (!supplementContainers.length) return null;
-    const targetCount = selectedSize.toLowerCase().includes("small") ? 45 : 90;
-    return (
-      supplementContainers.find((c) => c.count === targetCount) ??
-      supplementContainers.reduce((prev, curr) =>
-        Math.abs(curr.count - targetCount) < Math.abs(prev.count - targetCount)
-          ? curr
-          : prev,
-      )
-    );
-  })();
 
   // Purchase price reflects the food/supplement selection.
   // With supplement  → system price (food + supplement bundle): retailPrice / price.

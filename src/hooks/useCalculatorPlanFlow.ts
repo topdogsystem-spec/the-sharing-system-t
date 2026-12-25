@@ -13,23 +13,32 @@ import { useFeedingList } from "@/hooks/useFeedingList";
 import {
   normalizePlanCode,
   PLAN_CODE_LENGTH,
+  type CalculatorPlan,
   type PlanPet,
-  type SavedPlan,
 } from "@/lib/calculator-plan-schema";
 import { buildPlanPet, type PlanPetDraft } from "@/lib/plan-pet";
 
 export type UseCalculatorPlanFlowArgs = {
   compareBrand: string;
+  compareOwner: string;
   compareCalories: string;
   comparePrice: string;
   compareBagWeight: string;
+  /**
+   * Writes the plan somewhere other than the member's own restore code. The
+   * contact manager's calculator saves to the prospect's contact instead, so
+   * no code is minted and no dialog is shown.
+   */
+  persist?: (plan: CalculatorPlan) => Promise<boolean>;
 };
 
 export function useCalculatorPlanFlow({
   compareBrand,
+  compareOwner,
   compareCalories,
   comparePrice,
   compareBagWeight,
+  persist,
 }: UseCalculatorPlanFlowArgs) {
   const plan = useCalculatorPlan();
   const { dogs, addDog } = useFeedingList();
@@ -100,6 +109,8 @@ export function useCalculatorPlanFlow({
   const compareSignature = `${compareBrand}|${compareCalories}|${comparePrice}|${compareBagWeight}`;
   const lastSavedCompare = useRef<string | null>(null);
   useEffect(() => {
+    // A contact-scoped calculator never touches the member's own plan code.
+    if (persist) return;
     if (!plan.code || dogs.length === 0) return;
     const hasComparison = Boolean(
       compareBrand.trim() ||
@@ -118,14 +129,14 @@ export function useCalculatorPlanFlow({
       void saveRef.current().catch(() => {});
     }, 1200);
     return () => clearTimeout(timer);
-  }, [compareSignature, plan.code, dogs.length]);
+  }, [compareSignature, plan.code, dogs.length, persist]);
 
   /**
    * Saves the plan with `pet` appended — the pet the calculator has just added.
    * The shared feeding list has not re-rendered yet, so the list is built here.
    */
   const saveWithPet = useCallback(
-    async (pet: PlanPet): Promise<SavedPlan | null> => {
+    async (pet: PlanPet): Promise<boolean> => {
       const pets: PlanPet[] = [
         ...dogs.map((d) => ({
           petName: d.petName,
@@ -142,19 +153,50 @@ export function useCalculatorPlanFlow({
         pet,
       ];
       lastSavedCompare.current = compareSignature;
+
+      // A contact-scoped calculator writes the plan to the prospect's contact
+      // instead of minting a restore code on the member's own account.
+      if (persist) {
+        try {
+          return await persist({
+            pets,
+            compare: {
+              brand: compareBrand,
+              owner: compareOwner,
+              calories: compareCalories,
+              price: comparePrice,
+              bagWeight: compareBagWeight,
+            },
+            savedAt: new Date().toISOString(),
+          });
+        } catch {
+          toast.error("We couldn't save this pet to the contact.");
+          return false;
+        }
+      }
+
       try {
         const saved = await saveRef.current(pets);
         if (saved) {
           setIsUpdate(saved.updated);
           setSaveOpen(true);
         }
-        return saved;
+        return Boolean(saved);
       } catch {
         toast.error("Your pet was saved, but we couldn't save your plan code.");
-        return null;
+        return false;
       }
     },
-    [dogs, compareSignature],
+    [
+      dogs,
+      compareSignature,
+      persist,
+      compareBrand,
+      compareOwner,
+      compareCalories,
+      comparePrice,
+      compareBagWeight,
+    ],
   );
 
   /**
@@ -189,7 +231,7 @@ export function useCalculatorPlanFlow({
   }, []);
 
   return {
-    code: plan.code,
+    code: persist ? null : plan.code,
     savePet,
     restore,
     dialogs: {

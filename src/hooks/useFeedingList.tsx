@@ -14,8 +14,22 @@
 // broadcasts a window event so all mounted instances reload from storage and
 // stay in sync — otherwise a pet added in one place would not appear in
 // another until a full page reload.
+//
+// A subtree can claim its own list with `FeedingListScopeProvider` (the
+// contact manager does, so a prospect's pets never mix with the member's own
+// saved pets). The scope swaps both the storage key and the broadcast event,
+// so a scoped list never touches the member's list or their plan code.
 
-import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   calculateDailyCost,
   type SizeOption,
@@ -57,10 +71,37 @@ export type FeedingDogWithCost = FeedingDog & {
 const STORAGE_KEY = "feedingDogs";
 const LIST_EVENT = "feeding-list-changed";
 
-function loadDogs(): FeedingDog[] {
+/** Where a subtree's own feeding list lives. */
+export type FeedingListScope = { storageKey: string; eventName: string };
+
+const FeedingScopeContext = createContext<FeedingListScope | null>(null);
+
+/**
+ * Gives the subtree its own feeding list — its own storage key and its own
+ * change event — so pets saved there never appear in the member's calculator.
+ */
+export function FeedingListScopeProvider({
+  storageKey,
+  children,
+}: {
+  storageKey: string;
+  children: ReactNode;
+}) {
+  const value = useMemo<FeedingListScope>(
+    () => ({ storageKey, eventName: `${storageKey}:changed` }),
+    [storageKey],
+  );
+  return (
+    <FeedingScopeContext.Provider value={value}>
+      {children}
+    </FeedingScopeContext.Provider>
+  );
+}
+
+function loadDogs(storageKey: string): FeedingDog[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as FeedingDog[]) : [];
@@ -69,9 +110,9 @@ function loadDogs(): FeedingDog[] {
   }
 }
 
-function saveDogs(dogs: FeedingDog[]) {
+function saveDogs(storageKey: string, dogs: FeedingDog[]) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(dogs));
+  localStorage.setItem(storageKey, JSON.stringify(dogs));
 }
 
 export type UseFeedingListArgs = {
@@ -87,38 +128,44 @@ export function useFeedingList(args?: Partial<UseFeedingListArgs>) {
   const resolveSizes = args?.resolveSizes;
   const resolveSupplements = args?.resolveSupplements;
   const resolveSystemPrice = args?.resolveSystemPrice;
+  const scope = useContext(FeedingScopeContext);
+  const storageKey = scope?.storageKey ?? STORAGE_KEY;
+  const listEvent = scope?.eventName ?? LIST_EVENT;
   const [dogs, setDogs] = useState<FeedingDog[]>([]);
   // Mirrors `dogs` synchronously so mutations can build the next list without
   // waiting for a re-render.
   const dogsRef = useRef<FeedingDog[]>([]);
 
-  const commit = useCallback((next: FeedingDog[]) => {
-    dogsRef.current = next;
-    setDogs(next);
-    saveDogs(next);
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent(LIST_EVENT));
-    }
-  }, []);
+  const commit = useCallback(
+    (next: FeedingDog[]) => {
+      dogsRef.current = next;
+      setDogs(next);
+      saveDogs(storageKey, next);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(listEvent));
+      }
+    },
+    [storageKey, listEvent],
+  );
 
   useEffect(() => {
-    const initial = loadDogs();
+    const initial = loadDogs(storageKey);
     dogsRef.current = initial;
     setDogs(initial);
 
     const reload = () => {
-      const next = loadDogs();
+      const next = loadDogs(storageKey);
       dogsRef.current = next;
       setDogs(next);
     };
-    window.addEventListener(LIST_EVENT, reload);
+    window.addEventListener(listEvent, reload);
     // Keep other tabs in sync too.
     window.addEventListener("storage", reload);
     return () => {
-      window.removeEventListener(LIST_EVENT, reload);
+      window.removeEventListener(listEvent, reload);
       window.removeEventListener("storage", reload);
     };
-  }, []);
+  }, [storageKey, listEvent]);
 
   const addDog = useCallback(
     (dog: Omit<FeedingDog, "id">) => {
