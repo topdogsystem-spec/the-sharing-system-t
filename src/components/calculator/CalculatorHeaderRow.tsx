@@ -1,12 +1,16 @@
 // Calculator header row.
 // Layout (desktop):
 // Row 1: Orange instructions above each column:
-//        "ENTER YOUR PET'S NAME, WEIGHT, & ACTIVITY LEVEL" (left)
+//        "SELECT YOUR FOOD, ACTIVITY LEVEL, & WEIGHT" (left)
 //        "CHOOSE YOUR PREFERRED BAG SIZE" (right)
-// Row 2: Pet's Name, Activity Level, Dog's Weight (lbs) inputs (left)
+// Row 2: Food dropdown, Activity Level, Dog's Weight (lbs) inputs (left)
 //        Size radio buttons + bag description (right)
 // Layout (mobile):
 // Vertically stacked with responsive inputs and centered bag size options.
+//
+// The food dropdown mirrors the system pills above it: it opens on "Select
+// Food" and lists the six nutritional systems by the same short names the
+// pills use. The pet's name is entered in the Save This Pet panel instead.
 
 import { X } from "lucide-react";
 import {
@@ -18,10 +22,13 @@ import {
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ACTIVITY_LABELS, type SizeOption } from "@/lib/calculator-math";
+import { NUTRITIONAL_SYSTEMS } from "@/lib/nutritional-systems";
 
 export type CalculatorHeaderRowProps = {
-  petName: string;
-  onPetNameChange: (v: string) => void;
+  /** The chosen food system's group, or "" while the dropdown still reads
+   *  "Select Food". */
+  foodValue: string;
+  onFoodChange: (group: string) => void;
   weight: string;
   onWeightChange: (v: string) => void;
   activityLevel: string;
@@ -37,8 +44,8 @@ export type CalculatorHeaderRowProps = {
 };
 
 export function CalculatorHeaderRow({
-  petName,
-  onPetNameChange,
+  foodValue,
+  onFoodChange,
   weight,
   onWeightChange,
   activityLevel,
@@ -52,28 +59,47 @@ export function CalculatorHeaderRow({
   tooltipDismissed,
   onDismissTooltip,
 }: CalculatorHeaderRowProps) {
+  const foodLabel =
+    NUTRITIONAL_SYSTEMS.find((s) => s.group === foodValue)?.shortName ?? "";
+
   return (
     <div className="pb-4 sm:pb-6">
       {/* Desktop side-by-side / Mobile stacked */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6 lg:items-start">
-        {/* Left Column: Pet's Name, Activity Level, Dog's Weight */}
+        {/* Left Column: Food, Activity Level, Dog's Weight */}
         <div className="lg:col-span-7 flex flex-col gap-2">
           {/* Header Instruction */}
           <p className="text-center lg:text-left text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#e86c1c]">
-            Enter your pet&rsquo;s name, activity level, &amp; weight
+            Select your food, activity level, &amp; weight
           </p>
 
-          {/* 3 Pill Inputs: Pet's Name full-width on mobile, Activity + Weight side-by-side */}
+          {/* 3 Pill Inputs: Food full-width on mobile, Activity + Weight side-by-side */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {/* Pet's Name */}
-            <div className="col-span-2 sm:col-span-1 flex items-center h-10 rounded-xl bg-black/25 px-3 py-1.5 border border-white/15 min-w-0">
-              <input
-                type="text"
-                value={petName}
-                onChange={(e) => onPetNameChange(e.target.value)}
-                placeholder="Pet's Name"
-                className="w-full min-w-0 bg-transparent text-left text-xs sm:text-sm font-semibold text-white placeholder:text-white/50 focus:outline-hidden"
-              />
+            {/* Food System Dropdown */}
+            <div className="col-span-2 sm:col-span-1 min-w-0">
+              <Select value={foodValue} onValueChange={onFoodChange}>
+                <SelectTrigger
+                  aria-label="Select Food"
+                  className={`h-10 w-full rounded-xl border border-white/15 bg-black/25 text-xs sm:text-sm font-semibold truncate focus:ring-0 ${
+                    foodValue ? "text-white" : "text-white/50"
+                  }`}
+                >
+                  <SelectValue placeholder="Select Food">
+                    {foodLabel || "Select Food"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent className="border-white/15 bg-[#25461c] text-white">
+                  {NUTRITIONAL_SYSTEMS.map((sys) => (
+                    <SelectItem
+                      key={sys.group}
+                      value={sys.group}
+                      className="hover:bg-white/10"
+                    >
+                      {sys.shortName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Activity Level Dropdown */}

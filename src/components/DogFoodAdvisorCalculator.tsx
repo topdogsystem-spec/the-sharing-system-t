@@ -47,6 +47,7 @@ import { buildCalculatorShareUrl } from "@/lib/calculator-share-url";
 import { missingPlanPetFields, type PlanPetDraft } from "@/lib/plan-pet";
 import { useCalculatorInputSync } from "@/hooks/useCalculatorInputSync";
 import {
+  NUTRITIONAL_SYSTEMS,
   getSystemByGroup,
   normalizeSystemGroup,
 } from "@/lib/nutritional-systems";
@@ -149,6 +150,27 @@ export function DogFoodAdvisorCalculator({
     initialSize: initialSelectedSize,
   });
   const effectiveSize = bag.size;
+
+  // The food dropdown opens on "Select Food" and then follows the active
+  // system as soon as the member picks one — from the dropdown, from the pills
+  // above it, or from the carousel.
+  const [foodPicked, setFoodPicked] = useState(false);
+  const firstSystemRef = useRef(activeSystemIndex);
+  useEffect(() => {
+    if (activeSystemIndex !== firstSystemRef.current) setFoodPicked(true);
+  }, [activeSystemIndex]);
+
+  const activeGroup =
+    systemGroup ?? NUTRITIONAL_SYSTEMS[activeSystemIndex]?.group ?? "";
+
+  const selectFood = useCallback(
+    (group: string) => {
+      setFoodPicked(true);
+      const index = NUTRITIONAL_SYSTEMS.findIndex((s) => s.group === group);
+      if (index >= 0) onSelectSystem?.(index);
+    },
+    [onSelectSystem],
+  );
   // One shared panel slot under the results. Only one of the four actions is
   // open at a time — opening another slides it in place of the current one, so
   // the panels never stack down the page.
@@ -526,14 +548,17 @@ export function DogFoodAdvisorCalculator({
         {onSelectSystem && (
           <CalculatorSystemPills
             activeIndex={activeSystemIndex}
-            onSelect={onSelectSystem}
+            onSelect={(index) => {
+              setFoodPicked(true);
+              onSelectSystem(index);
+            }}
           />
         )}
 
         {/* Header row with instructions, inputs, and bag size options */}
         <CalculatorHeaderRow
-          petName={petName}
-          onPetNameChange={setPetName}
+          foodValue={foodPicked ? activeGroup : ""}
+          onFoodChange={selectFood}
           weight={weight}
           onWeightChange={setWeight}
           activityLevel={activityLevel}
