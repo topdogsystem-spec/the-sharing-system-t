@@ -182,17 +182,24 @@ export function petSummary(pet: PlanPet): string {
 
 /** The short name of a food system, e.g. "All Stage Food". */
 export function systemLabel(group: string | null | undefined): string {
-  return getSystemByGroup(normalizeSystemGroup(group ?? ""))?.shortName ?? "Food";
+  return (
+    getSystemByGroup(normalizeSystemGroup(group ?? ""))?.shortName ?? "Food"
+  );
 }
 
 /** "Compared with Purina Pro Plan · $54.99/bag · 380 kcal/cup" */
-export function compareSummary(compare: PlanCompare | undefined): string | null {
+export function compareSummary(
+  compare: PlanCompare | undefined,
+): string | null {
   if (!compare) return null;
   const parts: string[] = [];
-  if (trimmed(compare.brand)) parts.push(`Compared with ${trimmed(compare.brand)}`);
+  if (trimmed(compare.brand))
+    parts.push(`Compared with ${trimmed(compare.brand)}`);
   if (trimmed(compare.price)) parts.push(`$${trimmed(compare.price)}/bag`);
-  if (trimmed(compare.calories)) parts.push(`${trimmed(compare.calories)} kcal/cup`);
-  if (trimmed(compare.bagWeight)) parts.push(`${trimmed(compare.bagWeight)} lb bag`);
+  if (trimmed(compare.calories))
+    parts.push(`${trimmed(compare.calories)} kcal/cup`);
+  if (trimmed(compare.bagWeight))
+    parts.push(`${trimmed(compare.bagWeight)} lb bag`);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 

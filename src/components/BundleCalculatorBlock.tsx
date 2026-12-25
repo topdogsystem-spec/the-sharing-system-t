@@ -99,18 +99,16 @@ export function BundleCalculatorBlock({
 
   return (
     <div className="mx-auto w-full max-w-[864px]">
-      <SystemCarousel
-        activeIndex={systemIndex}
-        onSelect={setSystemIndex}
-        connectedBottom
-      />
+      <SystemCarousel activeIndex={systemIndex} connected />
       <DogFoodAdvisorCalculator
-        productImage={active.image}
-        productName={active.shortName}
+        productName={active.name}
+        activeSystemIndex={systemIndex}
+        onSelectSystem={setSystemIndex}
+        connectedTop
         systemGroup={active.group}
         availableSizes={availableSizes}
         supplementContainers={supplementContainers}
-        premiumKcalCup={active.kcalPerCup}
+        premiumKcalCup={active.kcalCup}
         premiumBagWeightLbs={active.bagWeightLbs}
         premiumBagPrice={active.bagPrice}
         premiumSystemPrice={productPrice ? productPrice.wholesalePrice : 0}

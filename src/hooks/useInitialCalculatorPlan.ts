@@ -32,9 +32,7 @@ export function useInitialCalculatorPlan(
     if (applied.current === key) return;
     applied.current = key;
 
-    replaceAll(
-      plan.pets.map((pet) => ({ ...pet, id: crypto.randomUUID() })),
-    );
+    replaceAll(plan.pets.map((pet) => ({ ...pet, id: crypto.randomUUID() })));
     if (plan.compare) {
       setCompareBrand(plan.compare.brand);
       setCompareOwner(plan.compare.owner);

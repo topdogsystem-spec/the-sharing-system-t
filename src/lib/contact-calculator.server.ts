@@ -70,27 +70,23 @@ export async function writeContactCalculatorPlan(
   if (!owned) return { ok: false, error: "not_found" };
 
   const now = new Date().toISOString();
-  const { error } = await supabaseAdmin
-    .from("contact_calculator_plans")
-    .upsert(
-      {
-        contact_id: contactId,
-        user_id: userId,
-        plan,
-        updated_by: updatedBy,
-        saved_at: now,
-        updated_at: now,
-      },
-      { onConflict: "contact_id" },
-    );
+  const { error } = await supabaseAdmin.from("contact_calculator_plans").upsert(
+    {
+      contact_id: contactId,
+      user_id: userId,
+      plan,
+      updated_by: updatedBy,
+      saved_at: now,
+      updated_at: now,
+    },
+    { onConflict: "contact_id" },
+  );
   if (error) return { ok: false, error: error.message };
   return { ok: true, error: null };
 }
 
 /** The bundle a share token belongs to, when it is attributed to a contact. */
-async function contactForToken(
-  token: string,
-): Promise<BundleOwnerRow | null> {
+async function contactForToken(token: string): Promise<BundleOwnerRow | null> {
   const { data } = await supabaseAdmin
     .from("share_bundles")
     .select("user_id, contact_id")
