@@ -17,7 +17,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { formatDistanceToNow } from "date-fns";
 import { Calculator, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 
@@ -30,13 +29,7 @@ import { FeedingListScopeProvider } from "@/hooks/useFeedingList";
 import { useSheetData } from "@/hooks/useSheetData";
 import type { CalculatorPlan } from "@/lib/calculator-plan-schema";
 import { saveContactCalculatorPlan } from "@/lib/contact-calculator.functions";
-import {
-  CALCULATOR_PAGE_ID,
-  authorLabel,
-  compareSummary,
-  petSummary,
-  samePlanContent,
-} from "@/lib/contact-calculator";
+import { CALCULATOR_PAGE_ID, samePlanContent } from "@/lib/contact-calculator";
 import { contactFullName, type ContactWithStats } from "@/lib/contact-types";
 import { copyText } from "@/lib/clipboard";
 import {
@@ -159,42 +152,11 @@ export function ContactCalcPanel({
     }
   };
 
-  const pets = record?.plan.pets ?? [];
-  const compare = compareSummary(record?.plan.compare);
   const loading = sheet.loading || competitors.loading;
 
   return (
     <div className="space-y-3">
-      {record && (pets.length > 0 || compare) ? (
-        <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              {pets.length > 0 ? "Pet on file" : "Current brand on file"}
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              {authorLabel(record.updatedBy)} ·{" "}
-              {formatDistanceToNow(new Date(record.savedAt), {
-                addSuffix: true,
-              })}
-            </p>
-          </div>
-          {pets.length > 0 && (
-            <ul className="mt-2 space-y-1.5">
-              {pets.map((pet) => (
-                <li key={pet.petName} className="text-sm">
-                  <span className="font-semibold">{pet.petName}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {petSummary(pet)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {compare && (
-            <p className="mt-2 text-xs text-muted-foreground">{compare}</p>
-          )}
-        </div>
-      ) : (
+      {!record && (
         <p className="rounded-lg border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
           No calculator plan yet. Enter {contact.firstName}'s pet below and
           share the calculator so they can price it themselves.
