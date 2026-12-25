@@ -187,6 +187,42 @@ export function systemLabel(group: string | null | undefined): string {
   );
 }
 
+/** One pet as a comparable string, so two plans can be compared field by field. */
+function petKey(pet: PlanPet): string {
+  return [
+    pet.petName,
+    pet.breed,
+    pet.age,
+    pet.sex,
+    pet.weight,
+    pet.activityLevel,
+    pet.size,
+    pet.systemGroup,
+    pet.productId ?? "",
+    pet.showSupplement ? "1" : "0",
+  ].join("|");
+}
+
+/**
+ * True when two plans hold the same pets and the same comparison.
+ *
+ * Used to skip a write that would change nothing: re-saving an unchanged plan
+ * would bump its timestamp and flip "Saved by the prospect" to "Entered by you".
+ */
+export function samePlanContent(a: CalculatorPlan, b: CalculatorPlan): boolean {
+  const compareA = a.compare;
+  const compareB = b.compare;
+  const sameCompare =
+    (compareA?.brand ?? "") === (compareB?.brand ?? "") &&
+    (compareA?.owner ?? "") === (compareB?.owner ?? "") &&
+    (compareA?.calories ?? "") === (compareB?.calories ?? "") &&
+    (compareA?.price ?? "") === (compareB?.price ?? "") &&
+    (compareA?.bagWeight ?? "") === (compareB?.bagWeight ?? "");
+  if (!sameCompare) return false;
+  if (a.pets.length !== b.pets.length) return false;
+  return a.pets.every((pet, i) => petKey(pet) === petKey(b.pets[i]));
+}
+
 /** "Compared with Purina Pro Plan · $54.99/bag · 380 kcal/cup" */
 export function compareSummary(
   compare: PlanCompare | undefined,

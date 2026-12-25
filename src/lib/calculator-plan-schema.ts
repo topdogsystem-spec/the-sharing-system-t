@@ -42,6 +42,24 @@ export type PlanCompare = z.infer<typeof planCompareSchema>;
 export type CalculatorPlan = z.infer<typeof calculatorPlanSchema>;
 
 /**
+ * True when the comparison holds anything the member typed. A saved plan that
+ * carries an all-blank comparison (a pet saved before any brand was entered)
+ * must not be applied over values the member is working on.
+ */
+export function compareHasContent(
+  compare: PlanCompare | null | undefined,
+): boolean {
+  if (!compare) return false;
+  return (
+    compare.brand.trim().length > 0 ||
+    compare.owner.trim().length > 0 ||
+    compare.calories.trim().length > 0 ||
+    compare.price.trim().length > 0 ||
+    compare.bagWeight.trim().length > 0
+  );
+}
+
+/**
  * What saving returns. `updated` is true when an existing plan was refreshed in
  * place (the code is unchanged) rather than a new code being minted.
  */

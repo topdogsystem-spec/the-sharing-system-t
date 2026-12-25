@@ -25,6 +25,7 @@ import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator"
 import { Button } from "@/components/ui/button";
 import { useAffiliateId } from "@/hooks/useAffiliateId";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
+import { CompareScopeProvider } from "@/hooks/useCompareSession";
 import { FeedingListScopeProvider } from "@/hooks/useFeedingList";
 import { useSheetData } from "@/hooks/useSheetData";
 import type { CalculatorPlan } from "@/lib/calculator-plan-schema";
@@ -34,6 +35,7 @@ import {
   authorLabel,
   compareSummary,
   petSummary,
+  samePlanContent,
 } from "@/lib/contact-calculator";
 import { contactFullName, type ContactWithStats } from "@/lib/contact-types";
 import { copyText } from "@/lib/clipboard";
@@ -107,6 +109,11 @@ export function ContactCalcPanel({
   // no restore code is minted on the member's own account.
   const persistPlan = useCallback(
     async (next: CalculatorPlan) => {
+      // Nothing changed — skip the write, so re-opening a contact never bumps
+      // the plan's timestamp or flips "Saved by the prospect" to "Entered by
+      // you".
+      const stored = contact.calculator?.plan;
+      if (stored && samePlanContent(stored, next)) return true;
       try {
         const result = await savePlanFn({
           data: { contactId: contact.id, plan: next },
@@ -122,7 +129,7 @@ export function ContactCalcPanel({
         return false;
       }
     },
-    [contact.id, savePlanFn, onChanged],
+    [contact.id, contact.calculator?.plan, savePlanFn, onChanged],
   );
 
   // Shares the calculator on its own, attributed to this contact, so anything
@@ -152,16 +159,17 @@ export function ContactCalcPanel({
     }
   };
 
+  const pets = record?.plan.pets ?? [];
   const compare = compareSummary(record?.plan.compare);
   const loading = sheet.loading || competitors.loading;
 
   return (
     <div className="space-y-3">
-      {record ? (
+      {record && (pets.length > 0 || compare) ? (
         <div className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Pet on file
+              {pets.length > 0 ? "Pet on file" : "Current brand on file"}
             </p>
             <p className="text-[11px] text-muted-foreground">
               {authorLabel(record.updatedBy)} ·{" "}
@@ -170,16 +178,18 @@ export function ContactCalcPanel({
               })}
             </p>
           </div>
-          <ul className="mt-2 space-y-1.5">
-            {record.plan.pets.map((pet) => (
-              <li key={pet.petName} className="text-sm">
-                <span className="font-semibold">{pet.petName}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {petSummary(pet)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {pets.length > 0 && (
+            <ul className="mt-2 space-y-1.5">
+              {pets.map((pet) => (
+                <li key={pet.petName} className="text-sm">
+                  <span className="font-semibold">{pet.petName}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {petSummary(pet)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           {compare && (
             <p className="mt-2 text-xs text-muted-foreground">{compare}</p>
           )}
@@ -202,43 +212,50 @@ export function ContactCalcPanel({
         </Button>
       </div>
 
-      <FeedingListScopeProvider storageKey={`contact-calc-${contact.id}`}>
-        <div className="mx-auto w-full max-w-[864px]">
-          {loading ? (
-            <div className="flex min-h-[360px] items-center justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          ) : (
-            <DogFoodAdvisorCalculator
-              productName={active.name}
-              activeSystemIndex={systemIndex}
-              onSelectSystem={setSystemIndex}
-              systemGroup={active.group}
-              availableSizes={availableSizes}
-              supplementContainers={supplementContainers}
-              premiumKcalCup={active.kcalCup}
-              premiumBagWeightLbs={active.bagWeightLbs}
-              premiumBagPrice={active.bagPrice}
-              premiumSystemPrice={
-                productPrice ? productPrice.wholesalePrice : 0
-              }
-              productId={active.productId}
-              selectedSize="Small"
-              competitorBrands={competitors.data}
-              buyNowUrl="#"
-              fieldRepId={affiliateId ?? undefined}
-              resolveSystem={resolveSystem}
-              sheet={sheet}
-              initialPlan={plan}
-              persistPlan={persistPlan}
-            />
-          )}
-        </div>
-      </FeedingListScopeProvider>
+      {/* Both stores are scoped to this contact: the pets it saves and the
+          current brand typed into "Compare to Your Brand" belong to this
+          prospect alone, never to another contact or to the member's own
+          calculator. */}
+      <CompareScopeProvider storageKey={`contact-compare-${contact.id}`}>
+        <FeedingListScopeProvider storageKey={`contact-calc-${contact.id}`}>
+          <div className="mx-auto w-full max-w-[864px]">
+            {loading ? (
+              <div className="flex min-h-[360px] items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : (
+              <DogFoodAdvisorCalculator
+                productName={active.name}
+                activeSystemIndex={systemIndex}
+                onSelectSystem={setSystemIndex}
+                systemGroup={active.group}
+                availableSizes={availableSizes}
+                supplementContainers={supplementContainers}
+                premiumKcalCup={active.kcalCup}
+                premiumBagWeightLbs={active.bagWeightLbs}
+                premiumBagPrice={active.bagPrice}
+                premiumSystemPrice={
+                  productPrice ? productPrice.wholesalePrice : 0
+                }
+                productId={active.productId}
+                selectedSize="Small"
+                competitorBrands={competitors.data}
+                buyNowUrl="#"
+                fieldRepId={affiliateId ?? undefined}
+                resolveSystem={resolveSystem}
+                sheet={sheet}
+                initialPlan={plan}
+                persistPlan={persistPlan}
+              />
+            )}
+          </div>
+        </FeedingListScopeProvider>
+      </CompareScopeProvider>
 
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-        Anything the prospect saves in the shared calculator lands here.
+        Anything you enter here — or the prospect saves in the shared calculator
+        — is kept with this contact.
       </p>
     </div>
   );

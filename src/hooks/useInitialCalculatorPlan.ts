@@ -8,7 +8,10 @@
 import { useEffect, useRef } from "react";
 import { useFeedingList } from "./useFeedingList";
 import { useCompareSession } from "./useCompareSession";
-import type { CalculatorPlan } from "@/lib/calculator-plan-schema";
+import {
+  compareHasContent,
+  type CalculatorPlan,
+} from "@/lib/calculator-plan-schema";
 
 export function useInitialCalculatorPlan(
   plan: CalculatorPlan | null | undefined,
@@ -33,7 +36,10 @@ export function useInitialCalculatorPlan(
     applied.current = key;
 
     replaceAll(plan.pets.map((pet) => ({ ...pet, id: crypto.randomUUID() })));
-    if (plan.compare) {
+    // A plan saved before any brand was entered carries an all-blank
+    // comparison; applying it would wipe the values the member is working on
+    // (a refresh would look like it lost their work).
+    if (compareHasContent(plan.compare) && plan.compare) {
       setCompareBrand(plan.compare.brand);
       setCompareOwner(plan.compare.owner);
       setCompareCalories(plan.compare.calories);

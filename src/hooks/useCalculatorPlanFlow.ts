@@ -9,7 +9,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useCalculatorPlan } from "@/hooks/useCalculatorPlan";
-import { useFeedingList } from "@/hooks/useFeedingList";
+import {
+  useFeedingList,
+  type FeedingDogWithCost,
+} from "@/hooks/useFeedingList";
 import {
   normalizePlanCode,
   PLAN_CODE_LENGTH,
@@ -17,6 +20,22 @@ import {
   type PlanPet,
 } from "@/lib/calculator-plan-schema";
 import { buildPlanPet, type PlanPetDraft } from "@/lib/plan-pet";
+
+/** The saved pets as plan pets — the pet list a comparison-only save carries. */
+function planPetsFrom(dogs: FeedingDogWithCost[]): PlanPet[] {
+  return dogs.map((d) => ({
+    petName: d.petName,
+    breed: d.breed,
+    age: d.age,
+    sex: d.sex,
+    weight: d.weight,
+    activityLevel: d.activityLevel,
+    size: d.size,
+    systemGroup: d.systemGroup,
+    productId: d.productId,
+    showSupplement: d.showSupplement,
+  }));
+}
 
 export type UseCalculatorPlanFlowArgs = {
   compareBrand: string;
@@ -50,6 +69,10 @@ export function useCalculatorPlanFlow({
   restoreRef.current = plan.restore;
   const saveRef = useRef(plan.save);
   saveRef.current = plan.save;
+  // Held in a ref so a re-render of the panel (a fresh `persist` identity)
+  // never restarts the debounced comparison save.
+  const persistRef = useRef(persist);
+  persistRef.current = persist;
   const urlRestoreStarted = useRef(false);
 
   // A printed plan sheet carries a QR code that opens /calculator?plan=<code>.
@@ -106,11 +129,41 @@ export function useCalculatorPlanFlow({
   // The comparison is part of the saved plan, so editing it re-saves the plan
   // automatically — but only once a code exists (at least one pet has been
   // saved). With no saved pet there is nothing to attach a comparison to.
+  //
+  // A contact's calculator keeps its comparison with that contact instead: the
+  // member can price the prospect's current brand before sharing, and it is
+  // still there the next time that contact is opened. It saves even with no pet
+  // on file, because the brand alone is worth keeping.
   const compareSignature = `${compareBrand}|${compareCalories}|${comparePrice}|${compareBagWeight}`;
   const lastSavedCompare = useRef<string | null>(null);
   useEffect(() => {
-    // A contact-scoped calculator never touches the member's own plan code.
-    if (persist) return;
+    if (persist) {
+      // The first run only records what is already on file, so opening a
+      // contact never writes to it.
+      if (lastSavedCompare.current === null) {
+        lastSavedCompare.current = compareSignature;
+        return;
+      }
+      if (lastSavedCompare.current === compareSignature) return;
+      const timer = setTimeout(() => {
+        lastSavedCompare.current = compareSignature;
+        const save = persistRef.current;
+        if (!save) return;
+        void save({
+          pets: planPetsFrom(dogs),
+          compare: {
+            brand: compareBrand,
+            owner: compareOwner,
+            calories: compareCalories,
+            price: comparePrice,
+            bagWeight: compareBagWeight,
+          },
+          savedAt: new Date().toISOString(),
+        }).catch(() => {});
+      }, 1200);
+      return () => clearTimeout(timer);
+    }
+
     if (!plan.code || dogs.length === 0) return;
     const hasComparison = Boolean(
       compareBrand.trim() ||
@@ -129,7 +182,17 @@ export function useCalculatorPlanFlow({
       void saveRef.current().catch(() => {});
     }, 1200);
     return () => clearTimeout(timer);
-  }, [compareSignature, plan.code, dogs.length, persist]);
+  }, [
+    compareSignature,
+    plan.code,
+    dogs,
+    persist,
+    compareBrand,
+    compareOwner,
+    compareCalories,
+    comparePrice,
+    compareBagWeight,
+  ]);
 
   /**
    * Saves the plan with `pet` appended — the pet the calculator has just added.
@@ -137,21 +200,7 @@ export function useCalculatorPlanFlow({
    */
   const saveWithPet = useCallback(
     async (pet: PlanPet): Promise<boolean> => {
-      const pets: PlanPet[] = [
-        ...dogs.map((d) => ({
-          petName: d.petName,
-          breed: d.breed,
-          age: d.age,
-          sex: d.sex,
-          weight: d.weight,
-          activityLevel: d.activityLevel,
-          size: d.size,
-          systemGroup: d.systemGroup,
-          productId: d.productId,
-          showSupplement: d.showSupplement,
-        })),
-        pet,
-      ];
+      const pets: PlanPet[] = [...planPetsFrom(dogs), pet];
       lastSavedCompare.current = compareSignature;
 
       // A contact-scoped calculator writes the plan to the prospect's contact
