@@ -3,6 +3,8 @@
 // A "contact" is one of a member's prospects. Everything here is plain data so
 // both the server data layer and the React components can import it.
 
+import type { ContactCalculatorRecord } from "./contact-calculator";
+
 export type ContactRecord = {
   id: string;
   firstName: string;
@@ -109,6 +111,12 @@ export type ContactWithStats = ContactRecord & {
   history: ContactActivityItem[];
   /** Hand-recorded orders, newest first. */
   orders: ContactOrder[];
+  /**
+   * The calculator plan on file for this prospect — the pet the member entered
+   * for them, or the pet the prospect saved in a shared calculator. Absent
+   * until one of those happens.
+   */
+  calculator?: ContactCalculatorRecord | null;
 };
 
 /**

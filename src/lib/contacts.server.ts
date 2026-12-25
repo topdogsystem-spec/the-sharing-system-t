@@ -12,6 +12,7 @@ import { findLibraryPage } from "./library-pages";
 import { matchContactIdByName, splitContactName } from "./contact-matching";
 import { scoreContact } from "./contact-scoring";
 import { loadOrdersByContact } from "./contact-orders.server";
+import { loadCalculatorPlansByContact } from "./contact-calculator.server";
 import type {
   ContactActivityItem,
   ContactActivityKind,
@@ -229,6 +230,7 @@ export async function loadContactManagerData(
     bundlesRes,
     activityRes,
     ordersByContact,
+    calculatorByContact,
     events,
   ] = await Promise.all([
     supabaseAdmin
@@ -254,6 +256,7 @@ export async function loadContactManagerData(
       .eq("user_id", userId)
       .order("occurred_at", { ascending: false }),
     loadOrdersByContact(userId),
+    loadCalculatorPlansByContact(userId),
     fetchAllEvents(userId),
   ]);
 
@@ -416,6 +419,7 @@ export async function loadContactManagerData(
       tier,
       history,
       orders: ordersByContact.get(contact.id) ?? [],
+      calculator: calculatorByContact.get(contact.id) ?? null,
     };
   });
 }

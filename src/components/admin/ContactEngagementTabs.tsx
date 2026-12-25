@@ -11,6 +11,7 @@ import { Calculator, Send, ShoppingBag } from "lucide-react";
 
 import type { ContactWithStats } from "@/lib/contact-types";
 import { cn } from "@/lib/utils";
+import { ContactCalcPanel } from "./ContactCalcPanel";
 import { ContactOrdersPanel } from "./ContactOrdersPanel";
 import { ContactSentItem } from "./ContactSentItem";
 
@@ -73,17 +74,7 @@ export function ContactEngagementTabs({
     );
 
   const calcPanel = (
-    <div className="rounded-lg border border-dashed border-border px-3 py-6 text-center">
-      <Calculator
-        className="mx-auto h-6 w-6 text-muted-foreground"
-        aria-hidden="true"
-      />
-      <p className="mt-2 text-sm font-semibold">Calculator stats are coming</p>
-      <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
-        Once calculator shares are tracked, this tab will show what{" "}
-        {contact.firstName} entered and saved.
-      </p>
-    </div>
+    <ContactCalcPanel contact={contact} onChanged={onChanged} />
   );
 
   return (

@@ -277,6 +277,45 @@ export type Database = {
           },
         ]
       }
+      contact_calculator_plans: {
+        Row: {
+          contact_id: string
+          created_at: string
+          plan: NonNullable<Json>
+          saved_at: string
+          updated_at: string
+          updated_by: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_id: string
+          created_at?: string
+          plan: NonNullable<Json>
+          saved_at?: string
+          updated_at?: string
+          updated_by?: string
+          user_id: string
+        }
+        Update: {
+          contact_id?: string
+          created_at?: string
+          plan?: NonNullable<Json>
+          saved_at?: string
+          updated_at?: string
+          updated_by?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_calculator_plans_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: true
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_orders: {
         Row: {
           contact_id: string

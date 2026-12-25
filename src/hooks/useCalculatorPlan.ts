@@ -88,8 +88,17 @@ export function useCalculatorPlan() {
           savedAt: new Date().toISOString(),
         };
 
+        // A calculator opened from a shared bundle (/b/<token>) writes the plan
+        // back to the contact that bundle was sent to, so the member sees the
+        // prospect's own pet in the contact manager.
+        const shareToken =
+          typeof window !== "undefined" &&
+          window.location.pathname.startsWith("/b/")
+            ? (window.location.pathname.split("/")[2] ?? null)
+            : null;
+
         const result = await savePlanFn({
-          data: { plan: payload, code: code ?? null },
+          data: { plan: payload, code: code ?? null, shareToken },
         });
         if (result?.code) {
           setCode(result.code);

@@ -20,6 +20,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { usePetProfiles } from "@/hooks/usePetProfiles";
 import { useFeedingList } from "@/hooks/useFeedingList";
+import { useInitialCalculatorPlan } from "@/hooks/useInitialCalculatorPlan";
 import {
   useCalculatorCompare,
   type ResolveDogSystem,
@@ -87,6 +88,11 @@ export type DogFoodAdvisorCalculatorProps = {
   onSelectSystem?: (index: number) => void;
   /** Squares the top corners so the carousel above joins the card. */
   connectedTop?: boolean;
+  /**
+   * A plan to open with: the pet on file for the contact a shared calculator
+   * was sent to. Applied once, on arrival.
+   */
+  initialPlan?: import("@/lib/calculator-plan-schema").CalculatorPlan | null;
 };
 
 const fmt = (n: number, d = 2) =>
@@ -120,6 +126,7 @@ export function DogFoodAdvisorCalculator({
   activeSystemIndex = 0,
   onSelectSystem,
   connectedTop = false,
+  initialPlan = null,
 }: DogFoodAdvisorCalculatorProps) {
   const [petName, setPetName] = useState("");
   const [weight, setWeight] = useState(initialWeight);
@@ -190,6 +197,8 @@ export function DogFoodAdvisorCalculator({
 
   usePetProfiles();
   const { dogs: feedingDogs } = useFeedingList();
+  // A shared calculator opens with the contact's plan already applied.
+  useInitialCalculatorPlan(initialPlan);
 
   // Save / restore the whole plan with a short code. Saving a pet saves the
   // plan in the same action, and editing the comparison re-saves it silently
