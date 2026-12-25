@@ -129,7 +129,6 @@ function CalculatorTestPage() {
                 productPrice ? productPrice.wholesalePrice : 0
               }
               productId={active.productId}
-              selectedSize="Small"
               competitorBrands={competitors.data}
               buyNowUrl="#"
               resolveSystem={resolveSystem}

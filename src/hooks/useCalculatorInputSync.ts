@@ -13,7 +13,10 @@ export type CalculatorInputSyncArgs = {
   setPetName: (v: string) => void;
   setWeight: (v: string) => void;
   setActivityLevel: (v: string) => void;
+  /** A saved pet's own size — counts as the member's pick. */
   setSelectedSize: (v: string) => void;
+  /** Clears the size back to none, so the calculator picks it again. */
+  resetSize: () => void;
   setShowSupplement: (v: boolean) => void;
   setPetBreed: (v: string) => void;
   setPetAge: (v: string) => void;
@@ -30,6 +33,7 @@ export function useCalculatorInputSync(args: CalculatorInputSyncArgs) {
     setWeight,
     setActivityLevel,
     setSelectedSize,
+    resetSize,
     setShowSupplement,
     setPetBreed,
     setPetAge,
@@ -71,6 +75,8 @@ export function useCalculatorInputSync(args: CalculatorInputSyncArgs) {
       setPetName("");
       setWeight("");
       setActivityLevel("");
+      // The saved pet keeps its size; the next pet starts with none.
+      resetSize();
       setPetBreed("");
       setPetAge("");
       setPetSex("");

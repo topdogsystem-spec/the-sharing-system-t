@@ -195,9 +195,12 @@ export function CalculatorHeaderRow({
               })}
             </RadioGroup>
 
-            {/* Bag description */}
+            {/* Bag description — or, before a size is chosen, how the size is
+                picked for the member. */}
             <span className="whitespace-nowrap text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-white/70">
-              {currentBagWeight || "—"}LB BAG &amp; {includesCount}CT SUPPLEMENT
+              {selectedSize
+                ? `${currentBagWeight || "—"}LB BAG & ${includesCount}CT SUPPLEMENT`
+                : "Bag size suggested from weight"}
             </span>
           </div>
         </div>

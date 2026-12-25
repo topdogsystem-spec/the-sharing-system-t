@@ -8,7 +8,6 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { toast } from "sonner";
 import { X } from "lucide-react";
 import {
   Select,
@@ -29,10 +28,10 @@ import { useCompareSession } from "@/hooks/useCompareSession";
 import {
   calculateDailyCost,
   calculateCompetitorCost,
-  recommendSize,
   type SizeOption,
   type SupplementContainer,
 } from "@/lib/calculator-math";
+import { useBagSizeSelection } from "@/hooks/useBagSizeSelection";
 import { CalculatorHeaderRow } from "@/components/calculator/CalculatorHeaderRow";
 import { CalculatorResultsGrid } from "@/components/CalculatorResultsGrid";
 import type { CalculatorPanelKey } from "@/components/calculator/CalculatorPanelDeck";
@@ -119,7 +118,7 @@ export function DogFoodAdvisorCalculator({
   premiumBagWeightLbs = 8,
   premiumBagPrice = 26.25,
   premiumSystemPrice = 0,
-  selectedSize: initialSelectedSize = "Small",
+  selectedSize: initialSelectedSize = "",
   fieldRepId = "REPLACE_WITH_REP_ID",
   productId,
   competitorBrands = [],
@@ -140,7 +139,16 @@ export function DogFoodAdvisorCalculator({
   const [petName, setPetName] = useState("");
   const [weight, setWeight] = useState(initialWeight);
   const [activityLevel, setActivityLevel] = useState(initialActivityLevel);
-  const [selectedSize, setSelectedSize] = useState(initialSelectedSize);
+  // The bag size the calculator shows: nothing until the pet's weight and
+  // activity level are in, then the size they point to — unless the member
+  // picks one, which always wins.
+  const bag = useBagSizeSelection({
+    weight,
+    activityLevel,
+    availableSizes,
+    initialSize: initialSelectedSize,
+  });
+  const effectiveSize = bag.size;
   // One shared panel slot under the results. Only one of the four actions is
   // open at a time — opening another slides it in place of the current one, so
   // the panels never stack down the page.
@@ -149,9 +157,7 @@ export function DogFoodAdvisorCalculator({
   );
   const [showFood, setShowFood] = useState(true);
   const [showSupplement, setShowSupplement] = useState(true);
-  const [pulseSize, setPulseSize] = useState<string | null>(null);
   const [printSheet, setPrintSheet] = useState(false);
-  const [tooltipDismissed, setTooltipDismissed] = useState(false);
   const [petBreed, setPetBreed] = useState("");
   const [petAge, setPetAge] = useState("");
   // No default — every field in the Save This Pet panel is mandatory, so the
@@ -159,7 +165,6 @@ export function DogFoodAdvisorCalculator({
   const [petSex, setPetSex] = useState<"" | "Male" | "Female">("");
   // Set once a save is attempted so the panel can outline the empty fields.
   const [saveAttempted, setSaveAttempted] = useState(false);
-  const pulseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Current-brand details are kept for the browser session so switching
   // systems, saving pets, or reloading doesn't force the member to retype them.
@@ -193,7 +198,8 @@ export function DogFoodAdvisorCalculator({
     setPetName,
     setWeight,
     setActivityLevel,
-    setSelectedSize,
+    setSelectedSize: bag.pickSize,
+    resetSize: bag.resetSize,
     setShowSupplement,
     setPetBreed,
     setPetAge,
@@ -232,7 +238,7 @@ export function DogFoodAdvisorCalculator({
   useCalculatorShareParams({
     setWeight,
     setActivityLevel,
-    setSelectedSize,
+    setSelectedSize: bag.pickSize,
     setCompareBrand,
     setCompareOwner,
     setCompareCalories,
@@ -256,33 +262,7 @@ export function DogFoodAdvisorCalculator({
     }
   }, [compareBrand, competitorBrands]);
 
-  // Size recommendation pulse. Always recompute on weight change so a stale
-  // recommendation from a previous weight is cleared when the new weight's
-  // recommended size already matches the selection.
-  useEffect(() => {
-    if (pulseTimer.current) clearTimeout(pulseTimer.current);
-    if (!hasWeight || availableSizes.length === 0) {
-      setPulseSize(null);
-      return;
-    }
-    const rec = recommendSize(weightNum);
-    if (!rec) {
-      setPulseSize(null);
-      return;
-    }
-    const hasRec = availableSizes.some((s) => s.label === rec);
-    const finalRec = hasRec ? rec : rec === "XL" ? "Large" : null;
-    if (finalRec && finalRec !== selectedSize) {
-      setPulseSize(finalRec);
-      setTooltipDismissed(false);
-      pulseTimer.current = setTimeout(() => setPulseSize(null), 5000);
-    } else {
-      setPulseSize(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weightNum, hasWeight]);
-
-  const currentSize = availableSizes.find((s) => s.label === selectedSize);
+  const currentSize = availableSizes.find((s) => s.label === effectiveSize);
   const currentKcalCup = currentSize?.kcalCup || premiumKcalCup;
   const currentBagWeight = currentSize?.bagWeightLbs || premiumBagWeightLbs;
   const currentBagPrice = currentSize?.bagPrice || premiumBagPrice;
@@ -297,7 +277,7 @@ export function DogFoodAdvisorCalculator({
         currentBagWeight,
         currentBagPrice,
         premiumSystemPrice,
-        selectedSize,
+        effectiveSize,
         supplementContainers,
         productId,
       ),
@@ -308,7 +288,7 @@ export function DogFoodAdvisorCalculator({
       currentBagWeight,
       currentBagPrice,
       premiumSystemPrice,
-      selectedSize,
+      effectiveSize,
       supplementContainers,
       productId,
     ],
@@ -396,7 +376,7 @@ export function DogFoodAdvisorCalculator({
     premiumBagPrice,
     premiumSystemPrice,
     productId,
-    selectedSize,
+    selectedSize: effectiveSize,
     compareCalories,
     comparePrice,
     compareBagWeight,
@@ -411,9 +391,9 @@ export function DogFoodAdvisorCalculator({
     results && currentKcalCup > 0 ? results.dailyCalories / currentKcalCup : 0;
   const autoshipDays = results ? Math.round(results.daysBagWillLast) : 0;
 
-  const includesCount = selectedSize.toLowerCase().includes("small")
+  const includesCount = effectiveSize.toLowerCase().includes("small")
     ? 45
-    : selectedSize.toLowerCase().includes("xl")
+    : effectiveSize.toLowerCase().includes("xl")
       ? 135
       : 90;
 
@@ -422,9 +402,12 @@ export function DogFoodAdvisorCalculator({
   const systemShortName =
     getSystemByGroup(normalizeSystemGroup(systemGroup))?.shortName ??
     productName;
-  const bagDescription = showSupplement
-    ? `${currentBagWeight || "—"}LB BAG & ${includesCount}CT SUPPLEMENT`
-    : `${currentBagWeight || "—"}LB BAG`;
+  // No size picked yet — the bag line has nothing to describe.
+  const bagDescription = !effectiveSize
+    ? "—"
+    : showSupplement
+      ? `${currentBagWeight || "—"}LB BAG & ${includesCount}CT SUPPLEMENT`
+      : `${currentBagWeight || "—"}LB BAG`;
 
   // Purchase price reflects the food/supplement selection.
   // With supplement  → system price (food + supplement bundle): retailPrice / price.
@@ -442,34 +425,6 @@ export function DogFoodAdvisorCalculator({
     setPanel((current) => (current === key ? null : key));
   }
 
-  // The size the calculator would pick for the current weight, limited to the
-  // sizes this system actually offers (XL falls back to Large when absent).
-  function recommendedSizeForWeight(): string | null {
-    if (!hasWeight || availableSizes.length === 0) return null;
-    const rec = recommendSize(weightNum);
-    if (!rec) return null;
-    const hasRec = availableSizes.some((s) => s.label === rec);
-    const finalRec = hasRec ? rec : rec === "XL" ? "Large" : null;
-    if (!finalRec) return null;
-    return availableSizes.some((s) => s.label === finalRec) ? finalRec : null;
-  }
-
-  // Manual size change. When the member overrides the recommended size, the
-  // same orange recommendation popup that appears on weight entry is shown
-  // above the suggested size (no separate toast).
-  function handleSizeChange(next: string) {
-    setSelectedSize(next);
-    if (pulseTimer.current) clearTimeout(pulseTimer.current);
-    const rec = recommendedSizeForWeight();
-    if (!rec || rec === next) {
-      setPulseSize(null);
-      return;
-    }
-    setPulseSize(rec);
-    setTooltipDismissed(false);
-    pulseTimer.current = setTimeout(() => setPulseSize(null), 8000);
-  }
-
   // Save the pet in the calculator, then save the whole plan with it — one
   // action, one code popup. The panel collapses and the calculator clears
   // through the "clear-calculator" event.
@@ -482,7 +437,7 @@ export function DogFoodAdvisorCalculator({
     sex: petSex,
     weight,
     activityLevel,
-    size: selectedSize,
+    size: effectiveSize,
     systemGroup,
     productId,
     showSupplement,
@@ -504,7 +459,7 @@ export function DogFoodAdvisorCalculator({
       buildCalculatorShareUrl({
         weight,
         activityLevel,
-        selectedSize,
+        selectedSize: effectiveSize,
         systemGroup,
         compareBrand,
         compareOwner,
@@ -516,7 +471,7 @@ export function DogFoodAdvisorCalculator({
     [
       weight,
       activityLevel,
-      selectedSize,
+      effectiveSize,
       systemGroup,
       compareBrand,
       compareOwner,
@@ -583,14 +538,14 @@ export function DogFoodAdvisorCalculator({
           onWeightChange={setWeight}
           activityLevel={activityLevel}
           onActivityChange={setActivityLevel}
-          selectedSize={selectedSize}
-          onSizeChange={handleSizeChange}
+          selectedSize={effectiveSize}
+          onSizeChange={bag.pickSize}
           availableSizes={availableSizes}
           currentBagWeight={currentBagWeight}
           includesCount={includesCount}
-          pulseSize={pulseSize}
-          tooltipDismissed={tooltipDismissed}
-          onDismissTooltip={() => setTooltipDismissed(true)}
+          pulseSize={bag.pulseSize}
+          tooltipDismissed={bag.tooltipDismissed}
+          onDismissTooltip={bag.dismissTooltip}
         />
 
         {/* Stats grid + Food & Supp (Daily + Monthly) + Action Buttons */}
@@ -664,7 +619,7 @@ export function DogFoodAdvisorCalculator({
           <CalculatorPrintSheet
             productName={productName}
             productImage={productImage}
-            selectedSize={selectedSize}
+            selectedSize={effectiveSize}
             wholesalePrice={displayWholesale}
             retailPrice={displayRetail}
             bagWeight={currentBagWeight}
