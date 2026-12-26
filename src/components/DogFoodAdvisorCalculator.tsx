@@ -37,7 +37,6 @@ import { CalculatorResultsGrid } from "@/components/CalculatorResultsGrid";
 import type { CalculatorPanelKey } from "@/components/calculator/CalculatorPanelDeck";
 import { CalculatorActionPanels } from "@/components/calculator/CalculatorActionPanels";
 import { CalculatorComparePanel } from "@/components/calculator/CalculatorComparePanel";
-import { CalculatorSystemPills } from "@/components/calculator/CalculatorSystemPills";
 import { CalculatorPrintSheet } from "@/components/CalculatorPrintSheet";
 import { useCalculatorPlanFlow } from "@/hooks/useCalculatorPlanFlow";
 import { CalculatorPlanFlowDialogs } from "@/components/calculator/CalculatorPlanFlowDialogs";
@@ -543,18 +542,6 @@ export function DogFoodAdvisorCalculator({
             : "rounded-3xl"
         } @container ${themeBg} p-6 text-white sm:p-8 shadow-2xl border border-white/10 transition-colors`}
       >
-        {/* System pills — the same white/orange buttons that used to float
-            above the calculator, now inside the green card. */}
-        {onSelectSystem && (
-          <CalculatorSystemPills
-            activeIndex={activeSystemIndex}
-            onSelect={(index) => {
-              setFoodPicked(true);
-              onSelectSystem(index);
-            }}
-          />
-        )}
-
         {/* Header row with instructions, inputs, and bag size options */}
         <CalculatorHeaderRow
           foodValue={foodPicked ? activeGroup : ""}

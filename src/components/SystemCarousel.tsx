@@ -1,8 +1,8 @@
 // System image/media carousel above the calculator.
 //
-// The system-selection pills now live inside the calculator card (see
-// CalculatorSystemPills), so this component is just the media carousel. Each
-// system can have its own varying set of slides (photos/diagrams/videos).
+// The food system is chosen from the calculator's own "Select Food" dropdown,
+// so this component is just the media carousel. Each system can have its own
+// varying set of slides (photos/diagrams/videos).
 //
 // Both levels of navigation — system-to-system and slide-to-slide — use the
 // same horizontal slide transition (translateX on a flex track) so the motion
