@@ -21,6 +21,7 @@ import { Calculator, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
+import { ShareDialog } from "@/components/ShareDialog";
 import { Button } from "@/components/ui/button";
 import { useAffiliateId } from "@/hooks/useAffiliateId";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
@@ -31,7 +32,6 @@ import type { CalculatorPlan } from "@/lib/calculator-plan-schema";
 import { saveContactCalculatorPlan } from "@/lib/contact-calculator.functions";
 import { CALCULATOR_PAGE_ID, samePlanContent } from "@/lib/contact-calculator";
 import { contactFullName, type ContactWithStats } from "@/lib/contact-types";
-import { copyText } from "@/lib/clipboard";
 import {
   NUTRITIONAL_SYSTEMS,
   getSystemByGroup,
@@ -65,6 +65,9 @@ export function ContactCalcPanel({
     indexForGroup(plan?.pets[0]?.systemGroup),
   );
   const [sharing, setSharing] = useState(false);
+  // The minted calculator link, handed to the same Text / Email / Copy dialog
+  // the Sharing Plus library uses. Null while the dialog is closed.
+  const [shareDialog, setShareDialog] = useState<{ url: string } | null>(null);
 
   // A plan on file (or a restored one) picks its own food system.
   useEffect(() => {
@@ -126,7 +129,10 @@ export function ContactCalcPanel({
   );
 
   // Shares the calculator on its own, attributed to this contact, so anything
-  // the prospect saves inside it comes straight back here.
+  // the prospect saves inside it comes straight back here. The link opens in
+  // the same Text / Email / Copy dialog the Sharing Plus library uses, so the
+  // member picks how to send it (and the Text option follows the device, as it
+  // does there).
   const share = async () => {
     setSharing(true);
     try {
@@ -137,13 +143,7 @@ export function ContactCalcPanel({
           contactId: contact.id,
         },
       });
-      const url = `${window.location.origin}/b/${token}`;
-      const copied = await copyText(url);
-      toast.success(
-        copied
-          ? `Calculator link for ${contactFullName(contact)} copied`
-          : "Calculator link ready",
-      );
+      setShareDialog({ url: `${window.location.origin}/b/${token}` });
       onChanged();
     } catch {
       toast.error("Could not create the calculator link.");
@@ -218,6 +218,18 @@ export function ContactCalcPanel({
         Anything you enter here — or the prospect saves in the shared calculator
         — is kept with this contact.
       </p>
+
+      {/* The same Text / Email / Copy dialog the Sharing Plus library opens,
+          so the member chooses how to send the calculator link. */}
+      <ShareDialog
+        open={shareDialog !== null}
+        onOpenChange={(open) => {
+          if (!open) setShareDialog(null);
+        }}
+        url={shareDialog?.url ?? ""}
+        title="Share this calculator"
+        description={`Choose how you'd like to send ${contactFullName(contact)}'s calculator link.`}
+      />
     </div>
   );
 }

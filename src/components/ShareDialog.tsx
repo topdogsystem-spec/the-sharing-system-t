@@ -18,16 +18,24 @@ import { cn } from "@/lib/utils";
 //
 // The Text option is dropped on devices with no SMS handler (Windows, Linux
 // and ChromeOS desktops), where clicking it would silently do nothing.
+//
+// `title` / `description` let a caller name what is being shared — the
+// calculator in the contact manager says "Share this calculator" instead of
+// "Share this video".
 export const ShareDialog = ({
   open,
   onOpenChange,
   url,
   videoName,
+  title = "Share this video",
+  description = "Choose how you'd like to send the link.",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   url: string;
   videoName?: string;
+  title?: string;
+  description?: string;
 }) => {
   const [copied, setCopied] = useState(false);
   // Shown under the buttons after a copy so members know the link is now on
@@ -67,10 +75,8 @@ export const ShareDialog = ({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Share this video</DialogTitle>
-          <DialogDescription>
-            Choose how you'd like to send the link.
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
         {/* Share option buttons */}
