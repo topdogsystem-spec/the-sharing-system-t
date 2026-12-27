@@ -649,10 +649,15 @@ function BundlePage() {
               );
             })}
           </CarouselContent>
-          <div className="hidden md:block">
-            <CarouselPrevious variant="default" />
-            <CarouselNext variant="default" />
-          </div>
+          {/* Arrows only make sense when there is somewhere to scroll to. A
+              bundle holding a single page (the calculator shared on its own)
+              has one slide, so the left/right arrows are left out entirely. */}
+          {items.length > 1 && (
+            <div className="hidden md:block">
+              <CarouselPrevious variant="default" />
+              <CarouselNext variant="default" />
+            </div>
+          )}
           <CarouselDots />
         </Carousel>
 
