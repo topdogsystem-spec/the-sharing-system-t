@@ -3,9 +3,11 @@
 //
 // A contact is a prospect the member typed in by hand, but plenty of them are
 // also people with an account on the site: a field rep, another rep, a customer
-// who signed up. The only reliable link between the two records is the email
-// address, so the contact manager matches a contact's email against the member
-// directory (see ./member-directory.server).
+// who signed up. Two things link the records, and either one is enough:
+//
+//   - the email address the member signed up with, and
+//   - their Life's Abundance rep ID (profiles.affiliate_id), which a member
+//     types onto the contact when the prospect is one of our own reps.
 //
 // Everything here is plain data and pure functions so the server data layer and
 // the React components can both import it.
@@ -13,13 +15,13 @@
 import { isShareEntitledFromSignals } from "./premium-entitlement";
 
 export type ContactMembership = {
-  /** The contact's email belongs to a Sharing System member account. */
+  /** The contact matches a Sharing System member account. */
   isMember: boolean;
   /** That member holds Share Plus (paid, promoted, or an admin). */
   isSharePlus: boolean;
 };
 
-/** A contact whose email matches nobody — the common case. */
+/** A contact that matches nobody — the common case. */
 export const NOT_A_MEMBER: ContactMembership = {
   isMember: false,
   isSharePlus: false,
@@ -30,8 +32,20 @@ export function normalizeMemberEmail(email: string | null | undefined): string {
   return (email ?? "").trim().toLowerCase();
 }
 
-/** One member account: their id and the email they signed up with. */
-export type MemberDirectoryRow = { userId: string; email: string };
+/**
+ * Rep IDs match regardless of case, spaces or dashes, so "12-34567" typed by
+ * one member finds the member whose profile holds "1234567".
+ */
+export function normalizeMemberRepId(repId: string | null | undefined): string {
+  return (repId ?? "").replace(/[\s-]+/g, "").toUpperCase();
+}
+
+/** One member account: their id, the email they signed up with, their rep ID. */
+export type MemberDirectoryRow = {
+  userId: string;
+  email: string | null;
+  repId: string | null;
+};
 
 /** The three signals the Share Plus rule reads, as sets of member ids. */
 export type MemberAccessSignals = {
@@ -74,33 +88,65 @@ export function sharePlusMemberIds(signals: MemberAccessSignals): Set<string> {
   return sharePlus;
 }
 
+/** Lookups by the two things a contact can be matched on. */
+export type MembershipIndex = {
+  byEmail: Map<string, ContactMembership>;
+  byRepId: Map<string, ContactMembership>;
+};
+
+/** Keep the stronger answer when two member rows land on the same key. */
+function put(
+  map: Map<string, ContactMembership>,
+  key: string,
+  value: ContactMembership,
+): void {
+  if (!key) return;
+  const existing = map.get(key);
+  if (existing?.isSharePlus) return;
+  map.set(key, value);
+}
+
 /**
- * email -> membership, built from the member directory plus the set of member
- * ids that hold Share Plus. A blank email never matches anything.
+ * The membership index, built from the member directory plus the set of member
+ * ids that hold Share Plus. Blank emails and rep IDs never match anything.
  */
 export function buildMembershipIndex(
   directory: MemberDirectoryRow[],
   sharePlusUserIds: Iterable<string>,
-): Map<string, ContactMembership> {
+): MembershipIndex {
   const sharePlus = new Set(sharePlusUserIds);
-  const index = new Map<string, ContactMembership>();
+  const index: MembershipIndex = {
+    byEmail: new Map(),
+    byRepId: new Map(),
+  };
   for (const row of directory) {
-    const email = normalizeMemberEmail(row.email);
-    if (!email) continue;
-    index.set(email, {
+    const membership: ContactMembership = {
       isMember: true,
       isSharePlus: sharePlus.has(row.userId),
-    });
+    };
+    put(index.byEmail, normalizeMemberEmail(row.email), membership);
+    put(index.byRepId, normalizeMemberRepId(row.repId), membership);
   }
   return index;
 }
 
-/** The membership of one contact, looked up by their email address. */
-export function membershipForEmail(
-  index: Map<string, ContactMembership>,
-  email: string | null | undefined,
+/**
+ * The membership of one contact: their email address first, then the rep ID
+ * typed onto the contact. Either match is enough.
+ */
+export function membershipForContact(
+  index: MembershipIndex,
+  contact: { email?: string | null; repId?: string | null },
 ): ContactMembership {
-  const key = normalizeMemberEmail(email);
-  if (!key) return NOT_A_MEMBER;
-  return index.get(key) ?? NOT_A_MEMBER;
+  const email = normalizeMemberEmail(contact.email);
+  if (email) {
+    const byEmail = index.byEmail.get(email);
+    if (byEmail) return byEmail;
+  }
+  const repId = normalizeMemberRepId(contact.repId);
+  if (repId) {
+    const byRepId = index.byRepId.get(repId);
+    if (byRepId) return byRepId;
+  }
+  return NOT_A_MEMBER;
 }

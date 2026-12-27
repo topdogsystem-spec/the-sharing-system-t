@@ -14,7 +14,7 @@ import { scoreContact } from "./contact-scoring";
 import { loadOrdersByContact } from "./contact-orders.server";
 import { loadCalculatorPlansByContact } from "./contact-calculator.server";
 import { loadMembershipIndex } from "./member-directory.server";
-import { membershipForEmail } from "./contact-membership";
+import { membershipForContact } from "./contact-membership";
 import type {
   ContactActivityItem,
   ContactActivityKind,
@@ -36,6 +36,8 @@ type ContactRow = {
   state: string | null;
   postal_code: string | null;
   notes: string | null;
+  /** The prospect's Life's Abundance rep ID, when they are one of our reps. */
+  rep_id: string | null;
   is_client: boolean | null;
   is_field_rep: boolean | null;
   client_id: string | null;
@@ -86,7 +88,7 @@ type ActivityRow = {
 };
 
 const CONTACT_COLUMNS =
-  "id, first_name, last_name, email, phone, address_line1, address_line2, city, state, postal_code, notes, is_client, is_field_rep, client_id, first_order_date, last_order_date, total_orders, autoship, created_at, updated_at";
+  "id, first_name, last_name, email, phone, address_line1, address_line2, city, state, postal_code, notes, rep_id, is_client, is_field_rep, client_id, first_order_date, last_order_date, total_orders, autoship, created_at, updated_at";
 
 /** A Postgres `date` arrives as "YYYY-MM-DD"; keep only that part. */
 const dateOnly = (value: string | null): string | null =>
@@ -105,6 +107,7 @@ export function mapContactRow(row: ContactRow): ContactRecord {
     state: row.state,
     postalCode: row.postal_code,
     notes: row.notes,
+    repId: row.rep_id,
     isClient: row.is_client ?? false,
     isFieldRep: row.is_field_rep ?? false,
     clientId: row.client_id,
@@ -425,9 +428,9 @@ export async function loadContactManagerData(
       history,
       orders: ordersByContact.get(contact.id) ?? [],
       calculator: calculatorByContact.get(contact.id) ?? null,
-      // A contact whose email matches a member account is flagged as a member,
-      // and as Share Plus when that member has it.
-      membership: membershipForEmail(membershipIndex, contact.email),
+      // A contact whose email — or rep ID — matches a member account is flagged
+      // as a member, and as Share Plus when that member has it.
+      membership: membershipForContact(membershipIndex, contact),
     };
   });
 }
@@ -443,6 +446,8 @@ export type ContactInput = {
   state?: string | null;
   postalCode?: string | null;
   notes?: string | null;
+  /** The prospect's Life's Abundance rep ID, when they are one of our reps. */
+  repId?: string | null;
   /** Status flags — omitted means "leave whatever is stored". */
   isClient?: boolean;
   isFieldRep?: boolean;
@@ -465,6 +470,7 @@ type ContactRowPatch = {
   state: string | null;
   postal_code: string | null;
   notes: string | null;
+  rep_id: string | null;
   is_client?: boolean;
   is_field_rep?: boolean;
 };
@@ -481,6 +487,7 @@ function toRow(input: ContactInput): ContactRowPatch {
     state: blankToNull(input.state),
     postal_code: blankToNull(input.postalCode),
     notes: blankToNull(input.notes),
+    rep_id: blankToNull(input.repId),
   };
   // Only touch the status flags when the caller actually sent them, so an
   // ordinary details edit never clears a client / field rep mark.

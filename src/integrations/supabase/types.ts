@@ -371,6 +371,7 @@ export type Database = {
           notes: string | null
           phone: string | null
           postal_code: string | null
+          rep_id: string | null
           state: string | null
           total_orders: number | null
           updated_at: string
@@ -395,6 +396,7 @@ export type Database = {
           notes?: string | null
           phone?: string | null
           postal_code?: string | null
+          rep_id?: string | null
           state?: string | null
           total_orders?: number | null
           updated_at?: string
@@ -418,6 +420,7 @@ export type Database = {
           notes?: string | null
           phone?: string | null
           postal_code?: string | null
+          rep_id?: string | null
           state?: string | null
           total_orders?: number | null
           updated_at?: string
@@ -1399,6 +1402,7 @@ export type Database = {
       member_email_directory: {
         Args: Record<PropertyKey, never>
         Returns: {
+          affiliate_id: string
           email: string
           user_id: string
         }[]

@@ -342,11 +342,6 @@
       "member-foreground": "var(--member-foreground)",
       "member-plus": "var(--member-plus)",
       "member-plus-foreground": "var(--member-plus-foreground)",
-      "member": "var(--member)",
-      "member-border": "var(--member-border)",
-      "member-foreground": "var(--member-foreground)",
-      "member-plus": "var(--member-plus)",
-      "member-plus-foreground": "var(--member-plus-foreground)",
       "order-due": "var(--order-due)",
       "order-due-border": "var(--order-due-border)",
       "order-due-foreground": "var(--order-due-foreground)"

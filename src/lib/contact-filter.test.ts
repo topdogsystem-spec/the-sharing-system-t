@@ -18,6 +18,7 @@ const make = (
   state: null,
   postalCode: null,
   notes: null,
+  repId: null,
   isClient: false,
   isFieldRep: false,
   clientId: null,

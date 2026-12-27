@@ -39,6 +39,8 @@ const contactSchema = z.object({
   state: optionalText(80),
   postalCode: optionalText(20),
   notes: optionalText(2000),
+  // A Life's Abundance rep ID, typed in when the contact is one of our reps.
+  repId: optionalText(40),
   // Status flags: a client bought, a field rep is one of our own reps.
   isClient: z.boolean().optional(),
   isFieldRep: z.boolean().optional(),

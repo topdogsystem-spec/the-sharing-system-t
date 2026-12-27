@@ -18,6 +18,11 @@ export type ContactRecord = {
   state: string | null;
   postalCode: string | null;
   notes: string | null;
+  /**
+   * The prospect's Life's Abundance rep ID, when they are one of our own reps.
+   * Used to match the contact to a member account (see ./contact-membership).
+   */
+  repId: string | null;
   /** The prospect bought — shown as the green CLIENT badge. */
   isClient: boolean;
   /** The prospect is a field rep — shown as the violet REP badge. */

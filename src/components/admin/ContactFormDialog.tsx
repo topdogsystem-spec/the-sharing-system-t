@@ -31,6 +31,8 @@ const EMPTY = {
   state: "",
   postalCode: "",
   notes: "",
+  // The prospect's Life's Abundance rep ID, when they are one of our reps.
+  repId: "",
   // Status flags: a client bought, a field rep is one of our own reps.
   isClient: false,
   isFieldRep: false,
@@ -202,7 +204,7 @@ export function ContactFormFields({
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
           <Label htmlFor={`${idPrefix}-email`}>Email</Label>
           <Input
@@ -223,6 +225,23 @@ export function ContactFormFields({
             // The dashes are inserted as the digits are typed (555-123-4567).
             onChange={(e) => set("phone")(formatPhoneInput(e.target.value))}
             placeholder="555-123-4567"
+            maxLength={40}
+          />
+        </div>
+        {/* A rep ID lets the contact manager recognise a contact who is also a
+            member account, even when their email on file is different. */}
+        <div className="space-y-1.5">
+          <Label htmlFor={`${idPrefix}-rep-id`}>
+            Rep ID #{" "}
+            <span className="font-normal text-muted-foreground">
+              (optional)
+            </span>
+          </Label>
+          <Input
+            id={`${idPrefix}-rep-id`}
+            value={values.repId}
+            onChange={(e) => set("repId")(e.target.value)}
+            placeholder="Life's Abundance rep ID"
             maxLength={40}
           />
         </div>

@@ -71,6 +71,7 @@ const toFormValues = (contact: ContactRecord): ContactFormValues => ({
   state: contact.state ?? "",
   postalCode: contact.postalCode ?? "",
   notes: contact.notes ?? "",
+  repId: contact.repId ?? "",
   // Carried through the details form so a save never clears them; the status
   // itself is toggled by the Client / Field Rep buttons at the top of the card.
   isClient: contact.isClient,

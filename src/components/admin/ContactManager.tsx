@@ -323,7 +323,6 @@ export function ContactManager() {
                                   one chip, since the column is narrow. */}
                               <ContactMembershipBadges
                                 membership={contact.membership}
-                                variant="compact"
                               />
                             </span>
                             <span className="block truncate text-xs text-muted-foreground">
