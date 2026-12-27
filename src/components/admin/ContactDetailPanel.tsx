@@ -273,7 +273,7 @@ export function ContactDetailPanel({
   );
 
   return (
-    <Card className="border-border/60">
+    <Card className="border-border/60 shadow-none">
       <CardContent className="p-4 sm:p-5">
         {/* Identity + actions. Below `lg` the list row above already shows the
             heat circle, so the expanded panel leads with the name and contact
