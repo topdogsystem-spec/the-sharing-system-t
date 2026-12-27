@@ -168,6 +168,14 @@
   /* A field rep supersedes the client badge: a violet badge, distinct from
      every temperature color and from the client green. */
   --color-prospect-rep: var(--prospect-rep);
+  /* A contact who is also a Sharing System member: a teal chip, distinct from
+     every temperature tier, the client green and the rep violet. */
+  --color-member: var(--member);
+  --color-member-border: var(--member-border);
+  --color-member-foreground: var(--member-foreground);
+  /* The same member paying for Share Plus: the solid version of the chip. */
+  --color-member-plus: var(--member-plus);
+  --color-member-plus-foreground: var(--member-plus-foreground);
   /* An order projected within the week: an amber nudge on the contact card,
      distinct from every temperature tier. */
   --color-order-due: var(--order-due);
@@ -251,6 +259,14 @@
   --prospect-client: oklch(0.55 0.13 155);
   /* Field rep: violet, so it never reads as a temperature or as a client. */
   --prospect-rep: oklch(0.52 0.19 295);
+  /* Member: a contact who also has a Sharing System account — teal, so it never
+     reads as a temperature, a client green or a rep violet. */
+  --member: oklch(0.96 0.025 195);
+  --member-border: oklch(0.86 0.06 195);
+  --member-foreground: oklch(0.45 0.09 195);
+  /* Share Plus: the solid version of the same chip. */
+  --member-plus: oklch(0.5 0.1 195);
+  --member-plus-foreground: oklch(0.99 0.01 195);
   /* An order projected within the week: an amber nudge, readable on white. */
   --order-due: oklch(0.97 0.045 85);
   --order-due-border: oklch(0.86 0.12 80);
@@ -302,6 +318,11 @@
   --prospect-hot-label: oklch(0.72 0.19 28);
   --prospect-client: oklch(0.72 0.14 155);
   --prospect-rep: oklch(0.74 0.15 295);
+  --member: oklch(0.3 0.05 195);
+  --member-border: oklch(0.42 0.07 195);
+  --member-foreground: oklch(0.85 0.07 195);
+  --member-plus: oklch(0.62 0.1 195);
+  --member-plus-foreground: oklch(0.15 0.03 195);
   --order-due: oklch(0.32 0.06 70);
   --order-due-border: oklch(0.45 0.09 70);
   --order-due-foreground: oklch(0.86 0.12 85);

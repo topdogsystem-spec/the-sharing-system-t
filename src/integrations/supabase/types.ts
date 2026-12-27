@@ -1396,6 +1396,13 @@ export type Database = {
         }
         Returns: boolean
       }
+      member_email_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          user_id: string
+        }[]
+      }
       replace_video_id: {
         Args: { _new: string; _note?: string; _old: string }
         Returns: undefined

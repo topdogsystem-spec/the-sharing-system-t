@@ -33,6 +33,7 @@ import { ContactDetailPanel } from "./ContactDetailPanel";
 import { ContactFormDialog } from "./ContactFormDialog";
 import { ContactScoreCircle } from "./ContactScoreCircle";
 import { OrderDueBadge } from "./OrderDueBadge";
+import { ContactMembershipBadges } from "./ContactMembershipBadges";
 
 const CONTACT_TYPE_OPTIONS: ContactTypeFilter[] = [
   "all",
@@ -318,6 +319,12 @@ export function ContactManager() {
                                 {contactFullName(contact)}
                               </span>
                               <OrderDueBadge contact={contact} />
+                              {/* A prospect who is also a member of the site —
+                                  one chip, since the column is narrow. */}
+                              <ContactMembershipBadges
+                                membership={contact.membership}
+                                variant="compact"
+                              />
                             </span>
                             <span className="block truncate text-xs text-muted-foreground">
                               {contact.email || "No email"}

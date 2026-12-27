@@ -13,6 +13,8 @@ import { matchContactIdByName, splitContactName } from "./contact-matching";
 import { scoreContact } from "./contact-scoring";
 import { loadOrdersByContact } from "./contact-orders.server";
 import { loadCalculatorPlansByContact } from "./contact-calculator.server";
+import { loadMembershipIndex } from "./member-directory.server";
+import { membershipForEmail } from "./contact-membership";
 import type {
   ContactActivityItem,
   ContactActivityKind,
@@ -232,6 +234,7 @@ export async function loadContactManagerData(
     ordersByContact,
     calculatorByContact,
     events,
+    membershipIndex,
   ] = await Promise.all([
     supabaseAdmin
       .from("contacts")
@@ -258,6 +261,8 @@ export async function loadContactManagerData(
     loadOrdersByContact(userId),
     loadCalculatorPlansByContact(userId),
     fetchAllEvents(userId),
+    // Who among the members is a Sharing System member, and who has Share Plus.
+    loadMembershipIndex(),
   ]);
 
   const contactRows = (contactsRes.data ?? []) as ContactRow[];
@@ -420,6 +425,9 @@ export async function loadContactManagerData(
       history,
       orders: ordersByContact.get(contact.id) ?? [],
       calculator: calculatorByContact.get(contact.id) ?? null,
+      // A contact whose email matches a member account is flagged as a member,
+      // and as Share Plus when that member has it.
+      membership: membershipForEmail(membershipIndex, contact.email),
     };
   });
 }

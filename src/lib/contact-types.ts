@@ -4,6 +4,7 @@
 // both the server data layer and the React components can import it.
 
 import type { ContactCalculatorRecord } from "./contact-calculator";
+import type { ContactMembership } from "./contact-membership";
 
 export type ContactRecord = {
   id: string;
@@ -117,6 +118,12 @@ export type ContactWithStats = ContactRecord & {
    * until one of those happens.
    */
   calculator?: ContactCalculatorRecord | null;
+  /**
+   * Whether this contact is also a Sharing System member — and whether that
+   * member has Share Plus. Absent when the member directory could not be read,
+   * which simply means no membership badge is shown.
+   */
+  membership?: ContactMembership;
 };
 
 /**

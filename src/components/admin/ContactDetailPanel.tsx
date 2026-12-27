@@ -58,6 +58,7 @@ import {
 } from "./ContactFormDialog";
 import { ContactEngagementTabs } from "./ContactEngagementTabs";
 import { ContactScoreCircle } from "./ContactScoreCircle";
+import { ContactMembershipBadges } from "./ContactMembershipBadges";
 
 const toFormValues = (contact: ContactRecord): ContactFormValues => ({
   firstName: contact.firstName,
@@ -285,9 +286,22 @@ export function ContactDetailPanel({
               className="hidden lg:flex"
             />
             <div className="min-w-0 flex-1">
-              <h3 className="truncate font-heading text-lg font-bold leading-tight">
-                {contactFullName(contact)}
-              </h3>
+              {/* Name, with the member / Share Plus chips beside it on wider
+                  screens; on a phone they drop to their own line so the name
+                  keeps its room next to Share and delete. */}
+              <div className="flex min-w-0 items-center gap-2">
+                <h3 className="truncate font-heading text-lg font-bold leading-tight">
+                  {contactFullName(contact)}
+                </h3>
+                <ContactMembershipBadges
+                  membership={contact.membership}
+                  className="hidden sm:inline-flex"
+                />
+              </div>
+              <ContactMembershipBadges
+                membership={contact.membership}
+                className="mt-1 sm:hidden"
+              />
               <div className="mt-1 flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   {contact.email || contact.phone ? (
