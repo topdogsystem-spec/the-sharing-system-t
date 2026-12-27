@@ -211,6 +211,26 @@ export const useBundleSelection = (
     [contact?.name],
   );
 
+  // Opens the library already in build mode with `pageId` in the bundle — used
+  // when the member chose "make this part of a larger bundle" somewhere other
+  // than the library (the contact manager's calculator share). No prompt and no
+  // single-item token: the page is simply the first item of the bundle.
+  const startBuildFromPage = useCallback(
+    (pageId: string) => {
+      setSelectedIds([]);
+      setSelectedPageIds([pageId]);
+      setNamingToken(null);
+      setNamingType("bundle");
+      setNamingIsPage(true);
+      setRecipientName(contact?.name ?? "");
+      setPageTitle("");
+      setPendingShareUrl(null);
+      setPhase("build");
+      setAckMessage(null);
+    },
+    [contact?.name],
+  );
+
   // "No" on the prompt: the rep wants to share just the single item. Stage the
   // single link for sharing and go straight to the naming phase. The share
   // dialog opens only after Save/Skip is clicked.
@@ -491,6 +511,7 @@ export const useBundleSelection = (
     setPageTitle,
     startFromVideo,
     startFromPage,
+    startBuildFromPage,
     declinePrompt,
     acceptPrompt,
     toggleSelect,

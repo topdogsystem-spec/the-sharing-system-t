@@ -5,9 +5,18 @@ import Index from "../../pages/Index";
 export const Route = createFileRoute("/_authenticated/")({
   // `?contact=<id>` arrives from the contact manager's Share button: the
   // library then attributes whatever the member shares to that contact.
-  validateSearch: (search: Record<string, unknown>): { contact?: string } => {
+  // `?bundle=<pageId>` arrives when the member chose "make this part of a
+  // larger bundle" outside the library (the calculator in Calc Stats): the
+  // library opens in build mode with that page already in the bundle.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { contact?: string; bundle?: string } => {
     const contact = search.contact;
-    return typeof contact === "string" && contact ? { contact } : {};
+    const bundle = search.bundle;
+    return {
+      ...(typeof contact === "string" && contact ? { contact } : {}),
+      ...(typeof bundle === "string" && bundle ? { bundle } : {}),
+    };
   },
   head: () => ({
     meta: [

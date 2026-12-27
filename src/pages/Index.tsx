@@ -44,7 +44,7 @@ import { useAllVideosWatchedTrigger } from "@/hooks/useAllVideosWatchedTrigger";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { MemberContestLeaderboardCard } from "@/components/MemberContestLeaderboardCard";
 import { PagesLibrary } from "@/components/PagesLibrary";
-import { bundleContentsLabel } from "@/lib/library-pages";
+import { bundleContentsLabel, isLibraryPageId } from "@/lib/library-pages";
 
 // Flatten all videos across categories for search, preserving category context
 type FlatVideo = {
@@ -89,7 +89,10 @@ const Index = () => {
   const { isAdmin, isContributor } = useIsAdmin();
   const navigate = useNavigate();
   // Set when the member arrived from a contact's Share button.
-  const { contact: contactParam } = libraryRouteApi.useSearch();
+  // `bundle` is set when they chose "make this part of a larger bundle" from
+  // the contact manager's calculator — the page opens already in the bundle.
+  const { contact: contactParam, bundle: bundleParam } =
+    libraryRouteApi.useSearch();
   const fetchContactTarget = useServerFn(getContactShareTargetFn);
   const [shareContact, setShareContact] = useState<{
     id: string;
@@ -140,6 +143,7 @@ const Index = () => {
     setPageTitle,
     startFromVideo,
     startFromPage,
+    startBuildFromPage,
     declinePrompt,
     acceptPrompt,
     toggleSelect,
@@ -151,6 +155,30 @@ const Index = () => {
     shareDialog: bundleShareDialog,
     closeShareDialog,
   } = useBundleSelection(toast, shareContact);
+
+  // Arrived with ?bundle=<pageId> (the member chose "make this part of a
+  // larger bundle" from the contact manager's calculator): open the library in
+  // build mode with that page already in the bundle, scrolled to the Pages
+  // library so they can add more items. Runs once per page load.
+  const seededBundleRef = useRef(false);
+  useEffect(() => {
+    if (!bundleParam || seededBundleRef.current) return;
+    if (!isLibraryPageId(bundleParam)) return;
+    seededBundleRef.current = true;
+    startBuildFromPage(bundleParam);
+    // The Pages library mounts a beat later (it waits on the admin/contributor
+    // check), so look for it a few times instead of scrolling once and missing.
+    let tries = 0;
+    const scrollToPages = () => {
+      const section = document.getElementById("pages");
+      if (section) {
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      if (tries++ < 20) window.setTimeout(scrollToPages, 150);
+    };
+    scrollToPages();
+  }, [bundleParam, startBuildFromPage]);
   const {
     activeCategory,
     activeCategoryData,

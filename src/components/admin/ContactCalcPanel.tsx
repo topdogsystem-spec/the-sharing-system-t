@@ -16,6 +16,7 @@
 // writes the plan to the contact instead of minting a member restore code.
 
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Calculator, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -37,6 +38,7 @@ import {
   getSystemByGroup,
 } from "@/lib/nutritional-systems";
 import { mintShareBundle } from "@/lib/share-bundles.functions";
+import { deleteShareToken } from "@/lib/share-tokens.functions";
 
 /** The index of a food system in the calculator's registry. */
 function indexForGroup(group: string | null | undefined): number {
@@ -57,6 +59,8 @@ export function ContactCalcPanel({
   const { affiliateId } = useAffiliateId();
   const savePlanFn = useServerFn(saveContactCalculatorPlan);
   const mintBundle = useServerFn(mintShareBundle);
+  const deleteToken = useServerFn(deleteShareToken);
+  const navigate = useNavigate();
 
   const record = contact.calculator ?? null;
   const plan = record?.plan ?? null;
@@ -66,8 +70,13 @@ export function ContactCalcPanel({
   );
   const [sharing, setSharing] = useState(false);
   // The minted calculator link, handed to the same Text / Email / Copy dialog
-  // the Sharing Plus library uses. Null while the dialog is closed.
-  const [shareDialog, setShareDialog] = useState<{ url: string } | null>(null);
+  // the Sharing Plus library uses. Null while the dialog is closed. The token
+  // is kept so "make this part of a larger bundle" can discard the one-page
+  // link it replaces.
+  const [shareDialog, setShareDialog] = useState<{
+    url: string;
+    token: string;
+  } | null>(null);
 
   // A plan on file (or a restored one) picks its own food system.
   useEffect(() => {
@@ -143,13 +152,29 @@ export function ContactCalcPanel({
           contactId: contact.id,
         },
       });
-      setShareDialog({ url: `${window.location.origin}/b/${token}` });
+      setShareDialog({ url: `${window.location.origin}/b/${token}`, token });
       onChanged();
     } catch {
       toast.error("Could not create the calculator link.");
     } finally {
       setSharing(false);
     }
+  };
+
+  // "Yes, add to a bundle" on the share dialog's first screen: the one-page
+  // calculator link was never sent, so discard it (otherwise it lingers in
+  // Videos Sent as a phantom row) and open the library in build mode with the
+  // calculator already in the bundle, attributed to this contact.
+  const addToBundle = () => {
+    const token = shareDialog?.token;
+    setShareDialog(null);
+    if (token) {
+      deleteToken({ data: { token, pageType: "bundle" } }).catch(() => {});
+    }
+    navigate({
+      to: "/",
+      search: { contact: contact.id, bundle: CALCULATOR_PAGE_ID },
+    });
   };
 
   const loading = sheet.loading || competitors.loading;
@@ -220,7 +245,8 @@ export function ContactCalcPanel({
       </p>
 
       {/* The same Text / Email / Copy dialog the Sharing Plus library opens,
-          so the member chooses how to send the calculator link. */}
+          so the member chooses how to send the calculator link — with a first
+          screen offering to fold the calculator into a larger bundle. */}
       <ShareDialog
         open={shareDialog !== null}
         onOpenChange={(open) => {
@@ -229,6 +255,13 @@ export function ContactCalcPanel({
         url={shareDialog?.url ?? ""}
         title="Share this calculator"
         description={`Choose how you'd like to send ${contactFullName(contact)}'s calculator link.`}
+        bundlePrompt={{
+          question: "Add this calculator to a bundle?",
+          description: `Send ${contactFullName(contact)} the calculator on its own, or mix it with videos and pages in one shareable link.`,
+          yesLabel: "Yes, choose more",
+          noLabel: "No, just share",
+          onAddToBundle: addToBundle,
+        }}
       />
     </div>
   );
