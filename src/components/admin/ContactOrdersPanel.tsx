@@ -22,6 +22,8 @@ import type { ContactOrder, ContactWithStats } from "@/lib/contact-types";
 import {
   CLIENT_ID_DIGITS,
   daysBetween,
+  earlierOrderDate,
+  incrementOrderCount,
   isBeyondToday,
   laterOrderDate,
   orderCadence,
@@ -230,15 +232,22 @@ export function ContactOrdersPanel({
           b.orderDate.localeCompare(a.orderDate),
         ),
       );
-      // The order just recorded is the client's latest, so the Last order field
-      // follows it (the autosave then writes it). A future-dated order is left
-      // out: the Last order field never sits ahead of today.
-      if (!isBeyondToday(added.orderDate, todayIso())) {
-        setInfo((current) => ({
-          ...current,
-          lastOrderDate: laterOrderDate(current.lastOrderDate, added.orderDate),
-        }));
-      }
+      // The order just recorded counts towards the client's history: the order
+      // count goes up by one, and the first / last order dates stretch to cover
+      // it, so the average frequency and the projected next order re-adjust on
+      // their own (the autosave then writes all of it). A future-dated order
+      // only moves the count — the two date fields never sit ahead of today.
+      const dated = !isBeyondToday(added.orderDate, todayIso());
+      setInfo((current) => ({
+        ...current,
+        totalOrders: incrementOrderCount(current.totalOrders),
+        firstOrderDate: dated
+          ? earlierOrderDate(current.firstOrderDate, added.orderDate)
+          : current.firstOrderDate,
+        lastOrderDate: dated
+          ? laterOrderDate(current.lastOrderDate, added.orderDate)
+          : current.lastOrderDate,
+      }));
       setItems("");
       setAddOpen(false);
       toast.success("Order added");
@@ -484,7 +493,9 @@ export function ContactOrdersPanel({
         </div>
       )}
 
-      {/* Recorded orders: a date and the items, one row each. */}
+      {/* Recorded orders: a date and the items, laid out side by side so a long
+          history reads as a row of cards instead of one tall column. Two per row
+          on a phone, fixed-width cards wrapping on wider screens. */}
       <div>
         <h5 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
           Recorded orders
@@ -494,19 +505,19 @@ export function ContactOrdersPanel({
             No orders recorded yet.
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="flex flex-wrap gap-2">
             {orders.map((order) => (
               <li
                 key={order.id}
-                className="flex items-start justify-between gap-2 rounded-lg border border-border/60 bg-card px-3 py-2"
+                className="flex min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-start justify-between gap-1.5 rounded-lg border border-border/60 bg-card px-2.5 py-2 sm:flex-none sm:basis-[210px]"
               >
-                <div className="flex min-w-0 items-start gap-2">
+                <div className="flex min-w-0 items-start gap-1.5">
                   <CalendarDays
                     className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold">
+                    <p className="whitespace-nowrap text-xs font-semibold">
                       {order.orderDate
                         ? format(
                             new Date(`${order.orderDate}T00:00:00`),
@@ -514,7 +525,10 @@ export function ContactOrdersPanel({
                           )
                         : "No date"}
                     </p>
-                    <p className="whitespace-pre-line break-words text-xs text-muted-foreground">
+                    <p
+                      className="line-clamp-2 break-words text-xs text-muted-foreground"
+                      title={order.items}
+                    >
                       {order.items}
                     </p>
                   </div>

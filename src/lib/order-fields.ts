@@ -63,6 +63,73 @@ export function laterOrderDate(
   return b > a ? b : a;
 }
 
+/**
+ * The earlier of two "YYYY-MM-DD" dates, ignoring blanks. The mirror of
+ * `laterOrderDate`: it keeps the First order field in step with the oldest
+ * order a member records.
+ */
+export function earlierOrderDate(
+  current: string | null | undefined,
+  candidate: string | null | undefined,
+): string {
+  const a = (current ?? "").trim();
+  const b = (candidate ?? "").trim();
+  if (!a) return b;
+  if (!b) return a;
+  return b < a ? b : a;
+}
+
+/**
+ * One more than the recorded order count, as the field holds it.
+ *
+ * A blank or unreadable field counts as zero, so recording a client's first
+ * order makes the field read 1 rather than leaving it empty.
+ */
+export function incrementOrderCount(
+  current: string | null | undefined,
+): string {
+  const parsed = Number((current ?? "").trim());
+  const base = Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+  return String(base + 1);
+}
+
+/** An order is "due soon" when its projected date is this many days away. */
+export const ORDER_DUE_SOON_DAYS = 7;
+
+export type UpcomingOrder = {
+  /** "YYYY-MM-DD" the next order is projected for. */
+  nextOrderDate: string;
+  /** Whole days from today; negative once the projection has passed. */
+  daysAway: number;
+};
+
+/**
+ * When this client's next order is projected, and how far off it is.
+ *
+ * Null until the first order date, the last order date and the order count are
+ * all in — the same three numbers the frequency sentence needs.
+ */
+export function upcomingOrder(input: {
+  firstOrderDate: string | null;
+  lastOrderDate: string | null;
+  totalOrders: number | null;
+  todayIso: string;
+}): UpcomingOrder | null {
+  const cadence = orderCadence(input);
+  if (!cadence) return null;
+  const daysAway = daysBetween(input.todayIso, cadence.nextOrderDate);
+  if (daysAway === null) return null;
+  return { nextOrderDate: cadence.nextOrderDate, daysAway };
+}
+
+/**
+ * True when the projected order is a week or less away — including one that is
+ * already overdue, which needs the nudge just as much.
+ */
+export function isOrderDueSoon(upcoming: UpcomingOrder | null): boolean {
+  return upcoming !== null && upcoming.daysAway <= ORDER_DUE_SOON_DAYS;
+}
+
 export type OrderCadence = {
   /** Days between orders on average, rounded to the nearest whole day. */
   averageDays: number;

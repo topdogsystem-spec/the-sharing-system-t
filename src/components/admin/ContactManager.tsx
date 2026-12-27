@@ -32,6 +32,7 @@ import {
 import { ContactDetailPanel } from "./ContactDetailPanel";
 import { ContactFormDialog } from "./ContactFormDialog";
 import { ContactScoreCircle } from "./ContactScoreCircle";
+import { OrderDueBadge } from "./OrderDueBadge";
 
 const CONTACT_TYPE_OPTIONS: ContactTypeFilter[] = [
   "all",
@@ -309,8 +310,14 @@ export function ContactManager() {
                           className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold">
-                              {contactFullName(contact)}
+                            {/* Name plus the upcoming-order nudge, so a client
+                                whose next order is due this week stands out in
+                                the list. */}
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate text-sm font-semibold">
+                                {contactFullName(contact)}
+                              </span>
+                              <OrderDueBadge contact={contact} />
                             </span>
                             <span className="block truncate text-xs text-muted-foreground">
                               {contact.email || "No email"}

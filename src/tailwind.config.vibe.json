@@ -336,7 +336,10 @@
       "prospect-hot-foreground": "var(--prospect-hot-foreground)",
       "prospect-hot-label": "var(--prospect-hot-label)",
       "prospect-client": "var(--prospect-client)",
-      "prospect-rep": "var(--prospect-rep)"
+      "prospect-rep": "var(--prospect-rep)",
+      "order-due": "var(--order-due)",
+      "order-due-border": "var(--order-due-border)",
+      "order-due-foreground": "var(--order-due-foreground)"
     },
     "screens": {
       "sm": "40rem",

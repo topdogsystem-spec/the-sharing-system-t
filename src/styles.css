@@ -168,6 +168,11 @@
   /* A field rep supersedes the client badge: a violet badge, distinct from
      every temperature color and from the client green. */
   --color-prospect-rep: var(--prospect-rep);
+  /* An order projected within the week: an amber nudge on the contact card,
+     distinct from every temperature tier. */
+  --color-order-due: var(--order-due);
+  --color-order-due-border: var(--order-due-border);
+  --color-order-due-foreground: var(--order-due-foreground);
   --animate-glow-pulse: glow-pulse 1.6s ease-in-out infinite;
   --animate-scale-pulse: scale-pulse 1.8s ease-in-out infinite;
 }
@@ -246,6 +251,10 @@
   --prospect-client: oklch(0.55 0.13 155);
   /* Field rep: violet, so it never reads as a temperature or as a client. */
   --prospect-rep: oklch(0.52 0.19 295);
+  /* An order projected within the week: an amber nudge, readable on white. */
+  --order-due: oklch(0.97 0.045 85);
+  --order-due-border: oklch(0.86 0.12 80);
+  --order-due-foreground: oklch(0.5 0.13 65);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
   --info: oklch(0.88 0.06 250);
@@ -293,6 +302,9 @@
   --prospect-hot-label: oklch(0.72 0.19 28);
   --prospect-client: oklch(0.72 0.14 155);
   --prospect-rep: oklch(0.74 0.15 295);
+  --order-due: oklch(0.32 0.06 70);
+  --order-due-border: oklch(0.45 0.09 70);
+  --order-due-foreground: oklch(0.86 0.12 85);
   --youtube: oklch(0.577 0.218 28);
   --youtube-foreground: oklch(1 0 0);
   --info: oklch(0.3 0.08 255);
