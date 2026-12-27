@@ -425,6 +425,10 @@ function BundlePage() {
     ...videoIds.map((id) => ({ kind: "video" as const, id })),
     ...pageIds.map((id) => ({ kind: "page" as const, id })),
   ];
+  // A bundle with a single item (the calculator shared on its own) has nothing
+  // to swipe to, so it is locked in place: no drag, no peek of a next slide,
+  // and no dots.
+  const isSingleItem = items.length === 1;
   // Product links edited on the Super Admin page (primed by the loader).
   const { data: linkOverrides } = useSuspenseQuery(videoPageLinksQueryOptions);
   const { trackView, trackBuyClick, trackCompletion, trackLearnMore } =
@@ -576,7 +580,7 @@ function BundlePage() {
       <div className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
         <Carousel
           ref={carouselRef}
-          opts={{ align: "start" }}
+          opts={{ align: "start", watchDrag: !isSingleItem }}
           setApi={setCarouselApi}
           className="w-full"
         >
@@ -594,7 +598,9 @@ function BundlePage() {
               return (
                 <CarouselItem
                   key={`${item.kind}-${item.id}`}
-                  className="basis-[92%] md:basis-full"
+                  className={
+                    isSingleItem ? "basis-full" : "basis-[92%] md:basis-full"
+                  }
                 >
                   {item.kind === "video" ? (
                     <BundleVideoBlock
@@ -649,16 +655,18 @@ function BundlePage() {
               );
             })}
           </CarouselContent>
-          {/* Arrows only make sense when there is somewhere to scroll to. A
-              bundle holding a single page (the calculator shared on its own)
-              has one slide, so the left/right arrows are left out entirely. */}
-          {items.length > 1 && (
-            <div className="hidden md:block">
-              <CarouselPrevious variant="default" />
-              <CarouselNext variant="default" />
-            </div>
+          {/* Arrows and dots only make sense when there is somewhere to scroll
+              to. A bundle holding a single page (the calculator shared on its
+              own) has one slide, so both are left out entirely. */}
+          {!isSingleItem && (
+            <>
+              <div className="hidden md:block">
+                <CarouselPrevious variant="default" />
+                <CarouselNext variant="default" />
+              </div>
+              <CarouselDots />
+            </>
           )}
-          <CarouselDots />
         </Carousel>
 
         {!affiliateId && (
