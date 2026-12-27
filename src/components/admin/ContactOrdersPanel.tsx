@@ -495,8 +495,9 @@ export function ContactOrdersPanel({
 
       {/* Recorded orders: a date and the items, laid out side by side so a long
           history reads as a row of cards instead of one tall column. Two per row
-          on a phone; on wider screens the cards share the row evenly, so no dead
-          space is left beside the last one. */}
+          on a phone, three once there is room, and every card grows to share its
+          row evenly — so a row always runs edge to edge, with no dead space left
+          beside the last card. */}
       <div>
         <h5 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
           Recorded orders
@@ -506,11 +507,11 @@ export function ContactOrdersPanel({
             No orders recorded yet.
           </p>
         ) : (
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+          <ul className="flex flex-wrap gap-2">
             {orders.map((order) => (
               <li
                 key={order.id}
-                className="flex min-w-0 items-start justify-between gap-1.5 rounded-lg border border-border/60 bg-card px-2.5 py-2"
+                className="flex min-w-0 grow basis-[calc(50%-0.3rem)] items-start justify-between gap-1.5 rounded-lg border border-border/60 bg-card px-2.5 py-2 sm:basis-[calc(33.333%-0.4rem)]"
               >
                 <div className="flex min-w-0 items-start gap-1.5">
                   <CalendarDays

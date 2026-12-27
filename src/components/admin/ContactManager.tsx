@@ -197,8 +197,9 @@ export function ContactManager() {
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        {/* Contact list */}
-        <Card className="border-border/60">
+        {/* Contact list. No drop shadow: the soft gray it cast sat in the gap
+            between the two cards and read as a smudge beside the detail panel. */}
+        <Card className="border-border/60 shadow-none">
           <CardContent className="p-3">
             {/* Search on its own row, then the type filter and the sort box
                 side by side underneath it. */}
