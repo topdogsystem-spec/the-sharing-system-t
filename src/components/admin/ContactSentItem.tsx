@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import {
   BookOpen,
@@ -7,9 +8,11 @@ import {
   Film,
   Loader2,
   Send,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { deleteShareToken } from "@/lib/share-tokens.functions";
 import { copyText } from "@/lib/clipboard";
 import { buildBundleShareUrl, buildShareUrl } from "@/lib/productLinks";
 import { findLibraryPage } from "@/lib/library-pages";
@@ -23,13 +26,23 @@ import { cn } from "@/lib/utils";
  * One page that was sent to a contact, with the same per-video breakdown the
  * member sees on My Sharing Stats: views, Shop Now clicks, Learn More clicks
  * and watched % for every video on the page — plus a copy button so the same
- * link can be sent again later.
+ * link can be sent again later, and a delete button to drop the send (and its
+ * stats) from the contact's history.
  *
  * The purchased mark now lives at the contact level (the Client button at the
  * top of the card), so there is no per-send checkbox here.
  */
-export function ContactSentItem({ item }: { item: ContactActivityItem }) {
+export function ContactSentItem({
+  item,
+  onDeleted,
+}: {
+  item: ContactActivityItem;
+  /** The send was deleted — reload the contact so its stats re-score. */
+  onDeleted?: () => void;
+}) {
+  const deleteShare = useServerFn(deleteShareToken);
   const [copying, setCopying] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const isBundle = item.pageType === "bundle";
   const isShare = item.pageType === "video" || item.pageType === "bundle";
   const breakdown = item.videoBreakdown;
@@ -46,6 +59,34 @@ export function ContactSentItem({ item }: { item: ContactActivityItem }) {
     setCopying(false);
     if (ok) toast.success("Share link copied — ready to send again");
     else toast.error("Could not copy the link.");
+  };
+
+  // Same confirmation and wording as the delete on My Sharing Stats: the link
+  // and its analytics go away together, and the link stops working.
+  const deleteSend = async () => {
+    if (!item.shareToken || !isShare) return;
+    if (
+      !window.confirm(
+        "Delete this share link and its stats? This cannot be undone.",
+      )
+    ) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await deleteShare({
+        data: {
+          token: item.shareToken,
+          pageType: isBundle ? "bundle" : "video",
+        },
+      });
+      toast.success("Share deleted");
+      onDeleted?.();
+    } catch {
+      toast.error("Could not delete this share. Please try again.");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const Icon = isBundle ? Film : Send;
@@ -87,6 +128,20 @@ export function ContactSentItem({ item }: { item: ContactActivityItem }) {
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Copy className="h-4 w-4" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => void deleteSend()}
+              disabled={deleting}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+              aria-label="Delete share link"
+              title="Delete share link"
+            >
+              {deleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" />
               )}
             </button>
           </div>

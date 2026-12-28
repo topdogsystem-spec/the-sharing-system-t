@@ -61,7 +61,7 @@ export function ContactEngagementTabs({
       <>
         <ul className="space-y-2">
           {contact.history.slice(0, 8).map((item) => (
-            <ContactSentItem key={item.id} item={item} />
+            <ContactSentItem key={item.id} item={item} onDeleted={onChanged} />
           ))}
         </ul>
         {contact.history.length > 8 && (
