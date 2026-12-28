@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SuperAdminVideoLinks } from "@/components/admin/SuperAdminVideoLinks";
 import { ContactManager } from "@/components/admin/ContactManager";
+import { DatabaseExportCard } from "@/components/admin/DatabaseExportCard";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -83,12 +84,16 @@ function SuperAdminPage() {
           <TabsList className="mb-4">
             <TabsTrigger value="contacts">Contact Manager</TabsTrigger>
             <TabsTrigger value="links">Video Page Links</TabsTrigger>
+            <TabsTrigger value="export">Data Export</TabsTrigger>
           </TabsList>
           <TabsContent value="contacts">
             <ContactManager />
           </TabsContent>
           <TabsContent value="links">
             <SuperAdminVideoLinks />
+          </TabsContent>
+          <TabsContent value="export">
+            <DatabaseExportCard />
           </TabsContent>
         </Tabs>
       </main>

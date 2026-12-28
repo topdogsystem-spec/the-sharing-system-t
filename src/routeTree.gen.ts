@@ -28,6 +28,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSubmitVideoRouteImport } from './routes/_authenticated/submit-video'
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
 import { Route as AuthenticatedTrainingRouteImport } from './routes/_authenticated/training'
+import { Route as ApiDbExportRouteImport } from './routes/api/db-export'
 import { Route as ApiPaymentsWebhookRouteImport } from './routes/api/payments-webhook'
 import { Route as BTokenRouteImport } from './routes/b/$token'
 import { Route as VYoutubeIdRouteImport } from './routes/v/$youtubeId'
@@ -127,6 +128,11 @@ const AuthenticatedTrainingRoute = AuthenticatedTrainingRouteImport.update({
   path: '/training',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiDbExportRoute = ApiDbExportRouteImport.update({
+  id: '/api/db-export',
+  path: '/api/db-export',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPaymentsWebhookRoute = ApiPaymentsWebhookRouteImport.update({
   id: '/api/payments-webhook',
   path: '/api/payments-webhook',
@@ -162,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/submit-video': typeof AuthenticatedSubmitVideoRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/training': typeof AuthenticatedTrainingRoute
+  '/api/db-export': typeof ApiDbExportRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/submit-video': typeof AuthenticatedSubmitVideoRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/training': typeof AuthenticatedTrainingRoute
+  '/api/db-export': typeof ApiDbExportRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/_authenticated/submit-video': typeof AuthenticatedSubmitVideoRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRoute
   '/_authenticated/training': typeof AuthenticatedTrainingRoute
+  '/api/db-export': typeof ApiDbExportRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
     | '/submit-video'
     | '/super-admin'
     | '/training'
+    | '/api/db-export'
     | '/api/payments-webhook'
     | '/b/$token'
     | '/v/$youtubeId'
@@ -257,6 +267,7 @@ export interface FileRouteTypes {
     | '/submit-video'
     | '/super-admin'
     | '/training'
+    | '/api/db-export'
     | '/api/payments-webhook'
     | '/b/$token'
     | '/v/$youtubeId'
@@ -281,6 +292,7 @@ export interface FileRouteTypes {
     | '/_authenticated/submit-video'
     | '/_authenticated/super-admin'
     | '/_authenticated/training'
+    | '/api/db-export'
     | '/api/payments-webhook'
     | '/b/$token'
     | '/v/$youtubeId'
@@ -298,6 +310,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   VideoReleaseRoute: typeof VideoReleaseRoute
+  ApiDbExportRoute: typeof ApiDbExportRoute
   ApiPaymentsWebhookRoute: typeof ApiPaymentsWebhookRoute
   BTokenRoute: typeof BTokenRoute
   VYoutubeIdRoute: typeof VYoutubeIdRoute
@@ -438,6 +451,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTrainingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/db-export': {
+      id: '/api/db-export'
+      path: '/api/db-export'
+      fullPath: '/api/db-export'
+      preLoaderRoute: typeof ApiDbExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/payments-webhook': {
       id: '/api/payments-webhook'
       path: '/api/payments-webhook'
@@ -500,6 +520,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   VideoReleaseRoute: VideoReleaseRoute,
+  ApiDbExportRoute: ApiDbExportRoute,
   ApiPaymentsWebhookRoute: ApiPaymentsWebhookRoute,
   BTokenRoute: BTokenRoute,
   VYoutubeIdRoute: VYoutubeIdRoute,

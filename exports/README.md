@@ -7,6 +7,12 @@ database on **December 28, 2026**.
 | File | What it is |
 | --- | --- |
 | **`RESTORE_ALL.sql`** | **Everything in one file.** The four numbered files below, joined in the order they must run. Paste this single file into the new server's SQL console and the whole database is rebuilt. |
+
+**Getting these files:** every file in this folder can also be downloaded one at
+a time from the website — sign in as the super admin, open **Super Admin → Data
+Export**, and click **Download** next to any file. They are the same files; the
+download button exists so you don't have to unzip the whole codebase to get
+`RESTORE_ALL.sql`.
 | `01_schema.sql` | Every table, column, index, function, trigger, grant and security policy, built from the project's 99 migrations in the order they were applied. |
 | `02_auth_users.sql` | The 86 member accounts (`auth.users` + `auth.identities`), so everyone keeps the same account ID. No passwords — see below. |
 | `03_data.sql` | Every row of every table: 10,856 rows across 41 tables. This is what makes the site look and behave the same. |
