@@ -6,6 +6,7 @@ database on **December 28, 2026**.
 
 | File | What it is |
 | --- | --- |
+| **`RESTORE_ALL.sql`** | **Everything in one file.** The four numbered files below, joined in the order they must run. Paste this single file into the new server's SQL console and the whole database is rebuilt. |
 | `01_schema.sql` | Every table, column, index, function, trigger, grant and security policy, built from the project's 99 migrations in the order they were applied. |
 | `02_auth_users.sql` | The 86 member accounts (`auth.users` + `auth.identities`), so everyone keeps the same account ID. No passwords — see below. |
 | `03_data.sql` | Every row of every table: 10,856 rows across 41 tables. This is what makes the site look and behave the same. |
@@ -13,6 +14,11 @@ database on **December 28, 2026**.
 | `row_counts.csv` | How many rows each table had when the export was taken. |
 | `storage-files.csv` | The 12 uploaded files (announcement images, submitted videos). These are **not** in the SQL — see "What has to be redone by hand". |
 | `data/` | The same rows as `03_data.sql`, one file per table, if you prefer to restore selectively. |
+
+**If you only want one file, use `RESTORE_ALL.sql`.** It is the four numbered
+files joined together, so you can skip steps 3 and 4 below and just paste it
+once. The numbered files are still there separately if you would rather run
+them one at a time.
 
 Every row was verified against the live database: the counts in
 `row_counts.csv` match exactly, and all 10,856 restored rows were checked for
@@ -89,6 +95,9 @@ Run **`02_auth_users.sql`** against the new database, as the owner/service role.
 This recreates all 86 accounts with their original IDs — which is what keeps
 every "who sent this", "who owns this contact" reference pointing at the right
 person.
+
+> **Shortcut:** if you are pasting **`RESTORE_ALL.sql`**, this step and step 4
+> are already inside that one file — skip to step 5.
 
 ### 4. Restore the data
 
