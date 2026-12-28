@@ -6,13 +6,8 @@ database on **December 28, 2026**.
 
 | File | What it is |
 | --- | --- |
-| **`RESTORE_ALL.sql`** | **Everything in one file.** The four numbered files below, joined in the order they must run. Paste this single file into the new server's SQL console and the whole database is rebuilt. |
-
-**Getting these files:** every file in this folder can also be downloaded one at
-a time from the website — sign in as the super admin, open **Super Admin → Data
-Export**, and click **Download** next to any file. They are the same files; the
-download button exists so you don't have to unzip the whole codebase to get
-`RESTORE_ALL.sql`.
+| **`RESTORE_ALL.sql`** | **Everything in one file — for restoring.** The four numbered files below, joined in the order they must run. Paste this single file into the new server's SQL console and the whole database is rebuilt. |
+| **`ALL_DATA.csv`** | **Everything in one file — for reading.** All 10,856 rows of all 38 tables in one spreadsheet: a `table` column, a `row` number, and the row's `data` as JSON. Opens in Excel, Numbers or Google Sheets. It is a copy of the data only — it cannot rebuild the site (no table structure, no accounts, no policies). |
 | `01_schema.sql` | Every table, column, index, function, trigger, grant and security policy, built from the project's 99 migrations in the order they were applied. |
 | `02_auth_users.sql` | The 86 member accounts (`auth.users` + `auth.identities`), so everyone keeps the same account ID. No passwords — see below. |
 | `03_data.sql` | Every row of every table: 10,856 rows across 41 tables. This is what makes the site look and behave the same. |
@@ -21,10 +16,22 @@ download button exists so you don't have to unzip the whole codebase to get
 | `storage-files.csv` | The 12 uploaded files (announcement images, submitted videos). These are **not** in the SQL — see "What has to be redone by hand". |
 | `data/` | The same rows as `03_data.sql`, one file per table, if you prefer to restore selectively. |
 
+**Getting these files:** every file in this folder can also be downloaded one at
+a time from the website — sign in as the super admin, open **Super Admin → Data
+Export**, and click **Download** next to any file. They are the same files; the
+download button exists so you don't have to unzip the whole codebase to get
+`RESTORE_ALL.sql`.
+
 **If you only want one file, use `RESTORE_ALL.sql`.** It is the four numbered
 files joined together, so you can skip steps 3 and 4 below and just paste it
 once. The numbered files are still there separately if you would rather run
 them one at a time.
+
+**`ALL_DATA.csv` is not a substitute for `RESTORE_ALL.sql`.** A CSV is a flat
+table, so one file cannot hold 38 different table shapes plus the structure,
+the accounts and the security rules. Think of it as the readable copy: it is
+what you open when you want to see or check what is in the database, not what
+you feed a new server.
 
 Every row was verified against the live database: the counts in
 `row_counts.csv` match exactly, and all 10,856 restored rows were checked for

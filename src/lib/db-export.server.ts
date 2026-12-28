@@ -54,11 +54,11 @@ export async function readExportFile(
     .download(name);
   if (error || !data) return null;
 
-  return {
-    body: await data.text(),
-    contentType:
-      name.endsWith(".csv") || name.endsWith(".md")
-        ? "text/plain; charset=utf-8"
-        : "application/sql; charset=utf-8",
-  };
+  const contentType = name.endsWith(".csv")
+    ? "text/csv; charset=utf-8"
+    : name.endsWith(".md")
+      ? "text/plain; charset=utf-8"
+      : "application/sql; charset=utf-8";
+
+  return { body: await data.text(), contentType };
 }

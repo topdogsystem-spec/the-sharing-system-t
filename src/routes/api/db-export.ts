@@ -9,7 +9,7 @@
 // Every caller is verified inside the handler. The dump holds every member's
 // name, email and phone number, so nothing in it is ever served anonymously —
 // the token must belong to a live session whose user is a super admin, and only
-// the eight whitelisted file names in db-export-files.ts can be read.
+// the whitelisted file names in db-export-files.ts can be read.
 
 import { createFileRoute } from "@tanstack/react-router";
 import {

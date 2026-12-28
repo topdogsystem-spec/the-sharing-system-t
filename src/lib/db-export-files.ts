@@ -20,9 +20,15 @@ export type ExportFile = {
 export const EXPORT_FILES: ExportFile[] = [
   {
     name: "RESTORE_ALL.sql",
-    title: "Everything, one file",
+    title: "Everything, one file (restore)",
     hint: "Schema, all 86 accounts, all 10,856 rows and the row-count check. Paste this one file into the new server.",
     bytes: 2389104,
+  },
+  {
+    name: "ALL_DATA.csv",
+    title: "Everything, one file (spreadsheet)",
+    hint: "All 10,856 rows of all 38 tables in one spreadsheet: table, row number, and the row's data. For reading and checking — it cannot rebuild the site.",
+    bytes: 3362096,
   },
   {
     name: "01_schema.sql",
