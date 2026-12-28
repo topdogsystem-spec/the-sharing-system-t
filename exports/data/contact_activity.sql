@@ -1,0 +1,1 @@
+-- contact_activity: no rows

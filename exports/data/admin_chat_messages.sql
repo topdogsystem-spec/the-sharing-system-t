@@ -1,0 +1,11 @@
+-- admin_chat_messages (8 rows)
+INSERT INTO public.admin_chat_messages (id, author_id, body, created_at, edited_at, recipient_id) VALUES
+('3a32fc70-9662-4592-a8b8-b7bf3ceeefbd', '29cbf2e1-6bd2-45e5-89b0-a7ced7061225', '<p>Hey admins, I''ll share some pretty exciting news. So far <span style="color: rgb(245, 158, 11);"><strong>37%</strong></span> of Field Reps have earned the 30 day Sharing Plus promo! That is a good participation rate from my experience. You can keep track of this stat on the <strong>Admin Stats page</strong>. </p>', '2026-11-21T17:38:21.009188+00:00', NULL, NULL),
+('52f5baa7-d762-4047-8253-ade14008456e', '550d7634-4315-4b65-9d25-f0c5ed0d6159', '<p>JOHN GREAT JOB!!!!!!!!  I was showing Dani''s boyfriend the site and then I saw you got it all done already ......you''re  awesome! Thanks, John!!!</p>', '2026-11-23T00:09:45.460455+00:00', NULL, NULL),
+('70e9b1b3-6380-448e-860b-5b1f6bb83fa6', '29cbf2e1-6bd2-45e5-89b0-a7ced7061225', '<p>I figured out why the calculator was going bonkers. I actually did not have all of the prices accurately input into the calculator. So if you have a chance to use it today it should be working properly.</p>', '2026-12-10T15:38:21.231075+00:00', NULL, 'ec6d117f-5f41-4feb-965b-b7794046c129'),
+('79ce8277-8f42-45a1-b2ce-3e6809792b3f', 'ec6d117f-5f41-4feb-965b-b7794046c129', '<p>Just figuring this out! thanks!</p><p></p>', '2026-12-09T19:25:15.93453+00:00', NULL, NULL),
+('a961186e-ee64-4b8e-b37d-34df63b9e68a', '29cbf2e1-6bd2-45e5-89b0-a7ced7061225', '<p>👍</p>', '2026-11-23T01:04:34.428544+00:00', NULL, NULL),
+('bd3c0cce-b980-4501-95b6-c8c44e1f41d6', '29cbf2e1-6bd2-45e5-89b0-a7ced7061225', '<p>You''re a fast learner Regina</p>', '2026-12-09T20:28:02.646423+00:00', NULL, NULL),
+('e6f32d6c-5e10-4fec-8635-153dca427453', '29cbf2e1-6bd2-45e5-89b0-a7ced7061225', '<p>Hey fellow admins. This chat is now LIVE and active. We can keep a running discussion here with anything regarding the Sharing System. 👍</p>', '2026-11-20T01:32:51.237826+00:00', NULL, NULL),
+('f53f30f4-2c12-4f8b-9ce3-5bf694a2bcb8', '29cbf2e1-6bd2-45e5-89b0-a7ced7061225', '<p>By the way, this is a private chat. If you want to share things with the group, just select ALL ADMINS </p>', '2026-12-10T15:39:14.744753+00:00', NULL, 'ec6d117f-5f41-4feb-965b-b7794046c129')
+ON CONFLICT DO NOTHING;
