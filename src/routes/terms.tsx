@@ -61,7 +61,7 @@ function TermsPage() {
   return (
     <LegalPageShell
       title="Terms & Conditions"
-      summary="These terms are the agreement between you and The Sharing System. They cover your member account, how you may share content and contact prospects, our text message (SMS) program, Share Plus billing, and promotions."
+      summary="These terms are the agreement between you and The Sharing System (a Healthy Endeavors company). They cover your member account, how you may share content and contact prospects, our text message (SMS) program, Share Plus billing, and promotions."
       effectiveDate={EFFECTIVE_DATE}
       current="terms"
       toc={TOC}
@@ -69,10 +69,10 @@ function TermsPage() {
       <LegalSection id="acceptance" heading="1. Acceptance of these terms">
         <p>
           These Terms &amp; Conditions (&quot;Terms&quot;) are a legal agreement
-          between you and The Sharing System (&quot;we,&quot; &quot;us,&quot; or
-          &quot;our&quot;), which operates thesharingsystem.biz and the related
-          video library, sharing tools, dog food calculator, and member
-          dashboard (the &quot;Service&quot;).
+          between you and The Sharing System (a Healthy Endeavors company)
+          (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;), which operates
+          thesharingsystem.biz and the related video library, sharing tools, dog
+          food calculator, and member dashboard (the &quot;Service&quot;).
         </p>
         <p>
           By creating an account, signing in, or using the Service, you agree to
@@ -209,8 +209,9 @@ function TermsPage() {
         <LegalCallout title="SMS program terms">
           <p>
             By providing your mobile phone number and opting in, you agree to
-            receive text messages from The Sharing System at that number.
-            Message frequency varies. Message and data rates may apply. Reply{" "}
+            receive text messages from The Sharing System (a Healthy Endeavors
+            company) at that number. Message frequency varies. Message and data
+            rates may apply. Reply{" "}
             <strong className="text-foreground">STOP</strong> to cancel at any
             time, or reply <strong className="text-foreground">HELP</strong> for
             help. Consent is not a condition of membership or of any purchase.
@@ -220,11 +221,11 @@ function TermsPage() {
           <strong className="font-semibold text-foreground">
             Program description.
           </strong>{" "}
-          The Sharing System SMS program sends account and security notices
-          (verification, password resets, sign-in alerts), support replies,
-          subscription and billing notices, reminders about plans or pets you
-          saved, and — only if you separately opt in — promotional messages
-          about features, training, and member promotions.
+          The Sharing System (a Healthy Endeavors company) SMS program sends
+          account and security notices (verification, password resets, sign-in
+          alerts), support replies, subscription and billing notices, reminders
+          about plans or pets you saved, and — only if you separately opt in —
+          promotional messages about features, training, and member promotions.
         </p>
         <p>
           <strong className="font-semibold text-foreground">
@@ -391,11 +392,11 @@ function TermsPage() {
         heading="11. Intellectual property"
       >
         <p>
-          The Service — including its design, text, software, and the The
-          Sharing System name and logo — is owned by us or our licensors and is
-          protected by intellectual property laws. We grant you a limited,
-          revocable, non-transferable license to use the Service for its
-          intended purpose while these Terms are in effect.
+          The Service — including its design, text, software, and The Sharing
+          System (a Healthy Endeavors company) name and logo — is owned by us or
+          our licensors and is protected by intellectual property laws. We grant
+          you a limited, revocable, non-transferable license to use the Service
+          for its intended purpose while these Terms are in effect.
         </p>
         <p>
           Life&apos;s Abundance names, logos, product images, and videos belong
@@ -452,12 +453,12 @@ function TermsPage() {
       <LegalSection id="indemnification" heading="15. Indemnification">
         <p>
           You agree to indemnify, defend, and hold harmless The Sharing System
-          and its operator, contractors, and service providers from any claim,
-          demand, loss, liability, or expense (including reasonable
-          attorneys&apos; fees) arising out of: your marketing or messaging
-          activities; Your Content; your violation of these Terms, of
-          Life&apos;s Abundance policies, or of any law; or your infringement of
-          another person&apos;s rights.
+          (a Healthy Endeavors company) and its operator, contractors, and
+          service providers from any claim, demand, loss, liability, or expense
+          (including reasonable attorneys&apos; fees) arising out of: your
+          marketing or messaging activities; Your Content; your violation of
+          these Terms, of Life&apos;s Abundance policies, or of any law; or your
+          infringement of another person&apos;s rights.
         </p>
       </LegalSection>
 
@@ -480,12 +481,12 @@ function TermsPage() {
       <LegalSection id="governing-law" heading="17. Governing law and disputes">
         <p>
           These Terms are governed by the laws of the United States and of the
-          state in which the operator of The Sharing System is established,
-          without regard to conflict-of-laws rules. If you have a dispute,
-          please contact us first through the Support portal so we can try to
-          resolve it informally. If a dispute is not resolved within 30 days, it
-          will be brought exclusively in the state or federal courts located in
-          that state, and you consent to their jurisdiction.
+          state in which the operator of The Sharing System (a Healthy Endeavors
+          company) is established, without regard to conflict-of-laws rules. If
+          you have a dispute, please contact us first through the Support portal
+          so we can try to resolve it informally. If a dispute is not resolved
+          within 30 days, it will be brought exclusively in the state or federal
+          courts located in that state, and you consent to their jurisdiction.
         </p>
         <p>
           Nothing in this section prevents either party from seeking injunctive

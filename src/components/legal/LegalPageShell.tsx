@@ -43,8 +43,13 @@ export function LegalPageShell({
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
               <Share2 className="h-5 w-5 text-primary-foreground" />
             </span>
-            <span className="whitespace-nowrap font-heading text-base font-bold tracking-tight sm:text-lg">
-              The Sharing System
+            <span className="flex flex-col leading-tight">
+              <span className="whitespace-nowrap font-heading text-base font-bold tracking-tight sm:text-lg">
+                The Sharing System
+              </span>
+              <span className="whitespace-nowrap text-[10px] font-medium text-muted-foreground">
+                A Healthy Endeavors company
+              </span>
             </span>
           </Link>
           <nav
@@ -140,9 +145,12 @@ export function LegalPageShell({
 
       <footer className="border-t border-border bg-card">
         <div className="container mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-muted-foreground sm:flex-row">
-          <p>
-            &copy; {new Date().getFullYear()} The Sharing System. All rights
-            reserved.
+          <p className="flex flex-col gap-0.5">
+            <span>
+              &copy; {new Date().getFullYear()} The Sharing System. All rights
+              reserved.
+            </span>
+            <span className="text-[10px]">A Healthy Endeavors company</span>
           </p>
           <nav aria-label="Legal" className="flex items-center gap-4">
             <Link to="/privacy" className="hover:text-foreground">

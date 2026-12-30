@@ -56,20 +56,20 @@ function PrivacyPolicyPage() {
   return (
     <LegalPageShell
       title="Privacy Policy"
-      summary="This policy explains what information The Sharing System collects, how we use it, who we share it with, and the choices you have — including how we handle mobile phone numbers and text message (SMS) consent."
+      summary="This policy explains what information The Sharing System (a Healthy Endeavors company) collects, how we use it, who we share it with, and the choices you have — including how we handle mobile phone numbers and text message (SMS) consent."
       effectiveDate={EFFECTIVE_DATE}
       current="privacy"
       toc={TOC}
     >
       <LegalSection id="overview" heading="1. Overview">
         <p>
-          The Sharing System (&quot;we,&quot; &quot;us,&quot; or
-          &quot;our&quot;) operates thesharingsystem.biz and the related video
-          library, sharing tools, dog food calculator, and member dashboard
-          (together, the &quot;Service&quot;). The Service is used by
-          independent Life&apos;s Abundance representatives to share approved
-          videos and product information, and by the pet owners and prospects
-          who visit the pages those representatives share.
+          The Sharing System (a Healthy Endeavors company) (&quot;we,&quot;
+          &quot;us,&quot; or &quot;our&quot;) operates thesharingsystem.biz and
+          the related video library, sharing tools, dog food calculator, and
+          member dashboard (together, the &quot;Service&quot;). The Service is
+          used by independent Life&apos;s Abundance representatives to share
+          approved videos and product information, and by the pet owners and
+          prospects who visit the pages those representatives share.
         </p>
         <p>
           This policy applies to the Service and to any text message, email, or
@@ -207,8 +207,8 @@ function PrivacyPolicyPage() {
             By providing your mobile phone number and opting in — when you
             create an account, add a number to your profile, or submit a form
             that asks for it — you consent to receive text messages from The
-            Sharing System at that number. Message frequency varies. Message and
-            data rates may apply. Reply{" "}
+            Sharing System (a Healthy Endeavors company) at that number. Message
+            frequency varies. Message and data rates may apply. Reply{" "}
             <strong className="text-foreground">STOP</strong> at any time to
             cancel, or reply <strong className="text-foreground">HELP</strong>{" "}
             for help. Consent is not a condition of membership or of any

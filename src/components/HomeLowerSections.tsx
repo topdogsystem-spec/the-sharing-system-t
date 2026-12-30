@@ -49,9 +49,14 @@ export const HomeLowerSections = ({
         <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-2">
             <Share2 className="w-5 h-5 text-primary" />
-            <span className="font-heading font-bold text-lg">
-              The Sharing System
-            </span>
+            <div className="flex flex-col leading-tight">
+              <span className="font-heading font-bold text-lg">
+                The Sharing System
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                A Healthy Endeavors company
+              </span>
+            </div>
           </div>
           <div className="flex gap-6 text-sm text-muted-foreground">
             <Link to="/privacy" className="hover:text-foreground">
