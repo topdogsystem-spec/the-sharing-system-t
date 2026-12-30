@@ -48,8 +48,6 @@ type Props = {
   scrollToVideoId?: string | null;
   /** Called after a programmatic scroll completes (clears the trigger). */
   onScrollDone?: () => void;
-  /** "grid" renders a wrapped grid (used for the All Videos view). */
-  layout?: "carousel" | "grid";
 };
 
 export const VideoCarousel = ({
@@ -78,7 +76,6 @@ export const VideoCarousel = ({
   onApiReady,
   scrollToVideoId,
   onScrollDone,
-  layout = "carousel",
 }: Props) => {
   const showEmptySearch = searchActive && searchResults.length === 0;
   const showEmptyFavorites =
@@ -193,20 +190,6 @@ export const VideoCarousel = ({
       />
     );
   };
-
-  // All Videos: a wrapped grid — the whole library is reachable by ordinary
-  // scrolling instead of paging through a 40-slide strip.
-  if (layout === "grid") {
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {displayVideos.map((item, j) => (
-          <div key={`${item.id}-${j}`} className="min-w-0">
-            {renderCard(item)}
-          </div>
-        ))}
-      </div>
-    );
-  }
 
   return (
     <Carousel

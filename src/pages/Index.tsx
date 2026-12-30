@@ -184,7 +184,6 @@ const Index = () => {
     activeCategoryData,
     availableCategoryBadges,
     isFavoritesCategory,
-    isAllVideosCategory,
     savedDefault,
     saveDefault,
     defaultNote,
@@ -582,9 +581,6 @@ const Index = () => {
                   onStartBundleFromVideo={startFromVideo}
                   isWatched={isWatched}
                   onToggleWatched={toggleWatched}
-                  layout={
-                    isAllVideosCategory && !searchActive ? "grid" : "carousel"
-                  }
                 />
               </ShareContactProvider>
             </div>
