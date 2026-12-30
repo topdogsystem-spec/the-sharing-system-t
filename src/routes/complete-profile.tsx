@@ -256,10 +256,11 @@ function CompleteProfilePage() {
                     />
                     <span>
                       I agree to receive text messages from The Sharing System
-                      at this number about account notices, updates, and member
-                      promotions. Message frequency varies. Message and data
-                      rates may apply. Reply STOP to cancel or HELP for help.
-                      Consent is not a condition of purchase.
+                      (a Healthy Endeavors company) at this number about account
+                      notices, updates, and member promotions. Message frequency
+                      varies. Message and data rates may apply. Reply STOP to
+                      cancel or HELP for help. Consent is not a condition of
+                      purchase.
                     </span>
                   </label>
                   <p className="mt-2 pl-7 text-xs text-muted-foreground">
