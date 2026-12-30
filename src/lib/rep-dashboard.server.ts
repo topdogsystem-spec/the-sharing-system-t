@@ -7,6 +7,11 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { findVideoName } from "@/components/videoCategories";
 import { fetchYouTubeVideoMeta } from "@/lib/youtube-meta.server";
+import {
+  eventsForTrackedShares,
+  trackedSharesOnly,
+  trackedTokenSet,
+} from "@/lib/share-visibility";
 
 // Module-level cache of real YouTube titles so we don't refetch oEmbed on
 // every dashboard load. Persists for the Worker's lifetime.
@@ -129,6 +134,8 @@ type TokenRow = {
   recipient_name?: string | null;
   title?: string | null;
   purchased: boolean;
+  /** False when the member declined to save the recipient as a contact. */
+  tracked?: boolean | null;
 };
 type BundleRow = {
   token: string;
@@ -137,6 +144,8 @@ type BundleRow = {
   recipient_name?: string | null;
   title?: string | null;
   purchased: boolean;
+  /** False when the member declined to save the recipient as a contact. */
+  tracked?: boolean | null;
 };
 
 // Loosely-typed query helper. share_page_events is not yet reflected in the
@@ -168,19 +177,31 @@ export async function getRepDashboardData(
     ),
     looseFrom(
       "share_tokens",
-      "token, youtube_id, created_at, recipient_name, title, purchased",
+      "token, youtube_id, created_at, recipient_name, title, purchased, tracked",
       userId,
     ),
     looseFrom(
       "share_bundles",
-      "token, video_ids, created_at, recipient_name, title, purchased",
+      "token, video_ids, created_at, recipient_name, title, purchased, tracked",
       userId,
     ),
   ]);
 
-  const events = (eventsRes.data ?? []) as unknown as EventRow[];
-  const tokens = (tokensRes.data ?? []) as unknown as TokenRow[];
-  const bundles = (bundlesRes.data ?? []) as unknown as BundleRow[];
+  // A send the member answered "No thanks" to (they did not want the person
+  // saved as a contact) is marked untracked. The link keeps working for
+  // whoever received it, but it stays out of Videos Sent and out of every
+  // total on this page, so an untracked send leaves no record here.
+  const tokens = trackedSharesOnly(
+    (tokensRes.data ?? []) as unknown as TokenRow[],
+  );
+  const bundles = trackedSharesOnly(
+    (bundlesRes.data ?? []) as unknown as BundleRow[],
+  );
+  const trackedTokens = trackedTokenSet(tokens, bundles);
+  const events = eventsForTrackedShares(
+    (eventsRes.data ?? []) as unknown as EventRow[],
+    trackedTokens,
+  );
 
   // Collect every distinct YouTube id referenced by this rep's links so we
   // can resolve their real YouTube titles (via oEmbed) in one batch.

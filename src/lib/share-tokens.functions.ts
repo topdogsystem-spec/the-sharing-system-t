@@ -208,9 +208,8 @@ export const updateShareRecipientName = createServerFn({ method: "POST" })
 
 // Protected: the "yes" answer to the share dialog's last question — save the
 // person the link was sent to as a contact and attribute the link to them, so
-// the Contact Manager shows the send and its engagement. Saying "no" leaves the
-// link unattributed (it still appears on Videos Sent, with the name typed in
-// the footer, but never in the Contact Manager).
+// the Contact Manager shows the send and its engagement. Saying "no" marks the
+// link untracked (see markShareUntracked) so it appears in neither place.
 export const addShareToContacts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data) =>
@@ -238,6 +237,40 @@ export const addShareToContacts = createServerFn({ method: "POST" })
     );
     if (!result.ok) throw new Error("CONTACT_NOT_SAVED");
     return { contactId: result.contactId };
+  });
+
+// Protected: the "no" answer to the share dialog's last question. The member
+// does not want this person tracked, so the link is marked untracked: it keeps
+// working for whoever received it, but it never appears in Videos Sent (or its
+// totals) and no contact is created. Only links that are not already attributed
+// to a saved contact are touched, so a decline can never detach one.
+export const markShareUntracked = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        token: z.string().min(1).max(64),
+        pageType: z.enum(["video", "bundle"]),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } =
+      await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
+
+    // Verify entitlement — same gate as minting (premium or admin).
+    const { assertShareEntitled } =
+      await import("./premium-entitlement.server");
+    await assertShareEntitled(context.userId);
+
+    const table = data.pageType === "video" ? "share_tokens" : "share_bundles";
+    await admin
+      .from(table)
+      .update({ tracked: false, recipient_name: null })
+      .eq("token", data.token)
+      .eq("user_id", context.userId)
+      .is("contact_id", null);
   });
 
 // Protected: delete a minted share token (or bundle) along with its associated

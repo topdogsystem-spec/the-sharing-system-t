@@ -3,19 +3,13 @@ import { shareContactPromptFor } from "./share-contact-prompt";
 
 describe("shareContactPromptFor", () => {
   it("asks nothing when the link is already tied to a saved contact", () => {
-    expect(
-      shareContactPromptFor({ contactId: "contact-1", recipientName: "Tony" }),
-    ).toBeNull();
+    expect(shareContactPromptFor({ contactId: "contact-1" })).toBeNull();
   });
 
-  it("prefills the name typed into the share footer", () => {
-    expect(shareContactPromptFor({ recipientName: "  Tony  Smith " })).toEqual({
-      name: "Tony Smith",
-    });
-  });
-
-  it("still asks when no name was typed, so one can be entered", () => {
-    expect(shareContactPromptFor({ recipientName: "" })).toEqual({ name: "" });
+  it("asks for the name on the dialog's last screen, starting blank", () => {
+    // The footer no longer asks for the recipient's name, so the dialog's own
+    // field is the only place it is entered — and it always starts empty.
     expect(shareContactPromptFor({})).toEqual({ name: "" });
+    expect(shareContactPromptFor({ contactId: null })).toEqual({ name: "" });
   });
 });

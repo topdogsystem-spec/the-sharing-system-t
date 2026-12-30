@@ -702,6 +702,7 @@ export type Database = {
           snapshot_affiliate_id: string | null
           title: string | null
           token: string
+          tracked: boolean
           user_id: string
           video_ids: string[]
         }
@@ -716,6 +717,7 @@ export type Database = {
           snapshot_affiliate_id?: string | null
           title?: string | null
           token: string
+          tracked?: boolean
           user_id: string
           video_ids: string[]
         }
@@ -729,6 +731,7 @@ export type Database = {
           snapshot_affiliate_id?: string | null
           title?: string | null
           token?: string
+          tracked?: boolean
           user_id?: string
           video_ids?: string[]
         }
@@ -789,6 +792,7 @@ export type Database = {
           snapshot_affiliate_id: string | null
           title: string | null
           token: string
+          tracked: boolean
           user_id: string
           youtube_id: string
         }
@@ -802,6 +806,7 @@ export type Database = {
           snapshot_affiliate_id?: string | null
           title?: string | null
           token: string
+          tracked?: boolean
           user_id: string
           youtube_id: string
         }
@@ -814,6 +819,7 @@ export type Database = {
           snapshot_affiliate_id?: string | null
           title?: string | null
           token?: string
+          tracked?: boolean
           user_id?: string
           youtube_id?: string
         }

@@ -137,8 +137,6 @@ const Index = () => {
     selectedPageIds,
     copyingBundle,
     ackMessage,
-    recipientName,
-    setRecipientName,
     pageTitle,
     setPageTitle,
     startFromVideo,
@@ -150,8 +148,7 @@ const Index = () => {
     togglePageSelect,
     exitBundle,
     handleCopyBundle,
-    submitName,
-    skipName,
+    openShareDialog,
     shareDialog: bundleShareDialog,
     closeShareDialog,
     shareContactPrompt,
@@ -618,16 +615,13 @@ const Index = () => {
           breakdown={bundleContentsLabel(selectedIds, selectedPageIds)}
           copying={copyingBundle}
           ackMessage={ackMessage}
-          recipientName={recipientName}
-          onRecipientNameChange={setRecipientName}
           pageTitle={pageTitle}
           onPageTitleChange={setPageTitle}
           onAccept={acceptPrompt}
           onDecline={declinePrompt}
           onExit={exitBundle}
           onCopy={handleCopyBundle}
-          onSubmitName={submitName}
-          onSkipName={skipName}
+          onShare={openShareDialog}
         />
       )}
 

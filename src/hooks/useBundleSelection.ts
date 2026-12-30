@@ -5,6 +5,7 @@ import {
   updateShareRecipientName,
   deleteShareToken,
   addShareToContacts,
+  markShareUntracked,
 } from "@/lib/share-tokens.functions";
 import { buildBundleShareUrl, buildShareUrl } from "@/lib/productLinks";
 import { copyText } from "@/lib/clipboard";
@@ -19,10 +20,12 @@ import { shareContactPromptFor } from "@/lib/share-contact-prompt";
 //     appears asking "Would you like to choose more videos or pages for your
 //     shareable page?".
 //  2. "No" → the single link was already copied. The bar transitions to a
-//     "naming" phase: "Who are you sharing this with?" with an optional name
-//     input + Save / Skip. Save tags the token with the name (so the rep
-//     dashboard can show per-contact engagement). Then a brief acknowledgment
-//     auto-dismisses after 3 seconds.
+//     "naming" phase: an optional page title + Share, which opens the share
+//     dialog (Text / Email / Copy). The dialog's LAST screen asks "Add this
+//     person to your contacts?" — the one place the recipient's name is asked
+//     for. "Yes" saves them (Contact Manager + Videos Sent); "No thanks" marks
+//     the link untracked so it leaves no record in either place. Then a brief
+//     acknowledgment auto-dismisses after 3 seconds.
 //  3. "Yes" → enters "build" mode. The first item is already in the bundle;
 //     clicking Sharing Plus Link on additional cards adds them (up to 4
 //     total). The footer then shows a Copy Bundle Link button to finalize a
@@ -61,7 +64,6 @@ export const useBundleSelection = (
   const [selectedPageIds, setSelectedPageIds] = useState<string[]>([]);
   const [copyingBundle, setCopyingBundle] = useState(false);
   const [ackMessage, setAckMessage] = useState<string | null>(null);
-  const [recipientName, setRecipientName] = useState("");
   const [pageTitle, setPageTitle] = useState("");
   const [namingToken, setNamingToken] = useState<string | null>(null);
   const [namingType, setNamingType] = useState<"video" | "bundle">("video");
@@ -86,6 +88,7 @@ export const useBundleSelection = (
   const updateName = useServerFn(updateShareRecipientName);
   const deleteToken = useServerFn(deleteShareToken);
   const attachContact = useServerFn(addShareToContacts);
+  const markUntracked = useServerFn(markShareUntracked);
 
   // Pre-minted bundle URL + token for the current selection, plus the
   // in-flight mint promise so a fast click can await the right mint instead of
@@ -182,16 +185,15 @@ export const useBundleSelection = (
       setNamingType("video");
       setNamingIsPage(false);
       setShareDialogName(name ?? null);
-      // A fresh bundle must never inherit the previous recipient's name or
-      // page title. Leaving them set made the next link preview as the last
-      // person's page ("Hey Jon…") even though the videos were new.
-      setRecipientName(contact?.name ?? "");
+      // A fresh bundle must never inherit the previous page title. Leaving it
+      // set made the next link preview as the last person's page ("Hey Jon…")
+      // even though the videos were new.
       setPageTitle("");
       setPendingShareUrl(null);
       setPhase("prompt");
       setAckMessage(null);
     },
-    [contact?.name],
+    [],
   );
 
   // Called when the rep clicks Sharing Plus Link on a page card. The page card
@@ -205,13 +207,12 @@ export const useBundleSelection = (
       setNamingType("bundle");
       setNamingIsPage(true);
       setShareDialogName(name ?? null);
-      setRecipientName(contact?.name ?? "");
       setPageTitle("");
       setPendingShareUrl(null);
       setPhase("prompt");
       setAckMessage(null);
     },
-    [contact?.name],
+    [],
   );
 
   // Opens the library already in build mode with `pageId` in the bundle — used
@@ -225,13 +226,12 @@ export const useBundleSelection = (
       setNamingToken(null);
       setNamingType("bundle");
       setNamingIsPage(true);
-      setRecipientName(contact?.name ?? "");
       setPageTitle("");
       setPendingShareUrl(null);
       setPhase("build");
       setAckMessage(null);
     },
-    [contact?.name],
+    [],
   );
 
   // "No" on the prompt: the rep wants to share just the single item. Stage the
@@ -324,7 +324,6 @@ export const useBundleSelection = (
     setSelectedPageIds([]);
     setAckMessage(null);
     setCachedBundle(null);
-    setRecipientName("");
     setPageTitle("");
     setNamingToken(null);
     setNamingIsPage(false);
@@ -421,73 +420,48 @@ export const useBundleSelection = (
     contactId,
   ]);
 
-  // Save the recipient name + page title on the just-copied link, then open
-  // the YouTube-style share dialog (Text / Email / Copy). The dialog is the
-  // LAST step — it opens only after the rep clicks Save here. Closing it
-  // transitions to the acknowledgment phase. The name update fires in the
-  // background since the link is already staged.
-  const submitName = useCallback(async () => {
-    const name = recipientName.trim();
+  // Save the page title on the just-copied link, then open the YouTube-style
+  // share dialog (Text / Email / Copy). The dialog is the LAST step — it opens
+  // only after the rep clicks Share here, and its own final screen is the one
+  // place the recipient's name is asked for (once, not twice). Closing it
+  // transitions to the acknowledgment phase.
+  const openShareDialog = useCallback(async () => {
     const title = pageTitle.trim();
     const token = namingToken;
     const type = namingType;
 
-    if (token && (name || title)) {
+    if (token && title) {
       try {
         await updateName({
-          data: {
-            token,
-            pageType: type,
-            recipientName: name || undefined,
-            title: title || undefined,
-          },
+          data: { token, pageType: type, title },
         });
       } catch {
         // fail open so user can still share
       }
     }
 
-    // Open the share dialog with the staged link. Closing it finalizes.
-    // The recipient name is intentionally NOT passed — it should not appear
-    // in the share message body.
     if (pendingShareUrl) {
       setShareDialog({ url: pendingShareUrl, name: undefined });
     }
-  }, [
-    recipientName,
-    pageTitle,
-    namingToken,
-    namingType,
-    updateName,
-    pendingShareUrl,
-  ]);
-
-  // Skip the name — open the share dialog with the staged link (no name).
-  const skipName = useCallback(() => {
-    if (pendingShareUrl) {
-      setShareDialog({ url: pendingShareUrl, name: undefined });
-    }
-  }, [pendingShareUrl]);
+  }, [pageTitle, namingToken, namingType, updateName, pendingShareUrl]);
 
   // Called when the share dialog closes. The link has been shared/copied;
   // now transition to the acknowledgment phase and dismiss after a moment.
   const closeShareDialog = useCallback(() => {
     setShareDialog(null);
     const type = namingType;
-    const name = recipientName.trim();
     const label = bundleContentsLabel(selectedIds, selectedPageIds);
     setPhase("acknowledged");
     setAckMessage(
       namingIsPage && selectedIds.length === 0 && selectedPageIds.length === 1
-        ? `Your page link${name ? ` for ${name}` : ""} has been copied.`
+        ? "Your page link has been copied."
         : type === "bundle"
-          ? `Your ${label} bundle link${name ? ` for ${name}` : ""} has been copied.`
-          : `Your single video link${name ? ` for ${name}` : ""} has been copied.`,
+          ? `Your ${label} bundle link has been copied.`
+          : "Your single video link has been copied.",
     );
     setSelectedIds([]);
     setSelectedPageIds([]);
     setCachedBundle(null);
-    setRecipientName("");
     setPageTitle("");
     setNamingToken(null);
     setNamingIsPage(false);
@@ -498,13 +472,12 @@ export const useBundleSelection = (
     namingIsPage,
     selectedIds,
     selectedPageIds,
-    recipientName,
     dismissAfterAck,
   ]);
 
   // "Yes" to the share dialog's last question: save the person as a contact and
-  // attribute the link to them. The name typed into the footer only labels the
-  // link until this point — it never creates a contact on its own.
+  // attribute the link to them, so the send shows in both the Contact Manager
+  // and Videos Sent. This is the only place the recipient's name is captured.
   const addShareContact = useCallback(
     async (name: string) => {
       const token = namingToken;
@@ -533,29 +506,23 @@ export const useBundleSelection = (
   );
 
   // "No" to the share dialog's last question: the member does not want this
-  // person tracked, so the name typed into the footer is dropped from the link.
-  // The link itself stays — it was already sent and carries its own stats — but
-  // it no longer reads as a saved contact in Videos Sent, and no contact is
+  // person tracked. The link keeps working for whoever received it, but it is
+  // marked untracked so it leaves no record in Videos Sent, and no contact is
   // created in the Contact Manager.
   const skipShareContact = useCallback(async () => {
     const token = namingToken;
     const type = namingType;
     if (!token) return;
     try {
-      await updateName({
-        data: { token, pageType: type, recipientName: "" },
-      });
+      await markUntracked({ data: { token, pageType: type } });
     } catch {
       // fail open — the link was still shared
     }
-  }, [namingToken, namingType, updateName]);
+  }, [namingToken, namingType, markUntracked]);
 
   // The share dialog's last screen. A share that is already tied to a saved
   // contact has nobody new to save, so it asks nothing.
-  const shareContactPrompt = shareContactPromptFor({
-    contactId,
-    recipientName,
-  });
+  const shareContactPrompt = shareContactPromptFor({ contactId });
 
   return {
     phase,
@@ -563,8 +530,6 @@ export const useBundleSelection = (
     selectedPageIds,
     copyingBundle,
     ackMessage,
-    recipientName,
-    setRecipientName,
     pageTitle,
     setPageTitle,
     startFromVideo,
@@ -576,8 +541,7 @@ export const useBundleSelection = (
     togglePageSelect,
     exitBundle,
     handleCopyBundle,
-    submitName,
-    skipName,
+    openShareDialog,
     shareDialog,
     closeShareDialog,
     /** "Add this person to your contacts?" — null when already a contact. */

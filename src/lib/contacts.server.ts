@@ -659,10 +659,10 @@ export async function resolveOrCreateContactByName(
  * Attribute a share link — a single video or a bundle — to one of the member's
  * contacts, saving the contact from the typed name when it is new.
  *
- * This is the "yes" answer to the share dialog's last question. Saying "no"
- * leaves the link exactly as it is: the recipient name stays on the row (so it
- * still reads correctly on Videos Sent) but no contact is created and the send
- * never appears in the Contact Manager.
+ * This is the "yes" answer to the share dialog's last question, and the only
+ * path that puts a send in both places: the Contact Manager (via contact_id)
+ * and Videos Sent (via `tracked`). Saying "no" marks the link untracked
+ * instead (markShareUntracked), so it appears in neither.
  */
 export async function attachShareToContact(
   userId: string,
@@ -679,7 +679,9 @@ export async function attachShareToContact(
   const table = pageType === "video" ? "share_tokens" : "share_bundles";
   const { error } = await supabaseAdmin
     .from(table)
-    .update({ contact_id: contactId, recipient_name: name })
+    // `tracked` back to true: the same generic link can be reused for the next
+    // recipient, and a "yes" here must always put it back on Videos Sent.
+    .update({ contact_id: contactId, recipient_name: name, tracked: true })
     .eq("token", token)
     .eq("user_id", userId);
   if (error) return { ok: false, contactId: null };

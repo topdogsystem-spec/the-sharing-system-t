@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   updateShareRecipientName: vi.fn(),
   deleteShareToken: vi.fn(),
   addShareToContacts: vi.fn(),
+  markShareUntracked: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-start", () => ({
@@ -19,6 +20,7 @@ vi.mock("@/lib/share-tokens.functions", () => ({
   updateShareRecipientName: mocks.updateShareRecipientName,
   deleteShareToken: mocks.deleteShareToken,
   addShareToContacts: mocks.addShareToContacts,
+  markShareUntracked: mocks.markShareUntracked,
 }));
 
 import { useBundleSelection } from "./useBundleSelection";
@@ -47,6 +49,8 @@ describe("useBundleSelection clipboard", () => {
     mocks.updateShareRecipientName.mockResolvedValue(undefined);
     mocks.addShareToContacts.mockReset();
     mocks.addShareToContacts.mockResolvedValue({ contactId: "contact-1" });
+    mocks.markShareUntracked.mockReset();
+    mocks.markShareUntracked.mockResolvedValue(undefined);
   });
 
   it("copies the new bundle's link instead of leaving the previous recipient's on the clipboard", async () => {
@@ -83,7 +87,7 @@ describe("useBundleSelection clipboard", () => {
     );
   });
 
-  it("starts a new bundle with an empty recipient name and page title", async () => {
+  it("starts a new bundle with an empty page title", async () => {
     mocks.mintShareBundle.mockResolvedValue("BUNDLE_ONE");
 
     const { result } = renderHook(() => useBundleSelection(vi.fn()));
@@ -91,18 +95,16 @@ describe("useBundleSelection clipboard", () => {
     startBundle(result);
     await waitFor(() => expect(result.current.phase).toBe("build"));
     act(() => result.current.setPageTitle("Hey Jon, watch this"));
-    act(() => result.current.setRecipientName("Jon"));
     await act(async () => {
       await result.current.handleCopyBundle();
     });
 
     // Abandon the naming step without closing the share dialog, then start
-    // the next bundle — the old recipient must not carry over.
+    // the next bundle — the old title must not carry over.
     act(() => result.current.exitBundle());
     startBundle(result);
 
     expect(result.current.pageTitle).toBe("");
-    expect(result.current.recipientName).toBe("");
   });
 
   it("asks before saving the recipient as a contact instead of saving one automatically", async () => {
@@ -112,18 +114,18 @@ describe("useBundleSelection clipboard", () => {
 
     startBundle(result);
     await waitFor(() => expect(result.current.phase).toBe("build"));
-    act(() => result.current.setRecipientName("Tony"));
     await act(async () => {
       await result.current.handleCopyBundle();
     });
     await act(async () => {
-      await result.current.submitName();
+      await result.current.openShareDialog();
     });
 
-    // Naming the recipient only labels the link — no contact is created.
+    // The dialog's last screen is the only place the name is asked for, so it
+    // starts blank and no contact is created until the member answers "yes".
     expect(mocks.addShareToContacts).not.toHaveBeenCalled();
     expect(result.current.shareContactPrompt).toEqual({
-      name: "Tony",
+      name: "",
       onAddContact: expect.any(Function),
       onSkipContact: expect.any(Function),
     });
@@ -137,30 +139,28 @@ describe("useBundleSelection clipboard", () => {
     });
   });
 
-  it("drops the recipient's name when the member declines to save them", async () => {
+  it("keeps a declined send out of Videos Sent", async () => {
     mocks.mintShareBundle.mockResolvedValue("BUNDLE_ONE");
 
     const { result } = renderHook(() => useBundleSelection(vi.fn()));
 
     startBundle(result);
     await waitFor(() => expect(result.current.phase).toBe("build"));
-    act(() => result.current.setRecipientName("Tony"));
     await act(async () => {
       await result.current.handleCopyBundle();
     });
     await act(async () => {
-      await result.current.submitName();
+      await result.current.openShareDialog();
     });
 
-    // "No thanks" on the dialog's last screen: no contact, and the name typed
-    // into the footer is cleared so the send never reads as a saved contact in
-    // Videos Sent.
+    // "No thanks" on the dialog's last screen: no contact, and the link is
+    // marked untracked so it leaves no record in Videos Sent either.
     await act(async () => {
       await result.current.shareContactPrompt?.onSkipContact?.();
     });
     expect(mocks.addShareToContacts).not.toHaveBeenCalled();
-    expect(mocks.updateShareRecipientName).toHaveBeenCalledWith({
-      data: { token: "BUNDLE_ONE", pageType: "bundle", recipientName: "" },
+    expect(mocks.markShareUntracked).toHaveBeenCalledWith({
+      data: { token: "BUNDLE_ONE", pageType: "bundle" },
     });
   });
 
@@ -177,7 +177,7 @@ describe("useBundleSelection clipboard", () => {
       await result.current.handleCopyBundle();
     });
     await act(async () => {
-      await result.current.submitName();
+      await result.current.openShareDialog();
     });
 
     expect(result.current.shareContactPrompt).toBeNull();
