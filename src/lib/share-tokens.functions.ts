@@ -10,6 +10,8 @@
 // affiliate id — no PII.
 // updateShareRecipientName is protected (requireSupabaseAuth + admin check) and
 // tags a minted token with the name of the person the rep is sharing with.
+// addShareToContacts is protected too, and is the only path that turns that
+// name into a saved contact — the member has to answer "yes" to it.
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -189,29 +191,12 @@ export const updateShareRecipientName = createServerFn({ method: "POST" })
       updateRow.recipient_name = recipientName;
     if (data.title !== undefined) updateRow.title = title;
 
-    // A name typed into the share footer is a real prospect: match it to one of
-    // the member's saved contacts (or save it as a new one) and attribute the
-    // link to them, so the Contact Manager shows the send and its engagement —
-    // not just the Videos Sent list.
-    if (recipientName) {
-      const { data: row } = await admin
-        .from(table)
-        .select("contact_id")
-        .eq("token", data.token)
-        .eq("user_id", context.userId)
-        .maybeSingle();
-      const existingContactId =
-        (row as { contact_id?: string | null } | null)?.contact_id ?? null;
-      if (!existingContactId) {
-        const { resolveOrCreateContactByName } =
-          await import("./contacts.server");
-        const contactId = await resolveOrCreateContactByName(
-          context.userId,
-          recipientName,
-        );
-        if (contactId) updateRow.contact_id = contactId;
-      }
-    }
+    // The name is stored on the link only. It does NOT create a contact: the
+    // member is asked "Add this person to your contacts?" at the end of the
+    // share dialog, and only a "yes" there (addShareToContacts) saves them.
+    // Typing a name used to save a contact automatically, which filled the
+    // Contact Manager — and its Videos Sent list — with people the member never
+    // meant to track.
 
     if (Object.keys(updateRow).length === 0) return;
     await admin
@@ -219,6 +204,40 @@ export const updateShareRecipientName = createServerFn({ method: "POST" })
       .update(updateRow)
       .eq("token", data.token)
       .eq("user_id", context.userId);
+  });
+
+// Protected: the "yes" answer to the share dialog's last question — save the
+// person the link was sent to as a contact and attribute the link to them, so
+// the Contact Manager shows the send and its engagement. Saying "no" leaves the
+// link unattributed (it still appears on Videos Sent, with the name typed in
+// the footer, but never in the Contact Manager).
+export const addShareToContacts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z
+      .object({
+        token: z.string().min(1).max(64),
+        pageType: z.enum(["video", "bundle"]),
+        name: z.string().trim().min(1).max(100),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    // Same entitlement gate as minting: only a member who can create share
+    // links can attribute one to a contact.
+    const { assertShareEntitled } =
+      await import("./premium-entitlement.server");
+    await assertShareEntitled(context.userId);
+
+    const { attachShareToContact } = await import("./contacts.server");
+    const result = await attachShareToContact(
+      context.userId,
+      data.token,
+      data.pageType,
+      data.name,
+    );
+    if (!result.ok) throw new Error("CONTACT_NOT_SAVED");
+    return { contactId: result.contactId };
   });
 
 // Protected: delete a minted share token (or bundle) along with its associated

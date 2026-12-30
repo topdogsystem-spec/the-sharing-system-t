@@ -4,10 +4,12 @@ import { mintShareBundle } from "@/lib/share-bundles.functions";
 import {
   updateShareRecipientName,
   deleteShareToken,
+  addShareToContacts,
 } from "@/lib/share-tokens.functions";
 import { buildBundleShareUrl, buildShareUrl } from "@/lib/productLinks";
 import { copyText } from "@/lib/clipboard";
 import { MAX_BUNDLE_ITEMS, bundleContentsLabel } from "@/lib/library-pages";
+import { shareContactPromptFor } from "@/lib/share-contact-prompt";
 
 // Sharing Plus bundle selection, reworked around the Sharing Plus Link button.
 // A bundle holds up to MAX_BUNDLE_ITEMS items — videos from the video library
@@ -83,6 +85,7 @@ export const useBundleSelection = (
   const mintBundle = useServerFn(mintShareBundle);
   const updateName = useServerFn(updateShareRecipientName);
   const deleteToken = useServerFn(deleteShareToken);
+  const attachContact = useServerFn(addShareToContacts);
 
   // Pre-minted bundle URL + token for the current selection, plus the
   // in-flight mint promise so a fast click can await the right mint instead of
@@ -499,6 +502,43 @@ export const useBundleSelection = (
     dismissAfterAck,
   ]);
 
+  // "Yes" to the share dialog's last question: save the person as a contact and
+  // attribute the link to them. The name typed into the footer only labels the
+  // link until this point — it never creates a contact on its own.
+  const addShareContact = useCallback(
+    async (name: string) => {
+      const token = namingToken;
+      const type = namingType;
+      const trimmed = name.trim();
+      if (!token || !trimmed) return;
+      try {
+        await attachContact({
+          data: { token, pageType: type, name: trimmed },
+        });
+        toast({
+          title: "Contact saved",
+          description: `${trimmed} is now in your Contact Manager.`,
+        });
+      } catch {
+        // The link was still shared — only the contact write failed.
+        toast({
+          title: "Could not save the contact",
+          description:
+            "Your link was shared. You can add them from the Contact Manager.",
+          variant: "destructive",
+        });
+      }
+    },
+    [namingToken, namingType, attachContact, toast],
+  );
+
+  // The share dialog's last screen. A share that is already tied to a saved
+  // contact has nobody new to save, so it asks nothing.
+  const shareContactPrompt = shareContactPromptFor({
+    contactId,
+    recipientName,
+  });
+
   return {
     phase,
     selectedIds,
@@ -522,5 +562,9 @@ export const useBundleSelection = (
     skipName,
     shareDialog,
     closeShareDialog,
+    /** "Add this person to your contacts?" — null when already a contact. */
+    shareContactPrompt: shareContactPrompt
+      ? { name: shareContactPrompt.name, onAddContact: addShareContact }
+      : null,
   };
 };

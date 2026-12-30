@@ -6,7 +6,19 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Copy, Mail, MessageSquare, Check, Layers, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Copy,
+  Mail,
+  MessageSquare,
+  Check,
+  Layers,
+  Send,
+  UserPlus,
+  Loader2,
+} from "lucide-react";
 import { copyText } from "@/lib/clipboard";
 import { useCanText } from "@/hooks/useCanText";
 import { cn } from "@/lib/utils";
@@ -28,6 +40,12 @@ import { cn } from "@/lib/utils";
 // the member to the library with the item already in a bundle); "No" reveals
 // the usual Text / Email / Copy screen. Callers that omit it keep the single
 // screen they have always had.
+//
+// `contactPrompt` adds a LAST screen, shown once a share option has been
+// picked: "Add this person to your contacts?". Saying yes saves the recipient
+// in the Contact Manager (and attributes the link to them); saying no keeps the
+// send out of the Contact Manager entirely. Callers whose link is already tied
+// to a saved contact omit it.
 export type BundlePrompt = {
   /** The question on the first screen. */
   question?: string;
@@ -39,6 +57,15 @@ export type BundlePrompt = {
   onAddToBundle: () => void;
 };
 
+export type ContactPrompt = {
+  /** A name already typed earlier in the flow, used to prefill the field. */
+  name?: string;
+  /** "Yes" — save this person as a contact and attribute the link to them. */
+  onAddContact: (name: string) => void | Promise<void>;
+};
+
+type Step = "bundle" | "share" | "contact";
+
 export const ShareDialog = ({
   open,
   onOpenChange,
@@ -47,6 +74,7 @@ export const ShareDialog = ({
   title = "Share this video",
   description = "Choose how you'd like to send the link.",
   bundlePrompt,
+  contactPrompt,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -55,6 +83,7 @@ export const ShareDialog = ({
   title?: string;
   description?: string;
   bundlePrompt?: BundlePrompt;
+  contactPrompt?: ContactPrompt;
 }) => {
   const [copied, setCopied] = useState(false);
   // Shown under the buttons after a copy so members know the link is now on
@@ -63,17 +92,27 @@ export const ShareDialog = ({
   const canText = useCanText();
 
   // Screen 1 asks whether this belongs in a bigger bundle; screen 2 is the
-  // Text / Email / Copy chooser. Dialogs without a bundle prompt open straight
-  // on screen 2.
+  // Text / Email / Copy chooser; screen 3 asks whether to save the person as a
+  // contact. Dialogs without a bundle prompt open straight on screen 2, and
+  // without a contact prompt they end on screen 2.
   const hasBundlePrompt = Boolean(bundlePrompt);
-  const [step, setStep] = useState<"bundle" | "share">(
-    hasBundlePrompt ? "bundle" : "share",
-  );
+  const hasContactPrompt = Boolean(contactPrompt);
+  const [step, setStep] = useState<Step>(hasBundlePrompt ? "bundle" : "share");
+  // The name the member confirms on the last screen, prefilled from the name
+  // they typed into the share footer (if any).
+  const [contactName, setContactName] = useState(contactPrompt?.name ?? "");
+  const [savingContact, setSavingContact] = useState(false);
+
   // Every fresh open starts on the first screen again — a member who chose
   // "No" last time should be asked again for the next share.
   useEffect(() => {
     if (open) setStep(hasBundlePrompt ? "bundle" : "share");
   }, [open, hasBundlePrompt]);
+
+  // A new recipient name (the next share) must not inherit the last one.
+  useEffect(() => {
+    if (open) setContactName(contactPrompt?.name ?? "");
+  }, [open, contactPrompt?.name]);
 
   const handleCopy = async () => {
     const success = await copyText(url);
@@ -81,17 +120,33 @@ export const ShareDialog = ({
       setCopied(true);
       setShowCopyHint(true);
       setTimeout(() => setCopied(false), 2500);
+      // The link is on the clipboard — move on to the contact question.
+      if (hasContactPrompt) setStep("contact");
     }
   };
 
   const handleText = () => {
     window.location.href = `sms:?&body=${encodeURIComponent(url)}`;
+    if (hasContactPrompt) setStep("contact");
   };
 
   const handleEmail = () => {
     const subject = encodeURIComponent("A video I thought you'd like");
     const body = encodeURIComponent(url);
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    if (hasContactPrompt) setStep("contact");
+  };
+
+  const handleAddContact = async () => {
+    const name = contactName.trim();
+    if (!contactPrompt || !name) return;
+    setSavingContact(true);
+    try {
+      await contactPrompt.onAddContact(name);
+    } finally {
+      setSavingContact(false);
+      onOpenChange(false);
+    }
   };
 
   const optionClass =
@@ -109,7 +164,62 @@ export const ShareDialog = ({
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {step === "bundle" && bundlePrompt ? (
+        {step === "contact" && contactPrompt ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Add this person to your contacts?</DialogTitle>
+              <DialogDescription>
+                Save them in your Contact Manager to see what they open and how
+                they respond. Choose "No thanks" and this share stays out of
+                your contacts.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-3 py-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="share-contact-name">Their name</Label>
+                <Input
+                  id="share-contact-name"
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleAddContact();
+                    }
+                  }}
+                  placeholder="e.g. Tony Smith"
+                  maxLength={100}
+                  autoFocus
+                />
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  type="button"
+                  className="flex-1"
+                  disabled={!contactName.trim() || savingContact}
+                  onClick={() => void handleAddContact()}
+                >
+                  {savingContact ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <UserPlus className="mr-2 h-4 w-4" />
+                  )}
+                  Add to contacts
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => onOpenChange(false)}
+                >
+                  No thanks
+                </Button>
+              </div>
+            </div>
+          </>
+        ) : step === "bundle" && bundlePrompt ? (
           <>
             <DialogHeader>
               <DialogTitle>

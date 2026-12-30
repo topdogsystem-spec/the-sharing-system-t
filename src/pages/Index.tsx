@@ -154,6 +154,7 @@ const Index = () => {
     skipName,
     shareDialog: bundleShareDialog,
     closeShareDialog,
+    shareContactPrompt,
   } = useBundleSelection(toast, shareContact);
 
   // Arrived with ?bundle=<pageId> (the member chose "make this part of a
@@ -641,6 +642,13 @@ const Index = () => {
         }}
         url={bundleShareDialog?.url ?? ""}
         videoName={bundleShareDialog?.name}
+        // Last screen: "Add this person to your contacts?" — so a one-off send
+        // never lands in the Contact Manager (and its Videos Sent list) unless
+        // the member says yes. Omitted when the link already belongs to a
+        // contact the member picked.
+        contactPrompt={
+          bundleShareDialog ? (shareContactPrompt ?? undefined) : undefined
+        }
       />
 
       <Dialog open={contactOpen} onOpenChange={setContactOpen}>

@@ -619,13 +619,15 @@ export async function contactNameForOwner(
 type NameRow = { id: string; first_name: string; last_name: string | null };
 
 /**
- * Turn a name typed into the share footer into one of the member's contacts.
+ * Turn a name into one of the member's contacts.
  *
- * A rep who types "Tony" in the "Who are you sharing this with?" step is naming
- * a real prospect, so the link should land in the Contact Manager rather than
- * only on the Videos Sent list. We match an existing contact by full name, then
- * by a unique first name, and otherwise save a new name-only contact. Returns
- * the contact id, or null when the name is blank or the write fails.
+ * Called only after the member explicitly answers "yes" to "Add this person to
+ * your contacts?" at the end of the share dialog — a name typed into the share
+ * footer is no longer enough on its own, so a one-off send never lands in the
+ * Contact Manager (and in its Videos Sent list) uninvited. We match an existing
+ * contact by full name, then by a unique first name, and otherwise save a new
+ * name-only contact. Returns the contact id, or null when the name is blank or
+ * the write fails.
  */
 export async function resolveOrCreateContactByName(
   userId: string,
@@ -651,4 +653,35 @@ export async function resolveOrCreateContactByName(
     .single();
   if (error || !created) return null;
   return (created as { id: string }).id;
+}
+
+/**
+ * Attribute a share link — a single video or a bundle — to one of the member's
+ * contacts, saving the contact from the typed name when it is new.
+ *
+ * This is the "yes" answer to the share dialog's last question. Saying "no"
+ * leaves the link exactly as it is: the recipient name stays on the row (so it
+ * still reads correctly on Videos Sent) but no contact is created and the send
+ * never appears in the Contact Manager.
+ */
+export async function attachShareToContact(
+  userId: string,
+  token: string,
+  pageType: "video" | "bundle",
+  rawName: string,
+): Promise<{ ok: boolean; contactId: string | null }> {
+  const name = rawName.trim().replace(/\s+/g, " ");
+  if (!name) return { ok: false, contactId: null };
+
+  const contactId = await resolveOrCreateContactByName(userId, name);
+  if (!contactId) return { ok: false, contactId: null };
+
+  const table = pageType === "video" ? "share_tokens" : "share_bundles";
+  const { error } = await supabaseAdmin
+    .from(table)
+    .update({ contact_id: contactId, recipient_name: name })
+    .eq("token", token)
+    .eq("user_id", userId);
+  if (error) return { ok: false, contactId: null };
+  return { ok: true, contactId };
 }

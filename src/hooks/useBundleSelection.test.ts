@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   mintShareBundle: vi.fn(),
   updateShareRecipientName: vi.fn(),
   deleteShareToken: vi.fn(),
+  addShareToContacts: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-start", () => ({
@@ -17,6 +18,7 @@ vi.mock("@/lib/share-bundles.functions", () => ({
 vi.mock("@/lib/share-tokens.functions", () => ({
   updateShareRecipientName: mocks.updateShareRecipientName,
   deleteShareToken: mocks.deleteShareToken,
+  addShareToContacts: mocks.addShareToContacts,
 }));
 
 import { useBundleSelection } from "./useBundleSelection";
@@ -43,6 +45,8 @@ describe("useBundleSelection clipboard", () => {
     mocks.deleteShareToken.mockResolvedValue(undefined);
     mocks.updateShareRecipientName.mockReset();
     mocks.updateShareRecipientName.mockResolvedValue(undefined);
+    mocks.addShareToContacts.mockReset();
+    mocks.addShareToContacts.mockResolvedValue({ contactId: "contact-1" });
   });
 
   it("copies the new bundle's link instead of leaving the previous recipient's on the clipboard", async () => {
@@ -99,5 +103,55 @@ describe("useBundleSelection clipboard", () => {
 
     expect(result.current.pageTitle).toBe("");
     expect(result.current.recipientName).toBe("");
+  });
+
+  it("asks before saving the recipient as a contact instead of saving one automatically", async () => {
+    mocks.mintShareBundle.mockResolvedValue("BUNDLE_ONE");
+
+    const { result } = renderHook(() => useBundleSelection(vi.fn()));
+
+    startBundle(result);
+    await waitFor(() => expect(result.current.phase).toBe("build"));
+    act(() => result.current.setRecipientName("Tony"));
+    await act(async () => {
+      await result.current.handleCopyBundle();
+    });
+    await act(async () => {
+      await result.current.submitName();
+    });
+
+    // Naming the recipient only labels the link — no contact is created.
+    expect(mocks.addShareToContacts).not.toHaveBeenCalled();
+    expect(result.current.shareContactPrompt).toEqual({
+      name: "Tony",
+      onAddContact: expect.any(Function),
+    });
+
+    // "Yes" on the dialog's last screen is what saves them.
+    await act(async () => {
+      await result.current.shareContactPrompt?.onAddContact("Tony");
+    });
+    expect(mocks.addShareToContacts).toHaveBeenCalledWith({
+      data: { token: "BUNDLE_ONE", pageType: "bundle", name: "Tony" },
+    });
+  });
+
+  it("asks nothing when the link already belongs to a saved contact", async () => {
+    mocks.mintShareBundle.mockResolvedValue("BUNDLE_ONE");
+
+    const { result } = renderHook(() =>
+      useBundleSelection(vi.fn(), { id: "contact-1", name: "Tony" }),
+    );
+
+    startBundle(result);
+    await waitFor(() => expect(result.current.phase).toBe("build"));
+    await act(async () => {
+      await result.current.handleCopyBundle();
+    });
+    await act(async () => {
+      await result.current.submitName();
+    });
+
+    expect(result.current.shareContactPrompt).toBeNull();
   });
 });
