@@ -532,6 +532,24 @@ export const useBundleSelection = (
     [namingToken, namingType, attachContact, toast],
   );
 
+  // "No" to the share dialog's last question: the member does not want this
+  // person tracked, so the name typed into the footer is dropped from the link.
+  // The link itself stays — it was already sent and carries its own stats — but
+  // it no longer reads as a saved contact in Videos Sent, and no contact is
+  // created in the Contact Manager.
+  const skipShareContact = useCallback(async () => {
+    const token = namingToken;
+    const type = namingType;
+    if (!token) return;
+    try {
+      await updateName({
+        data: { token, pageType: type, recipientName: "" },
+      });
+    } catch {
+      // fail open — the link was still shared
+    }
+  }, [namingToken, namingType, updateName]);
+
   // The share dialog's last screen. A share that is already tied to a saved
   // contact has nobody new to save, so it asks nothing.
   const shareContactPrompt = shareContactPromptFor({
@@ -564,7 +582,11 @@ export const useBundleSelection = (
     closeShareDialog,
     /** "Add this person to your contacts?" — null when already a contact. */
     shareContactPrompt: shareContactPrompt
-      ? { name: shareContactPrompt.name, onAddContact: addShareContact }
+      ? {
+          name: shareContactPrompt.name,
+          onAddContact: addShareContact,
+          onSkipContact: skipShareContact,
+        }
       : null,
   };
 };

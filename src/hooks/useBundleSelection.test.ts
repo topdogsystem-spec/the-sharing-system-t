@@ -125,6 +125,7 @@ describe("useBundleSelection clipboard", () => {
     expect(result.current.shareContactPrompt).toEqual({
       name: "Tony",
       onAddContact: expect.any(Function),
+      onSkipContact: expect.any(Function),
     });
 
     // "Yes" on the dialog's last screen is what saves them.
@@ -133,6 +134,33 @@ describe("useBundleSelection clipboard", () => {
     });
     expect(mocks.addShareToContacts).toHaveBeenCalledWith({
       data: { token: "BUNDLE_ONE", pageType: "bundle", name: "Tony" },
+    });
+  });
+
+  it("drops the recipient's name when the member declines to save them", async () => {
+    mocks.mintShareBundle.mockResolvedValue("BUNDLE_ONE");
+
+    const { result } = renderHook(() => useBundleSelection(vi.fn()));
+
+    startBundle(result);
+    await waitFor(() => expect(result.current.phase).toBe("build"));
+    act(() => result.current.setRecipientName("Tony"));
+    await act(async () => {
+      await result.current.handleCopyBundle();
+    });
+    await act(async () => {
+      await result.current.submitName();
+    });
+
+    // "No thanks" on the dialog's last screen: no contact, and the name typed
+    // into the footer is cleared so the send never reads as a saved contact in
+    // Videos Sent.
+    await act(async () => {
+      await result.current.shareContactPrompt?.onSkipContact?.();
+    });
+    expect(mocks.addShareToContacts).not.toHaveBeenCalled();
+    expect(mocks.updateShareRecipientName).toHaveBeenCalledWith({
+      data: { token: "BUNDLE_ONE", pageType: "bundle", recipientName: "" },
     });
   });
 

@@ -62,6 +62,12 @@ export type ContactPrompt = {
   name?: string;
   /** "Yes" — save this person as a contact and attribute the link to them. */
   onAddContact: (name: string) => void | Promise<void>;
+  /**
+   * "No" — the member does not want this person tracked. Called when they
+   * decline, or close the dialog on this screen, so a name typed earlier in the
+   * flow is dropped from the link instead of lingering in Videos Sent.
+   */
+  onSkipContact?: () => void | Promise<void>;
 };
 
 type Step = "bundle" | "share" | "contact";
@@ -102,11 +108,17 @@ export const ShareDialog = ({
   // they typed into the share footer (if any).
   const [contactName, setContactName] = useState(contactPrompt?.name ?? "");
   const [savingContact, setSavingContact] = useState(false);
+  // True once the member answered "yes" — closing the dialog afterwards must
+  // not be read as a "no".
+  const [contactSaved, setContactSaved] = useState(false);
 
   // Every fresh open starts on the first screen again — a member who chose
   // "No" last time should be asked again for the next share.
   useEffect(() => {
-    if (open) setStep(hasBundlePrompt ? "bundle" : "share");
+    if (open) {
+      setStep(hasBundlePrompt ? "bundle" : "share");
+      setContactSaved(false);
+    }
   }, [open, hasBundlePrompt]);
 
   // A new recipient name (the next share) must not inherit the last one.
@@ -143,10 +155,23 @@ export const ShareDialog = ({
     setSavingContact(true);
     try {
       await contactPrompt.onAddContact(name);
+      setContactSaved(true);
     } finally {
       setSavingContact(false);
       onOpenChange(false);
     }
+  };
+
+  // Closing on the contact screen without answering is a "no": the name typed
+  // earlier in the flow is dropped from the link, so the send never reads as a
+  // saved contact in Videos Sent.
+  const handleClose = () => {
+    setCopied(false);
+    setShowCopyHint(false);
+    if (step === "contact" && contactPrompt && !contactSaved) {
+      void contactPrompt.onSkipContact?.();
+    }
+    onOpenChange(false);
   };
 
   const optionClass =
@@ -156,11 +181,7 @@ export const ShareDialog = ({
     <Dialog
       open={open}
       onOpenChange={(v) => {
-        if (!v) {
-          setCopied(false);
-          setShowCopyHint(false);
-        }
-        onOpenChange(v);
+        if (!v) handleClose();
       }}
     >
       <DialogContent className="sm:max-w-md">
@@ -212,7 +233,7 @@ export const ShareDialog = ({
                   type="button"
                   variant="outline"
                   className="flex-1"
-                  onClick={() => onOpenChange(false)}
+                  onClick={handleClose}
                 >
                   No thanks
                 </Button>

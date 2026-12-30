@@ -50,6 +50,7 @@ describe("ShareDialog contact step", () => {
 
   it("closes without saving a contact when the member declines", async () => {
     const onAddContact = vi.fn(async () => {});
+    const onSkipContact = vi.fn(async () => {});
     const onOpenChange = vi.fn();
 
     render(
@@ -57,7 +58,7 @@ describe("ShareDialog contact step", () => {
         open
         onOpenChange={onOpenChange}
         url="https://example.com/b/abc123"
-        contactPrompt={{ name: "", onAddContact }}
+        contactPrompt={{ name: "Tony", onAddContact, onSkipContact }}
       />,
     );
 
@@ -66,8 +67,33 @@ describe("ShareDialog contact step", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /no thanks/i }));
 
+    // Declining drops the name typed earlier in the flow, so the send never
+    // reads as a saved contact in Videos Sent.
+    await waitFor(() => expect(onSkipContact).toHaveBeenCalled());
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(onAddContact).not.toHaveBeenCalled();
+  });
+
+  it("does not drop the name once the person was saved as a contact", async () => {
+    const onAddContact = vi.fn(async () => {});
+    const onSkipContact = vi.fn(async () => {});
+    const onOpenChange = vi.fn();
+
+    render(
+      <ShareDialog
+        open
+        onOpenChange={onOpenChange}
+        url="https://example.com/b/abc123"
+        contactPrompt={{ name: "Tony", onAddContact, onSkipContact }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /copy/i }));
+    await screen.findByLabelText("Their name");
+    fireEvent.click(screen.getByRole("button", { name: /add to contacts/i }));
+
+    await waitFor(() => expect(onAddContact).toHaveBeenCalledWith("Tony"));
+    expect(onSkipContact).not.toHaveBeenCalled();
   });
 
   it("ends on the share options when the link already belongs to a contact", async () => {
