@@ -219,20 +219,17 @@ export const useBundleSelection = (
   // when the member chose "make this part of a larger bundle" somewhere other
   // than the library (the contact manager's calculator share). No prompt and no
   // single-item token: the page is simply the first item of the bundle.
-  const startBuildFromPage = useCallback(
-    (pageId: string) => {
-      setSelectedIds([]);
-      setSelectedPageIds([pageId]);
-      setNamingToken(null);
-      setNamingType("bundle");
-      setNamingIsPage(true);
-      setPageTitle("");
-      setPendingShareUrl(null);
-      setPhase("build");
-      setAckMessage(null);
-    },
-    [],
-  );
+  const startBuildFromPage = useCallback((pageId: string) => {
+    setSelectedIds([]);
+    setSelectedPageIds([pageId]);
+    setNamingToken(null);
+    setNamingType("bundle");
+    setNamingIsPage(true);
+    setPageTitle("");
+    setPendingShareUrl(null);
+    setPhase("build");
+    setAckMessage(null);
+  }, []);
 
   // "No" on the prompt: the rep wants to share just the single item. Stage the
   // single link for sharing and go straight to the naming phase. The share
@@ -467,13 +464,7 @@ export const useBundleSelection = (
     setNamingIsPage(false);
     setPendingShareUrl(null);
     dismissAfterAck();
-  }, [
-    namingType,
-    namingIsPage,
-    selectedIds,
-    selectedPageIds,
-    dismissAfterAck,
-  ]);
+  }, [namingType, namingIsPage, selectedIds, selectedPageIds, dismissAfterAck]);
 
   // "Yes" to the share dialog's last question: save the person as a contact and
   // attribute the link to them, so the send shows in both the Contact Manager
