@@ -76,10 +76,7 @@ export function ContactDevicesValue({
                   aria-hidden="true"
                 />
                 {count}
-                <Info
-                  className="h-3 w-3 text-muted-foreground/60"
-                  aria-hidden="true"
-                />
+                <Info className="h-3 w-3 text-primary" aria-hidden="true" />
               </button>
             </PopoverTrigger>
             <PopoverContent
