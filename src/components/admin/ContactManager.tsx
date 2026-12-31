@@ -67,7 +67,9 @@ export function ContactManager() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<ContactTypeFilter>("all");
-  const [sort, setSort] = useState<ContactSortMode>("hot");
+  // Most recent is the default: a freshly saved contact should be at the top of
+  // the list without the member having to change the sort box.
+  const [sort, setSort] = useState<ContactSortMode>("recent");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
