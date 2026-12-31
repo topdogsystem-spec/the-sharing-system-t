@@ -1,10 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Check, Copy, X } from "lucide-react";
 import { MAX_BUNDLE_ITEMS } from "@/lib/library-pages";
-
-// The bundle message is stored on the share link's `title` column, which the
-// server validates at 200 characters — so the counter here uses the same cap.
-export const BUNDLE_MESSAGE_LIMIT = 200;
+import { BUNDLE_MESSAGE_LIMIT } from "@/lib/bundle-message";
 
 // Floating footer bar shown while a rep is in the bundle flow. It has four
 // phases:
@@ -130,7 +127,7 @@ export const BundleSelectionBar = ({
                   id="bundle-message"
                   value={pageTitle}
                   onChange={(e) => onPageTitleChange(e.target.value)}
-                  placeholder="e.g. Here are the videos and calculator I mentioned — take a look when you have a minute."
+                  placeholder="e.g. Hi Mary, here are the videos I mentioned, take a look when you have a minute."
                   maxLength={BUNDLE_MESSAGE_LIMIT}
                   rows={3}
                   className="min-h-[88px] w-full resize-none rounded-2xl border-0 bg-white px-4 py-3 pb-8 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-bundle-bar-foreground/40"

@@ -6,6 +6,11 @@
 
 import { z } from "zod";
 import { MAX_BUNDLE_ITEMS, libraryPages } from "@/lib/library-pages";
+import { BUNDLE_MESSAGE_LIMIT } from "@/lib/bundle-message";
+
+// The optional "Bundle Message" a rep writes for the prospect. Stored on the
+// share link's `title` column; the footer's counter uses the same cap.
+export const bundleMessageSchema = z.string().max(BUNDLE_MESSAGE_LIMIT);
 
 export const bundleSelectionSchema = z
   .object({

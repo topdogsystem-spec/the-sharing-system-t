@@ -16,6 +16,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { bundleMessageSchema } from "@/lib/share-bundle-schema";
 
 // Mint (or reuse) an opaque share token for the signed-in rep + a video.
 // Only entitled reps (admin today; premium once payments are wired) can mint.
@@ -163,7 +164,7 @@ export const updateShareRecipientName = createServerFn({ method: "POST" })
         token: z.string().min(1).max(64),
         pageType: z.enum(["video", "bundle"]),
         recipientName: z.string().max(100).optional(),
-        title: z.string().max(200).optional(),
+        title: bundleMessageSchema.optional(),
       })
       .parse(data),
   )

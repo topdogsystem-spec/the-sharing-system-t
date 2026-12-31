@@ -13,7 +13,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { bundleSelectionSchema } from "@/lib/share-bundle-schema";
+import {
+  bundleMessageSchema,
+  bundleSelectionSchema,
+} from "@/lib/share-bundle-schema";
 
 // Mint an opaque share-bundle token for the signed-in rep + their selection.
 // Video-only bundles keep the Sharing Plus gate (premium / subscription /
@@ -25,7 +28,7 @@ export const mintShareBundle = createServerFn({ method: "POST" })
     bundleSelectionSchema
       .and(
         z.object({
-          title: z.string().max(200).optional(),
+          title: bundleMessageSchema.optional(),
           // When sharing to a saved contact, the bundle is attributed to them.
           contactId: z.string().uuid().optional(),
         }),
