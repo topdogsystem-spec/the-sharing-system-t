@@ -109,4 +109,22 @@ describe("ShareDialog contact step", () => {
 
     expect(screen.queryByLabelText("Their name")).toBeNull();
   });
+
+  it("keeps the copy note visible on the contact screen", async () => {
+    render(
+      <ShareDialog
+        open
+        onOpenChange={vi.fn()}
+        url="https://example.com/b/abc123"
+        contactPrompt={{ name: "Tony", onAddContact: vi.fn(async () => {}) }}
+      />,
+    );
+
+    // Copying jumps straight to the contact question, so the note telling the
+    // member the link is on their device must travel with them.
+    fireEvent.click(screen.getByRole("button", { name: /copy/i }));
+    await screen.findByLabelText("Their name");
+
+    expect(screen.getByText(/now saved on this device/i)).toBeTruthy();
+  });
 });

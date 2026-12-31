@@ -177,6 +177,17 @@ export const ShareDialog = ({
   const optionClass =
     "flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-4 text-center transition-colors hover:border-primary/40 hover:bg-primary/5";
 
+  // Shown after a Copy so members know the link is on their device and ready to
+  // paste. Copying also moves straight on to the contact question, so this note
+  // travels with them — it renders on whichever screen is showing.
+  const copyHint = showCopyHint ? (
+    <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+      The link is now saved on this device. Paste it into a text message, email,
+      or social post whenever you're ready — it stays there until you copy
+      something else.
+    </p>
+  ) : null;
+
   return (
     <Dialog
       open={open}
@@ -238,6 +249,10 @@ export const ShareDialog = ({
                   No thanks
                 </Button>
               </div>
+
+              {/* Copying jumps straight to this screen, so the "link is on your
+                  device" note has to follow the member here. */}
+              {copyHint}
             </div>
           </>
         ) : step === "bundle" && bundlePrompt ? (
@@ -336,13 +351,7 @@ export const ShareDialog = ({
               </button>
             </div>
 
-            {showCopyHint && (
-              <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-                The link is now saved on this device. Paste it into a text
-                message, email, or social post whenever you're ready — it stays
-                there until you copy something else.
-              </p>
-            )}
+            {copyHint}
           </>
         )}
       </DialogContent>
