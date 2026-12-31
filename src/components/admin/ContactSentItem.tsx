@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import {
-  Calculator,
+  BookOpen,
   Copy,
   ExternalLink,
   Film,
@@ -49,11 +49,15 @@ export function ContactSentItem({
   const pageIds = item.pageIds ?? [];
   const sumVideoViews = breakdown.reduce((acc, v) => acc + v.views, 0);
   const sumVideoBuy = breakdown.reduce((acc, v) => acc + v.buyClicks, 0);
-  const sumVideoLearn = breakdown.reduce((acc, v) => acc + v.learnMoreClicks, 0);
+  const sumVideoLearn = breakdown.reduce(
+    (acc, v) => acc + v.learnMoreClicks,
+    0,
+  );
 
   const pageItems = pageIds.map((id) => {
     const page = findLibraryPage(id);
-    const title = page?.title ?? (id === "calculator" ? "Dog Food Calculator" : id);
+    const title =
+      page?.title ?? (id === "calculator" ? "Dog Food Calculator" : id);
     const views = Math.max(0, item.views - sumVideoViews);
     const buyClicks = Math.max(0, item.buyClicks - sumVideoBuy);
     const learnMoreClicks = Math.max(0, item.learnMoreClicks - sumVideoLearn);
