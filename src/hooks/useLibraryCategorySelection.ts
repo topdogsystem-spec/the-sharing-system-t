@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { categories } from "@/components/videoCategories";
+import { categories, findVideoNum } from "@/components/videoCategories";
 import type { Category, VideoItem } from "@/components/videoCategories";
 import type { StoredFavorite } from "@/hooks/useFavorites";
 import { useDefaultLibraryCategory } from "@/hooks/useDefaultLibraryCategory";
@@ -43,6 +43,10 @@ export const useLibraryCategorySelection = ({
       badge: FAVORITES_CATEGORY,
       videos: favorites.map((f) => ({
         ...f.video,
+        // Favorites are stored without their library number, so resolve it from
+        // the category the video was saved from — otherwise the card loses its
+        // number the moment it lands in Favorites.
+        num: f.video.num ?? findVideoNum(f.categoryBadge, f.video.id),
         categoryBadge: f.categoryBadge,
       })),
     }),

@@ -209,19 +209,35 @@ export const categories: Category[] = [
  * Resolve the stable `num` for a video placement from its category badge and
  * YouTube id. Used to label favorited videos (which are stored without `num`).
  * Returns the first matching placement's num, or undefined if not found.
+ *
+ * The badge is only a hint: a favorite saved from the Favorites or All Videos
+ * view stores that pseudo badge, which matches no real category. In that case
+ * the first placement of the video anywhere in the library supplies the number,
+ * so a favorited card keeps the number it had in its own category.
  */
 export const findVideoNum = (
   categoryBadge: string,
   youtubeId: string,
 ): number | undefined => {
-  for (const c of categories) {
-    if (c.badge !== categoryBadge) continue;
+  const numIn = (c: Category): number | undefined => {
     const inMain = c.videos.find((v) => v.id === youtubeId);
     if (inMain) return inMain.num;
     for (const sub of c.subCategories ?? []) {
       const inSub = sub.videos.find((v) => v.id === youtubeId);
       if (inSub) return inSub.num;
     }
+    return undefined;
+  };
+
+  for (const c of categories) {
+    if (c.badge !== categoryBadge) continue;
+    const num = numIn(c);
+    if (num != null) return num;
+  }
+
+  for (const c of categories) {
+    const num = numIn(c);
+    if (num != null) return num;
   }
   return undefined;
 };
