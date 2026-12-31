@@ -54,9 +54,7 @@ export const saveContactCalculatorPlan = createServerFn({ method: "POST" })
  */
 export const markContactPlanPrinted = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data) =>
-    z.object({ contactId: z.string().uuid() }).parse(data),
-  )
+  .validator((data) => z.object({ contactId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const ok = await stampContactPlanPrinted(context.userId, data.contactId);
     return { ok };

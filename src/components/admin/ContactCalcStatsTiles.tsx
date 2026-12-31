@@ -6,13 +6,7 @@
 // calculator — priced with the same math the calculator itself uses.
 
 import { useMemo } from "react";
-import {
-  DollarSign,
-  Dog,
-  Printer,
-  Scale,
-  Utensils,
-} from "lucide-react";
+import { DollarSign, Dog, Printer, Scale, Utensils } from "lucide-react";
 
 import { useSheetData } from "@/hooks/useSheetData";
 import { contactCalcStats } from "@/lib/contact-calc-stats";

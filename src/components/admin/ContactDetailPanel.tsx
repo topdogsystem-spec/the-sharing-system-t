@@ -56,7 +56,11 @@ import {
   type ContactFormValues,
   type ContactType,
 } from "./ContactFormDialog";
-import { ContactEngagementTabs } from "./ContactEngagementTabs";
+import {
+  ContactEngagementTabs,
+  type ContactEngagementTab,
+} from "./ContactEngagementTabs";
+import { ContactCalcStatsTiles } from "./ContactCalcStatsTiles";
 import { ContactDevicesValue } from "./ContactDevicesValue";
 import { ContactScoreCircle } from "./ContactScoreCircle";
 import { ContactMembershipBadges } from "./ContactMembershipBadges";
@@ -129,6 +133,10 @@ export function ContactDetailPanel({
   const [deleting, setDeleting] = useState(false);
   // Details start folded so the engagement numbers get the room.
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // Which engagement tab is open, owned here so the numbers above can follow
+  // it: Calc Stats swaps the engagement tiles for the calculator's own.
+  const [engagementTab, setEngagementTab] =
+    useState<ContactEngagementTab>("share");
   // A contact-type radio is mid-save.
   const [statusSaving, setStatusSaving] = useState(false);
   // Phones get Call and Text buttons for the number. The Text one is dropped on
@@ -147,6 +155,7 @@ export function ContactDetailPanel({
     setValues(toFormValues(contact));
     setError(null);
     setDetailsOpen(false);
+    setEngagementTab("share");
   }, [contact.id]);
 
   const dirty = (Object.keys(values) as (keyof ContactFormValues)[]).some(
@@ -481,46 +490,56 @@ export function ContactDetailPanel({
               </span>
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            <StatTile
-              icon={<Send className="h-3.5 w-3.5" />}
-              label="Links sent"
-              value={contact.stats.linksSent}
-            />
-            <StatTile
-              icon={<Eye className="h-3.5 w-3.5" />}
-              label="Page views"
-              value={contact.stats.pageViews}
-            />
-            <StatTile
-              icon={<MousePointerClick className="h-3.5 w-3.5" />}
-              label="Shop Now"
-              value={contact.stats.buyClicks}
-            />
-            <StatTile
-              icon={<MousePointerClick className="h-3.5 w-3.5" />}
-              label="Learn More"
-              value={contact.stats.learnMoreClicks}
-            />
-            <StatTile
-              icon={<PlayCircle className="h-3.5 w-3.5" />}
-              label="Video views"
-              value={contact.stats.completions}
-            />
-            {/* What they read the share on — a phone almost always, and that is
-                where a Shop Now tap happens. */}
-            <StatTile
-              icon={<MonitorSmartphone className="h-3.5 w-3.5" />}
-              label="Devices"
-              value={<ContactDevicesValue devices={contact.stats.devices} />}
-            />
-          </div>
+          {/* Calc Stats swaps the engagement numbers for the calculator's own:
+              the foods on file, how many pets are saved, what that food costs,
+              the brand they compared against, and whether the plan was
+              printed. */}
+          {engagementTab === "calc" ? (
+            <ContactCalcStatsTiles contact={contact} />
+          ) : (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              <StatTile
+                icon={<Send className="h-3.5 w-3.5" />}
+                label="Links sent"
+                value={contact.stats.linksSent}
+              />
+              <StatTile
+                icon={<Eye className="h-3.5 w-3.5" />}
+                label="Page views"
+                value={contact.stats.pageViews}
+              />
+              <StatTile
+                icon={<MousePointerClick className="h-3.5 w-3.5" />}
+                label="Shop Now"
+                value={contact.stats.buyClicks}
+              />
+              <StatTile
+                icon={<MousePointerClick className="h-3.5 w-3.5" />}
+                label="Learn More"
+                value={contact.stats.learnMoreClicks}
+              />
+              <StatTile
+                icon={<PlayCircle className="h-3.5 w-3.5" />}
+                label="Video views"
+                value={contact.stats.completions}
+              />
+              {/* What they read the share on — a phone almost always, and that
+                  is where a Shop Now tap happens. */}
+              <StatTile
+                icon={<MonitorSmartphone className="h-3.5 w-3.5" />}
+                label="Devices"
+                value={<ContactDevicesValue devices={contact.stats.devices} />}
+              />
+            </div>
+          )}
 
           {/* Share Stats / Calc Stats / Orders — the panel slides between them. */}
           <div className="mt-4">
             <ContactEngagementTabs
               contact={contact}
               onChanged={onOrdersChanged}
+              tab={engagementTab}
+              onTabChange={setEngagementTab}
             />
           </div>
         </div>
