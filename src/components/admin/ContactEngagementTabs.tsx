@@ -96,7 +96,7 @@ export function ContactEngagementTabs({
               className={cn(
                 "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors",
                 active
-                  ? "bg-card text-foreground shadow-sm"
+                  ? "bg-card text-foreground shadow-none"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import {
-  BookOpen,
+  Calculator,
   Copy,
   ExternalLink,
   Film,
@@ -45,7 +45,7 @@ export function ContactSentItem({
   const [deleting, setDeleting] = useState(false);
   const isBundle = item.pageType === "bundle";
   const isShare = item.pageType === "video" || item.pageType === "bundle";
-  const breakdown = item.videoBreakdown;
+  const breakdown = item.videoBreakdown ?? [];
   const pageIds = item.pageIds ?? [];
   const sumVideoViews = breakdown.reduce((acc, v) => acc + v.views, 0);
   const sumVideoBuy = breakdown.reduce((acc, v) => acc + v.buyClicks, 0);
@@ -53,6 +53,25 @@ export function ContactSentItem({
     (acc, v) => acc + v.learnMoreClicks,
     0,
   );
+
+  // Even for a single video share where breakdown might not have been recorded separately,
+  // ensure the video row displays with its full stats and layout.
+  const videoItems =
+    breakdown.length > 0
+      ? breakdown
+      : item.youtubeId
+        ? [
+            {
+              youtubeId: item.youtubeId,
+              videoName: item.title || "Video",
+              views: item.views,
+              buyClicks: item.buyClicks,
+              learnMoreClicks: item.learnMoreClicks,
+              completions: item.completions,
+              watchedPct: item.watchedPct,
+            },
+          ]
+        : [];
 
   const pageItems = pageIds.map((id) => {
     const page = findLibraryPage(id);
@@ -64,7 +83,7 @@ export function ContactSentItem({
     return { id, title, views, buyClicks, learnMoreClicks };
   });
 
-  const showTable = isShare && (breakdown.length > 0 || pageItems.length > 0);
+  const showTable = isShare && (videoItems.length > 0 || pageItems.length > 0);
 
   const copyLink = async () => {
     if (!item.shareToken) return;
@@ -110,7 +129,7 @@ export function ContactSentItem({
   const Icon = isBundle ? Film : Send;
 
   return (
-    <li className="rounded-lg border border-border/60 bg-card px-3 py-2.5">
+    <li className="rounded-lg border border-border/60 bg-card px-3 py-2.5 shadow-none">
       {/* Header: what was sent, when, and the actions on it */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2.5">
@@ -166,13 +185,15 @@ export function ContactSentItem({
         )}
       </div>
 
-      {/* Per-video stats */}
+      {/* Per-video and per-page stats table */}
       {isShare && showTable ? (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-border/60 text-left uppercase tracking-wide text-muted-foreground">
-                <th className="pb-1 pr-3 font-semibold">Video</th>
+                <th className="pb-1 pr-3 font-semibold">
+                  {isBundle ? "Bundle Contents" : "Video"}
+                </th>
                 <th className="pb-1 pr-3 text-right font-semibold">Views</th>
                 <th className="pb-1 pr-3 text-right font-semibold">Shop Now</th>
                 <th className="pb-1 pr-3 text-right font-semibold">
@@ -182,7 +203,7 @@ export function ContactSentItem({
               </tr>
             </thead>
             <tbody>
-              {breakdown.map((v) => (
+              {videoItems.map((v) => (
                 <tr
                   key={v.youtubeId}
                   className="border-b border-border/40 last:border-0"
@@ -217,6 +238,31 @@ export function ContactSentItem({
                   </td>
                 </tr>
               ))}
+              {pageItems.map((p) => (
+                <tr
+                  key={`page-${p.id}`}
+                  className="border-b border-border/40 last:border-0"
+                >
+                  <td className="py-1 pr-3">
+                    <span className="flex items-center gap-1.5">
+                      <Calculator className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span className="truncate font-medium">{p.title}</span>
+                    </span>
+                  </td>
+                  <td className="py-1 pr-3 text-right tabular-nums">
+                    {p.views}
+                  </td>
+                  <td className="py-1 pr-3 text-right tabular-nums">
+                    <Count value={p.buyClicks} />
+                  </td>
+                  <td className="py-1 pr-3 text-right tabular-nums">
+                    <Count value={p.learnMoreClicks} />
+                  </td>
+                  <td className="py-1 text-right tabular-nums">
+                    <span className="font-medium">0%</span>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -240,18 +286,6 @@ export function ContactSentItem({
           </span>
         </p>
       ) : null}
-
-      {/* Pages carried by this send (the calculator today) */}
-      {(item.pageIds ?? []).length > 0 && (
-        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <BookOpen className="h-3.5 w-3.5 shrink-0 text-primary" />
-          <span>
-            {(item.pageIds ?? [])
-              .map((id) => findLibraryPage(id)?.title ?? id)
-              .join(" + ")}
-          </span>
-        </p>
-      )}
     </li>
   );
 }
