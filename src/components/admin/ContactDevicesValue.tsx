@@ -9,7 +9,7 @@
 // mislead.
 
 import { useState } from "react";
-import { HelpCircle, Info, Monitor, Smartphone, Tablet } from "lucide-react";
+import { HelpCircle, Monitor, Smartphone, Tablet } from "lucide-react";
 
 import {
   DEVICE_KIND_LABELS,
@@ -76,7 +76,10 @@ export function ContactDevicesValue({
                   aria-hidden="true"
                 />
                 {count}
-                <Info className="h-3 w-3 text-primary" aria-hidden="true" />
+                <HelpCircle
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
               </button>
             </PopoverTrigger>
             <PopoverContent
