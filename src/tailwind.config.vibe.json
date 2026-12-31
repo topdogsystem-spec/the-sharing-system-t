@@ -342,6 +342,8 @@
       "member-foreground": "var(--member-foreground)",
       "member-plus": "var(--member-plus)",
       "member-plus-foreground": "var(--member-plus-foreground)",
+      "bundle-bar": "var(--bundle-bar)",
+      "bundle-bar-foreground": "var(--bundle-bar-foreground)",
       "order-due": "var(--order-due)",
       "order-due-border": "var(--order-due-border)",
       "order-due-foreground": "var(--order-due-foreground)"

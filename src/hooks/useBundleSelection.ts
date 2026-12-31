@@ -50,6 +50,10 @@ export type BundlePhase =
 const arraysEqual = (a: string[], b: string[]) =>
   a.length === b.length && a.every((v, i) => v === b[i]);
 
+// How long the in-footer "Link copied" confirmation stays up. Kept short so it
+// never sits over the bar's controls for long.
+const COPIED_NOTICE_MS = 2000;
+
 export const useBundleSelection = (
   toast: any,
   // Set when the member opened the library from a contact's Share button: the
@@ -64,6 +68,11 @@ export const useBundleSelection = (
   const [selectedPageIds, setSelectedPageIds] = useState<string[]>([]);
   const [copyingBundle, setCopyingBundle] = useState(false);
   const [ackMessage, setAckMessage] = useState<string | null>(null);
+  // A short "Link copied" confirmation. It renders centered INSIDE the footer
+  // bar instead of as a corner toast, which used to sit on top of the bar's own
+  // controls. It clears itself after COPIED_NOTICE_MS.
+  const [copiedNotice, setCopiedNotice] = useState<string | null>(null);
+  const copiedNoticeTimer = useRef<number | null>(null);
   const [pageTitle, setPageTitle] = useState("");
   const [namingToken, setNamingToken] = useState<string | null>(null);
   const [namingType, setNamingType] = useState<"video" | "bundle">("video");
@@ -174,6 +183,28 @@ export const useBundleSelection = (
     }, ms);
   }, []);
 
+  // Show the in-footer "Link copied" confirmation for a couple of seconds.
+  const showCopiedNotice = useCallback((message: string) => {
+    if (copiedNoticeTimer.current !== null) {
+      window.clearTimeout(copiedNoticeTimer.current);
+    }
+    setCopiedNotice(message);
+    copiedNoticeTimer.current = window.setTimeout(() => {
+      setCopiedNotice(null);
+      copiedNoticeTimer.current = null;
+    }, COPIED_NOTICE_MS);
+  }, []);
+
+  // Never leave a timer running past unmount.
+  useEffect(
+    () => () => {
+      if (copiedNoticeTimer.current !== null) {
+        window.clearTimeout(copiedNoticeTimer.current);
+      }
+    },
+    [],
+  );
+
   // Called when the rep clicks Sharing Plus Link on a video while idle. Seeds
   // the bundle with that video, caches the minted token for naming, and shows
   // the "choose more?" prompt.
@@ -241,12 +272,7 @@ export const useBundleSelection = (
         const url = buildBundleShareUrl(namingToken, window.location.origin);
         setPendingShareUrl(url);
         void copyText(url).then((copied) => {
-          if (copied) {
-            toast({
-              title: "Link copied",
-              description: "Your new page link is on your clipboard.",
-            });
-          }
+          if (copied) showCopiedNotice("Link copied");
         });
       }
       setNamingType("bundle");
@@ -264,16 +290,11 @@ export const useBundleSelection = (
       // Copy now, inside the click gesture. Staging the URL alone left the
       // clipboard holding whatever was copied last time.
       void copyText(url).then((copied) => {
-        if (copied) {
-          toast({
-            title: "Link copied",
-            description: "Your new share link is on your clipboard.",
-          });
-        }
+        if (copied) showCopiedNotice("Link copied");
       });
     }
     setPhase("naming");
-  }, [namingIsPage, namingToken, selectedIds, toast]);
+  }, [namingIsPage, namingToken, selectedIds, showCopiedNotice]);
 
   // "Yes" on the prompt: enter build mode. The seeded item stays selected.
   // Delete the single-item token that was minted/copied for the first card so
@@ -521,6 +542,8 @@ export const useBundleSelection = (
     selectedPageIds,
     copyingBundle,
     ackMessage,
+    /** Short "Link copied" confirmation shown centered in the footer bar. */
+    copiedNotice,
     pageTitle,
     setPageTitle,
     startFromVideo,

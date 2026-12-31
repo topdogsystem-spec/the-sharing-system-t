@@ -137,6 +137,7 @@ const Index = () => {
     selectedPageIds,
     copyingBundle,
     ackMessage,
+    copiedNotice,
     pageTitle,
     setPageTitle,
     startFromVideo,
@@ -615,6 +616,7 @@ const Index = () => {
           breakdown={bundleContentsLabel(selectedIds, selectedPageIds)}
           copying={copyingBundle}
           ackMessage={ackMessage}
+          copiedNotice={copiedNotice}
           pageTitle={pageTitle}
           onPageTitleChange={setPageTitle}
           onAccept={acceptPrompt}
