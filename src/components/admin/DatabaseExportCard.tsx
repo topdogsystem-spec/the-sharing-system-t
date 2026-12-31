@@ -113,7 +113,9 @@ export function DatabaseExportCard() {
         ))}
         <p className="pt-2 text-xs text-muted-foreground">
           Passwords and uploaded files are not in these exports — see the
-          restore playbook for the two steps that are done by hand.
+          restore playbook for the two steps that are done by hand. Member phone
+          numbers are stored in the profiles table, not in the accounts file:
+          read them in the member spreadsheet.
         </p>
       </CardContent>
     </Card>

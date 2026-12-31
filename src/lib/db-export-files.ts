@@ -31,6 +31,12 @@ export const EXPORT_FILES: ExportFile[] = [
     bytes: 3362096,
   },
   {
+    name: "MEMBER_ACCOUNTS.csv",
+    title: "Member accounts (spreadsheet)",
+    hint: "All 86 members in one readable list: name, email, phone, SMS consent, rep ID and roles. The phone number lives in the profiles table, not in the accounts file.",
+    bytes: 11412,
+  },
+  {
     name: "01_schema.sql",
     title: "1 · Schema only",
     hint: "Tables, policies, grants, functions and triggers. Use this if the new console chokes on the big file.",
@@ -39,7 +45,7 @@ export const EXPORT_FILES: ExportFile[] = [
   {
     name: "02_auth_users.sql",
     title: "2 · Member accounts",
-    hint: "The 86 accounts with their original IDs. Run after the schema.",
+    hint: "The 86 accounts with their original IDs. Run after the schema. Phone numbers are not here — they live in the profiles table (part 3), or read them in the member spreadsheet.",
     bytes: 97667,
   },
   {

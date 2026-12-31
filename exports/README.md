@@ -8,6 +8,7 @@ database on **December 28, 2026**.
 | --- | --- |
 | **`RESTORE_ALL.sql`** | **Everything in one file — for restoring.** The four numbered files below, joined in the order they must run. Paste this single file into the new server's SQL console and the whole database is rebuilt. |
 | **`ALL_DATA.csv`** | **Everything in one file — for reading.** All 10,856 rows of all 38 tables in one spreadsheet: a `table` column, a `row` number, and the row's `data` as JSON. Opens in Excel, Numbers or Google Sheets. It is a copy of the data only — it cannot rebuild the site (no table structure, no accounts, no policies). |
+| **`MEMBER_ACCOUNTS.csv`** | **The 86 members in one readable list** — name, email, **phone**, SMS consent, rep ID and roles. The phone number is stored in the `profiles` table, not in the accounts file, so this is the easy place to read it. |
 | `01_schema.sql` | Every table, column, index, function, trigger, grant and security policy, built from the project's 99 migrations in the order they were applied. |
 | `02_auth_users.sql` | The 86 member accounts (`auth.users` + `auth.identities`), so everyone keeps the same account ID. No passwords — see below. |
 | `03_data.sql` | Every row of every table: 10,856 rows across 41 tables. This is what makes the site look and behave the same. |
@@ -143,6 +144,10 @@ orders and Calc Stats), the leaderboard, and one old share link.
 
 ## Notes
 
+- **Phone numbers are not in `02_auth_users.sql`.** They are stored per member
+  in the `profiles` table (`public.profiles.phone`), which is restored by
+  `03_data.sql` / `RESTORE_ALL.sql`. Read them in one place in
+  `MEMBER_ACCOUNTS.csv`: 83 of the 86 members have a number on file.
 - Share links, restore codes and calculator codes are plain data, so they keep
   working unchanged after the move.
 - `premium_subscriptions` and `premium_promotion_grants` are restored as they
