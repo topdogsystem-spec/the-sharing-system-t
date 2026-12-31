@@ -4,6 +4,9 @@ import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator"
 import { SystemCarousel } from "@/components/SystemCarousel";
 import { useSheetData } from "@/hooks/useSheetData";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
+import { CompareScopeProvider } from "@/hooks/useCompareSession";
+import { FeedingListScopeProvider } from "@/hooks/useFeedingList";
+import { PlanCodeScopeProvider } from "@/hooks/usePlanCode";
 import { useServerFn } from "@tanstack/react-start";
 import { getSharedCalculatorPlan } from "@/lib/contact-calculator.functions";
 import type { CalculatorPlan } from "@/lib/calculator-plan-schema";
@@ -97,29 +100,47 @@ export function BundleCalculatorBlock({
     );
   }
 
+  // Every store the calculator keeps on the device is scoped to this share
+  // link: the saved pets, the "Compare to Your Brand" values, and the restore
+  // code. Without the scopes the shared calculator opened on whatever the
+  // viewer's own browser was holding — a member previewing their own link saw
+  // their own saved pets (and their own code) instead of the prospect's plan.
+  // Scoping also means a prospect's pets stay with the link they were entered
+  // on, and never overwrite the member's own list or code.
   return (
-    <div className="mx-auto w-full max-w-[864px]">
-      <SystemCarousel activeIndex={systemIndex} connected />
-      <DogFoodAdvisorCalculator
-        productName={active.name}
-        activeSystemIndex={systemIndex}
-        onSelectSystem={setSystemIndex}
-        connectedTop
-        systemGroup={active.group}
-        availableSizes={availableSizes}
-        supplementContainers={supplementContainers}
-        premiumKcalCup={active.kcalCup}
-        premiumBagWeightLbs={active.bagWeightLbs}
-        premiumBagPrice={active.bagPrice}
-        premiumSystemPrice={productPrice ? productPrice.wholesalePrice : 0}
-        productId={active.productId}
-        competitorBrands={competitors.data}
-        buyNowUrl="#"
-        fieldRepId={affiliateId ?? undefined}
-        resolveSystem={resolveSystem}
-        sheet={sheet}
-        initialPlan={plan}
-      />
-    </div>
+    <CompareScopeProvider storageKey={`share-compare-${token}`}>
+      <FeedingListScopeProvider storageKey={`share-calc-${token}`}>
+        <PlanCodeScopeProvider
+          storageKey={`share-plan-${token}`}
+          listEventName={`share-calc-${token}:changed`}
+        >
+          <div className="mx-auto w-full max-w-[864px]">
+            <SystemCarousel activeIndex={systemIndex} connected />
+            <DogFoodAdvisorCalculator
+              productName={active.name}
+              activeSystemIndex={systemIndex}
+              onSelectSystem={setSystemIndex}
+              connectedTop
+              systemGroup={active.group}
+              availableSizes={availableSizes}
+              supplementContainers={supplementContainers}
+              premiumKcalCup={active.kcalCup}
+              premiumBagWeightLbs={active.bagWeightLbs}
+              premiumBagPrice={active.bagPrice}
+              premiumSystemPrice={
+                productPrice ? productPrice.wholesalePrice : 0
+              }
+              productId={active.productId}
+              competitorBrands={competitors.data}
+              buyNowUrl="#"
+              fieldRepId={affiliateId ?? undefined}
+              resolveSystem={resolveSystem}
+              sheet={sheet}
+              initialPlan={plan}
+            />
+          </div>
+        </PlanCodeScopeProvider>
+      </FeedingListScopeProvider>
+    </CompareScopeProvider>
   );
 }
