@@ -6,7 +6,11 @@
 // same math the calculator and the printed feeding plan use, so the tiles never
 // disagree with what the prospect was shown.
 
-import { DAYS_PER_MONTH, calculateDailyCost } from "./calculator-math";
+import {
+  DAYS_PER_MONTH,
+  calculateCompetitorCost,
+  calculateDailyCost,
+} from "./calculator-math";
 import { getSystemByGroup, normalizeSystemGroup } from "./nutritional-systems";
 import { systemLabel } from "./contact-calculator";
 import type { CalculatorPlan, PlanPet } from "./calculator-plan-schema";
@@ -23,6 +27,13 @@ export type ContactCalcStats = {
   monthlyCost: number;
   /** The brand the prospect compared against, or null when they did not. */
   brand: string | null;
+  /**
+   * What that brand costs per day and per month for the same saved pets, from
+   * the calories / price / bag weight typed into "Compare to Your Brand". Null
+   * until those numbers are filled in (or when no pet is saved to price).
+   */
+  brandDailyCost: number | null;
+  brandMonthlyCost: number | null;
   /** Whether the feeding plan has ever been printed. */
   printed: boolean;
 };
@@ -34,6 +45,8 @@ export const EMPTY_CALC_STATS: ContactCalcStats = {
   dailyCost: 0,
   monthlyCost: 0,
   brand: null,
+  brandDailyCost: null,
+  brandMonthlyCost: null,
   printed: false,
 };
 
@@ -87,20 +100,48 @@ export function contactCalcStats(
   // Each pet priced on its own bag, then the combined-bag offers (two or more
   // pets on the same food sharing one larger bag) taken off — the same
   // "bundled feeding cost" the printed feeding plan shows.
-  const perPetDaily = pets.reduce(
-    (sum, pet) => sum + petDailyCost(pet, sheet),
-    0,
-  );
+  const perPet = pets.map((pet) => petDailyCost(pet, sheet));
+  const perPetDaily = perPet.reduce((sum, cost) => sum + cost, 0);
   const offers = computeCombinedOffers(pets, sheet);
   const savingsDaily = offers.reduce((sum, o) => sum + o.savingsDaily, 0);
   const savingsMonthly = offers.reduce((sum, o) => sum + o.savingsMonthly, 0);
+
+  // What their current brand costs these same pets: the calories, price and bag
+  // weight typed into "Compare to Your Brand", run through the calculator's own
+  // competitor math pet by pet — so the tile agrees with the comparison the
+  // prospect saw.
+  const compare = plan?.compare;
+  const kcal = parseFloat(compare?.calories ?? "") || 0;
+  const price = parseFloat(compare?.price ?? "") || 0;
+  const bagWeight = parseFloat(compare?.bagWeight ?? "") || 0;
+  let brandDaily = 0;
+  let brandMonthly = 0;
+  let hasBrandCost = false;
+  if (kcal > 0 && price > 0 && bagWeight > 0) {
+    pets.forEach((pet, index) => {
+      const result = calculateCompetitorCost(
+        pet.weight,
+        pet.activityLevel,
+        kcal,
+        price,
+        bagWeight,
+        perPet[index] ?? 0,
+      );
+      if (result.dailyCost === null) return;
+      brandDaily += result.dailyCost;
+      brandMonthly += result.monthlyCost ?? 0;
+      hasBrandCost = true;
+    });
+  }
 
   return {
     foods,
     savedPets: pets.length,
     dailyCost: Math.max(0, perPetDaily - savingsDaily),
     monthlyCost: Math.max(0, perPetDaily * DAYS_PER_MONTH - savingsMonthly),
-    brand: plan?.compare?.brand?.trim() || null,
+    brand: compare?.brand?.trim() || null,
+    brandDailyCost: hasBrandCost ? brandDaily : null,
+    brandMonthlyCost: hasBrandCost ? brandMonthly : null,
     printed,
   };
 }

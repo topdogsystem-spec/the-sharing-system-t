@@ -104,9 +104,28 @@ export function ContactCalcStatsTiles({
         icon={<Scale className="h-3.5 w-3.5" />}
         label="Brand Compare"
         value={
-          stats.brand ? (
-            <span className="text-sm font-bold leading-tight">
-              {stats.brand}
+          stats.brand || stats.brandDailyCost !== null ? (
+            <span className="flex flex-col gap-0.5">
+              {stats.brand && (
+                <span className="text-sm font-bold leading-tight">
+                  {stats.brand}
+                </span>
+              )}
+              {/* What that brand costs them, priced on the same pets — the
+                  daily figure first, then the month. */}
+              {stats.brandDailyCost !== null && (
+                <>
+                  <span>
+                    ${money(stats.brandDailyCost)}
+                    <span className="text-[11px] font-semibold text-muted-foreground">
+                      /day
+                    </span>
+                  </span>
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    ${money(stats.brandMonthlyCost ?? 0)}/mo
+                  </span>
+                </>
+              )}
             </span>
           ) : (
             <span className="text-muted-foreground">—</span>

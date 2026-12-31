@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { contactCalcStats } from "./contact-calc-stats";
-import type { CalculatorPlan, PlanPet } from "./calculator-plan-schema";
+import type {
+  CalculatorPlan,
+  PlanCompare,
+  PlanPet,
+} from "./calculator-plan-schema";
 import type { SheetData, SizeOption } from "@/hooks/useSheetData";
 
 // The six systems' real bag rows are in the database; the tiles only need the
@@ -61,6 +65,22 @@ const plan = (pets: PlanPet[], brand?: string): CalculatorPlan => ({
     : undefined,
 });
 
+/** A plan whose "Compare to Your Brand" section holds real numbers. */
+const comparePlan = (
+  pets: PlanPet[],
+  compare: Partial<PlanCompare>,
+): CalculatorPlan => ({
+  pets,
+  compare: {
+    brand: "",
+    owner: "",
+    calories: "",
+    price: "",
+    bagWeight: "",
+    ...compare,
+  },
+});
+
 describe("contactCalcStats", () => {
   it("reads empty when no pet has been saved", () => {
     const stats = contactCalcStats(null, sheet(), false);
@@ -69,6 +89,8 @@ describe("contactCalcStats", () => {
     expect(stats.dailyCost).toBe(0);
     expect(stats.monthlyCost).toBe(0);
     expect(stats.brand).toBeNull();
+    expect(stats.brandDailyCost).toBeNull();
+    expect(stats.brandMonthlyCost).toBeNull();
     expect(stats.printed).toBe(false);
   });
 
@@ -115,5 +137,51 @@ describe("contactCalcStats", () => {
   it("reports whether the feeding plan was printed", () => {
     expect(contactCalcStats(plan([pet()]), sheet(), true).printed).toBe(true);
     expect(contactCalcStats(plan([pet()]), sheet(), false).printed).toBe(false);
+  });
+
+  it("prices the compared brand per day and per month", () => {
+    const stats = contactCalcStats(
+      comparePlan([pet()], {
+        brand: "Purina Pro Plan",
+        calories: "450",
+        price: "60",
+        bagWeight: "30",
+      }),
+      sheet(),
+      false,
+    );
+    expect(stats.brand).toBe("Purina Pro Plan");
+    // 40 lb typical dog: 967 kcal/day ÷ 450 kcal/cup × ($60 ÷ 120 cups).
+    expect(stats.brandDailyCost).toBeCloseTo(1.07, 2);
+    expect(stats.brandMonthlyCost).toBeCloseTo(32.23, 2);
+  });
+
+  it("shows no brand cost until the comparison numbers are filled in", () => {
+    const stats = contactCalcStats(
+      plan([pet()], "Purina Pro Plan"),
+      sheet(),
+      false,
+    );
+    expect(stats.brand).toBe("Purina Pro Plan");
+    expect(stats.brandDailyCost).toBeNull();
+    expect(stats.brandMonthlyCost).toBeNull();
+  });
+
+  it("adds up the brand cost for every saved pet", () => {
+    const one = contactCalcStats(
+      comparePlan([pet()], { calories: "450", price: "60", bagWeight: "30" }),
+      sheet(),
+      false,
+    );
+    const two = contactCalcStats(
+      comparePlan([pet({ petName: "Rex" }), pet({ petName: "Bo" })], {
+        calories: "450",
+        price: "60",
+        bagWeight: "30",
+      }),
+      sheet(),
+      false,
+    );
+    expect(two.brandDailyCost).toBeCloseTo((one.brandDailyCost ?? 0) * 2, 6);
   });
 });
