@@ -152,6 +152,9 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-calc-bg: var(--calc-bg);
+  /* The Dog Food Calculator's mark inside a bundle: green, so a page in the
+     bundle contents reads apart from the videos at a glance. */
+  --color-calc-icon: var(--calc-icon);
   /* Prospect heat tiers: warm is a light red chip, hot is a bright red chip. */
   --color-prospect-warm: var(--prospect-warm);
   --color-prospect-warm-border: var(--prospect-warm-border);
@@ -261,6 +264,8 @@
   --prospect-hot-label: oklch(0.577 0.218 28);
   /* Client: a recorded purchase replaces the temperature with a green badge. */
   --prospect-client: oklch(0.55 0.13 155);
+  /* The calculator's mark in a bundle: a green that holds up on white. */
+  --calc-icon: oklch(0.52 0.14 152);
   /* Field rep: violet, so it never reads as a temperature or as a client. */
   --prospect-rep: oklch(0.52 0.19 295);
   /* Member: a contact who also has a Sharing System account — teal, so it never
@@ -325,6 +330,7 @@
   --prospect-hot-foreground: oklch(0.99 0.006 26);
   --prospect-hot-label: oklch(0.72 0.19 28);
   --prospect-client: oklch(0.72 0.14 155);
+  --calc-icon: oklch(0.75 0.15 152);
   --prospect-rep: oklch(0.74 0.15 295);
   --member: oklch(0.3 0.05 195);
   --member-border: oklch(0.42 0.07 195);

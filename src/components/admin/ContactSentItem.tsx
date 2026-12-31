@@ -248,7 +248,7 @@ export function ContactSentItem({
                 >
                   <td className="py-1 pr-3">
                     <span className="flex items-center gap-1.5">
-                      <Calculator className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <Calculator className="h-3.5 w-3.5 shrink-0 text-calc-icon" />
                       <span className="truncate font-medium">{p.title}</span>
                     </span>
                   </td>
