@@ -119,8 +119,8 @@ export function ContestAnnouncementPopup() {
 
           <div className="space-y-3 p-5">
             <p className="text-sm text-foreground">
-              Share your links over the next two weeks. The member with the most
-              activity in each segment wins that part of the promotion.
+              Share your links through the end of the contest. The member with
+              the most activity in each segment wins that part of the promotion.
             </p>
 
             <div className="space-y-2">

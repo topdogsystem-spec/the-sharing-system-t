@@ -2,8 +2,9 @@
 // imports, so the member announcement popup, the admin leaderboard, and the
 // server-side aggregation all read the same window.
 //
-// Contest: two full weeks, Dec 17 2026 through Dec 31 2026. Two segments are
-// scored from the share-page analytics already recorded per rep:
+// Contest: Dec 17 2026 through the end of Dec 31 2026 (extended to run through
+// midnight tonight). Two segments are scored from the share-page analytics
+// already recorded per rep:
 //   1. Clicks  — a prospect's first "Learn More" or "Shop Now" click
 //   2. Views   — a prospect's first page view
 // Each prospect counts once per segment, no matter how many times they click
@@ -11,8 +12,9 @@
 
 // Midnight Pacific (PST = UTC−8) on Dec 17 2026, expressed in UTC.
 export const CONTEST_START = "2026-12-17T08:00:00Z";
-// Midnight Pacific on Dec 31 2026 = exactly 14 days later.
-export const CONTEST_END = "2026-12-31T08:00:00Z";
+// Midnight Pacific tonight — the end of Dec 31 2026 — so the contest stays open
+// through the whole final day instead of closing at its start.
+export const CONTEST_END = "2027-01-01T08:00:00Z";
 
 // The member popup starts announcing the contest before it opens.
 export const CONTEST_ANNOUNCE_START = "2026-12-15T00:00:00Z";
