@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import {
-  BookOpen,
+  Calculator,
   Copy,
   ExternalLink,
   Film,
@@ -46,7 +46,21 @@ export function ContactSentItem({
   const isBundle = item.pageType === "bundle";
   const isShare = item.pageType === "video" || item.pageType === "bundle";
   const breakdown = item.videoBreakdown;
-  const showTable = breakdown.length > 1;
+  const pageIds = item.pageIds ?? [];
+  const sumVideoViews = breakdown.reduce((acc, v) => acc + v.views, 0);
+  const sumVideoBuy = breakdown.reduce((acc, v) => acc + v.buyClicks, 0);
+  const sumVideoLearn = breakdown.reduce((acc, v) => acc + v.learnMoreClicks, 0);
+
+  const pageItems = pageIds.map((id) => {
+    const page = findLibraryPage(id);
+    const title = page?.title ?? (id === "calculator" ? "Dog Food Calculator" : id);
+    const views = Math.max(0, item.views - sumVideoViews);
+    const buyClicks = Math.max(0, item.buyClicks - sumVideoBuy);
+    const learnMoreClicks = Math.max(0, item.learnMoreClicks - sumVideoLearn);
+    return { id, title, views, buyClicks, learnMoreClicks };
+  });
+
+  const showTable = isShare && (breakdown.length > 0 || pageItems.length > 0);
 
   const copyLink = async () => {
     if (!item.shareToken) return;
