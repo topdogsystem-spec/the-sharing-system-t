@@ -100,6 +100,12 @@ export type DogFoodAdvisorCalculatorProps = {
   persistPlan?: (
     plan: import("@/lib/calculator-plan-schema").CalculatorPlan,
   ) => Promise<boolean>;
+  /**
+   * Called when the member or prospect prints the plan — the single-pet sheet
+   * or the multi-dog feeding plan. The contact manager stamps the contact so
+   * its Print Plan tile can read Yes.
+   */
+  onPrintPlan?: () => void;
 };
 
 const fmt = (n: number, d = 2) =>
@@ -135,6 +141,7 @@ export function DogFoodAdvisorCalculator({
   connectedTop = false,
   initialPlan = null,
   persistPlan,
+  onPrintPlan,
 }: DogFoodAdvisorCalculatorProps) {
   const [petName, setPetName] = useState("");
   const [weight, setWeight] = useState(initialWeight);
@@ -525,7 +532,10 @@ export function DogFoodAdvisorCalculator({
       shareUrl={shareUrl}
       buyNowUrl={buyNowUrl}
       fieldRepId={fieldRepId}
-      onPrint={() => setPrintSheet(true)}
+      onPrint={() => {
+        onPrintPlan?.();
+        setPrintSheet(true);
+      }}
     />
   );
 
@@ -622,6 +632,7 @@ export function DogFoodAdvisorCalculator({
           onRestore={planFlow.restore}
           comparePanel={compareSection}
           contactScoped={contactScoped}
+          onPrintPlan={onPrintPlan}
         />
       </div>
 

@@ -36,6 +36,12 @@ export type ContactRecord = {
   totalOrders: number | null;
   /** null = not answered yet, so a fresh contact shows no Yes/No. */
   autoship: boolean | null;
+  /**
+   * When this contact's feeding plan was last printed — by the member from the
+   * calculator, or by the prospect from a shared calculator. Null when it has
+   * never been printed.
+   */
+  planPrintedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };

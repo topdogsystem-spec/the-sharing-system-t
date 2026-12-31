@@ -8,7 +8,10 @@ import { CompareScopeProvider } from "@/hooks/useCompareSession";
 import { FeedingListScopeProvider } from "@/hooks/useFeedingList";
 import { PlanCodeScopeProvider } from "@/hooks/usePlanCode";
 import { useServerFn } from "@tanstack/react-start";
-import { getSharedCalculatorPlan } from "@/lib/contact-calculator.functions";
+import {
+  getSharedCalculatorPlan,
+  markSharedPlanPrinted,
+} from "@/lib/contact-calculator.functions";
 import type { CalculatorPlan } from "@/lib/calculator-plan-schema";
 import {
   NUTRITIONAL_SYSTEMS,
@@ -33,6 +36,7 @@ export function BundleCalculatorBlock({
   const sheet = useSheetData();
   const competitors = useCompetitorData();
   const fetchPlan = useServerFn(getSharedCalculatorPlan);
+  const markPrinted = useServerFn(markSharedPlanPrinted);
 
   const [systemIndex, setSystemIndex] = useState(0);
   const active = NUTRITIONAL_SYSTEMS[systemIndex] || NUTRITIONAL_SYSTEMS[0];
@@ -137,6 +141,11 @@ export function BundleCalculatorBlock({
               resolveSystem={resolveSystem}
               sheet={sheet}
               initialPlan={plan}
+              // The prospect printed the plan: stamp the contact this link was
+              // sent to, so the member's Print Plan tile reads Yes.
+              onPrintPlan={() => {
+                markPrinted({ data: { token } }).catch(() => {});
+              }}
             />
           </div>
         </PlanCodeScopeProvider>

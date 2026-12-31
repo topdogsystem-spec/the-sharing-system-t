@@ -136,3 +136,32 @@ export async function saveSharedPlanToContact(
   );
   return ok;
 }
+
+/**
+ * Stamps the contact's plan as printed, so the contact manager can show a Yes
+ * on the Print Plan tile. The contact must belong to `userId`.
+ */
+export async function markContactPlanPrinted(
+  userId: string,
+  contactId: string,
+): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
+    .from("contacts")
+    .update({ plan_printed_at: new Date().toISOString() })
+    .eq("id", contactId)
+    .eq("user_id", userId)
+    .select("id");
+  if (error) return false;
+  return (data ?? []).length > 0;
+}
+
+/**
+ * The prospect printed the plan from a shared calculator: stamp the contact the
+ * link was sent to. The share token is the credential, exactly as it is for the
+ * plan write-back above.
+ */
+export async function markSharedPlanPrinted(token: string): Promise<boolean> {
+  const bundle = await contactForToken(token);
+  if (!bundle?.contact_id) return false;
+  return markContactPlanPrinted(bundle.user_id, bundle.contact_id);
+}

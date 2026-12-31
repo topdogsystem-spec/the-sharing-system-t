@@ -54,6 +54,7 @@ type ContactRow = {
   last_order_date: string | null;
   total_orders: number | null;
   autoship: boolean | null;
+  plan_printed_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -90,7 +91,7 @@ type ActivityRow = {
 };
 
 const CONTACT_COLUMNS =
-  "id, first_name, last_name, email, phone, address_line1, address_line2, city, state, postal_code, notes, rep_id, is_client, is_field_rep, client_id, first_order_date, last_order_date, total_orders, autoship, created_at, updated_at";
+  "id, first_name, last_name, email, phone, address_line1, address_line2, city, state, postal_code, notes, rep_id, is_client, is_field_rep, client_id, first_order_date, last_order_date, total_orders, autoship, plan_printed_at, created_at, updated_at";
 
 /** A Postgres `date` arrives as "YYYY-MM-DD"; keep only that part. */
 const dateOnly = (value: string | null): string | null =>
@@ -117,6 +118,7 @@ export function mapContactRow(row: ContactRow): ContactRecord {
     lastOrderDate: dateOnly(row.last_order_date),
     totalOrders: row.total_orders,
     autoship: row.autoship,
+    planPrintedAt: row.plan_printed_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

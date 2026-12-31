@@ -15,7 +15,9 @@ import { ContactCalcPanel } from "./ContactCalcPanel";
 import { ContactOrdersPanel } from "./ContactOrdersPanel";
 import { ContactSentItem } from "./ContactSentItem";
 
-type TabKey = "share" | "calc" | "orders";
+export type ContactEngagementTab = "share" | "calc" | "orders";
+
+type TabKey = ContactEngagementTab;
 
 const TABS: { key: TabKey; label: string; Icon: LucideIcon }[] = [
   { key: "share", label: "Share Stats", Icon: Send },
@@ -30,11 +32,15 @@ const useIsoLayoutEffect =
 export function ContactEngagementTabs({
   contact,
   onChanged,
+  tab,
+  onTabChange,
 }: {
   contact: ContactWithStats;
   onChanged: () => void;
+  /** The open tab, owned by the card so its tiles can follow it. */
+  tab: ContactEngagementTab;
+  onTabChange: (tab: ContactEngagementTab) => void;
 }) {
-  const [tab, setTab] = useState<TabKey>("share");
   const index = TABS.findIndex((t) => t.key === tab);
   const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [height, setHeight] = useState<number | undefined>(undefined);
@@ -92,7 +98,7 @@ export function ContactEngagementTabs({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setTab(key)}
+              onClick={() => onTabChange(key)}
               className={cn(
                 "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors",
                 active

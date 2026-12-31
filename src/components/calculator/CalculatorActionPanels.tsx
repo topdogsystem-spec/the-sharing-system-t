@@ -45,6 +45,8 @@ export type CalculatorActionPanelsProps = {
   comparePanel: ReactNode;
   /** True when the calculator belongs to a saved contact (Calc Stats tab). */
   contactScoped?: boolean;
+  /** The feeding plan was printed — the contact manager stamps the contact. */
+  onPrintPlan?: () => void;
 };
 
 export function CalculatorActionPanels({
@@ -71,6 +73,7 @@ export function CalculatorActionPanels({
   onRestore,
   comparePanel,
   contactScoped = false,
+  onPrintPlan,
 }: CalculatorActionPanelsProps) {
   return (
     <CalculatorPanelDeck
@@ -102,6 +105,7 @@ export function CalculatorActionPanels({
             sheet={sheet}
             onClose={onClose}
             contactScoped={contactScoped}
+            onPrintPlan={onPrintPlan}
           />
         ) : null,
         restore: (

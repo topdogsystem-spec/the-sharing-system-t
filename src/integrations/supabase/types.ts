@@ -370,6 +370,7 @@ export type Database = {
           last_order_date: string | null
           notes: string | null
           phone: string | null
+          plan_printed_at: string | null
           postal_code: string | null
           rep_id: string | null
           state: string | null
@@ -395,6 +396,7 @@ export type Database = {
           last_order_date?: string | null
           notes?: string | null
           phone?: string | null
+          plan_printed_at?: string | null
           postal_code?: string | null
           rep_id?: string | null
           state?: string | null
@@ -419,6 +421,7 @@ export type Database = {
           last_order_date?: string | null
           notes?: string | null
           phone?: string | null
+          plan_printed_at?: string | null
           postal_code?: string | null
           rep_id?: string | null
           state?: string | null

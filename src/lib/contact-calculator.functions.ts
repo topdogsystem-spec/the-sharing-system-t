@@ -14,6 +14,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { calculatorPlanSchema } from "./calculator-plan-schema";
 import {
   loadSharedCalculatorPlan,
+  markContactPlanPrinted as stampContactPlanPrinted,
+  markSharedPlanPrinted as stampSharedPlanPrinted,
   writeContactCalculatorPlan,
 } from "./contact-calculator.server";
 
@@ -44,4 +46,32 @@ export const saveContactCalculatorPlan = createServerFn({ method: "POST" })
     );
     if (!ok) return { ok: false as const, error: error ?? "unknown" };
     return { ok: true as const };
+  });
+
+/**
+ * The member printed the feeding plan from a contact's calculator: stamp the
+ * contact so the Print Plan tile reads Yes.
+ */
+export const markContactPlanPrinted = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data) =>
+    z.object({ contactId: z.string().uuid() }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const ok = await stampContactPlanPrinted(context.userId, data.contactId);
+    return { ok };
+  });
+
+/**
+ * The prospect printed the plan from a shared calculator. Unauthenticated by
+ * design: the share token is the credential, and it can only stamp the contact
+ * the link was already sent to.
+ */
+export const markSharedPlanPrinted = createServerFn({ method: "POST" })
+  .validator((data) =>
+    z.object({ token: z.string().min(1).max(64) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const ok = await stampSharedPlanPrinted(data.token);
+    return { ok };
   });

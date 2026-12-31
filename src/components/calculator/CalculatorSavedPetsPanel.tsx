@@ -35,12 +35,15 @@ export type CalculatorSavedPetsPanelProps = {
    * code is minted and the member's own code must never be shown or printed.
    */
   contactScoped?: boolean;
+  /** The feeding plan is being printed — the contact manager stamps it. */
+  onPrintPlan?: () => void;
 };
 
 export function CalculatorSavedPetsPanel({
   sheet,
   onClose,
   contactScoped = false,
+  onPrintPlan,
 }: CalculatorSavedPetsPanelProps) {
   const resolveSizes = sheet.getSizes;
   const resolveSupplements = sheet.getSupplementContainers;
@@ -253,7 +256,10 @@ export function CalculatorSavedPetsPanel({
           {dogs.length > 0 && (
             <button
               type="button"
-              onClick={() => setShowPrint(true)}
+              onClick={() => {
+                onPrintPlan?.();
+                setShowPrint(true);
+              }}
               className="inline-flex items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20"
             >
               <Printer className="h-3.5 w-3.5" /> Print / Export Feeding Plan

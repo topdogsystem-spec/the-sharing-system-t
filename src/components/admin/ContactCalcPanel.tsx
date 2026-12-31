@@ -30,7 +30,10 @@ import { CompareScopeProvider } from "@/hooks/useCompareSession";
 import { FeedingListScopeProvider } from "@/hooks/useFeedingList";
 import { useSheetData } from "@/hooks/useSheetData";
 import type { CalculatorPlan } from "@/lib/calculator-plan-schema";
-import { saveContactCalculatorPlan } from "@/lib/contact-calculator.functions";
+import {
+  markContactPlanPrinted,
+  saveContactCalculatorPlan,
+} from "@/lib/contact-calculator.functions";
 import { CALCULATOR_PAGE_ID, samePlanContent } from "@/lib/contact-calculator";
 import { contactFullName, type ContactWithStats } from "@/lib/contact-types";
 import {
@@ -58,6 +61,7 @@ export function ContactCalcPanel({
   const competitors = useCompetitorData();
   const { affiliateId } = useAffiliateId();
   const savePlanFn = useServerFn(saveContactCalculatorPlan);
+  const markPrintedFn = useServerFn(markContactPlanPrinted);
   const mintBundle = useServerFn(mintShareBundle);
   const deleteToken = useServerFn(deleteShareToken);
   const navigate = useNavigate();
@@ -136,6 +140,15 @@ export function ContactCalcPanel({
     },
     [contact.id, contact.calculator?.plan, savePlanFn, onChanged],
   );
+
+  // Printing the plan from this calculator stamps the contact, so the Print
+  // Plan tile above reads Yes. Fire-and-forget: a failed stamp never blocks the
+  // print sheet the member just opened.
+  const markPrinted = useCallback(() => {
+    markPrintedFn({ data: { contactId: contact.id } })
+      .then(() => onChanged())
+      .catch(() => {});
+  }, [contact.id, markPrintedFn, onChanged]);
 
   // Shares the calculator on its own, attributed to this contact, so anything
   // the prospect saves inside it comes straight back here. The link opens in
@@ -232,6 +245,7 @@ export function ContactCalcPanel({
                 sheet={sheet}
                 initialPlan={plan}
                 persistPlan={persistPlan}
+                onPrintPlan={markPrinted}
               />
             )}
           </div>
