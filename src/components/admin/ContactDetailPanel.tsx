@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
 import {
+  BookOpen,
   ChevronDown,
   Clock,
   Eye,
@@ -463,11 +464,23 @@ export function ContactDetailPanel({
           </CollapsibleContent>
         </Collapsible>
 
-        {/* Engagement — its own full-width row. */}
+        {/* Engagement — its own full-width row. Last activity rides beside the
+            heading instead of taking a tile, so the numbers get the room. */}
         <div className="mt-4">
-          <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Engagement
-          </h4>
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Engagement
+            </h4>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Last activity:{" "}
+                <span className="font-semibold text-foreground">
+                  {lastActivity}
+                </span>
+              </span>
+            </p>
+          </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             <StatTile
               icon={<Send className="h-3.5 w-3.5" />}
@@ -485,6 +498,11 @@ export function ContactDetailPanel({
               value={contact.stats.buyClicks}
             />
             <StatTile
+              icon={<BookOpen className="h-3.5 w-3.5" />}
+              label="Learn More clicks"
+              value={contact.stats.learnMoreClicks}
+            />
+            <StatTile
               icon={<PlayCircle className="h-3.5 w-3.5" />}
               label="Video views"
               value={contact.stats.completions}
@@ -493,13 +511,6 @@ export function ContactDetailPanel({
               icon={<Users className="h-3.5 w-3.5" />}
               label="Visitors"
               value={contact.stats.uniqueVisitors}
-            />
-            <StatTile
-              icon={<Clock className="h-3.5 w-3.5" />}
-              label="Last activity"
-              value={
-                <span className="text-sm font-semibold">{lastActivity}</span>
-              }
             />
           </div>
 
