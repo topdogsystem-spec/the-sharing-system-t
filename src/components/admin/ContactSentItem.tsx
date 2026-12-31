@@ -126,7 +126,9 @@ export function ContactSentItem({
     }
   };
 
-  const Icon = isBundle ? Film : Send;
+  // The header carries the send itself (the bundle message / page title), so it
+  // wears the share mark; the individual videos get their own video icon in the
+  // table below.
 
   return (
     <li className="rounded-lg border border-border/60 bg-card px-3 py-2.5 shadow-none">
@@ -134,7 +136,7 @@ export function ContactSentItem({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2.5">
           <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <Icon className="h-3.5 w-3.5" />
+            <Send className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">
@@ -210,6 +212,7 @@ export function ContactSentItem({
                 >
                   <td className="py-1 pr-3">
                     <span className="flex items-center gap-1.5">
+                      <Film className="h-3.5 w-3.5 shrink-0 text-primary" />
                       <span className="truncate font-medium">
                         {v.videoName ?? "Video"}
                       </span>
