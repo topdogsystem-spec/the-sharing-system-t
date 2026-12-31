@@ -499,7 +499,7 @@ export function ContactDetailPanel({
             />
             <StatTile
               icon={<MousePointerClick className="h-3.5 w-3.5" />}
-              label="Learn clicks"
+              label="Learn More"
               value={contact.stats.learnMoreClicks}
             />
             <StatTile
