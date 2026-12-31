@@ -25,6 +25,24 @@ export const DEVICE_KIND_LABELS: Record<DeviceKind, string> = {
   unknown: "Unknown",
 };
 
+/** Singular noun for one viewer — "a phone", "a computer". */
+export const DEVICE_KIND_SINGULAR: Record<DeviceKind, string> = {
+  mobile: "phone",
+  tablet: "tablet",
+  desktop: "computer",
+  unknown: "unrecognised device",
+};
+
+/**
+ * The one-line explanation behind a Devices number: "2 people opened a share on
+ * a phone." Used by the tile's click-to-open tooltip.
+ */
+export function deviceViewerSentence(kind: DeviceKind, count: number): string {
+  const people = count === 1 ? "1 person" : `${count} people`;
+  const article = kind === "unknown" ? "an" : "a";
+  return `${people} opened a share on ${article} ${DEVICE_KIND_SINGULAR[kind]}.`;
+}
+
 // iPad and the other tablet user agents that do not say "Mobile". Checked
 // before the phone patterns, because an Android tablet also matches "Android".
 const TABLET_UA = /iPad|Tablet|PlayBook|Silk|Kindle|Nexus 7|Nexus 9|SM-T/i;
