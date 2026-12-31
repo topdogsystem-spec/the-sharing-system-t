@@ -5,6 +5,7 @@
 
 import type { ContactCalculatorRecord } from "./contact-calculator";
 import type { ContactMembership } from "./contact-membership";
+import type { DeviceKind } from "./device-kind";
 
 export type ContactRecord = {
   id: string;
@@ -56,6 +57,12 @@ export type ContactStats = {
   learnMoreClicks: number;
   completions: number;
   uniqueVisitors: number;
+  /**
+   * Distinct visitors per device kind — what the prospect actually reads the
+   * share on. Only kinds with at least one viewer appear; empty when no share
+   * view has been recorded since device tracking started.
+   */
+  devices?: Partial<Record<DeviceKind, number>>;
   purchased: boolean;
   lastActivityAt: string | null;
 };

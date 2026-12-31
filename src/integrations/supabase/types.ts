@@ -747,6 +747,7 @@ export type Database = {
       }
       share_page_events: {
         Row: {
+          device: string | null
           event_type: string
           id: string
           occurred_at: string
@@ -759,6 +760,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          device?: string | null
           event_type: string
           id?: string
           occurred_at?: string
@@ -770,6 +772,7 @@ export type Database = {
           youtube_id?: string | null
         }
         Update: {
+          device?: string | null
           event_type?: string
           id?: string
           occurred_at?: string

@@ -6,7 +6,10 @@
 // pages are public, so the prospect viewing the page is not signed in.
 
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
+
+import { deviceKindFromUserAgent } from "./device-kind";
 
 export const recordSharePageEvent = createServerFn({ method: "POST" })
   .validator((data) =>
@@ -89,6 +92,11 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
       }
     }
 
+    // The device the prospect is reading on, read from the request itself so
+    // the page cannot claim otherwise. A row written before device tracking
+    // simply keeps a null here.
+    const device = deviceKindFromUserAgent(getRequestHeader("user-agent"));
+
     const row = {
       user_id: userId,
       page_type: data.pageType,
@@ -97,6 +105,7 @@ export const recordSharePageEvent = createServerFn({ method: "POST" })
       youtube_id: data.youtubeId ?? null,
       visitor_id: visitorId,
       watch_pct: data.watchPct ?? null,
+      device,
     };
 
     await admin.from("share_page_events").insert(row);

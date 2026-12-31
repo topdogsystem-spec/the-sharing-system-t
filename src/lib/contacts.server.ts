@@ -15,6 +15,15 @@ import { loadOrdersByContact } from "./contact-orders.server";
 import { loadCalculatorPlansByContact } from "./contact-calculator.server";
 import { loadMembershipIndex } from "./member-directory.server";
 import { membershipForContact } from "./contact-membership";
+import type { DeviceKind } from "./device-kind";
+import {
+  EMPTY_STATS,
+  aggregateShareEvents,
+  breakdownFor,
+  laterOf,
+  watchedPctOf,
+  type ShareEventRow,
+} from "./contact-engagement";
 import type {
   ContactActivityItem,
   ContactActivityKind,
@@ -69,14 +78,7 @@ type BundleRow = {
   created_at: string;
 };
 
-type EventRow = {
-  share_token: string | null;
-  event_type: string;
-  visitor_id: string | null;
-  youtube_id: string | null;
-  watch_pct: number | null;
-  occurred_at: string;
-};
+type EventRow = ShareEventRow;
 
 type ActivityRow = {
   id: string;
@@ -119,80 +121,6 @@ export function mapContactRow(row: ContactRow): ContactRecord {
     updatedAt: row.updated_at,
   };
 }
-const EMPTY_STATS: ContactStats = {
-  linksSent: 0,
-  pageViews: 0,
-  buyClicks: 0,
-  learnMoreClicks: 0,
-  completions: 0,
-  uniqueVisitors: 0,
-  purchased: false,
-  lastActivityAt: null,
-};
-
-/** Engagement for one video inside a single share link. */
-type VideoAgg = {
-  views: number;
-  buy: number;
-  learn: number;
-  completions: number;
-  watchPcts: number[];
-};
-
-/** Engagement for one share link (a single video page or a bundle). */
-type TokenAgg = {
-  views: number;
-  buy: number;
-  learn: number;
-  completions: number;
-  visitors: Set<string>;
-  watchPcts: number[];
-  last: string | null;
-  byVideo: Map<string, VideoAgg>;
-};
-
-const emptyVideoAgg = (): VideoAgg => ({
-  views: 0,
-  buy: 0,
-  learn: 0,
-  completions: 0,
-  watchPcts: [],
-});
-
-const emptyTokenAgg = (): TokenAgg => ({
-  views: 0,
-  buy: 0,
-  learn: 0,
-  completions: 0,
-  visitors: new Set<string>(),
-  watchPcts: [],
-  last: null,
-  byVideo: new Map<string, VideoAgg>(),
-});
-
-/** Highest watch progress reached, as a 0-100 percentage. */
-const watchedPctOf = (pcts: number[]): number =>
-  pcts.length > 0 ? Math.round(Math.max(...pcts) * 100) : 0;
-
-/** One breakdown row per video on the page, in the order they were bundled. */
-function breakdownFor(
-  agg: TokenAgg | undefined,
-  videoIds: string[],
-): ContactVideoStat[] {
-  return videoIds.map((id) => {
-    const v = agg?.byVideo.get(id);
-    return {
-      youtubeId: id,
-      videoName: findVideoName(id),
-      views: v?.views ?? 0,
-      buyClicks: v?.buy ?? 0,
-      learnMoreClicks: v?.learn ?? 0,
-      completions: v?.completions ?? 0,
-      watchedPct: watchedPctOf(v?.watchPcts ?? []),
-    };
-  });
-}
-
 /**
  * Read every engagement event for a member, paging past the Data API's default
  * 1000-row response cap so a busy member's older events are not silently
@@ -206,7 +134,7 @@ async function fetchAllEvents(userId: string): Promise<EventRow[]> {
     const { data, error } = await supabaseAdmin
       .from("share_page_events")
       .select(
-        "share_token, event_type, visitor_id, youtube_id, watch_pct, occurred_at",
+        "share_token, event_type, visitor_id, youtube_id, watch_pct, device, occurred_at",
       )
       .eq("user_id", userId)
       .order("occurred_at", { ascending: false })
@@ -218,12 +146,6 @@ async function fetchAllEvents(userId: string): Promise<EventRow[]> {
   }
   return rows;
 }
-
-const laterOf = (a: string | null, b: string | null): string | null => {
-  if (!a) return b;
-  if (!b) return a;
-  return new Date(b).getTime() > new Date(a).getTime() ? b : a;
-};
 
 /** Everything the contact manager screen needs, in one round trip. */
 export async function loadContactManagerData(
@@ -273,38 +195,12 @@ export async function loadContactManagerData(
   const bundles = (bundlesRes.data ?? []) as BundleRow[];
   const activity = (activityRes.data ?? []) as ActivityRow[];
   // token -> per-link engagement (and per-video inside it), so each contact's
-  // stats are the sum of the links actually attributed to them.
-  const byToken = new Map<string, TokenAgg>();
-  for (const e of events) {
-    if (!e.share_token) continue;
-    const agg = byToken.get(e.share_token) ?? emptyTokenAgg();
-    const pct =
-      typeof e.watch_pct === "number" && e.watch_pct > 0 ? e.watch_pct : 1;
-    if (e.event_type === "view") agg.views += 1;
-    else if (e.event_type === "buy_click") agg.buy += 1;
-    else if (e.event_type === "learn_more") agg.learn += 1;
-    else if (e.event_type === "completion") {
-      agg.completions += 1;
-      agg.watchPcts.push(pct);
-    }
-    if (e.visitor_id) agg.visitors.add(e.visitor_id);
-    agg.last = laterOf(agg.last, e.occurred_at);
-
-    // Per-video breakdown — views, clicks and completions all carry a
-    // youtube_id, so every video on a bundle gets its own counts.
-    if (e.youtube_id) {
-      const v = agg.byVideo.get(e.youtube_id) ?? emptyVideoAgg();
-      if (e.event_type === "view") v.views += 1;
-      else if (e.event_type === "buy_click") v.buy += 1;
-      else if (e.event_type === "learn_more") v.learn += 1;
-      else if (e.event_type === "completion") {
-        v.completions += 1;
-        v.watchPcts.push(pct);
-      }
-      agg.byVideo.set(e.youtube_id, v);
-    }
-    byToken.set(e.share_token, agg);
-  }
+  // stats are the sum of the links actually attributed to them — plus, per
+  // contact, which devices their prospects opened a share on.
+  const { byToken, deviceViewersByContact } = aggregateShareEvents(events, {
+    tokens,
+    bundles,
+  });
 
   const historyByContact = new Map<string, ContactActivityItem[]>();
   const pushHistory = (contactId: string, item: ContactActivityItem) => {
@@ -408,6 +304,16 @@ export async function loadContactManagerData(
     stats.purchased =
       tokens.some((t) => t.contact_id === contact.id && t.purchased) ||
       bundles.some((b) => b.contact_id === contact.id && b.purchased);
+
+    // What they read the share on: one count per device kind, per person.
+    const deviceViewers = deviceViewersByContact.get(contact.id);
+    if (deviceViewers) {
+      const devices: Partial<Record<DeviceKind, number>> = {};
+      for (const [kind, viewers] of deviceViewers) {
+        devices[kind] = viewers.size;
+      }
+      stats.devices = devices;
+    }
 
     const history = (historyByContact.get(contact.id) ?? []).sort(
       (a, b) =>

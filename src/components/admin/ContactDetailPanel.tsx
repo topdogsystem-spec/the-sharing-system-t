@@ -2,20 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
 import {
-  BookOpen,
   ChevronDown,
   Clock,
   Eye,
   Loader2,
   Mail,
   MessageSquare,
+  MonitorSmartphone,
   MousePointerClick,
   Phone,
   PlayCircle,
   Send,
   Share2,
   Trash2,
-  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -58,6 +57,7 @@ import {
   type ContactType,
 } from "./ContactFormDialog";
 import { ContactEngagementTabs } from "./ContactEngagementTabs";
+import { ContactDevicesValue } from "./ContactDevicesValue";
 import { ContactScoreCircle } from "./ContactScoreCircle";
 import { ContactMembershipBadges } from "./ContactMembershipBadges";
 
@@ -469,7 +469,7 @@ export function ContactDetailPanel({
         <div className="mt-4">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Engagement
+              Total engagement
             </h4>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -494,12 +494,12 @@ export function ContactDetailPanel({
             />
             <StatTile
               icon={<MousePointerClick className="h-3.5 w-3.5" />}
-              label="Buy clicks"
+              label="Shop clicks"
               value={contact.stats.buyClicks}
             />
             <StatTile
-              icon={<BookOpen className="h-3.5 w-3.5" />}
-              label="Learn More clicks"
+              icon={<MousePointerClick className="h-3.5 w-3.5" />}
+              label="Learn clicks"
               value={contact.stats.learnMoreClicks}
             />
             <StatTile
@@ -507,10 +507,12 @@ export function ContactDetailPanel({
               label="Video views"
               value={contact.stats.completions}
             />
+            {/* What they read the share on — a phone almost always, and that is
+                where a Shop Now tap happens. */}
             <StatTile
-              icon={<Users className="h-3.5 w-3.5" />}
-              label="Visitors"
-              value={contact.stats.uniqueVisitors}
+              icon={<MonitorSmartphone className="h-3.5 w-3.5" />}
+              label="Devices"
+              value={<ContactDevicesValue devices={contact.stats.devices} />}
             />
           </div>
 
