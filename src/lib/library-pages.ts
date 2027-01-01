@@ -1,11 +1,18 @@
 /**
  * The Pages library: shareable web pages a Sharing Plus member can send on
- * their own or mix into a bundle with videos. Today it holds the Dog Food
- * Advisor Calculator; blog articles will join it here.
+ * their own or mix into a bundle with videos. It holds the Dog Food Calculator
+ * plus every published blog article (page id `blog:<slug>`).
  *
  * Page ids are stable — they are stored in `share_bundles.page_ids` and in the
  * favorites table, so renaming a page must never change its id.
  */
+
+import {
+  blogPageId,
+  blogPostPath,
+  isBlogPageId,
+  type BlogPostSummary,
+} from "@/lib/blog-types";
 
 /** Pseudo-category name used for page favorites in the favorites table. */
 export const PAGES_CATEGORY = "Pages";
@@ -23,6 +30,10 @@ export type LibraryPage = {
   href: string;
   /** Button label when opening this page from a shared link. */
   openLabel: string;
+  /** Which glyph the card shows — the calculator or a blog article. */
+  kind?: "calculator" | "blog";
+  /** Cover image for a blog article (its header image). */
+  imageUrl?: string | null;
 };
 
 export const libraryPages: LibraryPage[] = [
@@ -32,14 +43,27 @@ export const libraryPages: LibraryPage[] = [
     tagline: "Build a feeding plan and compare it to what they feed today.",
     href: "/calculator",
     openLabel: "Open the calculator",
+    kind: "calculator",
   },
 ];
+
+/** A published blog article as a Pages library card. */
+export const blogPageToLibraryPage = (post: BlogPostSummary): LibraryPage => ({
+  id: blogPageId(post.slug),
+  title: post.title,
+  tagline: post.excerpt || "Read the article.",
+  href: blogPostPath(post.slug),
+  openLabel: "Read the article",
+  kind: "blog",
+  imageUrl: post.headerImageUrl,
+});
 
 export const findLibraryPage = (id: string): LibraryPage | undefined =>
   libraryPages.find((p) => p.id === id);
 
+/** True for a built-in page or a blog article (`blog:<slug>`). */
 export const isLibraryPageId = (id: string): boolean =>
-  Boolean(findLibraryPage(id));
+  Boolean(findLibraryPage(id)) || isBlogPageId(id);
 
 /** Total items in a bundle — videos and pages share the same limit. */
 export const bundleItemCount = (videoIds: string[], pageIds: string[]) =>

@@ -12,10 +12,13 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
 import { resolveShareBundle } from "@/lib/share-bundles.functions";
 import { getYouTubeVideoMetas } from "@/lib/youtube-meta.functions";
+import { getBlogPostsBySlugs } from "@/lib/blog.functions";
+import { blogSlugFromPageId, type BlogPost } from "@/lib/blog-types";
 import { findVideoItem, findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
 import { videoPageLinksQueryOptions } from "@/lib/video-page-links";
 import { findLibraryPage } from "@/lib/library-pages";
+import { BundleBlogBlock } from "@/components/BundleBlogBlock";
 import { Button } from "@/components/ui/button";
 import {
   Carousel,
@@ -45,10 +48,24 @@ import {
 type BundleData = {
   affiliateId: string | null;
   videoIds: string[];
-  /** Pages from the Pages library (the calculator today) in this bundle. */
+  /** Pages from the Pages library (the calculator + blog articles) in this bundle. */
   pageIds: string[];
   title: string | null;
 };
+
+/** The blog articles carried by a bundle's `blog:<slug>` page ids. */
+const blogPostsOptions = (slugs: string[]) =>
+  queryOptions<BlogPost[]>({
+    queryKey: ["bundle-blog-posts", slugs.join(",")],
+    queryFn: async () => {
+      if (!slugs.length) return [];
+      try {
+        return await getBlogPostsBySlugs({ data: { slugs } });
+      } catch {
+        return [];
+      }
+    },
+  });
 
 /** One slide of a bundle: a video from the video library or a shareable page. */
 type BundleItem = { kind: "video"; id: string } | { kind: "page"; id: string };
@@ -86,11 +103,13 @@ const bundleMetasOptions = (videoIds: string[]) =>
 
 export const Route = createFileRoute("/b/$token")({
   head: ({ loaderData }) => {
-    const data = loaderData as BundleData | undefined;
+    const data = loaderData as
+      | (BundleData & { blogImageUrl?: string | null })
+      | undefined;
     const firstId = data?.videoIds?.[0];
     const image = firstId
       ? `https://img.youtube.com/vi/${firstId}/hqdefault.jpg`
-      : undefined;
+      : (data?.blogImageUrl ?? undefined);
     const title = data?.title?.trim() || "The Sharing System";
     const description = "Watch and learn about Life's Abundance.";
     const meta: Array<Record<string, string>> = [

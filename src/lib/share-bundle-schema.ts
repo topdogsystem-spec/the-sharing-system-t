@@ -6,6 +6,7 @@
 
 import { z } from "zod";
 import { MAX_BUNDLE_ITEMS, libraryPages } from "@/lib/library-pages";
+import { isBlogPageId } from "@/lib/blog-types";
 import { BUNDLE_MESSAGE_LIMIT } from "@/lib/bundle-message";
 
 // The optional "Bundle Message" a rep writes for the prospect. Stored on the
@@ -27,6 +28,9 @@ export const bundleSelectionSchema = z
     `A bundle holds at most ${MAX_BUNDLE_ITEMS} items.`,
   )
   .refine(
-    (v) => v.pageIds.every((id) => libraryPages.some((p) => p.id === id)),
+    (v) =>
+      v.pageIds.every(
+        (id) => libraryPages.some((p) => p.id === id) || isBlogPageId(id),
+      ),
     "Unknown page.",
   );

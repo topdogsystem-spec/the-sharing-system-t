@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Calculator, Copy, Heart, Sparkles } from "lucide-react";
+import { BookOpen, Calculator, Copy, Heart, Sparkles } from "lucide-react";
 import type { LibraryPage } from "@/lib/library-pages";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
 import { usePageShareLink } from "@/hooks/usePageShareLink";
@@ -57,12 +57,25 @@ export const PageCard = ({
 
   return (
     <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/50 bg-card shadow-lg transition-all hover:border-primary/30 hover:shadow-xl">
-      {/* Preview — a page has no video frame, so the card leads with its
-          subject glyph on a primary-tinted field. */}
+      {/* Preview — a blog article leads with its header image; the calculator
+          has no cover, so it shows its subject glyph on a primary-tinted field. */}
       <div className="relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden bg-primary/10">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-          <Calculator className="h-8 w-8" />
-        </div>
+        {page.imageUrl ? (
+          <img
+            src={page.imageUrl}
+            alt={page.title}
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            {page.kind === "blog" ? (
+              <BookOpen className="h-8 w-8" />
+            ) : (
+              <Calculator className="h-8 w-8" />
+            )}
+          </div>
+        )}
         <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
           <Sparkles className="h-3 w-3" />
           Sharing Plus

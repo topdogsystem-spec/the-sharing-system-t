@@ -19,6 +19,7 @@ import {
   Gift,
   Calculator as CalculatorIcon,
   Video as VideoIcon,
+  BookOpen,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -40,6 +41,7 @@ import { AnnouncementManager } from "@/components/AnnouncementManager";
 import { AdminSupportPortal } from "@/components/admin/AdminSupportPortal";
 import { CalculatorAdminSection } from "@/components/admin/CalculatorAdminSection";
 import { VideoSubmissionsAdmin } from "@/components/admin/VideoSubmissionsAdmin";
+import { BlogAdmin } from "@/components/admin/BlogAdmin";
 import { SiteHeader } from "@/components/SiteHeader";
 import { adminGetSupportCounts } from "@/lib/support.functions";
 import {
@@ -58,7 +60,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
       tab === "support" ||
       tab === "announcements" ||
       tab === "calculator" ||
-      tab === "videos"
+      tab === "videos" ||
+      tab === "blog"
     ) {
       return { tab };
     }
@@ -301,6 +304,13 @@ function AdminDashboardPage() {
                   </span>
                 )}
               </TabsTrigger>
+              <TabsTrigger
+                value="blog"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-muted data-[state=inactive]:hover:text-foreground"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span className="hidden sm:inline">Blog</span>
+              </TabsTrigger>
             </TabsList>
           </div>
         </div>
@@ -421,6 +431,11 @@ function AdminDashboardPage() {
             <section>
               <AdminSharedReleaseForms />
             </section>
+          </TabsContent>
+
+          {/* BLOG VIEW — write the articles members share from the Pages library */}
+          <TabsContent value="blog" className="space-y-6">
+            <BlogAdmin />
           </TabsContent>
         </main>
       </Tabs>

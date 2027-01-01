@@ -31,6 +31,7 @@ import { Route as AuthenticatedTrainingRouteImport } from './routes/_authenticat
 import { Route as ApiDbExportRouteImport } from './routes/api/db-export'
 import { Route as ApiPaymentsWebhookRouteImport } from './routes/api/payments-webhook'
 import { Route as BTokenRouteImport } from './routes/b/$token'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as VYoutubeIdRouteImport } from './routes/v/$youtubeId'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -143,6 +144,11 @@ const BTokenRoute = BTokenRouteImport.update({
   path: '/b/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VYoutubeIdRoute = VYoutubeIdRouteImport.update({
   id: '/v/$youtubeId',
   path: '/v/$youtubeId',
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/api/db-export': typeof ApiDbExportRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
 }
 export interface FileRoutesByTo {
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/api/db-export': typeof ApiDbExportRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
   '/': typeof AuthenticatedIndexRoute
 }
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/api/db-export': typeof ApiDbExportRoute
   '/api/payments-webhook': typeof ApiPaymentsWebhookRoute
   '/b/$token': typeof BTokenRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/v/$youtubeId': typeof VYoutubeIdRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
 }
@@ -247,6 +256,7 @@ export interface FileRouteTypes {
     | '/api/db-export'
     | '/api/payments-webhook'
     | '/b/$token'
+    | '/blog/$slug'
     | '/v/$youtubeId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/api/db-export'
     | '/api/payments-webhook'
     | '/b/$token'
+    | '/blog/$slug'
     | '/v/$youtubeId'
     | '/'
   id:
@@ -295,6 +306,7 @@ export interface FileRouteTypes {
     | '/api/db-export'
     | '/api/payments-webhook'
     | '/b/$token'
+    | '/blog/$slug'
     | '/v/$youtubeId'
     | '/_authenticated/'
   fileRoutesById: FileRoutesById
@@ -313,6 +325,7 @@ export interface RootRouteChildren {
   ApiDbExportRoute: typeof ApiDbExportRoute
   ApiPaymentsWebhookRoute: typeof ApiPaymentsWebhookRoute
   BTokenRoute: typeof BTokenRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   VYoutubeIdRoute: typeof VYoutubeIdRoute
 }
 
@@ -472,6 +485,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v/$youtubeId': {
       id: '/v/$youtubeId'
       path: '/v/$youtubeId'
@@ -523,6 +543,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDbExportRoute: ApiDbExportRoute,
   ApiPaymentsWebhookRoute: ApiPaymentsWebhookRoute,
   BTokenRoute: BTokenRoute,
+  BlogSlugRoute: BlogSlugRoute,
   VYoutubeIdRoute: VYoutubeIdRoute,
 }
 export const routeTree = rootRouteImport

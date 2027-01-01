@@ -1,12 +1,20 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Sparkles } from "lucide-react";
 import { PageCard } from "@/components/PageCard";
 import type { VideoItem } from "@/components/videoCategories";
-import { PAGES_CATEGORY, libraryPages } from "@/lib/library-pages";
+import {
+  PAGES_CATEGORY,
+  blogPageToLibraryPage,
+  libraryPages,
+} from "@/lib/library-pages";
+import { listPublishedBlogPosts } from "@/lib/blog.functions";
+import type { BlogPostSummary } from "@/lib/blog-types";
 
 /**
  * The Pages library — the second library on the home page, sitting directly
- * below the video library. It holds shareable pages (the Dog Food Advisor
- * Calculator today; blog articles later).
+ * below the video library. It holds shareable pages: the Dog Food Calculator
+ * plus every published blog article.
  *
  * Sharing Plus only, and for now only visible to admins and calculator
  * contributors — the same group that can use the calculator. The parent page
@@ -36,6 +44,27 @@ export const PagesLibrary = ({
     name?: string,
   ) => void;
 }) => {
+  const fetchPosts = useServerFn(listPublishedBlogPosts);
+  const [posts, setPosts] = useState<BlogPostSummary[]>([]);
+
+  // Published blog articles join the built-in pages as cards.
+  useEffect(() => {
+    let active = true;
+    fetchPosts()
+      .then((rows) => {
+        if (active) setPosts(rows);
+      })
+      .catch(() => {
+        // Keep the built-in pages on screen if the articles fail to load.
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const pages = [...libraryPages, ...posts.map(blogPageToLibraryPage)];
+
   return (
     <section
       id="pages"
@@ -56,7 +85,7 @@ export const PagesLibrary = ({
         </div>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {libraryPages.map((page) => (
+          {pages.map((page) => (
             <PageCard
               key={page.id}
               page={page}
