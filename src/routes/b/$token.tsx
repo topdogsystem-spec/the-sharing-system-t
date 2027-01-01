@@ -104,8 +104,7 @@ const bundleMetasOptions = (videoIds: string[]) =>
 export const Route = createFileRoute("/b/$token")({
   head: ({ loaderData }) => {
     const data = loaderData as
-      | (BundleData & { blogImageUrl?: string | null })
-      | undefined;
+      (BundleData & { blogImageUrl?: string | null }) | undefined;
     const firstId = data?.videoIds?.[0];
     const image = firstId
       ? `https://img.youtube.com/vi/${firstId}/hqdefault.jpg`

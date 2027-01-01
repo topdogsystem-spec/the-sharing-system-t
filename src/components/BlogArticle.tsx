@@ -61,7 +61,11 @@ export function BlogArticle({
             <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
           </a>
         </Button>
-        <Button asChild size="lg" className="h-14 w-full text-base font-semibold">
+        <Button
+          asChild
+          size="lg"
+          className="h-14 w-full text-base font-semibold"
+        >
           <a
             href={shopUrl}
             target="_blank"

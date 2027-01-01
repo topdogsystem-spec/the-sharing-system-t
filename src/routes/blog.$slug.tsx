@@ -18,6 +18,25 @@ const blogOptions = (slug: string) =>
     queryFn: async () => await getBlogPostBySlug({ data: { slug } }),
   });
 
+// The sharing member's affiliate id, resolved from the opaque share token.
+// Kept in the query cache so the loader can prime it during SSR (the Shop Now /
+// Learn More links are correct on first paint) and the component reads it back
+// with the same key.
+const shareAffiliateOptions = (token: string | undefined) =>
+  queryOptions<string | null>({
+    queryKey: ["blog-share-affiliate", token ?? null],
+    queryFn: async () => {
+      if (!token) return null;
+      try {
+        const resolved = await resolveShareToken({ data: { token } });
+        return resolved?.affiliateId ?? null;
+      } catch {
+        // invalid / unknown token — no credit
+        return null;
+      }
+    },
+  });
+
 export const Route = createFileRoute("/blog/$slug")({
   validateSearch: (search: Record<string, unknown>): SearchParams => ({
     t: typeof search.t === "string" ? search.t : undefined,
@@ -52,15 +71,9 @@ export const Route = createFileRoute("/blog/$slug")({
     if (!post) throw notFound();
     // Resolve the opaque share token server-side so the Shop Now / Learn More
     // buttons credit the member who shared the article.
-    let affiliateId: string | null = null;
-    if (deps.t) {
-      try {
-        const resolved = await resolveShareToken({ data: { token: deps.t } });
-        affiliateId = resolved?.affiliateId ?? null;
-      } catch {
-        // invalid / unknown token — no credit
-      }
-    }
+    const affiliateId = await context.queryClient.ensureQueryData(
+      shareAffiliateOptions(deps.t),
+    );
     return { post, affiliateId };
   },
   component: BlogPostPage,
@@ -87,7 +100,9 @@ function BlogPostPage() {
   const { slug } = Route.useParams();
   const { t: shareToken } = Route.useSearch();
   const { data: post } = useSuspenseQuery(blogOptions(slug));
-  const { affiliateId } = Route.useLoaderData();
+  const { data: affiliateId } = useSuspenseQuery(
+    shareAffiliateOptions(shareToken),
+  );
   const { trackView, trackBuyClick, trackLearnMore } = useShareTracking();
 
   // Count the article as viewed when it is opened from a share link.

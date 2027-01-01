@@ -149,8 +149,9 @@ async function uniqueSlug(
   desired: string,
   excludeId?: string,
 ): Promise<string> {
-  const base =
-    isValidBlogSlug(desired) ? desired : slugifyTitle(desired) || "article";
+  const base = isValidBlogSlug(desired)
+    ? desired
+    : slugifyTitle(desired) || "article";
   let candidate = base;
   for (let i = 2; i < 100; i++) {
     let query = admin.from("blog_posts").select("id").eq("slug", candidate);

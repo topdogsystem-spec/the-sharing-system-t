@@ -209,7 +209,9 @@ export function BlogAdmin() {
     setBusyId(post.id);
     try {
       await publishFn({ data: { id: post.id, published: post.isDraft } });
-      toast.success(post.isDraft ? "Article published." : "Article unpublished.");
+      toast.success(
+        post.isDraft ? "Article published." : "Article unpublished.",
+      );
       await refresh();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to update.";
@@ -274,7 +276,9 @@ export function BlogAdmin() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="blog-slug">Slug (the article's web address)</Label>
+                <Label htmlFor="blog-slug">
+                  Slug (the article's web address)
+                </Label>
                 <Input
                   id="blog-slug"
                   value={draft.slug}
