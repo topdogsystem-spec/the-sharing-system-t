@@ -162,6 +162,21 @@ export function buildBuyNowUrl(
 }
 
 /**
+ * Build a credit-bearing Life's Abundance link for a blog article's Shop Now
+ * button. The article's own product page wins; without one it falls back to
+ * the LA home page (still credit-bearing via the rep's ID).
+ */
+export function buildProductLinkUrl(
+  productUrl: string | null | undefined,
+  affiliateId?: string | null,
+): string {
+  const base = productUrl?.trim() || LA_HOME_URL;
+  if (!affiliateId) return base;
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}realname=${encodeURIComponent(affiliateId)}`;
+}
+
+/**
  * Build the public share link for a video, carrying an opaque share token as
  * `?t=<token>` (never the raw affiliate id). The video page resolves the token
  * server-side to the sharing rep's affiliate id, so credit follows the link

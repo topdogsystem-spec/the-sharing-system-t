@@ -173,6 +173,49 @@ export type Database = {
         }
         Relationships: []
       }
+      blog_posts: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          excerpt: string
+          header_image_url: string | null
+          id: string
+          is_draft: boolean
+          product_url: string | null
+          slug: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          excerpt?: string
+          header_image_url?: string | null
+          id?: string
+          is_draft?: boolean
+          product_url?: string | null
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          excerpt?: string
+          header_image_url?: string | null
+          id?: string
+          is_draft?: boolean
+          product_url?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       calculator_plans: {
         Row: {
           code: string
