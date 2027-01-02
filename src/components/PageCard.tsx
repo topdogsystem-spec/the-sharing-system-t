@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Calculator, Copy, Heart, Sparkles } from "lucide-react";
+import { BookOpen, Calculator, Copy, Eye, Heart, Sparkles } from "lucide-react";
 import type { LibraryPage } from "@/lib/library-pages";
+import { blogSlugFromPageId } from "@/lib/blog-types";
+import { BlogPreviewDialog } from "@/components/BlogPreviewDialog";
 import { VideoReviewsDialog } from "@/components/VideoReviewsDialog";
 import { usePageShareLink } from "@/hooks/usePageShareLink";
 
@@ -37,6 +39,10 @@ export const PageCard = ({
   ) => void;
 }) => {
   const [showReviews, setShowReviews] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  // Blog cards carry a `blog:<slug>` id — the slug fetches the article body
+  // for the preview dialog.
+  const blogSlug = page.kind === "blog" ? blogSlugFromPageId(page.id) : null;
   const { mint, copying } = usePageShareLink({
     pageId: page.id,
     toast,
@@ -107,6 +113,20 @@ export const PageCard = ({
             </span>
           </button>
         )}
+        {blogSlug && (
+          <button
+            type="button"
+            aria-label={`Preview ${page.title}`}
+            title="Preview article"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowPreview(true);
+            }}
+            className="absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-background/90 text-primary shadow-md transition-colors hover:bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       {/* Action footer — mirrors the video card footer */}
@@ -170,6 +190,15 @@ export const PageCard = ({
         open={showReviews}
         onOpenChange={setShowReviews}
       />
+
+      {blogSlug && (
+        <BlogPreviewDialog
+          slug={blogSlug}
+          title={page.title}
+          open={showPreview}
+          onOpenChange={setShowPreview}
+        />
+      )}
     </div>
   );
 };
