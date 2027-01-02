@@ -368,6 +368,11 @@ export function BlogAdmin() {
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>
               )}
+              <p className="text-xs text-muted-foreground">
+                Links to lifesabundance.com in the article carry the sharing
+                member's rep ID automatically, the same as the Shop Now and
+                Learn More buttons — just paste the product page address.
+              </p>
             </div>
 
             <div className="space-y-2">

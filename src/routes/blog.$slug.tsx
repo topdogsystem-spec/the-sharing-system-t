@@ -133,6 +133,7 @@ function BlogPostPage() {
         <BlogArticle
           post={post}
           shopUrl={shopUrl}
+          affiliateId={affiliateId}
           onShopClick={() => {
             if (shareToken) {
               trackBuyClick({ token: shareToken, pageType: "bundle" });

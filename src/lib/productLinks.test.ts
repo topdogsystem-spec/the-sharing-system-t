@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildBuyNowUrl,
+  creditLifesAbundanceLinks,
   getProductUrl,
   hasProductLink,
   resolveProductUrl,
@@ -123,5 +124,56 @@ describe("hasProductLink", () => {
         [noDefaultVideo]: "https://lifesabundance.com/NewProductPage.aspx",
       }),
     ).toBe(true);
+  });
+});
+
+/**
+ * A hyperlink written into a blog article must credit the sharing member the
+ * same way the Shop Now / Learn More buttons do, while every other link is
+ * left exactly as the admin wrote it.
+ */
+describe("creditLifesAbundanceLinks", () => {
+  const rep = "10037947";
+
+  it("adds the rep id to a Life's Abundance link in the article body", () => {
+    const html =
+      '<p>Try <a href="https://lifesabundance.com/Category/DogFood.aspx">our dog food</a> today.</p>';
+    const out = creditLifesAbundanceLinks(html, rep);
+    expect(out).toContain(
+      'href="https://lifesabundance.com/Category/DogFood.aspx?realname=10037947"',
+    );
+    expect(out).toContain(">our dog food</a>");
+  });
+
+  it("replaces an existing realname instead of adding a second one", () => {
+    const html =
+      '<a href="https://lifesabundance.com/Home.aspx?realname=999">shop</a>';
+    const out = creditLifesAbundanceLinks(html, rep);
+    expect(out).toContain("realname=10037947");
+    expect(out).not.toContain("realname=999");
+  });
+
+  it("keeps other query params and escapes the ampersand in the attribute", () => {
+    const html =
+      '<a href="https://lifesabundance.com/Home.aspx?x=1&amp;y=2">shop</a>';
+    const out = creditLifesAbundanceLinks(html, rep);
+    expect(out).toContain("?x=1&amp;y=2&amp;realname=10037947");
+  });
+
+  it("opens the credited link in a new tab", () => {
+    const html = '<a href="https://lifesabundance.com/Home.aspx">shop</a>';
+    expect(creditLifesAbundanceLinks(html, rep)).toContain('target="_blank"');
+  });
+
+  it("leaves links to other sites alone", () => {
+    const html =
+      '<a href="https://www.youtube.com/watch?v=abc">watch</a> <a href="https://example.com/x">x</a>';
+    expect(creditLifesAbundanceLinks(html, rep)).toBe(html);
+  });
+
+  it("leaves the article alone when no member is sharing it", () => {
+    const html = '<a href="https://lifesabundance.com/Home.aspx">shop</a>';
+    expect(creditLifesAbundanceLinks(html, null)).toBe(html);
+    expect(creditLifesAbundanceLinks(html, undefined)).toBe(html);
   });
 });

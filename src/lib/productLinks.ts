@@ -176,6 +176,69 @@ export function buildProductLinkUrl(
   return `${base}${sep}realname=${encodeURIComponent(affiliateId)}`;
 }
 
+const LA_HOST_RE = /(^|\.)lifesabundance\.com$/i;
+
+/** Whether a URL points at a Life's Abundance page (any subdomain). */
+export function isLifesAbundanceUrl(url: string): boolean {
+  try {
+    return LA_HOST_RE.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Attach the rep's `realname` id to a URL so Life's Abundance credits them.
+ * Any `realname` already on the link is replaced, never duplicated.
+ */
+export function withAffiliateId(
+  url: string,
+  affiliateId?: string | null,
+): string {
+  if (!affiliateId) return url;
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set("realname", affiliateId);
+    return parsed.toString();
+  } catch {
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}realname=${encodeURIComponent(affiliateId)}`;
+  }
+}
+
+const ANCHOR_OPEN_RE = /<a\b([^>]*)>/gi;
+const HREF_ATTR_RE = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+
+const decodeAttr = (value: string) => value.replace(/&amp;/g, "&");
+const encodeAttr = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+
+/**
+ * Rewrite the Life's Abundance links inside an article's rich-text body so
+ * they carry the sharing member's rep id — the same credit the Shop Now and
+ * Learn More buttons give. Every other link is left untouched, and links open
+ * in a new tab so the reader keeps their place in the article.
+ */
+export function creditLifesAbundanceLinks(
+  html: string,
+  affiliateId?: string | null,
+): string {
+  if (!html || !affiliateId) return html;
+  return html.replace(ANCHOR_OPEN_RE, (match, attrs: string) => {
+    const hrefMatch = attrs.match(HREF_ATTR_RE);
+    if (!hrefMatch) return match;
+    const href = decodeAttr(hrefMatch[1] ?? hrefMatch[2] ?? "");
+    if (!isLifesAbundanceUrl(href)) return match;
+    const credited = withAffiliateId(href, affiliateId);
+    let next = attrs.replace(
+      hrefMatch[0],
+      () => `href="${encodeAttr(credited)}"`,
+    );
+    if (!/\btarget\s*=/i.test(next)) next = `${next} target="_blank"`;
+    return `<a${next}>`;
+  });
+}
+
 /**
  * Build the public share link for a video, carrying an opaque share token as
  * `?t=<token>` (never the raw affiliate id). The video page resolves the token

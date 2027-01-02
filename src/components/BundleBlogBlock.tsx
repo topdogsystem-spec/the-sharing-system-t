@@ -44,6 +44,7 @@ export function BundleBlogBlock({
       <BlogArticle
         post={post}
         shopUrl={buildProductLinkUrl(post.productUrl, affiliateId)}
+        affiliateId={affiliateId}
         onShopClick={onBuyClick}
         onLearnClick={onLearnMore}
       />

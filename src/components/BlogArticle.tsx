@@ -5,20 +5,29 @@
 import { BookOpen, ExternalLink, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RichTextContent } from "@/components/RichTextEditor";
+import { creditLifesAbundanceLinks } from "@/lib/productLinks";
 import type { BlogPost } from "@/lib/blog-types";
 
 export function BlogArticle({
   post,
   shopUrl,
+  affiliateId,
   onShopClick,
   onLearnClick,
 }: {
   post: BlogPost;
   /** Credit-bearing Life's Abundance link (rep id already attached). */
   shopUrl: string;
+  /**
+   * The sharing member's rep id. Links written into the article body point at
+   * Life's Abundance too, so they get the same credit as the two buttons.
+   */
+  affiliateId?: string | null;
   onShopClick?: () => void;
   onLearnClick?: () => void;
 }) {
+  const bodyHtml = creditLifesAbundanceLinks(post.body, affiliateId);
+
   return (
     <article className="w-full">
       {post.headerImageUrl && (
@@ -38,16 +47,16 @@ export function BlogArticle({
       )}
 
       <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-6">
-        <RichTextContent html={post.body} />
+        <RichTextContent html={bodyHtml} />
       </div>
 
-      <div className="mt-5 flex flex-col gap-3">
-        {/* Learn More — same destination as Shop Now. First on mobile, left on desktop. */}
+      <div className="mt-5 flex flex-row items-stretch gap-3">
+        {/* Learn More — same destination as Shop Now. Left on every screen. */}
         <Button
           asChild
           size="lg"
           variant="outline"
-          className="h-14 w-full border-primary/60 bg-primary/10 text-base font-semibold text-primary hover:bg-primary/20"
+          className="h-14 min-w-0 flex-1 border-primary/60 bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/20 sm:px-4 sm:text-base"
         >
           <a
             href={shopUrl}
@@ -56,15 +65,15 @@ export function BlogArticle({
             aria-label={`Learn more about ${post.title} on Life's Abundance`}
             onClick={onLearnClick}
           >
-            <BookOpen className="mr-2 h-5 w-5" />
+            <BookOpen className="mr-2 h-5 w-5 shrink-0" />
             Learn More
-            <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+            <ExternalLink className="ml-2 hidden h-4 w-4 opacity-80 sm:inline" />
           </a>
         </Button>
         <Button
           asChild
           size="lg"
-          className="h-14 w-full text-base font-semibold"
+          className="h-14 min-w-0 flex-1 px-3 text-sm font-semibold sm:px-4 sm:text-base"
         >
           <a
             href={shopUrl}
@@ -73,9 +82,9 @@ export function BlogArticle({
             aria-label={`Shop on Life's Abundance`}
             onClick={onShopClick}
           >
-            <ShoppingBag className="mr-2 h-5 w-5" />
+            <ShoppingBag className="mr-2 h-5 w-5 shrink-0" />
             Shop Now
-            <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
+            <ExternalLink className="ml-2 hidden h-4 w-4 opacity-80 sm:inline" />
           </a>
         </Button>
       </div>
