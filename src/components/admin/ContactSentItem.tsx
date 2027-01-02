@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import {
+  BookOpen,
   Calculator,
   Copy,
   ExternalLink,
@@ -15,7 +16,7 @@ import { toast } from "sonner";
 import { deleteShareToken } from "@/lib/share-tokens.functions";
 import { copyText } from "@/lib/clipboard";
 import { buildBundleShareUrl, buildShareUrl } from "@/lib/productLinks";
-import { findLibraryPage } from "@/lib/library-pages";
+import { abbreviateTitle, contactPageLabel } from "@/lib/contact-page-labels";
 import {
   CONTACT_ACTIVITY_LABELS,
   type ContactActivityItem,
@@ -74,13 +75,13 @@ export function ContactSentItem({
         : [];
 
   const pageItems = pageIds.map((id) => {
-    const page = findLibraryPage(id);
-    const title =
-      page?.title ?? (id === "calculator" ? "Dog Food Calculator" : id);
+    // The calculator, a blog article (by its saved title when the server found
+    // it), or any other library page — never the raw `blog:<slug>` id.
+    const label = contactPageLabel(id, item.pageTitles);
     const views = Math.max(0, item.views - sumVideoViews);
     const buyClicks = Math.max(0, item.buyClicks - sumVideoBuy);
     const learnMoreClicks = Math.max(0, item.learnMoreClicks - sumVideoLearn);
-    return { id, title, views, buyClicks, learnMoreClicks };
+    return { ...label, views, buyClicks, learnMoreClicks };
   });
 
   const showTable = isShare && (videoItems.length > 0 || pageItems.length > 0);
@@ -248,8 +249,14 @@ export function ContactSentItem({
                 >
                   <td className="py-1 pr-3">
                     <span className="flex items-center gap-1.5">
-                      <Calculator className="h-3.5 w-3.5 shrink-0 text-calc-icon" />
-                      <span className="truncate font-medium">{p.title}</span>
+                      {p.kind === "blog" ? (
+                        <BookOpen className="h-3.5 w-3.5 shrink-0 text-blog-icon" />
+                      ) : (
+                        <Calculator className="h-3.5 w-3.5 shrink-0 text-calc-icon" />
+                      )}
+                      <span className="truncate font-medium" title={p.title}>
+                        {abbreviateTitle(p.title)}
+                      </span>
                     </span>
                   </td>
                   <td className="py-1 pr-3 text-right tabular-nums">

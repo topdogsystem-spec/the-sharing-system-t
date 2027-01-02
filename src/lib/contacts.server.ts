@@ -9,6 +9,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { findVideoName } from "@/components/videoCategories";
 import { findLibraryPage } from "./library-pages";
+import { blogSlugFromPageId } from "./blog-types";
 import { matchContactIdByName, splitContactName } from "./contact-matching";
 import { scoreContact } from "./contact-scoring";
 import { loadOrdersByContact } from "./contact-orders.server";
@@ -162,6 +163,7 @@ export async function loadContactManagerData(
     calculatorByContact,
     events,
     membershipIndex,
+    blogRes,
   ] = await Promise.all([
     supabaseAdmin
       .from("contacts")
@@ -190,12 +192,32 @@ export async function loadContactManagerData(
     fetchAllEvents(userId),
     // Who among the members is a Sharing System member, and who has Share Plus.
     loadMembershipIndex(),
+    // Blog article titles, so a send that carries an article reads as the
+    // article's name instead of its `blog:<slug>` page id.
+    supabaseAdmin.from("blog_posts").select("slug, title"),
   ]);
 
   const contactRows = (contactsRes.data ?? []) as ContactRow[];
   const tokens = (tokensRes.data ?? []) as TokenRow[];
   const bundles = (bundlesRes.data ?? []) as BundleRow[];
   const activity = (activityRes.data ?? []) as ActivityRow[];
+  // slug -> title for every blog article, so a send carrying an article can be
+  // named after it (the client only knows the `blog:<slug>` page id).
+  const blogTitlesBySlug = new Map(
+    ((blogRes.data ?? []) as { slug: string; title: string }[]).map((row) => [
+      row.slug,
+      row.title,
+    ]),
+  );
+  const blogTitlesFor = (pageIds: string[]): Record<string, string> => {
+    const titles: Record<string, string> = {};
+    for (const id of pageIds) {
+      const slug = blogSlugFromPageId(id);
+      const title = slug ? blogTitlesBySlug.get(slug) : undefined;
+      if (title) titles[id] = title;
+    }
+    return titles;
+  };
   // token -> per-link engagement (and per-video inside it), so each contact's
   // stats are the sum of the links actually attributed to them — plus, per
   // contact, which devices their prospects opened a share on.
@@ -238,10 +260,11 @@ export async function loadContactManagerData(
     const pageIds = b.page_ids ?? [];
     const first = ids[0];
     const agg = byToken.get(b.token);
+    const pageTitles = blogTitlesFor(pageIds);
     // A bundle can carry videos, pages, or both — name it after whichever it
     // actually holds so a calculator-only send never reads "Video bundle".
     const pageNames = pageIds
-      .map((id) => findLibraryPage(id)?.title)
+      .map((id) => findLibraryPage(id)?.title ?? pageTitles[id])
       .filter(Boolean)
       .join(" + ");
     pushHistory(b.contact_id, {
@@ -253,6 +276,7 @@ export async function loadContactManagerData(
       pageType: "bundle",
       youtubeId: first ?? null,
       pageIds,
+      pageTitles,
       purchased: b.purchased ?? false,
       views: agg?.views ?? 0,
       buyClicks: agg?.buy ?? 0,

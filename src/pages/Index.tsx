@@ -592,17 +592,22 @@ const Index = () => {
       </section>
 
       {/* Pages library — the second library, below the videos. Sharing Plus
-          only, and for now limited to admins and calculator contributors. */}
+          only, and for now limited to admins and calculator contributors.
+          Wrapped in the same contact provider as the videos: a page shared
+          from a contact's Share button has to land on that contact's card,
+          exactly like a video does. */}
       {(isAdmin || isContributor) && (
-        <PagesLibrary
-          toast={toast}
-          isFavorite={isFavorite}
-          toggleFavorite={toggleFavorite}
-          bundlePhase={phase}
-          selectedPageIds={selectedPageIds}
-          onTogglePageSelect={togglePageSelect}
-          onStartBundleFromPage={startFromPage}
-        />
+        <ShareContactProvider contact={shareContact}>
+          <PagesLibrary
+            toast={toast}
+            isFavorite={isFavorite}
+            toggleFavorite={toggleFavorite}
+            bundlePhase={phase}
+            selectedPageIds={selectedPageIds}
+            onTogglePageSelect={togglePageSelect}
+            onStartBundleFromPage={startFromPage}
+          />
+        </ShareContactProvider>
       )}
 
       <HomeLowerSections onContactOpen={() => setContactOpen(true)} />

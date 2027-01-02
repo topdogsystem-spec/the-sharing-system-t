@@ -101,8 +101,13 @@ export type ContactActivityItem = {
   /** "video" / "bundle" for share links; null for other page kinds. */
   pageType: "video" | "bundle" | null;
   youtubeId: string | null;
-  /** Pages library ids carried by this send (the calculator today). */
+  /** Pages library ids carried by this send (the calculator, blog articles). */
   pageIds: string[];
+  /**
+   * Titles for the pages the server resolved by id — a blog article's title
+   * lives in the database, so it travels with the send. Keyed by page id.
+   */
+  pageTitles?: Record<string, string>;
   purchased: boolean;
   views: number;
   buyClicks: number;

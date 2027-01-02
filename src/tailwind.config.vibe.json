@@ -328,6 +328,7 @@
       "info-foreground": "var(--info-foreground)",
       "calc-bg": "var(--calc-bg)",
       "calc-icon": "var(--calc-icon)",
+      "blog-icon": "var(--blog-icon)",
       "prospect-warm": "var(--prospect-warm)",
       "prospect-warm-border": "var(--prospect-warm-border)",
       "prospect-warm-foreground": "var(--prospect-warm-foreground)",
