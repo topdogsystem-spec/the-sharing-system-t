@@ -78,7 +78,9 @@ export const Route = createFileRoute("/b/$token")({
       .map(blogSlugFromPageId)
       .filter((slug): slug is string => Boolean(slug));
     const blogPosts = blogSlugs.length
-      ? await context.queryClient.ensureQueryData(blogPostsOptions(blogSlugs))
+      ? await context.queryClient.ensureQueryData(
+          blogPostsOptions(blogSlugs, params.token),
+        )
       : [];
     await context.queryClient.ensureQueryData(videoPageLinksQueryOptions);
     const blogPost =
@@ -120,7 +122,9 @@ function BundlePage() {
   const blogSlugs = pageIds
     .map(blogSlugFromPageId)
     .filter((slug): slug is string => Boolean(slug));
-  const { data: blogPosts } = useSuspenseQuery(blogPostsOptions(blogSlugs));
+  const { data: blogPosts } = useSuspenseQuery(
+    blogPostsOptions(blogSlugs, token),
+  );
   const blogBySlug = new Map(blogPosts.map((post) => [post.slug, post]));
   const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
   // One slide per item, videos first then pages, in the order they were

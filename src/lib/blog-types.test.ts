@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blogPageId, replacePageId } from "./blog-types";
+import { blogPageId, replacePageId, slugsCarriedByBundle } from "./blog-types";
 
 // An article's page id is `blog:<slug>`, and share links store that id. When
 // the slug is edited, every stored reference has to move to the new id so a
@@ -21,5 +21,27 @@ describe("replacePageId", () => {
 
   it("leaves page ids that point at other pages alone", () => {
     expect(replacePageId(["calculator"], oldId, newId)).toEqual(["calculator"]);
+  });
+});
+
+// The Pages library is early-access content: a public read of an article is
+// only allowed for a share link that actually carries it, so a member cannot
+// read the article by guessing its address.
+describe("slugsCarriedByBundle", () => {
+  const slug =
+    "3-reasons-dream-wild-cat-foods-6-fish-blend-matters-to-your-cat";
+
+  it("returns the article a bundle carries", () => {
+    expect(slugsCarriedByBundle([blogPageId(slug)], [slug])).toEqual([slug]);
+  });
+
+  it("returns nothing for a bundle that carries only the calculator", () => {
+    expect(slugsCarriedByBundle(["calculator"], [slug])).toEqual([]);
+  });
+
+  it("returns nothing for a bundle that carries a different article", () => {
+    expect(
+      slugsCarriedByBundle([blogPageId("some-other-article")], [slug]),
+    ).toEqual([]);
   });
 });

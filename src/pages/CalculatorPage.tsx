@@ -8,7 +8,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSheetData } from "@/hooks/useSheetData";
 import { useCompetitorData } from "@/hooks/useCompetitorData";
+import { useRestoreCodeAccess } from "@/hooks/useRestoreCodeAccess";
 import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
+import { PagesEarlyAccessGate } from "@/components/PagesEarlyAccessGate";
 import { SystemCarousel } from "@/components/SystemCarousel";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Loader2 } from "lucide-react";
@@ -20,6 +22,10 @@ import {
 export function CalculatorPage() {
   const sheet = useSheetData();
   const competitors = useCompetitorData();
+  // A printed feeding plan's QR code opens /calculator?plan=<code>. That code
+  // is the credential, so it lets the prospect in without the early-access
+  // role; a plain visit to /calculator stays restricted.
+  const restoreAccess = useRestoreCodeAccess();
 
   const [systemIndex, setSystemIndex] = useState(0);
   const active = NUTRITIONAL_SYSTEMS[systemIndex];
@@ -60,43 +66,56 @@ export function CalculatorPage() {
 
   const loading = sheet.loading || competitors.loading;
 
+  if (restoreAccess === "checking") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-calc-bg font-sans">
-      <SiteHeader />
-      <main className="container mx-auto max-w-4xl px-4 py-8">
-        <h1 className="mb-6 font-heading text-2xl font-bold">
-          Dog Food Calculator
-        </h1>
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : (
-          <>
-            <SystemCarousel activeIndex={systemIndex} connected />
-            <DogFoodAdvisorCalculator
-              productName={active.name}
-              activeSystemIndex={systemIndex}
-              onSelectSystem={setSystemIndex}
-              connectedTop
-              systemGroup={active.group}
-              availableSizes={availableSizes}
-              supplementContainers={supplementContainers}
-              premiumKcalCup={active.kcalCup}
-              premiumBagWeightLbs={active.bagWeightLbs}
-              premiumBagPrice={active.bagPrice}
-              premiumSystemPrice={
-                productPrice ? productPrice.wholesalePrice : 0
-              }
-              productId={active.productId}
-              competitorBrands={competitors.data}
-              buyNowUrl="#"
-              resolveSystem={resolveSystem}
-              sheet={sheet}
-            />
-          </>
-        )}
-      </main>
-    </div>
+    <PagesEarlyAccessGate
+      message="The calculator is currently available to a small group of contributors. Check back soon!"
+      allow={restoreAccess === "valid"}
+    >
+      <div className="min-h-screen bg-calc-bg font-sans">
+        <SiteHeader />
+        <main className="container mx-auto max-w-4xl px-4 py-8">
+          <h1 className="mb-6 font-heading text-2xl font-bold">
+            Dog Food Calculator
+          </h1>
+          {loading ? (
+            <div className="flex justify-center py-20">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <>
+              <SystemCarousel activeIndex={systemIndex} connected />
+              <DogFoodAdvisorCalculator
+                productName={active.name}
+                activeSystemIndex={systemIndex}
+                onSelectSystem={setSystemIndex}
+                connectedTop
+                systemGroup={active.group}
+                availableSizes={availableSizes}
+                supplementContainers={supplementContainers}
+                premiumKcalCup={active.kcalCup}
+                premiumBagWeightLbs={active.bagWeightLbs}
+                premiumBagPrice={active.bagPrice}
+                premiumSystemPrice={
+                  productPrice ? productPrice.wholesalePrice : 0
+                }
+                productId={active.productId}
+                competitorBrands={competitors.data}
+                buyNowUrl="#"
+                resolveSystem={resolveSystem}
+                sheet={sheet}
+              />
+            </>
+          )}
+        </main>
+      </div>
+    </PagesEarlyAccessGate>
   );
 }

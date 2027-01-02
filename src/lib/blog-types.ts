@@ -53,6 +53,23 @@ export const replacePageId = (
   newId: string,
 ): string[] => pageIds.map((id) => (id === oldId ? newId : id));
 
+/**
+ * The subset of `slugs` that a bundle's page ids actually carry. A public read
+ * of an article is only allowed for a link that carries it, so this is the
+ * check that keeps an article from being read by guessing its address.
+ */
+export const slugsCarriedByBundle = (
+  pageIds: string[],
+  slugs: string[],
+): string[] => {
+  const carried = new Set(
+    pageIds
+      .map(blogSlugFromPageId)
+      .filter((slug): slug is string => Boolean(slug)),
+  );
+  return slugs.filter((slug) => carried.has(slug));
+};
+
 export const isValidBlogSlug = (slug: string) =>
   slug.length > 0 && slug.length <= BLOG_SLUG_MAX && SLUG_RE.test(slug);
 

@@ -50,13 +50,13 @@ export const bundleMetasOptions = (videoIds: string[]) =>
   });
 
 /** The blog articles carried by a bundle's `blog:<slug>` page ids. */
-export const blogPostsOptions = (slugs: string[]) =>
+export const blogPostsOptions = (slugs: string[], token: string) =>
   queryOptions<BlogPost[]>({
-    queryKey: ["bundle-blog-posts", slugs.join(",")],
+    queryKey: ["bundle-blog-posts", token, slugs.join(",")],
     queryFn: async () => {
       if (!slugs.length) return [];
       try {
-        return await getBlogPostsBySlugs({ data: { slugs } });
+        return await getBlogPostsBySlugs({ data: { slugs, token } });
       } catch {
         return [];
       }

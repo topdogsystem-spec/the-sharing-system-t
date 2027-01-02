@@ -1,15 +1,21 @@
 // Blog article server functions. Thin wrappers only — the database work lives
 // in blog.server.ts.
 //
-// Public reads (listPublishedBlogPosts, getBlogPostBySlug, getBlogPostsBySlugs)
-// run through the publishable client and RLS, so drafts are never visible.
-// Admin writes verify has_role('admin') for the signed-in caller first.
+// The Pages library is early-access content: admins and the members granted
+// the contributor role are the only ones who may list or read an article.
+// Those reads verify the caller's role here, not just in the UI. The one
+// public read is the bundle slide read, which is checked against the share
+// bundle token it was opened with — only the articles that link carries come
+// back. Admin writes verify has_role('admin') for the signed-in caller first.
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertCanSharePages } from "./page-share-access.server";
+import { slugsCarriedByBundle } from "./blog-types";
 import {
   assertBlogAdmin,
+  bundlePageIdsForToken,
   createBlogPost as createPost,
   deleteBlogPost as deletePost,
   getPublishedBlogPostBySlug as getPublishedBySlug,
@@ -20,15 +26,17 @@ import {
   updateBlogPost as updatePost,
 } from "./blog.server";
 
-// PUBLIC — published articles for the Pages library cards.
-export const listPublishedBlogPosts = createServerFn({ method: "GET" }).handler(
-  async () => {
+// ADMIN / CONTRIBUTOR — published articles for the Pages library cards.
+export const listPublishedBlogPosts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertCanSharePages(context.userId);
     return listPublishedPosts();
-  },
-);
+  });
 
-// PUBLIC — one published article for /blog/<slug>.
+// ADMIN / CONTRIBUTOR — one published article for /blog/<slug>.
 export const getBlogPostBySlug = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
   .validator((data) =>
     z
       .object({
@@ -40,21 +48,29 @@ export const getBlogPostBySlug = createServerFn({ method: "GET" })
       })
       .parse(data),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertCanSharePages(context.userId);
     return getPublishedBySlug(data.slug);
   });
 
 // PUBLIC — several published articles at once (the slides of a shared bundle).
+// The bundle token is the credential: only the articles that link carries are
+// returned, so an article cannot be read by guessing its address.
 export const getBlogPostsBySlugs = createServerFn({ method: "GET" })
   .validator((data) =>
     z
       .object({
         slugs: z.array(z.string().min(1).max(80)).max(20),
+        token: z.string().min(1).max(64),
       })
       .parse(data),
   )
   .handler(async ({ data }) => {
-    return getPublishedBySlugs(data.slugs);
+    const pageIds = await bundlePageIdsForToken(data.token);
+    if (!pageIds) return [];
+    const allowed = slugsCarriedByBundle(pageIds, data.slugs);
+    if (allowed.length === 0) return [];
+    return getPublishedBySlugs(allowed);
   });
 
 // ADMIN — every article, drafts included.

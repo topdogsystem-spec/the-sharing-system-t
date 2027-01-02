@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
@@ -8,9 +8,10 @@ import { resolveShareToken } from "@/lib/share-tokens.functions";
 import { buildProductLinkUrl } from "@/lib/productLinks";
 import { useShareTracking } from "@/lib/share-tracking";
 import { BlogArticle } from "@/components/BlogArticle";
+import { PagesEarlyAccessGate } from "@/components/PagesEarlyAccessGate";
 
 type SearchParams = { t?: string };
-type LoaderData = { post: BlogPost; affiliateId: string | null };
+type LoaderData = { affiliateId: string | null };
 
 const blogOptions = (slug: string) =>
   queryOptions<BlogPost | null>({
@@ -41,40 +42,33 @@ export const Route = createFileRoute("/blog/$slug")({
   validateSearch: (search: Record<string, unknown>): SearchParams => ({
     t: typeof search.t === "string" ? search.t : undefined,
   }),
-  head: ({ loaderData }) => {
-    const post = (loaderData as LoaderData | undefined)?.post;
-    const title = post
-      ? `${post.title} — The Sharing System`
-      : "Article — The Sharing System";
+  head: () => {
+    // The article is early-access content, so the loader never carries it —
+    // the page keeps a generic title until the reader is let in.
+    const title = "Article — The Sharing System";
     const description =
-      post?.excerpt?.trim() ||
       "Read this article from The Sharing System and learn about Life's Abundance.";
-    const meta: Array<Record<string, string>> = [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:type", content: "article" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ];
-    if (post?.headerImageUrl) {
-      meta.push({ property: "og:image", content: post.headerImageUrl });
-      meta.push({ name: "twitter:image", content: post.headerImageUrl });
-    }
-    return { meta };
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "article" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
   },
   loaderDeps: ({ search }: { search: SearchParams }) => ({ t: search.t }),
-  loader: async ({ params, deps, context }): Promise<LoaderData> => {
-    const post = await context.queryClient.ensureQueryData(
-      blogOptions(params.slug),
-    );
-    if (!post) throw notFound();
-    // Resolve the opaque share token server-side so the Shop Now / Learn More
-    // buttons credit the member who shared the article.
+  loader: async ({ deps, context }): Promise<LoaderData> => {
+    // Only the share-token credit is resolved here. The article itself is
+    // fetched by the page once the early-access gate lets the reader in: the
+    // server function that returns it requires an admin or contributor
+    // session, and SSR has no session to check.
     const affiliateId = await context.queryClient.ensureQueryData(
       shareAffiliateOptions(deps.t),
     );
-    return { post, affiliateId };
+    return { affiliateId };
   },
   component: BlogPostPage,
   notFoundComponent: () => (
@@ -99,6 +93,21 @@ export const Route = createFileRoute("/blog/$slug")({
 function BlogPostPage() {
   const { slug } = Route.useParams();
   const { t: shareToken } = Route.useSearch();
+
+  return (
+    <PagesEarlyAccessGate message="Articles are currently available to a small group of contributors. Check back soon!">
+      <BlogPostView slug={slug} shareToken={shareToken} />
+    </PagesEarlyAccessGate>
+  );
+}
+
+function BlogPostView({
+  slug,
+  shareToken,
+}: {
+  slug: string;
+  shareToken: string | undefined;
+}) {
   const { data: post } = useSuspenseQuery(blogOptions(slug));
   const { data: affiliateId } = useSuspenseQuery(
     shareAffiliateOptions(shareToken),
@@ -113,7 +122,20 @@ function BlogPostPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shareToken]);
 
-  if (!post) return null;
+  if (!post) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-6 text-center">
+        <div>
+          <h1 className="mb-2 font-heading text-2xl font-bold text-primary">
+            Article not found
+          </h1>
+          <p className="text-muted-foreground">
+            This article is unavailable or has not been published yet.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const shopUrl = buildProductLinkUrl(post.productUrl, affiliateId);
 

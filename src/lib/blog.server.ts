@@ -125,6 +125,24 @@ export async function getPublishedBlogPostsBySlugs(
   return ((data ?? []) as BlogRow[]).map(toPost);
 }
 
+/**
+ * The page ids a share bundle carries, or null for an unknown token. The
+ * bundle token is the credential a public article read is checked against:
+ * only the articles a link actually carries are handed back.
+ */
+export async function bundlePageIdsForToken(
+  token: string,
+): Promise<string[] | null> {
+  const supabase = await publicClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("resolve_share_bundle", {
+    _token: token,
+  });
+  if (error || !data) return null;
+  const parsed = data as { page_ids?: unknown };
+  return Array.isArray(parsed.page_ids) ? (parsed.page_ids as string[]) : [];
+}
+
 /** Throws unless the caller holds the admin role (super_admin counts). */
 export async function assertBlogAdmin(userId: string): Promise<void> {
   const { supabaseAdmin } =
