@@ -3,7 +3,12 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BlogPost, BlogPostSummary } from "./blog-types";
-import { isValidBlogSlug, slugifyTitle } from "./blog-types";
+import {
+  blogPageId,
+  isValidBlogSlug,
+  replacePageId,
+  slugifyTitle,
+} from "./blog-types";
 
 type BlogRow = {
   id: string;
@@ -189,11 +194,51 @@ export async function createBlogPost(
   return toPost(data as BlogRow);
 }
 
+// An article's page id is `blog:<slug>`, and share links + favorites store that
+// id. When the slug changes, move every stored reference onto the new id so a
+// link that was already sent keeps opening the article.
+export async function repointBlogPageId(
+  admin: SupabaseClient,
+  oldId: string,
+  newId: string,
+): Promise<void> {
+  const { data: bundles, error } = await admin
+    .from("share_bundles")
+    .select("token, page_ids")
+    .contains("page_ids", [oldId]);
+  if (error) throw error;
+  for (const bundle of (bundles ?? []) as {
+    token: string;
+    page_ids: string[] | null;
+  }[]) {
+    const next = replacePageId(bundle.page_ids ?? [], oldId, newId);
+    const { error: updateError } = await admin
+      .from("share_bundles")
+      .update({ page_ids: next })
+      .eq("token", bundle.token);
+    if (updateError) throw updateError;
+  }
+  const { error: favError } = await admin
+    .from("favorites")
+    .update({ video_id: newId })
+    .eq("video_id", oldId);
+  if (favError) throw favError;
+}
+
 export async function updateBlogPost(
   admin: SupabaseClient,
   id: string,
   input: BlogPostInput,
 ): Promise<BlogPost> {
+  // Read the current slug first: a slug change has to carry the share links
+  // that already point at the article.
+  const { data: before, error: beforeError } = await admin
+    .from("blog_posts")
+    .select("slug")
+    .eq("id", id)
+    .maybeSingle();
+  if (beforeError) throw beforeError;
+
   const slug = await uniqueSlug(admin, input.slug || input.title, id);
   const { data, error } = await admin
     .from("blog_posts")
@@ -210,7 +255,17 @@ export async function updateBlogPost(
     .select("*")
     .single();
   if (error) throw error;
-  return toPost(data as BlogRow);
+  const post = toPost(data as BlogRow);
+
+  const previousSlug = (before as { slug: string } | null)?.slug;
+  if (previousSlug && previousSlug !== post.slug) {
+    await repointBlogPageId(
+      admin,
+      blogPageId(previousSlug),
+      blogPageId(post.slug),
+    );
+  }
+  return post;
 }
 
 export async function deleteBlogPost(

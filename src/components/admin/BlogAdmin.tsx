@@ -292,6 +292,13 @@ export function BlogAdmin() {
                 <p className="text-xs text-muted-foreground">
                   {blogPostPath(slugifyTitle(draft.slug || draft.title) || "…")}
                 </p>
+                {draft.id && (
+                  <p className="text-xs text-muted-foreground">
+                    Changing the web address keeps every share link that already
+                    points at this article working — they are moved to the new
+                    address when you save.
+                  </p>
+                )}
               </div>
             </div>
 

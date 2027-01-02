@@ -41,6 +41,18 @@ export const isBlogPageId = (id: string) =>
 export const blogSlugFromPageId = (id: string): string | null =>
   isBlogPageId(id) ? id.slice(BLOG_PAGE_PREFIX.length) : null;
 
+/**
+ * Swap one page id for another inside a list of page ids. Used when an
+ * article's slug — and so its `blog:<slug>` page id — changes: every share
+ * link and favorite that already points at the article is moved onto the new
+ * id, so editing an article never breaks a link that was already sent.
+ */
+export const replacePageId = (
+  pageIds: string[],
+  oldId: string,
+  newId: string,
+): string[] => pageIds.map((id) => (id === oldId ? newId : id));
+
 export const isValidBlogSlug = (slug: string) =>
   slug.length > 0 && slug.length <= BLOG_SLUG_MAX && SLUG_RE.test(slug);
 
