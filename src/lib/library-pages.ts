@@ -34,7 +34,18 @@ export type LibraryPage = {
   kind?: "calculator" | "blog";
   /** Cover image for a blog article (its header image). */
   imageUrl?: string | null;
+  /**
+   * How the cover image fills the card's preview area. `cover` (the default)
+   * crops a photo to the 16:9 frame; `natural` shows the whole image at its
+   * own shape — used for the calculator shot, whose labels sit at the edges
+   * and must not be cropped.
+   */
+  imageFit?: "cover" | "natural";
 };
+
+/** Cover image for the calculator card — a shot of the calculator itself. */
+export const CALCULATOR_CARD_IMAGE =
+  "https://vibe.filesafe.space/1792775932784238553/attachments/51f55894-959f-401e-a94c-006286210be2.jpg";
 
 export const libraryPages: LibraryPage[] = [
   {
@@ -44,6 +55,8 @@ export const libraryPages: LibraryPage[] = [
     href: "/calculator",
     openLabel: "Open the calculator",
     kind: "calculator",
+    imageUrl: CALCULATOR_CARD_IMAGE,
+    imageFit: "natural",
   },
 ];
 

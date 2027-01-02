@@ -3,6 +3,7 @@ import {
   MAX_BUNDLE_ITEMS,
   bundleContentsLabel,
   bundleItemCount,
+  libraryPages,
 } from "./library-pages";
 
 // The bundle footer must count pages as well as videos: a bundle of two videos
@@ -36,5 +37,16 @@ describe("bundleItemCount", () => {
     expect(bundleItemCount(["a", "b", "c"], ["calculator"])).toBe(
       MAX_BUNDLE_ITEMS,
     );
+  });
+});
+
+// The calculator card leads with a screenshot of the calculator itself. Its
+// labels sit at the edges of the shot, so the card shows the whole image at its
+// own shape instead of cropping it into the 16:9 frame used for blog photos.
+describe("libraryPages", () => {
+  it("gives the Dog Food Calculator card an uncropped cover shot", () => {
+    const calculator = libraryPages.find((page) => page.id === "calculator");
+    expect(calculator?.imageUrl).toMatch(/^https:\/\//);
+    expect(calculator?.imageFit).toBe("natural");
   });
 });

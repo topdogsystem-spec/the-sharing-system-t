@@ -43,6 +43,9 @@ export const PageCard = ({
   // Blog cards carry a `blog:<slug>` id — the slug fetches the article body
   // for the preview dialog.
   const blogSlug = page.kind === "blog" ? blogSlugFromPageId(page.id) : null;
+  // A cover image that must not be cropped (the calculator shot) keeps its own
+  // shape instead of filling the 16:9 frame.
+  const naturalImage = page.imageFit === "natural";
   const { mint, copying } = usePageShareLink({
     pageId: page.id,
     toast,
@@ -65,12 +68,20 @@ export const PageCard = ({
     <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/50 bg-card shadow-lg transition-all hover:border-primary/30 hover:shadow-xl">
       {/* Preview — a blog article leads with its header image; the calculator
           has no cover, so it shows its subject glyph on a primary-tinted field. */}
-      <div className="relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden bg-primary/10">
+      <div
+        className={`relative w-full overflow-hidden bg-primary/10 ${
+          naturalImage ? "" : "flex aspect-[16/9] items-center justify-center"
+        }`}
+      >
         {page.imageUrl ? (
           <img
             src={page.imageUrl}
             alt={page.title}
-            className="absolute inset-0 h-full w-full object-cover"
+            className={
+              naturalImage
+                ? "block h-auto w-full"
+                : "absolute inset-0 h-full w-full object-cover"
+            }
             loading="lazy"
           />
         ) : (
