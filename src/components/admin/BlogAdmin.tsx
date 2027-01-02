@@ -369,6 +369,7 @@ export function BlogAdmin() {
                   onChange={(body) => setDraft((d) => (d ? { ...d, body } : d))}
                   placeholder="Write the article… use the image and video buttons to add pictures and videos."
                   editorRef={editorRef}
+                  scrollable
                 />
               ) : (
                 <div className="flex h-40 items-center justify-center rounded-md border border-border bg-card">
