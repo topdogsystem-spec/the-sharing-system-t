@@ -190,9 +190,12 @@ export function RichTextEditor({
     content: value || "",
     editorProps: {
       attributes: {
+        // Links are styled explicitly: the `prose` classes are inert here (the
+        // typography plugin isn't registered), so without these a linked word
+        // looks identical to plain text while editing.
         class: `prose prose-sm max-w-none text-foreground ${
           compact ? "min-h-[100px]" : "min-h-[220px]"
-        } focus:outline-none px-4 py-3 [&_p]:my-3 [&_p:empty]:min-h-[1.25em] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg`,
+        } focus:outline-none px-4 py-3 [&_p]:my-3 [&_p:empty]:min-h-[1.25em] [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_img]:max-w-full [&_img]:rounded-lg [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-lg [&_a]:cursor-pointer [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2`,
         tabindex: "0",
       },
     },
@@ -223,6 +226,20 @@ export function RichTextEditor({
     if (url === null) return;
     if (url === "") {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
+      return;
+    }
+    // Nothing selected and not already inside a link: insert the address as
+    // the link text, so the link is actually visible in the article.
+    if (editor.state.selection.empty && !previousUrl) {
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: "text",
+          text: url,
+          marks: [{ type: "link", attrs: { href: url } }],
+        })
+        .run();
       return;
     }
     editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
