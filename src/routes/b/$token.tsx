@@ -1,25 +1,17 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useEffect, useRef, useState, useCallback } from "react";
-import {
-  ShoppingBag,
-  ExternalLink,
-  Info,
-  BookOpen,
-  Calculator,
-  Loader2,
-} from "lucide-react";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Info } from "lucide-react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 
-import { resolveShareBundle } from "@/lib/share-bundles.functions";
-import { getYouTubeVideoMetas } from "@/lib/youtube-meta.functions";
-import { getBlogPostsBySlugs } from "@/lib/blog.functions";
-import { blogSlugFromPageId, type BlogPost } from "@/lib/blog-types";
-import { findVideoItem, findVideoName } from "@/components/videoCategories";
+import { blogSlugFromPageId } from "@/lib/blog-types";
+import { findVideoName } from "@/components/videoCategories";
 import { buildBuyNowUrl } from "@/lib/productLinks";
 import { videoPageLinksQueryOptions } from "@/lib/video-page-links";
-import { findLibraryPage } from "@/lib/library-pages";
 import { BundleBlogBlock } from "@/components/BundleBlogBlock";
-import { Button } from "@/components/ui/button";
+import { BundlePageBlock } from "@/components/BundlePageBlock";
+import { BundleVideoBlock } from "@/components/BundleVideoBlock";
+import { BundleCalculatorBlock } from "@/components/BundleCalculatorBlock";
 import {
   Carousel,
   CarouselContent,
@@ -29,87 +21,33 @@ import {
   CarouselDots,
   type CarouselApi,
 } from "@/components/ui/carousel";
-import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 import { useShareTracking } from "@/lib/share-tracking";
-import { useServerFn } from "@tanstack/react-start";
 import { getVideoTestimonialsBulk } from "@/lib/video-testimonials.functions";
-import { TestimonialList } from "@/components/TestimonialsDialog";
 import type { VideoTestimonial } from "@/lib/video-testimonials.functions";
-import { BundleCalculatorBlock } from "@/components/BundleCalculatorBlock";
-import { DogFoodAdvisorCalculator } from "@/components/DogFoodAdvisorCalculator";
-import { SystemCarousel } from "@/components/SystemCarousel";
-import { useSheetData } from "@/hooks/useSheetData";
-import { useCompetitorData } from "@/hooks/useCompetitorData";
 import {
-  NUTRITIONAL_SYSTEMS,
-  getSystemByGroup,
-} from "@/lib/nutritional-systems";
-
-type BundleData = {
-  affiliateId: string | null;
-  videoIds: string[];
-  /** Pages from the Pages library (the calculator + blog articles) in this bundle. */
-  pageIds: string[];
-  title: string | null;
-};
-
-/** The blog articles carried by a bundle's `blog:<slug>` page ids. */
-const blogPostsOptions = (slugs: string[]) =>
-  queryOptions<BlogPost[]>({
-    queryKey: ["bundle-blog-posts", slugs.join(",")],
-    queryFn: async () => {
-      if (!slugs.length) return [];
-      try {
-        return await getBlogPostsBySlugs({ data: { slugs } });
-      } catch {
-        return [];
-      }
-    },
-  });
+  blogPostsOptions,
+  bundleMetasOptions,
+  bundleOptions,
+  type BundleData,
+} from "@/lib/bundle-queries";
 
 /** One slide of a bundle: a video from the video library or a shareable page. */
 type BundleItem = { kind: "video"; id: string } | { kind: "page"; id: string };
-type VideoMeta = {
-  youtubeId: string;
-  title: string | null;
-  authorName: string | null;
-};
-
-const bundleOptions = (token: string) =>
-  queryOptions<BundleData>({
-    queryKey: ["share-bundle", token],
-    queryFn: async () => {
-      const result = await resolveShareBundle({ data: { token } });
-      if (!result) throw notFound();
-      return result;
-    },
-  });
-
-const bundleMetasOptions = (videoIds: string[]) =>
-  queryOptions<VideoMeta[]>({
-    queryKey: ["youtube-metas", videoIds.join(",")],
-    queryFn: async () => {
-      try {
-        return await getYouTubeVideoMetas({ data: { youtubeIds: videoIds } });
-      } catch {
-        return videoIds.map((youtubeId) => ({
-          youtubeId,
-          title: null,
-          authorName: null,
-        }));
-      }
-    },
-  });
 
 export const Route = createFileRoute("/b/$token")({
   head: ({ loaderData }) => {
     const data = loaderData as
-      (BundleData & { blogImageUrl?: string | null }) | undefined;
+      | (BundleData & {
+          blogImageUrl?: string | null;
+          blogTitle?: string | null;
+        })
+      | undefined;
     const firstId = data?.videoIds?.[0];
     const image = firstId
       ? `https://img.youtube.com/vi/${firstId}/hqdefault.jpg`
       : (data?.blogImageUrl ?? undefined);
-    const title = data?.title?.trim() || "The Sharing System";
+    const title =
+      data?.title?.trim() || data?.blogTitle?.trim() || "The Sharing System";
     const description = "Watch and learn about Life's Abundance.";
     const meta: Array<Record<string, string>> = [
       { title },
@@ -134,8 +72,22 @@ export const Route = createFileRoute("/b/$token")({
         bundleMetasOptions(data.videoIds),
       );
     }
+    // Blog articles in the bundle are fetched before the page renders so the
+    // article is part of the first paint (and its cover can feed og:image).
+    const blogSlugs = (data?.pageIds ?? [])
+      .map(blogSlugFromPageId)
+      .filter((slug): slug is string => Boolean(slug));
+    const blogPosts = blogSlugs.length
+      ? await context.queryClient.ensureQueryData(blogPostsOptions(blogSlugs))
+      : [];
     await context.queryClient.ensureQueryData(videoPageLinksQueryOptions);
-    return data;
+    const blogPost =
+      blogPosts.find((post) => post.headerImageUrl) ?? blogPosts[0] ?? null;
+    return {
+      ...data,
+      blogImageUrl: blogPost?.headerImageUrl ?? null,
+      blogTitle: blogPost?.title ?? null,
+    };
   },
   component: BundlePage,
   notFoundComponent: () => (
@@ -157,285 +109,19 @@ export const Route = createFileRoute("/b/$token")({
   ),
 });
 
-// A single video block: title above, the video inline below, and the action
-// buttons under the video — matching the single-video share page (/v/$id).
-// The inline iframe mounts for the active carousel slide AND for slides
-// recently swiped away (a 3s grace period), so a bundle with many videos
-// doesn't load every player at once while still catching a completion that
-// fires just after the user swipes to the next slide. Inactive slides show
-// a static thumbnail. The active video's iframe is always present with
-// autoplay=0 and the completion hook attaches unconditionally — which is the
-// configuration that reliably fires the YouTube ENDED event.
-function BundleVideoBlock({
-  youtubeId,
-  displayTitle,
-  buyNowUrl,
-  isActive,
-  onComplete,
-  onBuyClick,
-  onLearnMore,
-  testimonials,
-}: {
-  youtubeId: string;
-  displayTitle: string;
-  buyNowUrl: string;
-  isActive: boolean;
-  onComplete: (watchPct: number) => void;
-  onBuyClick: () => void;
-  onLearnMore: () => void;
-  testimonials: VideoTestimonial[];
-}) {
-  const item = findVideoItem(youtubeId);
-  const isLandscape = item?.isLandscape ?? false;
-  const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";
-
-  // Track completion (watched to the end) via the YouTube IFrame API. Gated
-  // on isActive so only the mounted (active) slide's player is tracked —
-  // identical to the single-video share page, which reliably fires ENDED.
-  // The hook reports the fraction actually watched (0..1); we forward it.
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const { play, pause } = useYouTubeCompletion(
-    iframeRef,
-    youtubeId,
-    (watchPct) => {
-      if (watchPct >= 1) setIsPlaying(false);
-      onComplete(watchPct);
-    },
-    isActive,
-    () => setIsPlaying(true),
-  );
-
-  const togglePlayPause = () => {
-    if (isPlaying) {
-      pause();
-      setIsPlaying(false);
-    } else {
-      play();
-      setIsPlaying(true);
-    }
-  };
-
-  // Reset the play state when this slide becomes active again (the
-  // user swiped away and came back). The iframe re-mounts as a fresh
-  // element so the video restarts.
-  useEffect(() => {
-    if (isActive) setIsPlaying(false);
-  }, [isActive]);
-
-  // Wrap the title, video, and buttons in a single width-constrained,
-  // centered container so all three share the same width on every screen.
-  // On mobile the video fills the carousel slide (peeking the next video);
-  // on desktop portrait videos are capped by viewport height so the buttons
-  // stay visible.
-  const wrapperClass = isLandscape
-    ? "w-full"
-    : "mx-auto w-full md:max-w-[min(100%,calc((100dvh-200px)*9/16))]";
-
-  return (
-    <div className={wrapperClass}>
-      <div className="relative w-full overflow-hidden rounded-2xl bg-black shadow-lg">
-        <div className={`${aspectClass} w-full`}>
-          {isActive ? (
-            <>
-              <iframe
-                ref={iframeRef}
-                className="absolute inset-0 h-full w-full"
-                src={`https://www.youtube.com/embed/${youtubeId}?rel=0&autoplay=0&playsinline=1&modestbranding=1&enablejsapi=1`}
-                title={displayTitle}
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
-              {/* Swipe-capture overlay. A YouTube iframe is a separate
-                  browsing context that captures all touch events inside
-                  its own document. Without this layer on top, touches on
-                  the video never reach the carousel's drag handler and
-                  swiping stops working once a video starts playing.
-                  This transparent div sits ABOVE the iframe so touches
-                  land on it (enabling carousel swipes) instead of being
-                  swallowed by the iframe. On mobile it captures touches;
-                  on desktop it's pointer-events-none so the iframe
-                  controls work and the arrows handle navigation. A
-                  centered play button starts the video; after playback
-                  begins the div stays as an invisible swipe-capture
-                  layer so the user can still swipe between videos. */}
-              {/* Swipe-capture + tap-to-toggle overlay. A YouTube iframe is a
-                  separate browsing context that swallows all touch events,
-                  which breaks the carousel swipe. This transparent div sits
-                  ABOVE the iframe with pointer-events-auto on mobile so
-                  touches land on it (enabling carousel swipes) instead of
-                  being swallowed by the iframe. On desktop it's
-                  pointer-events-none so the iframe's native controls work.
-                  The centered button toggles play/pause via the YT API so
-                  the user can both swipe between videos AND control playback
-                  without needing to reach YouTube's native controls (which
-                  are blocked by this overlay on mobile). A swipe starting on
-                  the button still bubbles to the carousel — embla's drag
-                  threshold distinguishes tap (toggle) from drag (navigate). */}
-              <div className="absolute inset-0 z-10 pointer-events-auto md:pointer-events-none">
-                <button
-                  type="button"
-                  aria-label={
-                    isPlaying ? `Pause ${displayTitle}` : `Play ${displayTitle}`
-                  }
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    togglePlayPause();
-                  }}
-                  className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white shadow-lg ring-1 ring-white/20 transition-colors hover:bg-black/70 md:pointer-events-auto"
-                >
-                  {isPlaying ? (
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-7 w-7 fill-current"
-                      aria-hidden="true"
-                    >
-                      <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
-                    </svg>
-                  ) : (
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="ml-1 h-8 w-8 fill-current"
-                      aria-hidden="true"
-                    >
-                      <path d="M8 5v14l11-7z" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </>
-          ) : (
-            <img
-              src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
-              alt={displayTitle}
-              className="absolute inset-0 h-full w-full object-cover"
-              loading="lazy"
-            />
-          )}
-        </div>
-      </div>
-      <div className="mt-4 flex flex-col gap-3">
-        {/* Learn More — same destination as Shop Now. First on mobile, left on desktop. */}
-        <Button
-          asChild
-          size="lg"
-          variant="outline"
-          className="h-14 w-full border-primary/60 bg-primary/10 font-semibold text-base text-primary hover:bg-primary/20"
-        >
-          <a
-            href={buyNowUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Learn more about ${displayTitle} on Life's Abundance`}
-            onClick={onLearnMore}
-          >
-            <BookOpen className="mr-2 h-5 w-5" />
-            Learn More
-            <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
-          </a>
-        </Button>
-        {/* Shop Now (was Buy Now) */}
-        <Button
-          asChild
-          size="lg"
-          className="h-14 w-full font-semibold text-base"
-        >
-          <a
-            href={buyNowUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Shop ${displayTitle} on Life's Abundance`}
-            onClick={onBuyClick}
-          >
-            <ShoppingBag className="mr-2 h-5 w-5" />
-            Shop Now
-            <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
-          </a>
-        </Button>
-      </div>
-      {/* Admin-curated testimonials for this video */}
-      <TestimonialList testimonials={testimonials} />
-
-      {/* See More Reviews — same destination as Learn More */}
-      <div className="pt-1 text-center">
-        <a
-          href={buyNowUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-          onClick={onLearnMore}
-        >
-          See More Reviews
-          <ExternalLink className="h-3.5 w-3.5 opacity-80" />
-        </a>
-      </div>
-    </div>
-  );
-}
-
-// A page block: a shareable page (the Dog Food Advisor Calculator today) that
-// rides in the same bundle as the videos. It leads with the page's subject
-// glyph instead of a video frame, then opens the page itself — carrying the
-// bundle token so the visit stays attributed to the sharing rep.
-function BundlePageBlock({
-  pageId,
-  token,
-  isActive,
-  onView,
-}: {
-  pageId: string;
-  token: string;
-  isActive: boolean;
-  onView: () => void;
-}) {
-  const page = findLibraryPage(pageId);
-
-  // Count the page as viewed once its slide is reached, the same way a video
-  // slide records a view when the visitor scrolls to it.
-  useEffect(() => {
-    if (isActive) onView();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActive]);
-
-  if (!page) return null;
-  const href = `${page.href}?t=${encodeURIComponent(token)}`;
-
-  return (
-    <div className="mx-auto w-full">
-      <div className="relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden rounded-2xl bg-primary/10 shadow-lg">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-          <Calculator className="h-8 w-8" />
-        </div>
-      </div>
-      <div className="mt-4 flex flex-col gap-3">
-        <h2 className="text-center font-heading text-xl font-bold text-primary">
-          {page.title}
-        </h2>
-        <p className="text-center text-sm text-muted-foreground">
-          {page.tagline}
-        </p>
-        <Button
-          asChild
-          size="lg"
-          className="h-14 w-full font-semibold text-base"
-        >
-          <a href={href} onClick={onView}>
-            {page.openLabel}
-            <ExternalLink className="ml-2 h-4 w-4 opacity-80" />
-          </a>
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 function BundlePage() {
   const { token } = Route.useParams();
   const { data } = useSuspenseQuery(bundleOptions(token));
   const affiliateId = data.affiliateId;
   const videoIds = data.videoIds;
   const pageIds = data.pageIds ?? [];
+  // Blog articles carried by this bundle, keyed by slug so each `blog:<slug>`
+  // slide renders the article itself.
+  const blogSlugs = pageIds
+    .map(blogSlugFromPageId)
+    .filter((slug): slug is string => Boolean(slug));
+  const { data: blogPosts } = useSuspenseQuery(blogPostsOptions(blogSlugs));
+  const blogBySlug = new Map(blogPosts.map((post) => [post.slug, post]));
   const { data: metas } = useSuspenseQuery(bundleMetasOptions(videoIds));
   // One slide per item, videos first then pages, in the order they were
   // bundled. A bundle can hold either kind on its own or any mix of the two.
@@ -613,6 +299,8 @@ function BundlePage() {
             {items.map((item, index) => {
               const isActive =
                 index === activeIndex || recentlyActive.has(index);
+              const blogSlug =
+                item.kind === "page" ? blogSlugFromPageId(item.id) : null;
               return (
                 <CarouselItem
                   key={`${item.kind}-${item.id}`}
@@ -660,6 +348,19 @@ function BundlePage() {
                       affiliateId={affiliateId}
                       isActive={isActive}
                       onView={() => trackItemView(item)}
+                    />
+                  ) : blogSlug ? (
+                    <BundleBlogBlock
+                      post={blogBySlug.get(blogSlug) ?? null}
+                      affiliateId={affiliateId}
+                      isActive={isActive}
+                      onView={() => trackItemView(item)}
+                      onBuyClick={() =>
+                        trackBuyClick({ token, pageType: "bundle" })
+                      }
+                      onLearnMore={() =>
+                        trackLearnMore({ token, pageType: "bundle" })
+                      }
                     />
                   ) : (
                     <BundlePageBlock

@@ -1,24 +1,15 @@
+// A single video block inside a shared bundle: title above, the video inline
+// below, and the action buttons under the video — matching the single-video
+// share page (/v/$id).
+
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, ExternalLink, ShoppingBag } from "lucide-react";
-import { findVideoItem } from "@/components/videoCategories";
 import { Button } from "@/components/ui/button";
+import { findVideoItem } from "@/components/videoCategories";
 import { useYouTubeCompletion } from "@/hooks/useYouTubeIframe";
 import { TestimonialList } from "@/components/TestimonialsDialog";
 import type { VideoTestimonial } from "@/lib/video-testimonials.functions";
 
-export type BundleVideoBlockProps = {
-  youtubeId: string;
-  displayTitle: string;
-  buyNowUrl: string;
-  isActive: boolean;
-  onComplete: (watchPct: number) => void;
-  onBuyClick: () => void;
-  onLearnMore: () => void;
-  testimonials: VideoTestimonial[];
-};
-
-// A single video block: title above, the video inline below, and the action
-// buttons under the video — matching the single-video share page (/v/$id).
 // The inline iframe mounts for the active carousel slide AND for slides
 // recently swiped away (a 3s grace period), so a bundle with many videos
 // doesn't load every player at once while still catching a completion that
@@ -35,7 +26,16 @@ export function BundleVideoBlock({
   onBuyClick,
   onLearnMore,
   testimonials,
-}: BundleVideoBlockProps) {
+}: {
+  youtubeId: string;
+  displayTitle: string;
+  buyNowUrl: string;
+  isActive: boolean;
+  onComplete: (watchPct: number) => void;
+  onBuyClick: () => void;
+  onLearnMore: () => void;
+  testimonials: VideoTestimonial[];
+}) {
   const item = findVideoItem(youtubeId);
   const isLandscape = item?.isLandscape ?? false;
   const aspectClass = isLandscape ? "aspect-video" : "aspect-[9/16]";

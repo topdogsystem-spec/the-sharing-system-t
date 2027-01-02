@@ -29,7 +29,15 @@ export function BundleBlogBlock({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive]);
 
-  if (!post) return null;
+  if (!post) {
+    return (
+      <div className="mx-auto w-full rounded-2xl border border-border/60 bg-card p-8 text-center">
+        <p className="text-sm text-muted-foreground">
+          This article is no longer available.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full">
